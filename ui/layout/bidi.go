@@ -7,8 +7,8 @@ import (
 
 	xbidi "golang.org/x/text/unicode/bidi"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/bidi"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The bidi controls an inline element's unicode-bidi stands for (CSS Writing Modes 3, 2.4.2).
@@ -98,14 +98,14 @@ func closing(st *computed.Computed) []rune {
 	return nil
 }
 
-// levels resolves the content's bidi levels, the runs read as one text, atoms as
-// U+FFFC and each inline element's unicode-bidi as controls round its runs, a paragraph
-// to each forced break or paragraph separator, each opened by the override of an owner
-// of unicode-bidi bidi-override or isolate-override (CSS 2.1 §9.10): per run, the level
-// of each character of its text as cut reads it, the one of an atom. nil when the
-// content needs no reordering.
+// levels resolves the content's bidi levels, the runs read as one text, atoms and the
+// elements out of the flow as U+FFFC, as Chrome reads them, and each inline element's
+// unicode-bidi as controls round its runs, a paragraph to each forced break or paragraph
+// separator, each opened by the override of an owner of unicode-bidi bidi-override or
+// isolate-override (CSS 2.1 §9.10): per run, the level of each character of its text as
+// cut reads it, the one of an atom. nil when the content needs no reordering.
 func (c *inlineContent) levels() [][]bidi.Level {
-	c.base = 0
+	c.base, c.bases = 0, c.bases[:0]
 	if !c.mixed() {
 		return nil
 	}
@@ -125,8 +125,18 @@ func (c *inlineContent) levels() [][]bidi.Level {
 			}
 		}
 	}
+	placed := make([]int, len(c.anchors))
+	place := func(i int) {
+		for k, a := range c.anchors {
+			if a.run == i {
+				placed[k] = len(text)
+				text = append(text, objectChar)
+			}
+		}
+	}
 	for i, r := range c.runs {
 		open(i)
+		place(i)
 		starts[i] = len(text)
 		if r.atomic != nil {
 			text = append(text, objectChar)
@@ -140,7 +150,11 @@ func (c *inlineContent) levels() [][]bidi.Level {
 		}
 	}
 	open(len(c.runs))
+	place(len(c.runs))
 	levels := c.paragraphLevels(text)
+	for k, at := range placed {
+		c.anchors[k].level = levels[at]
+	}
 	c.isolated = make(map[int]bidi.Level, len(initiators))
 	for k, at := range initiators {
 		c.isolated[k] = levels[at]
@@ -157,8 +171,8 @@ func (c *inlineContent) levels() [][]bidi.Level {
 }
 
 // paragraphLevels resolves the levels of text, a paragraph to each forced break or
-// paragraph separator, each opened by the owner's override, and sets the content's base
-// level, the first paragraph's.
+// paragraph separator, each opened by the owner's override, and sets their base
+// levels.
 func (c *inlineContent) paragraphLevels(text []rune) []bidi.Level {
 	levels := make([]bidi.Level, len(text))
 	base := baseLevel(c.owner.st)
@@ -179,6 +193,7 @@ func (c *inlineContent) paragraphLevels(text []rune) []bidi.Level {
 		if from == 0 {
 			c.base = p.Base()
 		}
+		c.bases = append(c.bases, p.Base())
 		for i := from; i < to; i++ {
 			levels[i] = p.Level(i - from + len(override))
 		}
@@ -209,6 +224,21 @@ func openersJoinTheirText(text []rune, levels []bidi.Level) {
 	}
 }
 
+// basePieces gives each piece the base level of its paragraph.
+func (c *inlineContent) basePieces() {
+	paragraph := 0
+	for i := range c.pieces {
+		p := &c.pieces[i]
+		p.base = c.base
+		if paragraph < len(c.bases) {
+			p.base = c.bases[paragraph]
+		}
+		if p.closes {
+			paragraph++
+		}
+	}
+}
+
 // levelEdges gives the pieces that hold no text of their own a level: a span's start
 // edge that of the first piece inside it, its end edge that of the last, so neither cuts
 // the text round them in two, the edges of one that isolates its content that of its
@@ -230,13 +260,14 @@ func (c *inlineContent) levelEdges() {
 		}
 		return 0, false
 	}
+	c.basePieces()
 	prev := c.base
 	for i := range c.pieces {
 		p := &c.pieces[i]
 		switch p.kind {
 		case word, gap, atomic, newline, tab, softHyphen:
 		case marker:
-			p.level = c.base
+			p.level = p.base
 		case edge:
 			p.level = prev
 			step := 1
@@ -251,10 +282,7 @@ func (c *inlineContent) levelEdges() {
 				p.level = l
 			}
 		case anchor:
-			p.level = prev
-			if l, ok := c.nextLevel(i); ok {
-				p.level = l
-			}
+			p.level = c.anchors[p.span].level
 		case breakHere, emergency:
 			p.level = prev
 		}
@@ -262,21 +290,10 @@ func (c *inlineContent) levelEdges() {
 	}
 }
 
-// nextLevel is the level of the first piece holding text after piece i.
-func (c *inlineContent) nextLevel(i int) (bidi.Level, bool) {
-	for _, p := range c.pieces[i+1:] {
-		switch p.kind {
-		case word, gap, atomic, newline, tab:
-			return p.level, true
-		case edge, breakHere, emergency, marker, anchor, softHyphen:
-		}
-	}
-	return 0, false
-}
-
 // visual is a line's pieces as shown in the order they stand from the left, and the
 // place of each in pieces: its spaces at its end at the paragraph's level (L1), then
-// reordered by level (L2). Without reordering, pieces themselves.
+// reordered by level (L2), each at the level it is shown at. Without reordering, pieces
+// themselves.
 func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	if !c.reorders {
 		return pieces, nil
@@ -286,18 +303,41 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 		return pieces, nil
 	}
 	levels := make([]bidi.Level, len(pieces))
+	leveled := true
 	for i := range pieces {
 		levels[i] = c.levelOn(pieces, i, hanging)
+		leveled = leveled && levels[i] == pieces[i].level
 	}
 	order := bidi.Reorder(levels)
-	if inOrder(order) {
+	if leveled && inOrder(order) {
 		return pieces, order
 	}
 	out := make([]piece, len(pieces))
 	for i, k := range order {
 		out[i] = pieces[k]
+		out[i].level = levels[k]
 	}
+
 	return out, order
+}
+
+// tabsLaid is pieces, those of line l, with each tab as wide as the line laid in its own
+// order makes it, where the line may be reordered: a tab reaches a stop from where it
+// stands in the text, wherever the line shows it. Its stop is then 0, its width set.
+func (c *inlineContent) tabsLaid(l line, pieces []piece) []piece {
+	if !c.reorders || !slices.ContainsFunc(pieces, func(p piece) bool { return p.kind == tab }) {
+		return pieces
+	}
+	out := slices.Clone(pieces)
+	walk := c.penOn(l, 0)
+	for i := range out {
+		at := walk.step(out[i], 0)
+		if out[i].kind == tab {
+			out[i].width, out[i].stop = walk.at()-at, 0
+		}
+	}
+
+	return out
 }
 
 // hangingFrom is where the pieces after a line's last content start: its trailing
@@ -312,17 +352,18 @@ func (c *inlineContent) hangingFrom(pieces []piece) int {
 }
 
 // levelOn is the level piece i of a line's pieces is shown at: its own, but for a space
-// kept after the line's last content (from hanging on), at the paragraph's (L1). A
-// collapsible space dropped there, a break of no width, keeps its own: it takes no room,
-// and the edge of a span after it stays by the span's content, as Chrome has it.
+// kept after the line's last content (from hanging on), at the paragraph's (L1), as a
+// tab is wherever it stands. A collapsible space dropped there, a break of no width,
+// keeps its own: it takes no room, and the edge of a span after it stays by the span's
+// content, as Chrome has it.
 func (c *inlineContent) levelOn(pieces []piece, i, hanging int) bidi.Level {
-	if i < hanging {
+	if i < hanging && pieces[i].kind != tab {
 		return pieces[i].level
 	}
 	switch pieces[i].kind {
-	case gap, emergency:
-		return c.base
-	case word, atomic, newline, marker, tab, softHyphen, breakHere, anchor, edge:
+	case gap, emergency, tab:
+		return pieces[i].base
+	case word, atomic, newline, marker, softHyphen, breakHere, anchor, edge:
 	}
 
 	return pieces[i].level
@@ -367,18 +408,21 @@ func inOrder(order []int) bool {
 func (c *inlineContent) ordered(l line) ([]piece, []int) {
 	shown := c.shown(l)
 	shared := len(shown) > 0 && &shown[0] == &c.pieces[l.from]
+	if laid := c.tabsLaid(l, shown); len(laid) > 0 && &laid[0] != &shown[0] {
+		shown, shared = laid, false
+	}
 	shown, order := c.visual(shown)
 	shown, order = c.placeEdges(shown, order, l.from, shared)
 	return shown, order
 }
 
 // trailing reports whether a piece of kind k at a line's end stands at the paragraph's
-// level: a space, or what holds no text.
+// level: a space, a tab, or what holds no text.
 func trailing(k pieceKind) bool {
 	switch k {
-	case gap, breakHere, emergency, anchor, edge:
+	case gap, tab, breakHere, emergency, anchor, edge:
 		return true
-	case word, atomic, newline, marker, tab, softHyphen:
+	case word, atomic, newline, marker, softHyphen:
 	}
 	return false
 }

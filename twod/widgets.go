@@ -180,18 +180,22 @@ func (u *Canvas) registry() *automation.Registry {
 	return slot.Get[automation.Registry](u.windows.world)
 }
 
-func (u *Canvas) record(e automation.Element) {
-	if r := u.registry(); r.Recording() {
-		e.Bounds = draw.Bounds(u.list.Transform(), e.Bounds)
-		if u.scaled != nil {
-			e.Bounds = draw.Bounds(u.scaled.screen, e.Bounds)
-		}
-		if u.win != nil {
-			e.Window = u.win.Title()
-		}
-		e.Focused = e.Focused || u.focused
-		r.Record(e)
+func (u *Canvas) record(e automation.Element) string {
+	r := u.registry()
+	if !r.Recording() {
+		return ""
 	}
+
+	e.Bounds = draw.Bounds(u.list.Transform(), e.Bounds)
+	if u.scaled != nil {
+		e.Bounds = draw.Bounds(u.scaled.screen, e.Bounds)
+	}
+	if u.win != nil {
+		e.Window = u.win.Title()
+	}
+	e.Focused = e.Focused || u.focused
+
+	return r.Record(e)
 }
 
 // Expose publishes a custom-drawn element (an orb, a minimap marker) so
@@ -374,13 +378,13 @@ func (u *Canvas) Screen() geom.Rect {
 // Mouse returns the cursor position in what is drawn next: through the
 // inverse of the current transform, so a moved, turned or scaled element
 // takes clicks where it shows. Under a layer covering the window there
-// (decision 0055) the cursor is far away.
+// (decision 0055), or out of the window (decision 0312), the cursor is far away.
 func (u *Canvas) Mouse() geom.Vec2 {
 	if u.in == nil {
 		return geom.Vec2{}
 	}
 	m := u.Input().Mouse()
-	if !u.takesPointer() {
+	if inputfeed.Of(u.in).PointerGone() || !u.takesPointer() {
 		m = geom.V2(-1e9, -1e9)
 	}
 	return u.Local(m)

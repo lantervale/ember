@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // A reset button presses, is of type reset, and its aria-controls names a
@@ -28,7 +28,7 @@ func (d *Document) resetField(n *Node) *Node {
 		return nil
 	}
 	if p := n.Parent(); p != nil {
-		for _, f := range p.Children() {
+		for f := range dom.ChildrenOf(p) {
 			if !f.IsText() && textOf(d.machine(f)) != nil {
 				return f
 			}
@@ -41,9 +41,10 @@ func (d *Document) resetField(n *Node) *Node {
 func (d *Document) reset(n *Node) {
 	f := d.resetField(n)
 	t := textOf(d.machine(f))
-	if t == nil || t.Empty() {
+	if t == nil || t.Blank() {
 		return
 	}
+	d.dropComposed(t)
 	t.SetValue("")
 	d.fire(f, control.Input|control.Changed)
 }

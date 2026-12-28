@@ -58,7 +58,7 @@ func declaredGIF(w, h uint16) []byte {
 }
 
 func servedOnly(data []byte) ImageFetcher {
-	return func(string) ([]byte, error) { return data, nil }
+	return func(string, RequestModifiers) ([]byte, error) { return data, nil }
 }
 
 func TestAPictureDeclaringMorePixelsThanTheCapIsRefusedUndecoded(t *testing.T) {
@@ -74,7 +74,7 @@ func TestAPictureDeclaringMorePixelsThanTheCapIsRefusedUndecoded(t *testing.T) {
 			assert.Nil(t, got.img)
 			assert.Nil(t, got.anim)
 
-			d := NewDocument()
+			d := usualDocument()
 			assert.Nil(t, d.decoded("huge", data))
 			assert.NotEmpty(t, d.Warnings(), "the page is told")
 		})

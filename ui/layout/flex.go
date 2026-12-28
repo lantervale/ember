@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // flexDir is a flex direction with its axes.
@@ -205,6 +205,8 @@ type flexLine struct {
 }
 
 type flexConstants struct {
+	// unit is the layout units a point holds.
+	unit                  float32
 	dir                   flexDir
 	isRow, isColumn       bool
 	isWrap, isWrapReverse bool
@@ -507,6 +509,7 @@ func (t *tree) flexConstants(n *node, known size, knownIsDefinite bools, parent 
 	hasCross := knownIsDefinite.get(d.cross()) && some(known.get(d.cross()))
 	gapBasis := inner.or(size{})
 	return &flexConstants{
+		unit:                    unitsPerPoint(t.fonts),
 		dir:                     d,
 		isRow:                   d.isRow(),
 		isColumn:                d.isColumn(),
@@ -736,11 +739,10 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 			}
 			return it.replacedMain(d, measured)
 		}()
-		sizedBy := basisStyle
-		if basisStyle.Kind == computed.Auto && !basisStyle.Sized {
-			sizedBy = d.mainLength(it.sizeStyle)
+		if basisStyle.Kind == computed.Auto {
+			it.flexBasis = sizedLength(d.mainLength(it.sizeStyle), it.flexBasis, adjMain, percentMain)
 		}
-		it.flexBasis = sizedLength(sizedBy, it.flexBasis, adjMain, percentMain)
+		it.flexBasis = sizedLength(basisStyle, it.flexBasis, adjMain, percentMain)
 		pbMain := d.mainSum(it.padding) + d.mainSum(it.border)
 		it.flexBasis = fmax(it.flexBasis, pbMain)
 		it.innerFlexBasis = it.flexBasis - pbMain
@@ -1643,6 +1645,10 @@ func distributeRemainingFreeSpace(lines []*flexLine, c *flexConstants) {
 			if reverse {
 				it = l.items[count-1-i]
 			}
+			if idx == 0 && mode == computed.AlignCenter {
+				it.offsetMain = halfOf(free, c.unit)
+				continue
+			}
 			it.offsetMain = computeAlignmentOffset(free, count, c.gap.get(m), mode, reverse, idx == 0)
 		}
 	}
@@ -1658,9 +1664,9 @@ func resolveCrossAutoMargins(lines []*flexLine, c *flexConstants) {
 			switch {
 			case start && end:
 				if c.isRow {
-					it.margin.t, it.margin.b = free/2, free/2
+					it.margin.t, it.margin.b = halfOf(free, c.unit), halfOf(free, c.unit)
 				} else {
-					it.margin.l, it.margin.r = free/2, free/2
+					it.margin.l, it.margin.r = halfOf(free, c.unit), halfOf(free, c.unit)
 				}
 			case start:
 				if c.isRow {
@@ -1702,7 +1708,7 @@ func alignFlexItemCross(it *flexItem, free, maxAbove, maxBelow float32, c *flexC
 		}
 		return free
 	case computed.AlignCenter, computed.AlignAnchorCenter:
-		return free / 2
+		return halfOf(free, c.unit)
 	case computed.AlignBaseline, computed.AlignLastBaseline:
 		if it.atCrossEnd(c) {
 			lineCross := free + it.outerTargetSize.get(c.dir.cross())

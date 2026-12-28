@@ -379,6 +379,10 @@ func (s *snippet) relocate(kept []spec) int {
 		if !moves {
 			continue
 		}
+		if slices.ContainsFunc(kept, func(other spec) bool { return other.path == to }) {
+			s.leaveAt(s.offset(kept[i].Path.Pos()), short(kept[i].path), "the code imports "+short(to)+" too")
+			continue
+		}
 		old, name := packageName(kept[i].path), packageName(to)
 		kept[i].path = to
 		kept[i].text = strconv.Quote(to)

@@ -6,7 +6,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -28,12 +31,12 @@ func TestPhysicalAnchorInsetsIgnoreTheBoxsWritingMode(t *testing.T) {
 		"vertical-rl; direction: ltr",
 		"vertical-rl; direction: rtl",
 	} {
-		target := ui.Div(ui.Class("t"), ui.Style("writing-mode: "+mode))
-		container := ui.Div(ui.Class("c"),
-			ui.Div(ui.Class("a1")),
-			ui.Div(ui.Class("a2")),
+		target := html.Div(ui.Class("t"), css.Style("writing-mode: "+mode))
+		container := html.Div(ui.Class("c"),
+			html.Div(ui.Class("a1")),
+			html.Div(ui.Class("a2")),
 			target)
-		d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+		d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 		d.Body().Append(container)
 
 		d.Layout(geom.V2(800, 600))

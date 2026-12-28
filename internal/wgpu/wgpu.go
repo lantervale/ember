@@ -3,7 +3,7 @@
 // the calls the renderer makes. cgo reads every struct from the vendored
 // webgpu.h and wgpu.h, so nothing is laid out by hand; the library itself
 // is opened at run time, so building needs only the header, and only a
-// running game needs the library (task wgpu fetches it).
+// running game needs the library (tools/wgpu fetches it).
 package wgpu
 
 /*
@@ -17,11 +17,15 @@ import "C"
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"unsafe"
+
+	"github.com/lantervale/ember/internal/wgpulib"
 )
 
 // LibraryEnv names the wgpu-native library to load, ahead of the places
@@ -39,6 +43,9 @@ const FallbackEnv = "EMBER_WGPU_FALLBACK"
 // reach.
 const OptionalEnv = "EMBER_GPU_OPTIONAL"
 
+// ErrNoLibrary is why Load fails when wgpu-native is in none of the places it looks in.
+var ErrNoLibrary = errors.New("wgpu: the library is missing")
+
 //nolint:gochecknoglobals // the library opens once per process
 var loaded struct {
 	once sync.Once
@@ -47,9 +54,12 @@ var loaded struct {
 }
 
 // Load opens wgpu-native once: from EMBER_WGPU_LIB, else beside the
-// executable, else, in a macOS app, from its Contents/Frameworks, else
-// from internal/wgpu/lib in the source tree, where task wgpu puts it (not
-// for a build made with -trimpath, which knows no source tree).
+// executable, else, in a macOS app, from its Contents/Frameworks, in an
+// iOS app from its Frameworks, else from internal/wgpu/lib in the source
+// tree, where task wgpu puts it (not for a build made with -trimpath,
+// which knows no source tree), else from the user's caches, where
+// tools/wgpu puts it for a program of any folder (not on iOS, where an
+// app ships its own).
 func Load() error {
 	loaded.once.Do(func() {
 		var tried []string
@@ -66,10 +76,11 @@ func Load() error {
 			return
 		}
 		loaded.err = fmt.Errorf(
-			"wgpu: no %s; run task wgpu, or set %s (looked in %v)",
+			"%w: no %s, looked for at\n\t%s\n(%s names another place)",
+			ErrNoLibrary,
 			libraryName(),
+			strings.Join(tried, "\n\t"),
 			LibraryEnv,
-			tried,
 		)
 	})
 	return loaded.err
@@ -78,23 +89,26 @@ func Load() error {
 // Library is the path Load opened.
 func Library() string { return loaded.path }
 
-// goosDarwin is macOS's GOOS; the backends are wgpu's, by name.
+// goosDarwin is macOS's GOOS and goosIOS the iPhone's; the backends are
+// wgpu's, by name.
 const (
 	goosDarwin    = "darwin"
+	goosIOS       = "ios"
 	backendOpenGL = "OpenGL"
 	backendVulkan = "Vulkan"
 )
 
-func libraryName() string { return libraryFor(runtime.GOOS) }
+func libraryName() string { return wgpulib.Name(runtime.GOOS) }
 
-func libraryFor(goos string) string {
-	switch goos {
-	case "windows":
-		return "wgpu_native.dll"
-	case goosDarwin:
-		return "libwgpu_native.dylib"
+// libraryFolder is the folder of internal/wgpu/lib that task wgpu fills
+// for a platform, <os>-<arch>; the iOS simulator's library is its own
+// build, so in the simulator it is iossimulator-<arch>.
+func libraryFolder(goos, goarch string, simulator bool) string {
+	if goos == goosIOS && simulator {
+		return "iossimulator-" + goarch
 	}
-	return "libwgpu_native.so"
+
+	return goos + "-" + goarch
 }
 
 func candidates() []string {
@@ -110,13 +124,24 @@ func candidatesFor(goos, exe string) []string {
 		out = append(out, p)
 	}
 	if exe != "" {
-		out = append(out, filepath.Join(filepath.Dir(exe), libraryFor(goos)))
-		if goos == goosDarwin {
-			out = append(out, filepath.Join(filepath.Dir(exe), "..", "Frameworks", libraryFor(goos)))
+		out = append(out, filepath.Join(filepath.Dir(exe), wgpulib.Name(goos)))
+		switch goos {
+		case goosDarwin:
+			out = append(out, filepath.Join(filepath.Dir(exe), "..", "Frameworks", wgpulib.Name(goos)))
+		case goosIOS:
+			out = append(out, filepath.Join(filepath.Dir(exe), "Frameworks", wgpulib.Name(goos)))
 		}
 	}
 	if _, file, _, ok := runtime.Caller(0); ok && filepath.IsAbs(file) {
-		out = append(out, filepath.Join(filepath.Dir(file), "lib", runtime.GOOS+"-"+runtime.GOARCH, libraryName()))
+		folder := libraryFolder(runtime.GOOS, runtime.GOARCH, simulator())
+		out = append(out, filepath.Join(filepath.Dir(file), "lib", folder, libraryName()))
+	}
+	if goos == goosIOS {
+		return out
+	}
+
+	if fetched, err := wgpulib.Path(goos, runtime.GOARCH); err == nil {
+		out = append(out, fetched)
 	}
 	return out
 }
@@ -234,7 +259,7 @@ func (i *Instance) RequestAdapter(compatible *Surface) (*Adapter, error) {
 // platform, in its order.
 func Backends() []string {
 	switch runtime.GOOS {
-	case goosDarwin, "ios":
+	case goosDarwin, goosIOS:
 		return []string{"Metal"}
 	case "windows":
 		return []string{"Direct3D 12", backendVulkan, backendOpenGL}
@@ -292,6 +317,19 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 	}
 	d := C.WGPUDevice(w.object)
 	return &Device{h: d, q: C.e_wgpuDeviceGetQueue(d), inst: ad.inst, timestamps: timestamps}, nil
+}
+
+// UniformLimit is the most bytes of a uniform buffer a bind group may bind, 0 when the device
+// does not say.
+func (d *Device) UniformLimit() int {
+	var a arena
+	defer a.free()
+	limits := alloc[C.WGPULimits](&a)
+	if C.e_wgpuDeviceGetLimits(d.h, limits) != C.WGPUStatus_Success {
+		return 0
+	}
+
+	return int(min(uint64(limits.maxUniformBufferBindingSize), math.MaxInt32))
 }
 
 // TakeError is the last error no error scope caught, nil for none, and

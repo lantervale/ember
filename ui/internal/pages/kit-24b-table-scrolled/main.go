@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -19,7 +21,7 @@ body { background-color: var(--window-color); padding: 16px; }
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	var rows []*ui.Node
 	for i := range 60 {
 		rows = append(rows, kit.TableRow(fmt.Sprintf("tile_%02d.png", i), fmt.Sprintf("%d KB", 3+i*7%90), "Picture"))
@@ -31,6 +33,6 @@ func main() {
 	d.SetSelected(kit.TableGrid(table), 25)
 	d.Layout(geom.V2(412, 232))
 	head := kit.TableGrid(table).Children()[0].Box()
-	dom.Data(table).Scroll = geom.V2(0, rows[25].Box().Y-head.Y-head.H)
+	dom.Data(table).SetScroll(geom.V2(0, rows[25].Box().Y-head.Y-head.H))
 	pages.Run(d, 412, 232)
 }

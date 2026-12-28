@@ -20,6 +20,9 @@ import (
 	"image/color"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/ico/icotest"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -198,7 +201,7 @@ func bitmaps() [][]byte {
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}}
-	d := ui.NewDocument(ui.Stylesheet(files, "page.css"))
+	d := usual.Document(css.Stylesheet(files, "page.css"))
 	for kind, pictures := range map[string][][]byte{icoKind: icons(), "bmp": bitmaps()} {
 		if kind == icoKind {
 			n := len(pictures) - 2
@@ -217,10 +220,10 @@ func main() {
 			if _, ok := files[name]; !ok {
 				break
 			}
-			d.Body().Append(ui.Img(ui.Attr("src", name)))
+			d.Body().Append(html.Img(ui.Attr("src", name)))
 		}
 	}
 	files["small.ico"] = &fstest.MapFile{Data: icotest.ICO(bitmap(8, index).Entry(), flat(2*side, 32, 0xffc82828))}
-	d.Body().Append(ui.Img(ui.Attr("src", "small.ico"), ui.Style("width: 12px; height: 12px")))
+	d.Body().Append(html.Img(ui.Attr("src", "small.ico"), css.Style("width: 12px; height: 12px")))
 	pages.Run(d, 492, 264)
 }

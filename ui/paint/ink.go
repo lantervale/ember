@@ -1,43 +1,166 @@
 package paint
 
 import (
+	"fmt"
+	"math"
+
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/cull"
 )
 
-// inked works t's boxes' Ink and Loose out unless they stand (Inked).
+// inked works t's boxes' Ink and Loose out unless they stand (Inked): after
+// a layout that kept the others, those of the boxes it wrote alone.
 func inked(t *box.Tree) {
-	if !t.Inked {
-		blends, backdrops := bound(t.Root)
-		t.Grouped = blends || backdrops
-		t.Inked = true
+	if t.Inked {
+		return
+	}
+	kept := t.InkKept
+	if kept {
+		boundWritten(t.Root)
+	} else {
+		bound(t.Root)
+	}
+	t.Grouped = t.Root.Blends || t.Root.Backdrops
+	t.Inked, t.InkKept = true, true
+
+	if kept && cull.Now() == cull.Check {
+		checkInk(t)
+	}
+}
+
+// fewMoved is how many boxes Reink works out one by one. Each walks what
+// holds it: past some, the whole page once costs less.
+const fewMoved = 32
+
+// Reink works the ink of moved out again, with that of the boxes under and
+// above them, in a tree whose other boxes' ink stands: a frame in which one
+// element of a long page moves walks that element's boxes, not the page. A
+// tree none of whose ink stands is left to the next paint or hit test.
+func Reink(t *box.Tree, moved []*box.Box) {
+	if t == nil || t.Root == nil || !t.InkKept {
+		return
+	}
+	if len(moved) > fewMoved {
+		t.DropInk()
+		return
+	}
+	inked(t)
+	for _, b := range moved {
+		reinkBox(b)
+		if b.Parts == nil {
+			continue
+		}
+		for _, part := range b.Parts.Boxes {
+			reinkBox(part)
+		}
+	}
+	t.Grouped = t.Root.Blends || t.Root.Backdrops
+
+	if cull.Now() == cull.Check {
+		checkInk(t)
+	}
+}
+
+// reinkBox works b's ink out again, with that of the boxes under and above it.
+func reinkBox(b *box.Box) {
+	bound(b)
+	for a := b.Parent; a != nil; a = a.Parent {
+		settle(a)
+	}
+}
+
+// inkOfBox is what bound works out of a box.
+type inkOfBox struct {
+	ink                                     geom.Rect
+	loose, group, canvas, blends, backdrops bool
+	rise, heldRise                          uint32
+}
+
+// checkInk reports the first box whose ink the whole walk works out
+// otherwise than it stands.
+func checkInk(t *box.Tree) {
+	stood := map[*box.Box]inkOfBox{}
+	eachBox(t.Root, func(b *box.Box) { stood[b] = inkNow(b) })
+	bound(t.Root)
+
+	var wrong *box.Box
+	eachBox(t.Root, func(b *box.Box) {
+		if wrong == nil && stood[b] != inkNow(b) {
+			wrong = b
+		}
+	})
+	if wrong != nil {
+		cull.Differ(fmt.Sprintf("the ink of %s: %v, %v walking every box", named(wrong), stood[wrong], inkNow(wrong)))
+	}
+}
+
+func inkNow(b *box.Box) inkOfBox {
+	return inkOfBox{
+		ink:       b.Ink,
+		loose:     b.Loose,
+		group:     b.Group,
+		canvas:    b.Canvas,
+		blends:    b.Blends,
+		backdrops: b.Backdrops,
+		rise:      b.Rise,
+		heldRise:  b.HeldRise,
+	}
+}
+
+func eachBox(b *box.Box, do func(b *box.Box)) {
+	do(b)
+	for _, c := range b.Children {
+		eachBox(c, do)
 	}
 }
 
 // bound sets the Ink and Loose of b and of the boxes under it, children
-// first: b's own ink, every rectangle paint culls a part of it by, and
+// first.
+func bound(b *box.Box) {
+	for _, c := range b.Children {
+		bound(c)
+	}
+	settle(b)
+}
+
+// boundWritten is bound for the boxes under b, and b, a layout wrote since
+// their ink was worked out.
+func boundWritten(b *box.Box) {
+	if b.Settled {
+		return
+	}
+	for _, c := range b.Children {
+		boundWritten(c)
+	}
+	settle(b)
+}
+
+// settle sets the Ink and Loose of b from those its children have: b's own
+// ink, every rectangle paint culls a part of it by, and
 // its children's where b's overflow doesn't cut them on both axes, in
 // which case nothing under b shows outside it. A child of a box that
 // scrolls without cutting counts where the scroll draws it. A box with a loose child
-// is loose, so the walk reaches the child. It reports whether an element
-// under b mixes, or filters its backdrop, in a group above b; b is a group
-// (Group) when it is the one.
-func bound(b *box.Box) (bool, bool) {
+// is loose, so the walk reaches the child.
+func settle(b *box.Box) {
 	var blends, backdrops bool
 	st := shown(b)
+	b.HeldRise = 0
 	r, loose := ownInk(b, st), looseItself(b, st)
 	cuts := st.Overflow.Width != computed.Visible && st.Overflow.Height != computed.Visible &&
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
 	canvas := b.Kind == box.Element && b.Node != nil && (b.Node.Tag() == dom.Canvas || b.Node.Tag() == dom.Iframe)
 	// a clip widened by overflow-clip-margin shows its children up to it
-	margin, widened := clipRect(b, geom.Vec2{})
-	widened = cuts && widened && st.ClipMargin != (computed.ClipMargin{})
+	margin, widened := geom.Rect{}, false
+	if cuts && st.ClipMargin != (computed.ClipMargin{}) {
+		margin, widened = clipRect(b, geom.Vec2{})
+	}
 	for _, c := range b.Children {
-		bl, bd := bound(c)
-		blends, backdrops = blends || bl, backdrops || bd
+		blends, backdrops = blends || c.Blends, backdrops || c.Backdrops
 		canvas = canvas || c.Canvas
+		b.HeldRise = max(b.HeldRise, c.Rise)
 		child := geom.Rect{X: c.Ink.X + c.Pos.X - b.Scroll.X, Y: c.Ink.Y + c.Pos.Y - b.Scroll.Y, W: c.Ink.W, H: c.Ink.H}
 		switch {
 		case c.Loose:
@@ -54,16 +177,53 @@ func bound(b *box.Box) (bool, bool) {
 	if s, ok := clipShapeOf(b, geom.Vec2{}, st); ok {
 		r = intersect(r, s.bounds)
 	}
-	b.Ink, b.Loose, b.Group, b.Canvas = r, loose, false, canvas
+	b.Ink, b.Loose, b.Canvas = r, loose, canvas
+	b.Settled = true
+	b.Rise = riseOf(b, st)
+	settleGroup(b, st, blends, backdrops)
+}
+
+// settleGroup says whether b is the group that what it holds mixes in or filters the
+// backdrop of, and whether b, or what it holds, does so in a group above b. blends and
+// backdrops are what its children answer.
+func settleGroup(b *box.Box, st *computed.Computed, blends, backdrops bool) {
+	b.Group, b.Blends, b.Backdrops = false, blends, backdrops
 	if b.Kind != box.Element {
-		return blends, backdrops
+		return
 	}
-	if blends && isolates(st) || backdrops && backdropRoot(st) {
-		b.Group = true
+
+	apart := keptApart(b, st)
+	isolated := apart || isolates(st)
+	root := apart || backdropRoot(st)
+	b.Group = blends && isolated || backdrops && root
+	b.Blends = blends && !isolated || !apart && st.BlendMode != computed.BlendNormal
+	b.Backdrops = backdrops && !root || !apart && len(st.BackdropFilters) > 0
+}
+
+// riseOf is b's Rise, its HeldRise worked out. What a stacking context holds
+// stacks inside it, unless a line-clamp hides the context itself.
+func riseOf(b *box.Box, st *computed.Computed) uint32 {
+	if b.Kind != box.Element {
+		return b.HeldRise
 	}
-	blends = blends && !isolates(st) || st.BlendMode != computed.BlendNormal
-	backdrops = backdrops && !backdropRoot(st) || len(st.BackdropFilters) > 0
-	return blends, backdrops
+
+	how, z := placedAlone(b, st)
+	hoisted := how == standsWhole || how == standsInPlace
+
+	own := uint32(0)
+	if hoisted && z >= 0 {
+		own = riseAt(z)
+	}
+	if how == standsWhole && !b.Discarded {
+		return own
+	}
+
+	return max(own, b.HeldRise)
+}
+
+// riseAt is the Rise of a box at z-index z, zero or more.
+func riseAt(z int) uint32 {
+	return uint32(min(z, math.MaxInt32)) + 1 //nolint:gosec // bounded: a z-index has 32 bits
 }
 
 // ownInk is what b itself draws and is hit at, in its own space: an

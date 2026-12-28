@@ -6,8 +6,11 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -25,16 +28,16 @@ type page struct {
 }
 
 func newPage(_ *testing.T) *page {
-	p := &page{doc: ui.NewDocument(), win: platform.NewWindow(platform.Size(640, 360))}
-	p.solid = ui.Input(ui.ID("solid"), ui.Type("checkbox"))
-	p.name = ui.Input(ui.ID("name"), ui.Attr("placeholder", "who"), ui.Style("width: 200px; height: 24px"))
-	p.shape = ui.Select(ui.ID("shape"), ui.Style("width: 120px; height: 24px"),
-		ui.Option(ui.Text("rectangle")), ui.Option(ui.Text("ellipse")), ui.Option(ui.Text("polygon")))
-	p.save = ui.Button(ui.Style("width: 80px; height: 24px"), ui.Text("Save"))
-	p.summary = ui.Summary(ui.ID("title"), ui.Text("object 1"))
-	p.caption = ui.Span(ui.ID("caption"), ui.Text("hello"))
-	p.details = ui.Details(ui.ID("object-1"), p.summary, ui.Div(ui.Text("inside")))
-	p.doc.Body().Append(ui.Section(ui.ID("inspector"), p.solid, p.name, p.shape, p.save, p.details, p.caption))
+	p := &page{doc: usual.Document(), win: platform.NewWindow(platform.Size(640, 360))}
+	p.solid = html.Input(ui.ID("solid"), ui.Type("checkbox"))
+	p.name = html.Input(ui.ID("name"), ui.Attr("placeholder", "who"), css.Style("width: 200px; height: 24px"))
+	p.shape = html.Select(ui.ID("shape"), css.Style("width: 120px; height: 24px"),
+		html.Option(ui.Text("rectangle")), html.Option(ui.Text("ellipse")), html.Option(ui.Text("polygon")))
+	p.save = html.Button(css.Style("width: 80px; height: 24px"), ui.Text("Save"))
+	p.summary = html.Summary(ui.ID("title"), ui.Text("object 1"))
+	p.caption = html.Span(ui.ID("caption"), ui.Text("hello"))
+	p.details = html.Details(ui.ID("object-1"), p.summary, html.Div(ui.Text("inside")))
+	p.doc.Body().Append(html.Section(ui.ID("inspector"), p.solid, p.name, p.shape, p.save, p.details, p.caption))
 	p.win.Add(p.doc)
 	p.auto = automation.New(automation.Recording())
 	p.w = ember.New(ember.Automation(p.auto)).AddEntities(p.win)
@@ -211,7 +214,7 @@ func TestTheKeysOpenASelectAndChooseAnOption(t *testing.T) {
 
 func TestAutomationDoesNotSeeWhatIsNotDisplayed(t *testing.T) {
 	p := newPage(t)
-	p.caption.SetStyle("display: none")
+	css.SetStyle(p.caption, "display: none")
 	p.w.RunFrames(2)
 	_, all := p.auto.Snapshot("", "")
 	for _, e := range all {
@@ -234,11 +237,11 @@ func TestADisabledAttributeSetLaterStopsTheControl(t *testing.T) {
 }
 
 func TestNamesSkipTooltipsAndHiddenText(t *testing.T) {
-	doc := ui.NewDocument()
-	save := ui.Button(ui.Text("Save"),
-		ui.Span(ui.Attr("role", "tooltip"), ui.Text("Writes the tileset")),
-		ui.Span(ui.Style("display: none"), ui.Text("hidden")))
-	doc.Body().Append(ui.Section(ui.ID("bar"), save))
+	doc := usual.Document()
+	save := html.Button(ui.Text("Save"),
+		html.Span(ui.Attr("role", "tooltip"), ui.Text("Writes the tileset")),
+		html.Span(css.Style("display: none"), ui.Text("hidden")))
+	doc.Body().Append(html.Section(ui.ID("bar"), save))
 	win := platform.NewWindow(platform.Size(320, 200))
 	win.Add(doc)
 	auto := automation.New(automation.Recording())

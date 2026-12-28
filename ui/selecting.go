@@ -2,18 +2,17 @@ package ui
 
 import (
 	"math"
-	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -50,6 +49,7 @@ func (d *Document) pressSelection(at geom.Vec2, extend bool) {
 		return
 	}
 	d.clearOtherSelections()
+	d.startDragScroll(at)
 	s := &d.sel
 	if s.clicks > 0 && s.clicks < byBlock && d.clock-s.clickAt <= doubleClick && at.Sub(s.clickWhere).Len() <= clickSlop {
 		s.clicks++
@@ -145,7 +145,7 @@ func (d *Document) heldRightSelection(in *input.State, at geom.Vec2) {
 		return
 	case !in.Down(input.MouseRight):
 		s.rightArmed = false
-		d.dragScrollEnded()
+		d.endDragScroll()
 		if s.rightDragged && s.anchor != s.focus {
 			d.events = append(d.events, RightDragSelected{Node: d.body})
 		}
@@ -156,6 +156,7 @@ func (d *Document) heldRightSelection(in *input.State, at geom.Vec2) {
 			return
 		}
 		d.clearOtherSelections()
+		d.startDragScroll(s.rightFrom)
 		s.rightDragged, s.clicks, s.unit = true, 0, byCharacter
 		d.point(s.rightAt, s.rightAt)
 	}
@@ -186,11 +187,13 @@ func (d *Document) unitAt(p Position) (Position, Position) {
 
 // dragSelection takes the held selection's focus to the place nearest
 // at, anywhere in the text: by characters, or by words or blocks after a
-// double or a triple click, what that click took staying selected. Past
-// an edge of a container that scrolls the text, it scrolls it.
+// double or a triple click, what that click took staying selected. Near
+// or past an edge of a container that scrolls the text, it scrolls it.
 func (d *Document) dragSelection(at geom.Vec2) {
 	s := &d.sel
-	d.scrollSelection(at)
+	if s.anchor.Node != nil && d.tree != nil {
+		d.scrollDrag(scrollableRound(d.tree.Of[s.anchor.Node]), at)
+	}
 	p, ok := d.positionNear(at, nil)
 	if !ok || s.anchor.Node == nil {
 		return
@@ -208,82 +211,6 @@ func (d *Document) dragSelection(at geom.Vec2) {
 		to = s.base[1]
 	}
 	d.point(s.base[0], to)
-}
-
-// selectionScroll is how fast a drag past a container's edge scrolls it,
-// in points a second for each point past the edge, and the least speed.
-const (
-	selectionScroll    = 12
-	selectionScrollMin = 80
-)
-
-// scrollSelection scrolls the innermost container round the selection's
-// anchor that the pointer is past an edge of, and that can still scroll
-// that way: up and down, and sideways.
-func (d *Document) scrollSelection(at geom.Vec2) {
-	s := &d.sel
-	dt := min(max(d.clock-s.scrolledAt, 0), 0.05)
-	s.scrolledAt = d.clock
-	if s.anchor.Node == nil || d.tree == nil {
-		return
-	}
-	for _, b := range scrollContainers(d.tree.Of[s.anchor.Node]) {
-		bars := paint.BarsOf(b, origin(b))
-		past := geom.V2(pastEdge(at.X, bars.View.X, bars.View.W), pastEdge(at.Y, bars.View.Y, bars.View.H))
-		if !canScroll(bars, geom.V2(past.X, 0)) {
-			past.X = 0
-		}
-		if !canScroll(bars, geom.V2(0, past.Y)) {
-			past.Y = 0
-		}
-		if past == (geom.Vec2{}) {
-			continue
-		}
-		off := bars.Scroll
-		off.X += dragSpeed(past.X) * dt
-		off.Y += dragSpeed(past.Y) * dt
-		d.scrollerOf(b.Node).glide = nil
-		d.setScroll(b, bars.Clamp(off))
-		if !slices.Contains(s.dragScrolled, b.Node) {
-			s.dragScrolled = append(s.dragScrolled, b.Node)
-		}
-		return
-	}
-}
-
-// dragScrollEnded snaps the containers a drag past their edge scrolled,
-// as Chrome once the drag ends.
-func (d *Document) dragScrollEnded() {
-	s := &d.sel
-	for _, n := range s.dragScrolled {
-		if b := d.scroller(n); b != nil && d.inDocument(n) {
-			d.scrollBoxTo(b, b.Scroll, snapEnd, true, false)
-		}
-	}
-	s.dragScrolled = s.dragScrolled[:0]
-}
-
-// pastEdge is how far v lies before at or past at+size, negative before.
-func pastEdge(v, at, size float32) float32 {
-	switch {
-	case v < at:
-		return v - at
-	case v > at+size:
-		return v - at - size
-	}
-	return 0
-}
-
-// dragSpeed is how fast a drag past points beyond an edge scrolls, in
-// points a second.
-func dragSpeed(past float32) float32 {
-	switch {
-	case past > 0:
-		return max(past*selectionScroll, selectionScrollMin)
-	case past < 0:
-		return min(past*selectionScroll, -selectionScrollMin)
-	}
-	return 0
 }
 
 // overText reports whether at is on the text of hit, the box under the

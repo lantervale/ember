@@ -22,7 +22,7 @@ func fieldOf(t *testing.T, field *Node) *control.Text {
 
 func TestAnInputsCaretStandsAfterItsWidenedSpaces(t *testing.T) {
 	plain := fieldOf(t, Input(Attr("value", " ab cd\u00a0ef")))
-	spaced := fieldOf(t, Input(Attr("value", " ab cd\u00a0ef"), Style("word-spacing: 10px")))
+	spaced := fieldOf(t, Input(Attr("value", " ab cd\u00a0ef"), styleText("word-spacing: 10px")))
 	for i, gaps := range []float32{0, 1, 1, 1, 2, 2, 2, 3, 3, 3} {
 		assert.InDelta(t, plain.Layout.X(i)+10*gaps, spaced.Layout.X(i), 0.01, "position %d", i)
 	}
@@ -31,15 +31,15 @@ func TestAnInputsCaretStandsAfterItsWidenedSpaces(t *testing.T) {
 func TestAnInputsCaretStandsAfterItsSpacedLetters(t *testing.T) {
 	plain := fieldOf(t, Input(Attr("value", "ab cd")))
 	spaced := fieldOf(t,
-		Input(Attr("value", "ab cd"), Style("letter-spacing: 2px; word-spacing: 1em; font-size: 20px")))
-	big := fieldOf(t, Input(Attr("value", "ab cd"), Style("font-size: 20px")))
+		Input(Attr("value", "ab cd"), styleText("letter-spacing: 2px; word-spacing: 1em; font-size: 20px")))
+	big := fieldOf(t, Input(Attr("value", "ab cd"), styleText("font-size: 20px")))
 	assert.Greater(t, big.Layout.X(5), plain.Layout.X(5))
 	assert.InDelta(t, big.Layout.X(2)+4, spaced.Layout.X(2), 0.01)
 	assert.InDelta(t, big.Layout.X(5)+10+20, spaced.Layout.X(5), 0.01, "five letters of 2 and a space of an em")
 }
 
 func TestAClickInAWordSpacedInputPlacesTheCaretWhereItsTextIsDrawn(t *testing.T) {
-	field := Input(Attr("value", "ab cd ef"), Style("word-spacing: 30px"))
+	field := Input(Attr("value", "ab cd ef"), styleText("word-spacing: 30px"))
 	d, w, in := typed(t, field)
 	m := textOf(d.machine(field))
 	b := d.tree.Of[field]
@@ -62,7 +62,7 @@ func TestAClickInAWordSpacedInputPlacesTheCaretWhereItsTextIsDrawn(t *testing.T)
 }
 
 func TestAnInputsSelectionCoversItsWidenedSpaces(t *testing.T) {
-	field := Input(Attr("value", "ab cd"), Style("word-spacing: 30px"))
+	field := Input(Attr("value", "ab cd"), styleText("word-spacing: 30px"))
 	m := fieldOf(t, field)
 	plain := fieldOf(t, Input(Attr("value", "ab cd")))
 	m.Editor.Select(2, 3)
@@ -74,7 +74,7 @@ func TestAnInputsLayoutFollowsItsWordSpacing(t *testing.T) {
 	field := Input(Attr("value", "ab cd"))
 	d, w, _ := typed(t, field)
 	before := textOf(d.machine(field)).Layout.X(5)
-	field.SetStyle("word-spacing: 12px")
+	field.SetAttr("style", "word-spacing: 12px")
 	w.RunFrames(2)
 	assert.InDelta(t, before+12, textOf(d.machine(field)).Layout.X(5), 0.01)
 }
@@ -82,7 +82,7 @@ func TestAnInputsLayoutFollowsItsWordSpacing(t *testing.T) {
 func TestATextareasCaretStandsAfterItsWidenedSpacesOnEachLine(t *testing.T) {
 	value := "ab cd\n ef gh"
 	plain := fieldOf(t, Textarea(Attr("cols", "40"), Text(value)))
-	spaced := fieldOf(t, Textarea(Attr("cols", "40"), Style("word-spacing: 10px"), Text(value)))
+	spaced := fieldOf(t, Textarea(Attr("cols", "40"), styleText("word-spacing: 10px"), Text(value)))
 	require.Equal(t, 2, spaced.Layout.Lines())
 	for i, gaps := range []float32{0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 2, 2, 2} {
 		assert.InDelta(t, plain.Layout.X(i)+10*gaps, spaced.Layout.X(i), 0.01, "position %d", i)
@@ -92,8 +92,8 @@ func TestATextareasCaretStandsAfterItsWidenedSpacesOnEachLine(t *testing.T) {
 func TestAWrappedTextareasDroppedSpaceIsWidenedToo(t *testing.T) {
 	value := "aaaa bbbb cccc dddd eeee ffff gggg hhhh"
 	narrow := "width: 120px; font-size: 16px;"
-	plain := fieldOf(t, Textarea(Style(narrow), Text(value)))
-	spaced := fieldOf(t, Textarea(Style(narrow+"word-spacing: 4px"), Text(value)))
+	plain := fieldOf(t, Textarea(styleText(narrow), Text(value)))
+	spaced := fieldOf(t, Textarea(styleText(narrow+"word-spacing: 4px"), Text(value)))
 	require.Greater(t, plain.Layout.Lines(), 1)
 	require.Equal(t, plain.Layout.Lines(), spaced.Layout.Lines(), "4 more a space breaks no other way here")
 	_, end := spaced.Layout.Span(0)

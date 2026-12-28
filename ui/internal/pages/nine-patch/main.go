@@ -6,6 +6,9 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,10 +27,10 @@ body { padding: 12px; margin: 0; display: flex; flex-wrap: wrap; align-items: fl
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "panel.png": {Data: panel}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "panel.png": {Data: panel}},
 		"page.css"))
 	for _, size := range []string{"a", "b", "c", "d"} {
-		d.Body().Append(ui.Div(ui.Class("patch", size)))
+		d.Body().Append(html.Div(ui.Class("patch", size)))
 	}
 	pages.Run(d, 360, 160)
 }

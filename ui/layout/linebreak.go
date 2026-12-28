@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 //go:generate go run -tags chrome ./gen -out asciibreaks_gen.go
@@ -36,7 +36,7 @@ func asIdeograph(r rune, s computed.Strictness) bool {
 		return s == computed.StrictnessNormalCJK || s == computed.StrictnessLooseCJK
 	case strings.ContainsRune(iterationMarks, r):
 		return s == computed.StrictnessLoose || s == computed.StrictnessLooseCJK
-	case strings.ContainsRune("・：；‼⁇⁈⁉！？", r):
+	case strings.ContainsRune("・･：；‼⁇⁈⁉！？", r):
 		return s == computed.StrictnessLooseCJK
 	}
 	return false
@@ -145,7 +145,7 @@ func looseBreaks(text, classed string, strictness func(pos int) computed.Strictn
 			switch {
 			case b == '‐' || b == '–':
 				breaks = ideographic(before)
-			case strings.ContainsRune("％℃‰′″￠", b):
+			case strings.ContainsRune("％﹪℃℉‰′″‵￠", b):
 				breaks = ideographic(before) || unicode.IsDigit(a)
 			case b == '°':
 				breaks = ideographic(before)

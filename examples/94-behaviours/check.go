@@ -3,18 +3,19 @@ package main
 import (
 	"log"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 // check is a torch lit and put out by a click or Space: one element with
 // parts in it, checked as a checkbox is.
 func check(doc *ui.Document) *ui.Node {
-	flame := ui.Span(ui.Class("flame"))
-	name := ui.Span(
+	flame := html.Span(ui.Class("flame"))
+	name := html.Span(
 		ui.Class("name"),
 		ui.Text("Torch"),
 	)
-	state := ui.Span(
+	state := html.Span(
 		ui.Class("count"),
 		ui.Text("lit"),
 	)

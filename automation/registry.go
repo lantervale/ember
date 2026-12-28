@@ -125,7 +125,8 @@ func (r *Registry) init() {
 }
 
 // Take returns the act queued for the element id, if any. Widgets call it
-// before drawing, apply the act, then Record their final state.
+// before drawing, apply the act, then Record their final state. The second
+// element of one id takes its acts as "id#2", the name Record gives it.
 func (r *Registry) Take(id string) *Act {
 	if !r.Recording() {
 		return nil
@@ -143,10 +144,11 @@ func (r *Registry) Take(id string) *Act {
 }
 
 // Record adds an element drawn this frame. Duplicate IDs within a frame get
-// a "#n" suffix so every element stays addressable.
-func (r *Registry) Record(e Element) {
+// a "#n" suffix so every element stays addressable. It returns the ID the element has with
+// it, the one that Take gives its acts by; "" while nothing is recorded.
+func (r *Registry) Record(e Element) string {
 	if !r.Recording() {
-		return
+		return ""
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -162,6 +164,8 @@ func (r *Registry) Record(e Element) {
 		delete(r.taken, e.ID)
 		a.done <- Result{Element: e}
 	}
+
+	return e.ID
 }
 
 // Queue schedules an act for an element and returns a channel receiving
@@ -190,7 +194,7 @@ func (r *Registry) EndFrame(frame uint64) {
 		live := q[:0]
 		for _, a := range q {
 			if a.age++; a.age > actTimeout {
-				a.done <- Result{Err: fmt.Errorf("%w: %s", ErrNotFound, id)}
+				a.done <- Result{Err: fmt.Errorf("%w: %s; %s", ErrNotFound, id, r.drawn())}
 				continue
 			}
 			live = append(live, a)
@@ -202,6 +206,27 @@ func (r *Registry) EndFrame(frame uint64) {
 		}
 	}
 	r.mu.Unlock()
+}
+
+// maxNamed is how many of the names drawn an act that found nothing lists.
+const maxNamed = 20
+
+// drawn says which names an act could have had in the last frame.
+func (r *Registry) drawn() string {
+	if len(r.published) == 0 {
+		return "nothing is drawn"
+	}
+
+	names := make([]string, 0, maxNamed)
+	for _, e := range r.published[:min(len(r.published), maxNamed)] {
+		names = append(names, e.ID)
+	}
+
+	list := "drawn are " + strings.Join(names, ", ")
+	if more := len(r.published) - len(names); more > 0 {
+		list += fmt.Sprintf(" and %d more", more)
+	}
+	return list
 }
 
 // Snapshot returns the last published frame, filtered by window title and

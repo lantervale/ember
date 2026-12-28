@@ -10,10 +10,12 @@ import (
 	"log"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 //go:embed walker.png tiles.png
@@ -21,8 +23,37 @@ var files embed.FS
 
 // page draws each tag as its name over a 48 × 6 bar, and keeps the score
 // in the window's top-right corner.
-const page = `.tag { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
-.tag > .kit-progress { width: 48px; height: 6px; } #score { position: fixed; right: 16px; top: 12px; font-size: 20px; }`
+func page() style.Stylesheet {
+	tag := style.Rule(
+		selector.Class("tag"),
+		style.Display(style.DisplayFlex),
+		style.FlexDirection(style.FlexColumn),
+		style.AlignItems(style.AlignCenter),
+		style.Gap(style.Px(2)),
+		style.FontSize(style.Px(12)),
+	)
+
+	bar := style.Rule(
+		selector.Class("tag").Child(selector.Class("kit-progress")),
+		style.Width(style.Px(48)),
+		style.Height(style.Px(6)),
+	)
+
+	score := style.Rule(
+		selector.ID("score"),
+		style.Position(style.PositionFixed),
+		style.Right(style.Px(16)),
+		style.Top(style.Px(12)),
+		style.FontSize(style.Px(20)),
+	)
+
+	return style.Sheet(
+		"page",
+		tag,
+		bar,
+		score,
+	)
+}
 
 func main() {
 	win := platform.NewWindow(
@@ -55,7 +86,9 @@ func main() {
 
 // newHUD is the Document over the meadow: the walkers' tags and the score.
 func newHUD(walkers []*walker) (*ui.Document, *ui.Node) {
-	doc := ui.NewDocument(kit.Theme(), ui.CSS(page))
+	doc := kit.NewDocument(
+		ui.Styles(page()),
+	)
 	score := kit.Label("Hits 0", ui.ID("score"))
 	for _, w := range walkers {
 		doc.Body().Append(w.tag)

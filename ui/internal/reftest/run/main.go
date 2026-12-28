@@ -34,6 +34,7 @@ func main() {
 	only := flag.String("only", "", "an expectations file: run only the tests it lists")
 	chrome := flag.String("chrome", "", "a results.json with Chrome's comparisons to merge")
 	expect := flag.String("expectations", "", "write the expectations of the tests that pass to this file")
+	shrink := flag.Bool("shrink", false, "let -expectations drop tests its file holds, which it refuses otherwise")
 	worker := flag.Bool("worker", false, "draw the pages read on the standard input (the runner's own use)")
 	flag.Parse()
 	if *wpt == "" {
@@ -56,6 +57,9 @@ func main() {
 		Renderer: reftest.Renderer{
 			Binary: self, Args: []string{"-worker", "-wpt", *wpt}, Root: *wpt, Out: *out,
 			Workers: *workers, Timeout: *timeout,
+			Hung: func(page, detail string) {
+				log.Printf("%s hung and is drawn again: %s", page, detail)
+			},
 			Progress: func(done, total int) {
 				if done%200 == 0 || done == total {
 					log.Printf("drawn %d of %d pages", done, total)
@@ -78,18 +82,12 @@ func main() {
 		log.Fatal(err)
 	}
 	if *expect != "" {
-		f, createErr := os.Create(*expect)
-		if createErr != nil {
-			log.Fatal(createErr)
-		}
 		header := fmt.Sprintf("The WPT reftests ember's ui passes, at WPT %s (decision 0229).\n"+
 			"A path, then ref when it matches its references (task reftest), chrome when it matches Chrome %d\n"+
 			"(task reftest:chrome). Rewritten by go run ./ui/internal/reftest/run -expectations <this file>\n"+
 			"-chrome <the EMBER_REFTEST_CHROME file of a survey of TestReftestsMatchChrome>.", s.Commit, s.ChromeVersion)
-		err = reftest.WriteExpectations(f, header, results)
-		f.Close()
-		if err != nil {
-			log.Fatal(err)
+		if err = reftest.RewriteExpectations(*expect, header, results, *shrink); err != nil {
+			log.Fatalf("%v; -shrink writes it all the same", err)
 		}
 	}
 	log.Printf("%d tests in %s; summary in %s", len(results), s.Took, filepath.Join(*out, "summary.md"))

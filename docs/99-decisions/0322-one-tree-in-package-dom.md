@@ -1,0 +1,29 @@
+# 0322. One tree, in package dom, for apps and for web pages
+
+- Status: Accepted
+- Date: 2026-12-27
+- Area: api
+- Owner: user
+
+## Context
+
+ember has a tree of nodes and light, the browser built on it, has another. light copies one into the other at each change, and the copies drift apart (#1656). One tree must serve an app's developer first, and a browser too.
+
+## Decision
+
+- The tree is the public package `dom`. `ui.Node` is its `Node`.
+- `Node` has 19 methods, those an app needs, close to a browser's JavaScript: `Append`, `InsertBefore`, `Remove`, `Parent`, `Children`, `Descendants`, `ByID`, `Text`, `SetText`, `Attr`, `SetAttr`, `RemoveAttr`, `ID`, `AddClass`, `RemoveClass`, `HasClass`, `TagName`, `IsText`, `Apply`.
+- A node is taken out with `child.Remove()`.
+- What only a browser needs is in `dom` as functions, never as methods: a node's kind, its neighbours, namespaces, shadow trees, a free slot. The doc comment of each starts with "For reading web pages:", and a test holds both lists.
+- `Append` and `InsertBefore` put a node where told. Only the builder, `html.Table(html.Tr())`, adds a `tbody`.
+- The engine reads the tree through a view of its own, which holds `::before`, `::after` and what ember draws for itself. ember writes nothing of its own in a web page's tree.
+
+## Alternatives
+
+- A second package, `dom/web`, for the browser's part: two places to look for one tree. The first words of each name separate them as well.
+- All of a browser's names as methods: an app's developer would read some 50 names to find 19.
+- Two trees, kept in step: what we have, and where the faults come from.
+
+## Consequences
+
+`parent.Remove(child)` no longer compiles, and the compiler finds each call. `table.Append(row)` changes silently, so the release notes name it. `dom.` shows 32 names, of which an app uses 3. The design, and the order it is built in, are on #1656; nothing of it is built at this date.

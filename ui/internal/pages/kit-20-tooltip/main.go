@@ -5,10 +5,13 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -20,9 +23,9 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	row := func(name string, n *ui.Node, s dom.State) {
-		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), ui.Div(ui.Class("slot"), n))
+		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), html.Div(ui.Class("slot"), n))
 		if s != 0 {
 			pages.Pin(d, n, s)
 		}
@@ -34,7 +37,7 @@ func main() {
 	row("below", kit.Label("Grid", ui.Class("below-row"), kit.Tooltip(kit.Label("Shows the grid", ui.Class("kit-below")))),
 		dom.Hover)
 	row("button", kit.Button("Delete", kit.Tooltip(kit.Label("Deletes the tile"))), dom.Hover)
-	row("panel", kit.Label("solid", kit.Tooltip(ui.Div(ui.Class("kit-below"), ui.Div(ui.Class("stack"),
+	row("panel", kit.Label("solid", kit.Tooltip(html.Div(ui.Class("kit-below"), html.Div(ui.Class("stack"),
 		kit.Label("solid", ui.Class("kit-alert-title")),
 		kit.Label("Blocks walkers and light.", ui.Class("kit-alert-message")))))), dom.Hover)
 	pages.Run(d, 440, 470)

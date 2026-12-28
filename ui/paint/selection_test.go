@@ -8,10 +8,10 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // chosen is a selection of given parts of runs and of whole elements.
@@ -125,7 +125,7 @@ func TestAPictureInsideASelectionIsTinted(t *testing.T) {
 	assert.Empty(t, selected(el(0, 0, 400, 300, nil, img), chosen{}).of("rect"))
 
 	neutral := ctl(dom.Unknown, 100, 50, "src", "arrow")
-	neutral.Node.SetBehaviour(dom.ShowsPicture)
+	dom.SetBehaviour(neutral.Node, dom.ShowsPicture)
 	tinted := selected(el(0, 0, 400, 300, nil, neutral), chosen{holds: neutral.Node})
 	assert.Equal(t, rects, tinted.of("rect"), "an element of any tag given one")
 }

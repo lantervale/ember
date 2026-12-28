@@ -12,6 +12,7 @@ WGPUStatus (*p_wgpuAdapterGetInfo)(WGPUAdapter adapter, WGPUAdapterInfo * info);
 void (*p_wgpuAdapterInfoFreeMembers)(WGPUAdapterInfo adapterInfo);
 void (*p_wgpuAdapterRelease)(WGPUAdapter adapter);
 WGPUQueue (*p_wgpuDeviceGetQueue)(WGPUDevice device);
+WGPUStatus (*p_wgpuDeviceGetLimits)(WGPUDevice device, WGPULimits * limits);
 WGPU_NULLABLE WGPUBuffer (*p_wgpuDeviceCreateBuffer)(WGPUDevice device, WGPUBufferDescriptor const * descriptor);
 WGPUTexture (*p_wgpuDeviceCreateTexture)(WGPUDevice device, WGPUTextureDescriptor const * descriptor);
 WGPUSampler (*p_wgpuDeviceCreateSampler)(WGPUDevice device, WGPU_NULLABLE WGPUSamplerDescriptor const * descriptor);
@@ -88,6 +89,7 @@ const char *ember_wgpu_load(void *(*sym)(void *, const char *), void *lib) {
 	if (!(p_wgpuAdapterInfoFreeMembers = sym(lib, "wgpuAdapterInfoFreeMembers"))) return "wgpuAdapterInfoFreeMembers";
 	if (!(p_wgpuAdapterRelease = sym(lib, "wgpuAdapterRelease"))) return "wgpuAdapterRelease";
 	if (!(p_wgpuDeviceGetQueue = sym(lib, "wgpuDeviceGetQueue"))) return "wgpuDeviceGetQueue";
+	if (!(p_wgpuDeviceGetLimits = sym(lib, "wgpuDeviceGetLimits"))) return "wgpuDeviceGetLimits";
 	if (!(p_wgpuDeviceCreateBuffer = sym(lib, "wgpuDeviceCreateBuffer"))) return "wgpuDeviceCreateBuffer";
 	if (!(p_wgpuDeviceCreateTexture = sym(lib, "wgpuDeviceCreateTexture"))) return "wgpuDeviceCreateTexture";
 	if (!(p_wgpuDeviceCreateSampler = sym(lib, "wgpuDeviceCreateSampler"))) return "wgpuDeviceCreateSampler";

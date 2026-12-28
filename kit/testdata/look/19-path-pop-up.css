@@ -1,0 +1,2 @@
+/* PathPopUp: its parts in a row, a hidden one left alone. The rest is the button's own style. */
+:where(.kit-path-pop-up:not([hidden])) { display: inline-flex; }

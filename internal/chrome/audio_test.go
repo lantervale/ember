@@ -3,6 +3,8 @@
 package chrome_test
 
 import (
+	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,14 +17,17 @@ import (
 // after it. The canvas keeps mousedown and mouseup from the page, so oto's
 // own unlock on mouseup never sees the click.
 func TestAClickOnTheCanvasStartsTheSound(t *testing.T) {
-	t.Setenv("EMBER_CHROME_FLAGS", "--autoplay-policy=document-user-activation-required")
+	// Added to the flags the run already gives Chrome (a software adapter on
+	// a runner without a GPU), not in their place.
+	flags := strings.TrimSpace(os.Getenv("EMBER_CHROME_FLAGS") + " --autoplay-policy=document-user-activation-required")
+	t.Setenv("EMBER_CHROME_FLAGS", flags)
 	sounds := []string{"./examples/58-play-a-sound", "./examples/59-music-and-positional", "./examples/60-audio-effects"}
 	for _, pkg := range sounds {
 		t.Run(pkg, func(t *testing.T) {
 			srv := servePackage(t, pkg)
 			b, err := chrome.Launch(640, 400, 1)
 			if err != nil {
-				t.Skipf("no Chrome to drive: %v", err)
+				t.Fatalf("no Chrome to drive: %v", err)
 			}
 			defer b.Close()
 			// Every AudioContext the page makes is kept in window.emberAudio.

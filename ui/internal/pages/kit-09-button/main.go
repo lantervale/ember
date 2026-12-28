@@ -5,10 +5,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -17,7 +19,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid;
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(kit.Label(""), kit.Label("default", ui.Class("kit-caps")), kit.Label("primary", ui.Class("kit-caps")),
 		kit.Label("destructive", ui.Class("kit-caps")))
 	states := []struct {
@@ -32,10 +34,10 @@ func main() {
 	}
 	for _, s := range states {
 		d.Body().Append(kit.Label(s.name, ui.Class("kit-form-label")))
-		for _, class := range []string{"", "kit-primary", "kit-destructive"} {
+		for _, variant := range []ui.Arg{nil, kit.Primary(), kit.Destructive()} {
 			args := []ui.Arg{}
-			if class != "" {
-				args = append(args, ui.Class(class))
+			if variant != nil {
+				args = append(args, variant)
 			}
 			if s.state == dom.Disabled {
 				args = append(args, ui.Disabled())

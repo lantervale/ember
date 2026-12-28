@@ -6,13 +6,13 @@ What a control does can be given to any element. An element of a name of your ow
 
 ```go
 ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
-	ui.Span(ui.Text("Lantern")),
-	ui.Span(ui.Text("12 embers")),
+	html.Span(ui.Text("Lantern")),
+	html.Span(ui.Text("12 embers")),
 )
 ```
 
 - An element has one behaviour at most. The last one given holds, over its tag's own.
-- A tag asks for its behaviour the same way: `ui.Button` is an element that presses, with the look of a button.
+- A tag asks for its behaviour the same way: `html.Button` is an element that presses, with the look of a button.
 - A behaviour gives no look. The element stays inline, as any element ui has no tag for, until its style says otherwise.
 - `n.Behaviour()` reads it back; its `String()` is its name, `"press"`.
 
@@ -25,7 +25,7 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [edit line](#edit-line) | `ui.EditLine()` | `input` of type `text`, `search`, `password`, `email`, `url`, `tel` or `number`, or of a type HTML does not know |
 | [edit text](#edit-text) | `ui.EditText()` | `textarea` |
 | [modal](#modal) | `ui.Modal()` | `dialog` |
-| [choice](#choice) | `ui.Choose()` | `select` |
+| [choice](#choice) | `ui.Choose()`, and `ui.Option()` on each thing it offers | `select`, `option` |
 | [disclosure](#disclosure) | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
 | [progress](#progress) | `ui.ShowProgress()` | `progress` |
 | [picture](#picture) | `ui.ShowPicture()` | `img` |
@@ -40,7 +40,7 @@ A click, Enter or Space while it has the focus, the pad's South and automation's
 |---|---|
 | `ui.Disabled()` | takes no press and no focus, as in a disabled `fieldset`; `:disabled` |
 | `ui.Type("submit")` | submits its form, and Enter in a field of the form presses it |
-| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it |
+| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it. An `input` of type `reset` presses and empties nothing |
 | `ui.Attr("popovertarget", id)` | shows or hides that popover |
 | `ui.Attr("formmethod", "dialog")` | closes the dialog it is in, with its `ui.Value(v)` |
 
@@ -49,9 +49,9 @@ Two things are a `button`'s alone:
 - With no type, a `button` in a form submits it. An element given `ui.Press()` does so only with `ui.Type("submit")`.
 - A `button`'s label stands in the middle of its height. Another element says so with `align-content: center`, or lays its parts out as it likes.
 
-`:enabled` and `:optional` still match by tag, so they leave out an element given `ui.Press()`. Write `:not(:disabled)`.
+`:enabled` and `:optional` match it, as they do a `button`; `:required` never does.
 
-`ui.TabIndex(0)` also has any element take the focus and a click. It has none of the rest: no `disabled`, no form, dialog or popover, and no label.
+`ui.TabIndex(0)` has any element take the focus, and nothing else, as in a browser: its text is selected and a link round it is followed. With an `OnClick` of its own too, it presses: a click, Enter, Space, the pad's South or automation's press is a `Clicked`. It has none of the rest: no form, dialog or popover, no label, and no `disabled`: with that attribute it loses the focus and keeps the click ([a gap](10-missing.md#forms)).
 
 ## Check
 
@@ -59,8 +59,8 @@ Two things are a `button`'s alone:
 
 ```go
 torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.OnChange(say),
-	ui.Span(ui.Class("flame")),
-	ui.Span(ui.Text("Torch")),
+	html.Span(ui.Class("flame")),
+	html.Span(ui.Text("Torch")),
 )
 ```
 
@@ -80,20 +80,20 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 }
 ```
 
-- A switch is a check that looks like one. The tick and the thumb are the `input`'s own look: another element draws its own.
+- A switch is a check that looks like one. The tick and the thumb are the `input`'s own look. Another element draws its own, or asks for ui's with `appearance: auto` (`style.Appearance(style.AppearanceAuto)`): the tick, or the thumb with the `switch` attribute, over the background you give it.
 - Automation names it by its label, as a checkbox, else by its own text.
 - A `button` given `ui.Check()` submits no form.
-- `:required` still matches by tag, so it leaves out an element given `ui.Check()`. Write `[required]`.
+- `:required` matches it with the `required` attribute, `:optional` without, and `:enabled` until it is disabled.
 
 ## Range
 
 ![A volume bar filled in orange to seven tenths](range.png "ember · range")
 
 ```go
-fill := ui.Span(ui.Class("fill"), ui.Style("width: 70%"))
+fill := html.Span(ui.Class("fill"), css.Style("width: 70%"))
 bar := ui.Element("volume-bar", ui.Range(), ui.Value("70"), fill)
 
-show := func() { fill.SetStyle(fmt.Sprintf("width: %s%%", doc.Value(bar))) }
+show := func() { css.SetStyle(fill, fmt.Sprintf("width: %s%%", doc.Value(bar))) }
 ui.OnInput(show).Apply(bar)
 ```
 
@@ -107,7 +107,8 @@ It holds a number. A press or a drag puts the number where the pointer is along 
 
 `doc.Value(n)` reads the number and `doc.SetValue(n, v)` sets it, without events.
 
-- What shows the number is yours: ui draws neither track nor thumb, and the parts (`::-webkit-slider-thumb`…) are the `input`'s. Set your own fill in `OnInput`, and after a `SetValue`.
+- What shows the number is yours, unless you ask for ui's own slider with `appearance: auto` (`style.Appearance(style.AppearanceAuto)`): it draws the track in `background-color`, the fill and the thumb in `accent-color`, and the element takes a slider's size, 129 by 16 points, where your sheet gives none.
+- Without it, set your own fill in `OnInput`, and after a `SetValue`. The parts (`::-webkit-slider-thumb`…) are the `input`'s.
 - It runs as its text does: from the right in a `direction: rtl` element, down one whose `writing-mode` is vertical.
 - Automation names it by its label or its `aria-label`, not by the text in it.
 
@@ -117,7 +118,7 @@ It holds a number. A press or a drag puts the number where the pointer is along 
 
 ```go
 ui.Element("setting-row", ui.Labels(),
-	ui.Span(ui.Text("Fullscreen")),
+	html.Span(ui.Text("Fullscreen")),
 	ui.Element("check-box", ui.Check()),
 )
 ```
@@ -127,7 +128,7 @@ A click anywhere on it gives the focus to the control it labels and clicks it. T
 - It takes no focus itself, and sends no `ui.Clicked` of its own.
 - A click on the control inside works it once.
 - A label cannot name another label: such a `for` names nothing, as in HTML.
-- The argument is `ui.Labels()`, for what the element does. `ui.Label(args…)` builds HTML's `label`.
+- The argument is `ui.Labels()`, for what the element does. `html.Label(args…)` builds HTML's `label`.
 
 ## Edit line
 
@@ -166,7 +167,7 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 - `overflow: hidden` cuts a line longer than its box and has it follow the caret. `cursor: text` shows the text pointer. Both are an `input`'s own look, so your sheet says them.
 - It shows its value, never its children: an icon or a clear button goes beside it.
 - Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
-- `:required`, `:optional`, `:enabled`, `:read-only` and `:read-write` still match by tag. Write `[required]`, `:not(:disabled)` and `[readonly]`.
+- `:required`, `:optional`, `:enabled`, `:read-only`, `:read-write` and `:dir()` match it as they match an `input`.
 
 ### A number
 
@@ -225,7 +226,7 @@ It is [edit line](#edit-line) on several lines, wrapped in its width, as a `text
 
 ```go
 question := ui.Element("quit-panel", ui.Modal(),
-	ui.Span(ui.Text("Put the lantern out?")),
+	html.Span(ui.Text("Put the lantern out?")),
 	ui.Element("quit-answer", ui.Press(),
 		ui.Attr("formmethod", "dialog"), ui.Value("quit"), ui.Text("Quit")),
 )
@@ -245,16 +246,12 @@ Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button i
 	margin: auto;
 }
 
-.panel:not([open]) {
-	display: none;
-}
-
 .panel::backdrop {
 	background-color: rgba(0, 0, 0, 0.5);
 }
 ```
 
-- **Hide it while it is closed**: `:not([open]) { display: none }` is a `dialog`'s own look. Without it, the element shows where it stands.
+- **A closed one is hidden**, whatever its style says, so a style that lays it out needs nothing more. A `dialog` of HTML is hidden by its own look, which a sheet can go over, as on a page.
 - Its place is yours too. `:modal` matches it while it is modal, and `::backdrop` dims the page: clear until your sheet gives it a colour.
 - Automation names it by its `aria-label` or its first heading.
 
@@ -264,14 +261,14 @@ Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button i
 
 ```go
 class := ui.Element("class-pick", ui.Choose(), ui.Placeholder("Pick a class"),
-	ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
-	ui.Option(ui.Value("mage"), ui.Text("Mage")),
+	ui.Element("class-name", ui.Option(), ui.Value("warrior"), ui.Text("Warrior")),
+	ui.Element("class-name", ui.Option(), ui.Value("mage"), ui.Text("Mage")),
 	ui.OnChange(changed),
 )
 doc.Value(class)
 ```
 
-It offers the [`option`](02-elements/22-option.md) elements inside it, in an [`optgroup`](02-elements/88-optgroup.md) or not, and shows the text of the one chosen. A click, Enter, Space or the pad's South opens their list. There a click, or the arrows then Enter, chooses; Escape leaves the choice as it was. Typing finds an option by its first letters. Another option chosen sends `ui.Edited` then `ui.Changed`. A `label` gives it the focus and names it.
+It offers the elements inside it given `ui.Option()`, and the [`option`](02-elements/22-option.md) elements, in an [`optgroup`](02-elements/88-optgroup.md) or not, and shows the text of the one chosen. A click, Enter, Space or the pad's South opens their list. There a click, or the arrows then Enter, chooses; Escape leaves the choice as it was. Typing finds an option by its first letters. Another option chosen sends `ui.Edited` then `ui.Changed`. A `label` gives it the focus and names it.
 
 | Attribute | |
 |---|---|
@@ -285,7 +282,7 @@ It offers the [`option`](02-elements/22-option.md) elements inside it, in an [`o
 - It is as wide as its widest option until your style gives it a width.
 - It has no arrow. Draw one with a `background-image`, and keep its room with `padding-right`.
 - The list that opens wears the element's font, colours, background and border. `accent-color` is the highlighted option's.
-- A listbox scrolls only where its style says `overflow: auto`, and `option:checked` shows what is selected: it has no colour of its own.
+- A listbox scrolls only where its style says `overflow: auto`, and `:checked` on an option shows what is selected: it has no colour of its own.
 
 ## Disclosure
 
@@ -301,11 +298,11 @@ doc.Open(quest)
 
 It takes two elements: one that opens and closes, and one of its children that does it. A click on that child, Enter or Space while it has the focus, the pad's South or automation's `press` opens or closes the other. The child sends `ui.Clicked`, the one it opens `ui.Toggled`.
 
-Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide.
+Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide. Open, its children stand in the order you wrote them; only a `details` shows its `summary` first wherever it is written.
 
 | Attribute | |
 |---|---|
-| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it |
+| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it and sends `ui.Toggled` |
 
 `doc.Open(n)` and `doc.SetOpen(n, on)` read and set it, without events.
 
@@ -331,7 +328,7 @@ It says how far something is. Automation records it as a bar, its value from 0 t
 | `ui.Value(v)` | how far, from 0 to `max`; without it nothing is known but that it goes on, and `:indeterminate` matches |
 | `max` | the end (1) |
 
-What shows it is yours: ui draws neither track nor fill. Your sheet can size a fill from the attributes alone, and follows them as they change:
+`appearance: auto` (`style.Appearance(style.AppearanceAuto)`) has ui draw its own bar in the element's box, the track in `background-color` and the fill in `accent-color`. Without it, what shows it is yours. Your sheet can size a fill from the attributes alone, and follows them as they change:
 
 ```css
 load-bar {
@@ -360,22 +357,22 @@ It shows a picture at the picture's own size, or at the size your sheet gives it
 | Attribute | |
 |---|---|
 | `src` | the picture, found as an `img`'s ([img](02-elements/35-img.md)); changed, the element shows the new one |
-| `srcset`, `sizes` | pictures to choose from, by the screen's density or the width it takes. The `ui.Source`s before it in a `ui.Picture` are read too |
+| `srcset`, `sizes` | pictures to choose from, by the screen's density or the width it takes. The `html.Source`s before it in a `html.Picture` are read too |
 | `loading`, `fetchpriority` | when its picture is asked for, as an `img`'s |
 | `alt` | its name, and its words while it has no picture |
 
 - What is inside it is not shown: a caption goes beside it.
-- An element has one behaviour, so `ui.Img(ui.Press())` presses and shows no picture, which leaves it no size either. A picture one presses is an element that presses, with the picture in it:
+- An element has one behaviour, so `html.Img(ui.Press())` presses and shows no picture, which leaves it no size either. A picture one presses is an element that presses, with the picture in it:
 
   ```go
   card := ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
-  	ui.Img(ui.Attr("src", "lantern.png"), ui.Attr("alt", "Lantern")),
+  	html.Img(ui.Attr("src", "lantern.png"), ui.Attr("alt", "Lantern")),
   )
   ```
 
 - `width` and `height` as attributes size an `img` alone. Write them in your sheet.
 - `object-fit`, `object-position` and `image-rendering` place and draw it.
-- A copy as HTML writes the element as it is, which a browser shows no picture for. Use `ui.Img` for what is meant to be copied.
+- A copy as HTML writes the element as it is, which a browser shows no picture for. Use `html.Img` for what is meant to be copied.
 
 ## Try it
 

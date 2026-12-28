@@ -10,9 +10,9 @@ import (
 	"golang.org/x/image/math/fixed"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Intercepts are where the glyphs of text, drawn from 0 on its baseline

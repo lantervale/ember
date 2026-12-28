@@ -5,9 +5,12 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestSelfAlignmentSidesMatchChrome places blocks and absolutely positioned boxes by
@@ -31,7 +34,7 @@ border: solid 4px; width: 40px; height: 40px }
 			property = "align-self: "
 		}
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(page))
+			d := usual.Document(ui.BrowserSheets(), css.CSS(page))
 			for _, c := range containers {
 				for _, it := range items {
 					if class == "" && it == "writing-mode: vertical-rl" {
@@ -43,12 +46,12 @@ border: solid 4px; width: 40px; height: 40px }
 								continue
 							}
 						}
-						d.Body().Append(ui.Div(ui.Class("c"), ui.Style(c),
-							ui.Div(ui.Class("i", class), ui.Style(it+"; "+property+k))))
+						d.Body().Append(html.Div(ui.Class("c"), css.Style(c),
+							html.Div(ui.Class("i", class), css.Style(it+"; "+property+k))))
 					}
 				}
 			}
-			r := chrome.Match(t, d, geom.V2(800, 1200))
+			r := uichrome.Match(t, d, geom.V2(800, 1200))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

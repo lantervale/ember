@@ -5,7 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -31,8 +34,8 @@ func TestATransformedBoxOverflowsWhereItIsDrawn(t *testing.T) {
 	margin-left: 100px;
 	transform: translateX(-100px);
 }`
-	doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(sheet))
-	scroller := ui.Div(ui.Class("scroller"), ui.Div(ui.Class("moved")))
+	doc := usual.Document(ui.BrowserSheets(), css.CSS(sheet))
+	scroller := html.Div(ui.Class("scroller"), html.Div(ui.Class("moved")))
 	doc.Body().Append(scroller)
 
 	doc.Layout(geom.V2(800, 600))

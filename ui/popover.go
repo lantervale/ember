@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // popoverKind is what an element's popover attribute makes it.
@@ -67,8 +67,8 @@ func (d *Document) ShowPopover(n, source *Node) {
 		d.openPopovers = map[*Node]*popover{}
 	}
 	d.openPopovers[n] = &popover{kind: kind, source: source}
-	dom.Data(n).TopLayer = control.NextLayer()
-	n.SetState(dom.PopoverOpen, true)
+	dom.Data(n).SetTopLayer(control.NextLayer())
+	dom.SetState(n, dom.PopoverOpen, true)
 	d.events = append(d.events, Toggled{n})
 }
 
@@ -89,7 +89,7 @@ func (d *Document) HidePopover(n *Node) {
 		d.leavingTop = map[*Node]bool{}
 	}
 	d.leavingTop[n] = true
-	n.SetState(dom.PopoverOpen, false)
+	dom.SetState(n, dom.PopoverOpen, false)
 	d.events = append(d.events, Toggled{n})
 }
 
@@ -194,7 +194,7 @@ func (d *Document) OpenPopovers() []*Node {
 		out = append(out, n)
 	}
 	slices.SortFunc(out, func(a, b *Node) int {
-		return cmp.Compare(dom.Data(a).TopLayer, dom.Data(b).TopLayer)
+		return cmp.Compare(dom.Data(a).TopLayer(), dom.Data(b).TopLayer())
 	})
 	return out
 }

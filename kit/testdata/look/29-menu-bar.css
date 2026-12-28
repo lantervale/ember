@@ -1,0 +1,2 @@
+/* MenuBar: its titles in a row, a hidden one left alone. The rest is the bar's own style. */
+:where(.kit-menu-bar:not([hidden])) { display: flex; }

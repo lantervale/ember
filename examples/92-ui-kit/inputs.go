@@ -1,8 +1,10 @@
 package main
 
 import (
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // check is a map editor's view options, one checked and one disabled.
@@ -80,9 +82,13 @@ func choice(*gallery) *ui.Node {
 	for _, c := range colours {
 		swatches = append(
 			swatches,
-			ui.Span(
-				ui.Style("display: block; width: 18px; height: 18px; border-radius: 3px; background-color: "+c.hex),
-			),
+			html.Span(sized(
+				18,
+				18,
+				style.Display(style.DisplayBlock),
+				style.BorderRadius(style.Px(3)),
+				style.BackgroundColor(style.Hex(c.hex)),
+			)),
 		)
 	}
 	brush := kit.Choice(2, swatches, ui.ID("brush"))

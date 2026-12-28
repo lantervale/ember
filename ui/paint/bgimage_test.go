@@ -6,10 +6,10 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -64,6 +64,15 @@ func TestABackgroundImageDrawsAtItsOwnSizeAtTheTopLeft(t *testing.T) {
 	imgs := r.of("image")
 	require.Len(t, imgs, 1)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 10, H: 6}, imgs[0].Rect, "never stretched over the box")
+}
+
+func TestABackgroundImageOfTwoPixelsAPointDrawsAtHalfItsPixels(t *testing.T) {
+	r := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Image.Density = 2
+	}))
+	imgs := r.of("image")
+	require.Len(t, imgs, 1)
+	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 5, H: 3}, imgs[0].Rect, "an image-set()'s 2x picture")
 }
 
 func TestABackgroundImageIsPlacedFromTheRightAndCentred(t *testing.T) {
@@ -121,7 +130,8 @@ func TestAPlaceholderTakesItsPlaceholderColour(t *testing.T) {
 	run := text(2, 0, "Name", b.Style)
 	run.Node = shadow
 	b.Append(run)
-	dom.Data(b.Node).Shadow, dom.Data(b.Node).Placeholder = shadow, true
+	dom.Data(b.Node).SetShadow(shadow)
+	dom.Data(b.Node).SetPlaceholder(true)
 	grey := color.Hex("#757575")
 	b.Style.PlaceholderColor, b.Style.HasPlaceholder = grey, true
 	assert.Equal(t, grey, paintOne(b).of("text")[0].Color)

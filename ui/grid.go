@@ -6,19 +6,20 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/paint"
 )
 
 // A grid is a table of role grid, as WAI-ARIA's grid pattern: one Tab
-// stop whose body rows (tr outside thead) the player selects, the
+// stop whose body rows the player selects (a tr outside thead and tfoot,
+// or an element of role row without a columnheader in it), the
 // selected one with aria-selected="true", those with aria-disabled="true"
 // dimmed and skipped. A click or Up, Down, Home and End select a row,
 // emitting Changed for the grid; Enter, Space, the pad's south button or
 // a double click activate the selection, emitting Submitted for it. A
-// header cell with aria-sort sorts the rows by its column when pressed,
+// header cell, a th or a columnheader, with aria-sort sorts the rows by its column when pressed,
 // ascending then reversed: by each cell's data-sort, else its text, as
 // numbers when both read as one, else ignoring case. The press emits
 // Clicked for the header.
@@ -32,24 +33,24 @@ type Sorted struct {
 	Descending bool
 }
 
+// rowOrder is a grid's own order of two rows by a column.
+type rowOrder func(a, b *Node, column int, descending bool) int
+
 // SortBy has the grid sort its rows by compare in place of the default,
 // told the column and the direction, which it applies itself (so a file
 // list keeps its folders first both ways); nil goes back to the default.
 func (d *Document) SortBy(grid *Node, compare func(a, b *Node, column int, descending bool) int) {
-	if d.sorts == nil {
-		d.sorts = map[*Node]func(a, b *Node, column int, descending bool) int{}
-	}
 	if compare == nil {
-		delete(d.sorts, grid)
+		dom.Data(grid).SetOrder(nil)
 		return
 	}
-	d.sorts[grid] = compare
+	dom.Data(grid).SetOrder(rowOrder(compare))
 }
 
 // doubleClick is how close, in seconds, two clicks on a row activate it.
 const doubleClick = 0.4
 
-func isGrid(n *Node) bool { return roleOf(n) == "grid" }
+func isGrid(n *Node) bool { return roleOf(n) == roleGrid }
 
 // gridOf is the grid n is in, or is, nil for none.
 func gridOf(n *Node) *Node {
@@ -61,27 +62,64 @@ func gridOf(n *Node) *Node {
 	return nil
 }
 
-func inHead(n *Node) bool { return inGroup(n, dom.Thead) }
+func inHead(n *Node) bool { return inGroup(n, computed.TableHeaderGroup) }
 
-// inGroup reports whether n is inside a row group of tag within its grid.
-func inGroup(n *Node, tag dom.Tag) bool {
+// isRow reports a table's row, of its body or not, by its tag or its role.
+func isRow(n *Node) bool { return n.Tag() == dom.Tr || roleOf(n) == roleRow }
+
+// isTitle reports a cell that heads a column, by its tag or its role.
+func isTitle(n *Node) bool { return n.Tag() == dom.Th || roleOf(n) == roleColumnHeader }
+
+// holdsTitles reports a row told by its role that heads the columns wherever it is: all
+// its cells are titles, where a body's row may start with one. A tr is told by the thead
+// it is in.
+func holdsTitles(row *Node) bool {
+	if row.Tag() == dom.Tr {
+		return false
+	}
+
+	cells := 0
+	for cell := range dom.ChildrenOf(row) {
+		if cell.IsText() {
+			continue
+		}
+		if !isTitle(cell) {
+			return false
+		}
+		cells++
+	}
+
+	return cells > 0
+}
+
+// inGroup reports whether n is inside a row group of its grid that is part.
+func inGroup(n *Node, part computed.TablePart) bool {
 	for p := n.Parent(); p != nil && !isGrid(p); p = p.Parent() {
-		if p.Tag() == tag {
+		if tablePartOf(p) == part {
 			return true
 		}
 	}
 	return false
 }
 
+// isHeadOrFoot reports a row group that holds none of a grid's body rows.
+func isHeadOrFoot(n *Node) bool {
+	part := tablePartOf(n)
+
+	return part == computed.TableHeaderGroup || part == computed.TableFooterGroup
+}
+
 // gridRows are grid's body rows, in tree order: its head's and foot's are not.
 func gridRows(grid *Node) []*Node {
 	var out []*Node
 	grid.Walk(func(n *Node) bool {
-		if n.IsText() || n != grid && isGrid(n) || n.Tag() == dom.Thead || n.Tag() == dom.Tfoot {
+		if n.IsText() || n != grid && isGrid(n) || isHeadOrFoot(n) {
 			return false
 		}
-		if n.Tag() == dom.Tr {
-			out = append(out, n)
+		if isRow(n) {
+			if !holdsTitles(n) {
+				out = append(out, n)
+			}
 			return false
 		}
 		return true
@@ -91,12 +129,16 @@ func gridRows(grid *Node) []*Node {
 
 // isGridRow reports whether n is a grid's body row.
 func isGridRow(n *Node) bool {
-	return n.Tag() == dom.Tr && !inHead(n) && !inGroup(n, dom.Tfoot) && gridOf(n) != nil
+	if !isRow(n) || holdsTitles(n) {
+		return false
+	}
+
+	return !inHead(n) && !inGroup(n, computed.TableFooterGroup) && gridOf(n) != nil
 }
 
 // isSortHeader reports whether n is a grid's header cell that sorts.
 func isSortHeader(n *Node) bool {
-	return n.Tag() == dom.Th && has(n, "aria-sort") && gridOf(n) != nil
+	return isTitle(n) && has(n, "aria-sort") && gridOf(n) != nil
 }
 
 func ariaDisabled(n *Node) bool { v, _ := n.Attr("aria-disabled"); return v == attrTrue }
@@ -215,7 +257,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 		return !n.IsText()
 	})
 	sorted := slices.Clone(gridRows(grid))
-	compare := d.sorts[grid]
+	compare, _ := dom.Data(grid).Order().(rowOrder)
 	slices.SortStableFunc(sorted, func(a, b *Node) int {
 		if compare != nil {
 			return compare(a, b, column, descending)
@@ -237,7 +279,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 // cell's place in its own row.
 func cellIndex(n *Node) int {
 	i := 0
-	for _, c := range n.Parent().Children() {
+	for c := range dom.ChildrenOf(n.Parent()) {
 		if c == n {
 			return i
 		}
@@ -262,7 +304,7 @@ func colspan(c *Node) int {
 // spanning it, else its text.
 func sortKey(row *Node, col int) string {
 	i := 0
-	for _, c := range row.Children() {
+	for c := range dom.ChildrenOf(row) {
 		if c.IsText() {
 			continue
 		}
@@ -298,7 +340,7 @@ func selectedRow(grid *Node) int {
 
 // firstCellText is how automation names a row: its first cell's text.
 func firstCellText(row *Node, text func(*Node) string) string {
-	for _, c := range row.Children() {
+	for c := range dom.ChildrenOf(row) {
 		if !c.IsText() {
 			return strings.TrimSpace(say(c, text))
 		}
@@ -319,14 +361,14 @@ func (d *Document) revealRow(grid, row *Node) {
 	}
 	header := float32(0)
 	grid.Walk(func(n *Node) bool {
-		if n.Tag() == dom.Th && inHead(n) {
+		if isTitle(n) && (inHead(n) || holdsTitles(n.Parent())) {
 			if hb := d.tree.Of[n]; hb != nil && hb.Style != nil && hb.Style.Position == computed.Sticky {
 				header = max(header, hb.Rect().H)
 			}
 		}
 		return !n.IsText()
 	})
-	for i, s := range scrollContainers(b.Parent) {
+	for i, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)
 		if i == 0 {

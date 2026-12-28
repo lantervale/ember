@@ -5,7 +5,7 @@ package lucide
 import (
 	"embed"
 
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/kit"
 )
 
 //go:embed lucide.ttf codepoints.json

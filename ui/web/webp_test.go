@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/web"
 )
@@ -39,10 +41,10 @@ func webps(t *testing.T) (*httptest.Server, *string) {
 
 func TestADocumentShowsWebPPicturesByWhatTheyHold(t *testing.T) {
 	srv, accept := webps(t)
-	d := ui.NewDocument(ui.FetchImages(web.Images(srv.URL + "/")))
+	d := usual.Document(ui.FetchImages(web.Images(srv.URL + "/")))
 	doors := []*ui.Node{
-		ui.Img(ui.Attr("src", "lossy")), ui.Img(ui.Attr("src", "lossless-alpha")),
-		ui.Img(ui.Attr("src", "lossy-alpha")),
+		html.Img(ui.Attr("src", "lossy")), html.Img(ui.Attr("src", "lossless-alpha")),
+		html.Img(ui.Attr("src", "lossy-alpha")),
 	}
 	d.Body().Append(doors...)
 	sized := func() bool {
@@ -76,8 +78,8 @@ func TestAWebPKeepsItsAlpha(t *testing.T) {
 
 func TestAFetchedAnimatedWebPLandsAsAPicture(t *testing.T) {
 	srv, _ := webps(t)
-	d := ui.NewDocument(ui.FetchImages(web.Images(srv.URL + "/")))
-	img := ui.Img(ui.Attr("src", "animated"))
+	d := usual.Document(ui.FetchImages(web.Images(srv.URL + "/")))
+	img := html.Img(ui.Attr("src", "animated"))
 	d.Body().Append(img)
 	landed := func() bool {
 		d.Layout(geom.V2(400, 200))

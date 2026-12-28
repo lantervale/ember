@@ -63,23 +63,28 @@ type pending struct {
 type planMemo struct {
 	script   shape.Tag
 	features string
-	plan     *shape.Plan
+	// backwards is whether its runs are shown from their last character.
+	backwards bool
+	plan      *shape.Plan
 }
 
 // plan is face's plan for runs in script with features after its own,
-// at the instance its look draws.
+// at the instance its look draws, for the direction f's text is shown in.
 func (f *Font) plan(face int, script shape.Tag, features string) *shape.Plan {
 	if f.memos == nil {
 		f.memos = make([]planMemo, len(f.layouts))
 	}
 	m := &f.memos[face]
-	if m.plan == nil || m.script != script || m.features != features {
+	if m.plan == nil || m.script != script || m.features != features || m.backwards != f.backwards {
 		spliced := shape.Splice(features, f.looks[face].Features)
 		p := f.layouts[face].Plan(script, spliced)
 		if v := f.looks[face].varied(); v != nil {
 			p = f.layouts[face].PlanAt(script, spliced, v.Font, v.Coords)
 		}
-		*m = planMemo{script, features, p}
+		if f.backwards {
+			p = p.Backwards()
+		}
+		*m = planMemo{script, features, f.backwards, p}
 	}
 	return m.plan
 }
@@ -88,6 +93,9 @@ func (f *Font) plan(face int, script shape.Tag, features string) *shape.Plan {
 // shaped between as HarfBuzz's context, and nearer it lead and trail,
 // which it is shaped as one with.
 type round struct{ before, after, lead, trail string }
+
+// joins reports whether s is of a script whose letters join.
+func joins(s string) bool { return shape.Cursive(shape.Script(s)) }
 
 // items calls fn with what s is drawn as, shaped with features after
 // each face's own: each run of clusters one face draws shaped together,
@@ -101,6 +109,7 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 	if rtl {
 		line := f.line[:0]
 		ctx.lead, ctx.trail = mirrored(ctx.lead), mirrored(ctx.trail)
+		f.backwards = true
 		f.items(mirrored(s), features, false, ctx, func(it item) {
 			if !it.newline {
 				line = append(line, it)
@@ -112,6 +121,7 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 			line = line[:0]
 			fn(it)
 		})
+		f.backwards = false
 		for i := len(line) - 1; i >= 0; i-- {
 			fn(line[i])
 		}
@@ -305,22 +315,16 @@ func (f *Font) shapeRun(face int, run []pending, n int32, script shape.Tag, feat
 }
 
 // shaped is glyphs shaped by p, kept for the next time the same run, of
-// the same glyphs in the same clusters, is.
+// the same characters and glyphs in the same clusters, is.
 func (f *Font) shaped(p *shape.Plan, glyphs []shape.Glyph, ctx around) []shape.Glyph {
-	ids := f.ids[:0]
-	for i, g := range glyphs {
-		ids = append(ids, byte(g.ID>>8), byte(g.ID&0xff))
-		if i > 0 && g.Cluster == glyphs[i-1].Cluster {
-			ids = append(ids, 0)
-		}
-	}
 	if !p.Joins() {
 		ctx = around{}
 	}
-	ids = append(append(append(append(ids, 0xff), ctx.before...), 0xff), ctx.after...)
-	f.ids = ids
+	key := shape.AppendKey(f.key[:0], glyphs, ctx.before, ctx.after)
+	f.key = key
+
 	runs := f.shapedRuns[p]
-	if out, ok := runs[string(ids)]; ok {
+	if out, ok := runs[string(key)]; ok {
 		return out
 	}
 	out := p.ShapeIn(slices.Clone(glyphs), ctx.before, ctx.after)
@@ -330,7 +334,7 @@ func (f *Font) shaped(p *shape.Plan, glyphs []shape.Glyph, ctx around) []shape.G
 	if f.shapedRuns[p] == nil {
 		f.shapedRuns[p] = map[string][]shape.Glyph{}
 	}
-	f.shapedRuns[p][string(ids)] = out
+	f.shapedRuns[p][string(key)] = out
 	f.shapedCount++
 	return out
 }

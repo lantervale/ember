@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui"
@@ -44,8 +45,8 @@ func (l *live) dragFrom(from geom.Vec2, hold int, path ...geom.Vec2) {
 
 func TestAPressInsideTheSelectionDragsItsTextIntoAField(t *testing.T) {
 	ui.SetPlatform(t, textedit.Others)
-	p := ui.P(ui.Text("The quick brown fox"))
-	area := ui.Textarea(ui.Text("one two"))
+	p := html.P(ui.Text("The quick brown fox"))
+	area := html.Textarea(ui.Text("one two"))
 	l := selectableDoc(t, dragSheet, p, area)
 	l.selectQuick(p)
 
@@ -72,10 +73,30 @@ func TestAPressInsideTheSelectionDragsItsTextIntoAField(t *testing.T) {
 	assert.Greater(t, ghost.W, float32(0))
 }
 
+func TestTheImageOfADraggedTextTakesNoLineHeightOrCapitalsOfThePage(t *testing.T) {
+	ui.SetPlatform(t, textedit.Others)
+	sizeUnder := func(page string) geom.Vec2 {
+		p := html.P(ui.Text("The quick brown fox"))
+		l := selectableDoc(t, dragSheet+page, p)
+		l.selectQuick(p)
+		at := l.at(t, p, 6)
+		l.dragFrom(at, 0, at.Add(geom.V2(5, 0)))
+		image := l.doc.TextDragImage()
+		require.NotNil(t, image)
+
+		return geom.V2(image.Box().W, image.Box().H)
+	}
+
+	plain := sizeUnder("")
+	require.Positive(t, plain.Y)
+
+	assert.Equal(t, plain, sizeUnder("html { line-height: 3; font-variant-caps: small-caps }"))
+}
+
 func TestATextDragLetGoOutsideAFieldDoesNothing(t *testing.T) {
 	ui.SetPlatform(t, textedit.Others)
-	p := ui.P(ui.Text("The quick brown fox"))
-	other := ui.P(ui.Text("jumps over the dog"))
+	p := html.P(ui.Text("The quick brown fox"))
+	other := html.P(ui.Text("jumps over the dog"))
 	l := selectableDoc(t, dragSheet, p, other)
 	l.selectQuick(p)
 	l.dragFrom(l.at(t, p, 6), 0, l.at(t, p, 8), l.at(t, other, 3))
@@ -86,7 +107,7 @@ func TestATextDragLetGoOutsideAFieldDoesNothing(t *testing.T) {
 
 func TestAPressInsideTheSelectionLetGoPutsACaretThere(t *testing.T) {
 	ui.SetPlatform(t, textedit.Others)
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l := selectableDoc(t, dragSheet, p)
 	l.selectQuick(p)
 	l.down(l.at(t, p, 6))
@@ -101,7 +122,7 @@ func TestAPressInsideTheSelectionLetGoPutsACaretThere(t *testing.T) {
 
 func TestOnMacOSAQuickMoveInsideTheSelectionSelectsOrMovesTheCaret(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l := selectableDoc(t, dragSheet, p)
 	l.selectQuick(p)
 	at := l.at(t, p, 6)
@@ -143,8 +164,8 @@ func TestAFieldsSelectionMovesIntoAnotherOrCopiesWithTheCopyKey(t *testing.T) {
 		left     string
 	}{{textedit.Mac, input.KeyLeftAlt, "two"}, {textedit.Windows, input.KeyLeftControl, " two"}} {
 		ui.SetPlatform(t, c.platform)
-		area := ui.Textarea(ui.Text("one two"))
-		field := ui.Input(ui.Attr("value", "field"))
+		area := html.Textarea(ui.Text("one two"))
+		field := html.Input(ui.Attr("value", "field"))
 		l := selectableDoc(t, dragSheet, area, field)
 		l.doc.Focus(area)
 		l.doc.SetSelectionRange(area, 0, 3)
@@ -170,7 +191,7 @@ func TestAFieldsSelectionMovesIntoAnotherOrCopiesWithTheCopyKey(t *testing.T) {
 
 func TestAFieldsSelectionMovesWithinIt(t *testing.T) {
 	ui.SetPlatform(t, textedit.Others)
-	area := ui.Textarea(ui.Text("one two three"))
+	area := html.Textarea(ui.Text("one two three"))
 	l := selectableDoc(t, dragSheet, area)
 	l.doc.Focus(area)
 	l.doc.SetSelectionRange(area, 0, 4)
@@ -188,10 +209,26 @@ func TestAFieldsSelectionMovesWithinIt(t *testing.T) {
 	assert.Equal(t, "two one three", l.doc.Value(area), "dropped on itself, nothing moves")
 }
 
+func TestATextDragTheSystemTakesDropsNothing(t *testing.T) {
+	ui.SetPlatform(t, textedit.Others)
+	p := html.P(ui.Text("The quick brown fox"))
+	area := html.Textarea(ui.Text("one two"))
+	l := selectableDoc(t, dragSheet, p, area)
+	l.selectQuick(p)
+	l.dragFrom(l.at(t, p, 6), 0, l.at(t, p, 8), l.fieldAt(t, area, 2))
+	require.NotNil(t, l.doc.TextDragImage())
+
+	l.cancel()
+
+	assert.Nil(t, l.doc.TextDragImage())
+	assert.Equal(t, "one two", l.doc.Value(area))
+	assert.Equal(t, "quick", l.doc.Selection().Text)
+}
+
 func TestEscapeCancelsATextDrag(t *testing.T) {
 	ui.SetPlatform(t, textedit.Others)
-	p := ui.P(ui.Text("The quick brown fox"))
-	area := ui.Textarea(ui.Text("one two"))
+	p := html.P(ui.Text("The quick brown fox"))
+	area := html.Textarea(ui.Text("one two"))
 	l := selectableDoc(t, dragSheet, p, area)
 	l.selectQuick(p)
 	l.dragFrom(l.at(t, p, 6), 0, l.at(t, p, 8), l.fieldAt(t, area, 2))

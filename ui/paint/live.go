@@ -1,17 +1,16 @@
 package paint
 
 import (
-	"math"
 	"slices"
 	"sync"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // LiveSet is what a paint drew apart from the rest of its drawing, a tree
@@ -55,10 +54,9 @@ type LiveSet struct {
 	// places an open list.
 	viewport, window geom.Rect
 	// transformed is set when the paint drew a box under a CSS transform
-	// that turns or scales; fractionalText when a replay placed a chunk
-	// drawing text by a fraction of a pixel; placed when a replay placed a
-	// chunk by reference at all.
-	transformed, fractionalText, placed bool
+	// that turns or scales; placed when a replay placed a chunk by
+	// reference at all.
+	transformed, placed bool
 	// slabs hold the chunks' clip chains, copied from the paint's, which
 	// the next paint reuses.
 	slabs [][]clip
@@ -68,6 +66,13 @@ type LiveSet struct {
 	// holds of it.
 	free []int
 	used int
+	// kidGaps is gapsOf's scratch.
+	kidGaps []twod.Gap
+	// spared are the recordings the last paint kept, spare where each
+	// stands by the box of its context, for add to give back to the same
+	// context: what no context takes goes at the next reset.
+	spared []twod.Recording
+	spare  map[roomKey]int
 	// frame is what the paint took of its Frame, for a stacking context
 	// drawn again in its gap.
 	frame liveFrame
@@ -100,6 +105,52 @@ type chunk struct {
 	// FillGap draws it again whole in its gap and keeps the drawing in a
 	// chunk in its place.
 	rebuild bool
+	// outside is what the drawing round a stacking context took of it.
+	outside standing
+}
+
+// standing is what the drawing round a stacking context's box takes of the
+// box: whether it starts a context and its z-index, which place it,
+// whether it, or what it holds, mixes, filters its backdrop or holds a
+// canvas, which makes a box round it a picture, and what its clip property
+// cuts it to, a clip made outside the box.
+type standing struct {
+	context, blends, backdrops, canvas bool
+	z                                  int
+	cut                                clipCut
+}
+
+// clipCut is what a box's clip property cuts it to, from its own corner, and
+// the box's transform, which turns the cut with it: zero for no clip.
+type clipCut struct {
+	set  bool
+	rect geom.Rect
+	xf   geom.Transform2D
+}
+
+func cutOf(b *box.Box) clipCut {
+	st := shown(b)
+	if !clipCuts(b, st) {
+		return clipCut{}
+	}
+
+	c := clipCut{set: true, rect: st.Clip.In(b.Size.X, b.Size.Y)}
+	if st.Transformed() {
+		c.xf = st.TransformAt(geom.Vec2{}, b.Size)
+	}
+
+	return c
+}
+
+func standingOf(b *box.Box) standing {
+	return standing{
+		context:   startsContext(shown(b)) || heldApart(b),
+		blends:    b.Blends,
+		backdrops: b.Backdrops,
+		canvas:    b.Canvas,
+		z:         zOf(b),
+		cut:       cutOf(b),
+	}
 }
 
 // liveFrame is what a stacking context drawn again in its gap takes of
@@ -133,6 +184,16 @@ const (
 	// whose top lies in one band (slab.go), kept by reference.
 	liveSlab
 )
+
+// roomKey is what a kept chunk's room for its drawing is found again by from one paint to
+// the next: its box, and the band of a slab, as the slabs of one flow share its box.
+type roomKey struct {
+	b    *box.Box
+	kind liveKind
+	band slabBand
+}
+
+func roomOf(part livePart) roomKey { return roomKey{b: part.e.b, kind: part.kind, band: part.band} }
 
 type livePart struct {
 	kind liveKind
@@ -172,12 +233,13 @@ func (l *LiveSet) Kept() bool { return !l.gapless && !l.pictured }
 // Apart reports whether the paint drew the stacking context of n as a
 // chunk of its own drawn again whole by Fill each frame, moving or
 // holding a live part in its picture: what n shows can move while a
-// replay of the rest shows.
+// replay of the rest shows. It is not apart once it stands otherwise in the
+// drawing round it.
 func (l *LiveSet) Apart(n *dom.Node) bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		if k.chunk && (k.moving || k.pictured) && k.part.kind == liveStack && k.part.e.b.Node == n {
-			return true
+			return k.outside == standingOf(k.part.e.b)
 		}
 	}
 	return false
@@ -214,13 +276,30 @@ func (l *LiveSet) Gaps() []twod.Gap {
 }
 
 func (l *LiveSet) reset() {
-	l.transformed, l.fractionalText, l.placed, l.composed = false, false, false, false
+	l.transformed, l.placed, l.composed = false, false, false
 	clear(l.byBox)
 	clear(l.slabsOf)
-	clear(l.nodes)
-	l.nodes = append(l.nodes[:0], chunk{chunk: true})
-	l.free = l.free[:0]
+	// a kept chunk's recording keeps its room for its box, one paint: a
+	// context painted again records in it, under a new version, and
+	// allocates nothing; one out of the paint's reach gives it back at the
+	// next reset, so a page holds the room of the contexts it draws
+	clear(l.spare)
+	clear(l.spared)
+	l.spared = l.spared[:0]
+	for i := range l.nodes {
+		k := &l.nodes[i]
+		if k.kept && k.part.e.b != nil {
+			if l.spare == nil {
+				l.spare = map[roomKey]int{}
+			}
+			l.spare[roomOf(k.part)] = len(l.spared)
+			l.spared = append(l.spared, k.rec)
+		}
+		l.nodes[i] = chunk{kids: k.kids[:0]}
+	}
+	l.nodes, l.free = l.nodes[:0], l.free[:0]
 	l.open = append(l.open[:0], 0)
+	l.add(chunk{chunk: true})
 	l.leaf = -1
 	l.gapless, l.pictured, l.used = false, false, 0
 	clear(l.lists)
@@ -229,31 +308,47 @@ func (l *LiveSet) reset() {
 }
 
 // add puts k in the tree under the innermost open context, in a slot let
-// go or appended, and gives its index.
+// go or appended, with the room its box's recording kept, and gives its
+// index.
 func (l *LiveSet) add(k chunk) int {
-	parent := l.open[len(l.open)-1]
-	k.parent = parent
 	i := len(l.nodes)
-	if n := len(l.free); n > 0 {
+	switch n := len(l.free); {
+	case n > 0:
+		// a slot a rebuild let go, with its recording
 		i = l.free[n-1]
 		l.free = l.free[:n-1]
 		k.rec = l.nodes[i].rec
-		l.nodes[i] = k
-	} else {
-		l.nodes = append(l.nodes, k)
+	case i < cap(l.nodes):
+		l.nodes = l.nodes[:i+1]
+	default:
+		l.nodes = append(l.nodes, chunk{})
 	}
-	l.nodes[parent].kids = append(l.nodes[parent].kids, i)
+	if room := roomOf(k.part); room.b != nil && len(l.spare) > 0 {
+		if at, ok := l.spare[room]; ok {
+			k.rec, l.spared[at] = l.spared[at], twod.Recording{}
+			delete(l.spare, room)
+		}
+	}
+	if k.kids == nil {
+		k.kids = l.nodes[i].kids[:0]
+	}
+	l.nodes[i] = k
+	if i > 0 {
+		parent := l.open[len(l.open)-1]
+		l.nodes[i].parent = parent
+		l.nodes[parent].kids = append(l.nodes[parent].kids, i)
+	}
 
 	return i
 }
 
 // release lets the slot of node i and of its kids go, each keeping its
-// recording's room for add to fill.
+// recording's and its kids' room for add to fill.
 func (l *LiveSet) release(i int) {
 	for _, kid := range l.nodes[i].kids {
 		l.release(kid)
 	}
-	l.nodes[i] = chunk{rec: l.nodes[i].rec}
+	l.nodes[i] = chunk{rec: l.nodes[i].rec, kids: l.nodes[i].kids[:0]}
 	l.free = append(l.free, i)
 }
 
@@ -351,6 +446,7 @@ func (p *painter) stackGap(e entry, xf geom.Transform2D, alpha float32, pseudo b
 		moving:      moving,
 		placeable:   placeable(e.b),
 		translating: translating,
+		outside:     standingOf(e.b),
 	})
 	p.live.open = append(p.live.open, at)
 
@@ -385,7 +481,8 @@ func (p *painter) endStackGap(at stackAt) {
 		for _, kid := range k.kids {
 			l.nodes[kid].parent = k.parent
 		}
-		k.kids = nil
+		// the kids are the parent's now: the slot keeps the room alone
+		k.kids = k.kids[:0]
 		l.release(at.at)
 		return
 	}
@@ -528,6 +625,11 @@ func placeable(b *box.Box) bool {
 // canvas c the paint drew on, to be drawn again by reference, placed. One
 // it cannot keep is drawn again whole.
 func (l *LiveSet) Keep(c *twod.Canvas) {
+	// what no context took back goes now, not at the next paint: its keys
+	// are boxes, which hold the tree they were in
+	clear(l.spare)
+	clear(l.spared)
+	l.spared = l.spared[:0]
 	if !l.Kept() {
 		return
 	}
@@ -546,14 +648,15 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 // flow: still, it is kept by reference in a composed paint.
 func stackOrSlab(k *chunk) bool { return k.part.kind == liveStack || k.part.kind == liveSlab }
 
-// gapsOf is where k's kids lie in its drawing.
+// gapsOf is where k's kids lie in its drawing, in a scratch slice read
+// before the next call.
 func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
-	gaps := make([]twod.Gap, 0, len(k.kids))
+	l.kidGaps = l.kidGaps[:0]
 	for _, i := range k.kids {
 		kid := &l.nodes[i]
-		gaps = append(gaps, twod.Gap{From: kid.from, To: kid.to})
+		l.kidGaps = append(l.kidGaps, twod.Gap{From: kid.from, To: kid.to})
 	}
-	return gaps
+	return l.kidGaps
 }
 
 // PlacesAll reports whether each of boxes is a chunk kept by reference,
@@ -614,19 +717,12 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 		p.rebuilt(set, k)
 		return
 	}
-	move := geom.Vec2{}
-	if p.placing && node.part.e.b != nil {
-		// an open list has no box: it is placed by its own place()
-		move = node.part.xf.BasisXform(At(node.part.e.b, p.scale).Sub(node.part.e.at))
-	}
+	move := p.placedMove(node.part)
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
 		move = move.Add(by)
 		placing := twod.Placing{Offset: move, Clip: p.placedIn, Clipped: p.placedClipped}
 		set.placed = true
-		if node.rec.Glyphs() && offPixels(move) {
-			set.fractionalText = true
-		}
 		under := func() {
 			p.shift = geom.Vec2{}
 			p.use(nil)
@@ -649,10 +745,68 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	p.shift = geom.Vec2{}
 }
 
-// GlyphsOffGrid reports whether glyphs of the frame lie off the pixel
-// grid: drawn under a CSS transform that turns or scales, or placed by a
-// fraction of a pixel, each on a grid of its own.
-func (l *LiveSet) GlyphsOffGrid() bool { return l.transformed || l.fractionalText }
+// placedMove is how far part's box moved on the surface since the paint,
+// when the frame is placed: the page's scroll, a sticky box's hold. The
+// move shifts the part's transform origin and places its recording, both
+// in the surface's space: where the box stands now under the transform
+// it is drawn under now, less where it stood under the paint's. An open
+// list has no box: it is placed by its own place().
+func (p *painter) placedMove(part livePart) geom.Vec2 {
+	if !p.placing || part.e.b == nil {
+		return geom.Vec2{}
+	}
+	at := At(part.e.b, p.scale)
+	was := part.xf.Xform(part.e.at)
+	now := p.outerNow(part, at.Sub(part.e.at)).Xform(at)
+
+	return now.Sub(was)
+}
+
+// outerNow is the transform part's box is drawn under now, its own left
+// out: the one it was painted under, part.xf (the base, a Document's
+// zoom, an iframe's turn, its ancestors' transforms), with each
+// transformed ancestor of its own tree taken back from where it stood at
+// the paint, moved as the box was, and put where it stands now. A turned
+// ancestor scrolled with the page turns about its new place, so the box
+// under it moves by the scroll alone. A box of the top layer, or a
+// ::backdrop, is painted under the base, free of its ancestors' transforms
+// (page), so none of them counts for it: one of scale(0) has no inverse
+// and would send it to the ancestor's origin.
+func (p *painter) outerNow(part livePart, moved geom.Vec2) geom.Transform2D {
+	if isBackdrop(part.e.b) || p.topLayer(part.e.b) {
+		return part.xf
+	}
+	was := geom.Identity2D()
+	now := geom.Identity2D()
+	for _, a := range ancestorsOf(part.e.b) {
+		st := shown(a)
+		if !a.Transformable() || !st.Transformed() {
+			continue
+		}
+		at := At(a, p.scale)
+		was = was.Mul(st.TransformAt(at.Sub(moved), a.Size))
+		now = now.Mul(st.TransformAt(at, a.Size))
+	}
+
+	if was == now {
+		// taken back and put again, it would be off by a rounding, and a clip met in it
+		// not known for one (view)
+		return part.xf
+	}
+
+	return part.xf.Mul(was.Inverse()).Mul(now)
+}
+
+// ancestorsOf is b's ancestors from the root down.
+func ancestorsOf(b *box.Box) []*box.Box {
+	var up []*box.Box
+	for a := b.Parent; a != nil; a = a.Parent {
+		up = append(up, a)
+	}
+	slices.Reverse(up)
+
+	return up
+}
 
 // Placed reports whether the last replay placed a chunk by reference: a
 // translation added to float positions, which a check holds within a
@@ -662,8 +816,9 @@ func (l *LiveSet) Placed() bool { return l.placed }
 // translated is how far, in the surface's pixels, the transform of k's
 // box moved its drawing since the paint, and whether that is all it
 // changed by: a translating chunk is placed by it; one whose transform
-// turned or scaled since is drawn again whole. An untransformed chunk
-// moved nothing.
+// turned or scaled since is drawn again whole. The translation is in the
+// box's own space, under its ancestors' transforms and the zoom (part.xf),
+// which take it to the surface. An untransformed chunk moved nothing.
 func (p *painter) translated(k *chunk) (geom.Vec2, bool) {
 	part := &k.part
 	if !part.transformed {
@@ -675,11 +830,6 @@ func (p *painter) translated(k *chunk) (geom.Vec2, bool) {
 	}
 
 	return part.xf.BasisXform(now.Origin.Sub(part.local.Origin)), true
-}
-
-// offPixels reports whether v is off the whole pixels on an axis.
-func offPixels(v geom.Vec2) bool {
-	return v.X != float32(math.Trunc(float64(v.X))) || v.Y != float32(math.Trunc(float64(v.Y)))
 }
 
 // Chunks calls f with the box of each stacking context the tree holds
@@ -715,7 +865,9 @@ func Composed() Option {
 // Rebuild marks the chunks owning the boxes changed this frame (mark), for
 // FillGap to draw again whole in their gaps, and reports whether every box
 // has one: a box of the page itself, outside every chunk, has not, and
-// the frame paints whole.
+// the frame paints whole. So it does when a chunk's box stands otherwise in
+// the drawing round it, which only a whole paint draws again. The tree's
+// ink must stand.
 func (l *LiveSet) Rebuild(boxes []*box.Box) bool {
 	l.index()
 	for i := range l.nodes {
@@ -764,10 +916,7 @@ func (p *painter) rebuilt(set *LiveSet, k int) {
 	part := node.part
 	parent := node.parent
 	slot := slices.Index(set.nodes[parent].kids, k)
-	move := geom.Vec2{}
-	if p.placing && part.e.b != nil {
-		move = part.xf.BasisXform(At(part.e.b, p.scale).Sub(part.e.at))
-	}
+	move := p.placedMove(part)
 	set.nodes[parent].kids = slices.Delete(set.nodes[parent].kids, slot, slot+1)
 	set.release(k)
 	live, open := p.live, set.open

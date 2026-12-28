@@ -1,0 +1,92 @@
+package css
+
+import (
+	"fmt"
+
+	"github.com/lantervale/ember/internal/computed"
+)
+
+const (
+	kwText       = "text"
+	kwAlphabetic = "alphabetic"
+	kwWrap       = "wrap"
+	// kwCollapseSpaces is white-space-collapse's collapse.
+	kwCollapseSpaces = "collapse"
+	kwBreakSpaces    = "break-spaces"
+)
+
+// quoted is a string.
+func quoted(c Component) error {
+	if c.Kind == String {
+		return nil
+	}
+	return fmt.Errorf("expected a string, found %q", c.String())
+}
+
+//nolint:gochecknoglobals,goconst // lookup tables
+var (
+	whiteSpaces = map[string]computed.WhiteSpace{"normal": computed.Normal, "nowrap": computed.NoWrapSpace,
+		"pre":      computed.Pre,
+		"pre-wrap": computed.PreWrap, "pre-line": computed.PreLine, kwBreakSpaces: computed.BreakSpaces}
+	collapses = map[string]computed.Collapse{kwCollapseSpaces: computed.CollapseSpaces, "preserve": computed.Preserve,
+		"preserve-breaks": computed.PreserveBreaks, kwBreakSpaces: computed.CollapseBreakSpaces}
+	overEdges  = map[string]computed.TextEdge{kwText: computed.EdgeText, "cap": computed.EdgeCap, "ex": computed.EdgeEx}
+	underEdges = map[string]computed.TextEdge{kwText: computed.EdgeText, kwAlphabetic: computed.EdgeAlphabetic}
+)
+
+// checkTextBoxEdge takes auto, text, or an edge over the text (text, cap,
+// ex) and one under it (text, alphabetic), as Chrome 157 reads it.
+func checkTextBoxEdge(v []Component) error {
+	switch {
+	case len(v) == 1 && isWord(v[0], kwAuto, kwText):
+		return nil
+	case len(v) == 2 && isWord(v[0], kwText, "cap", "ex") && isWord(v[1], kwText, kwAlphabetic):
+		return nil
+	}
+	return fmt.Errorf("expected auto, text, or an edge over the text and one under it")
+}
+
+func collapseWord(c computed.Collapse) string {
+	for w, k := range collapses {
+		if k == c {
+			return w
+		}
+	}
+	return kwCollapseSpaces
+}
+
+// expandTextBox reads text-box: normal, or a text-box-trim and a
+// text-box-edge in either order, an edge alone trimming both ends.
+func expandTextBox(v []Component, out map[string][]Component) error {
+	if len(v) == 1 && isWord(v[0], "normal") {
+		return nil
+	}
+	trim := -1
+	for i, c := range v {
+		if checks[computed.PropBoxTrim]([]Component{c}) == nil {
+			trim = i
+			break
+		}
+	}
+	var edge []Component
+	switch trim {
+	case -1:
+		edge = v
+		out[computed.PropBoxTrim] = []Component{word("trim-both")}
+	case 0:
+		edge = v[1:]
+		out[computed.PropBoxTrim] = v[:1]
+	case len(v) - 1:
+		edge = v[:trim]
+		out[computed.PropBoxTrim] = v[trim:]
+	default:
+		return fmt.Errorf("text-box takes its trim before or after its edges")
+	}
+	if len(edge) > 0 {
+		if err := checkTextBoxEdge(edge); err != nil {
+			return err
+		}
+		out[computed.PropBoxEdge] = edge
+	}
+	return nil
+}

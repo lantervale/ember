@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/lantervale/ember/internal/textedit"
 )
@@ -33,6 +34,8 @@ type Text struct {
 	// shown is Shown's last string, and shownOf the text it was made for.
 	shown   string
 	shownOf []rune
+	// composing is what an input method has not finished.
+	composing composing
 }
 
 func NewText(value string) *Text { return newText(textedit.New(value), plainText) }
@@ -77,10 +80,11 @@ func (t *Text) Type(s string) Events { return when(t.Editor.Type(s), Input) }
 func (t *Text) Password() bool       { return t.kind == passwordText }
 func (t *Text) Search() bool         { return t.kind == searchText }
 
-// Shown is the text as drawn: a bullet per character for a password. It
+// Shown is the text as drawn: a bullet per character for a password, and nothing for a
+// control character, which a program's text may hold. It
 // is the same string while the text is the same, made only on a change.
 func (t *Text) Shown() string {
-	r := t.Editor.Runes()
+	r := t.Drawn()
 	if t.shownOf != nil && slices.Equal(r, t.shownOf) {
 		return t.shown
 	}
@@ -88,9 +92,20 @@ func (t *Text) Shown() string {
 	if t.Password() {
 		t.shown = strings.Repeat("•", len(r))
 	} else {
-		t.shown = string(r)
+		t.shown = strings.Map(drawnAs, string(r))
 	}
 	return t.shown
+}
+
+// drawnAs is r as a field draws it: a zero-width space for a control character, so that
+// each character keeps its place in the text.
+func drawnAs(r rune) rune {
+	const zeroWidthSpace = '\u200b'
+	if unicode.IsControl(r) && r != '\t' && r != '\n' {
+		return zeroWidthSpace
+	}
+
+	return r
 }
 
 func (t *Text) commit() Events {

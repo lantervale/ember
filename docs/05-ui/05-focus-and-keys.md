@@ -11,7 +11,7 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 | Tab, Shift-Tab | moves to the next or previous focusable element, in `tabindex` order, once something has the focus |
 | the arrows | moves the focus to the nearest element that way |
 | the pad's cross or stick | the same as the arrows |
-| Enter, Space, the pad's South | presses the focused element |
+| Enter, Space, the pad's South | presses the focused element, when it is one that presses: a `tabindex` alone [does not](12-behaviours.md) |
 | Escape, the pad's East | closes a menu or a modal dialog, else sends `BackPressed` |
 | a click | focuses quietly, without the outline |
 | Cmd/Ctrl+C, Cmd/Ctrl+A, Shift and a moving key | copies, selects all and extends the [selected text](04-events.md#selected-text), while no field has the focus and there is text to select; otherwise they are the game's |
@@ -40,6 +40,17 @@ A key nothing takes is a `KeyPressed` on the focused element. With nothing focus
 - A Document made with `ui.KeysFirst()`, as a browser's page, has `OnKey` hear every key that way, on the focused element, else the open modal, else the body, before ui moves the focus, presses or goes Back. `e.PreventDefault()` keeps ui from it ([decision 0277](../99-decisions/0277-a-page-document-hears-its-keys-before-ui-acts.md)).
 - The event says which modifiers were held, `e.Shift`, `e.Alt`, `e.Control`, `e.Super`, and `e.Command` the shortcut one (Super on macOS, Control elsewhere), even while the field has the keyboard and `win.Input()` reads them up.
 - A callback of the field's own events sets its value with `doc.SetValue` at once, the caret at the end. The game's other `SetValue`s wait while the player types ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)).
+
+### Text an input method composes
+
+While an input method composes (Japanese, Chinese, Korean, an accent made with a dead key), the focused field shows the unfinished text at its caret, underlined, in place of the selection. `doc.Value(field)` has none of it until it ends. The part being converted is shown selected.
+
+- While it composes, the keys are the input method's: the field acts on none of them.
+- When the focus leaves the field, or a press falls in it, the field keeps the text as it stands.
+- `doc.SetValue` ends it, and the value is the program's.
+- A test plays a person composing with `win.Input().SetComposition(input.Composition{Text: "にほん", From: 3, To: 3})`, then an empty one and the finished text.
+
+macOS tells ember of a composition, and keeps from the program the keys the input method uses meanwhile; the list of candidates opens at the field's caret. Windows, Linux and the browser do not yet ([ember#914](https://github.com/lantervale/ember/issues/914)): there, only the finished text arrives.
 
 ## Several Documents in a window
 

@@ -11,13 +11,39 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // page lets the menu take the window's whole height.
-const page = `html, body { height: 100%; } .menu { height: 100%; box-sizing: border-box; } #title { font-size: 32px; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	menu := style.Rule(
+		selector.Class("menu"),
+		style.Height(style.Percent(100)),
+		style.BoxSizing(style.BorderBox),
+	)
+
+	title := style.Rule(
+		selector.ID("title"),
+		style.FontSize(style.Px(32)),
+	)
+
+	return style.Sheet(
+		"page",
+		whole,
+		menu,
+		title,
+	)
+}
 
 func main() {
 	win := platform.NewWindow(
@@ -35,14 +61,22 @@ func main() {
 // newMenu is the whole screen: a padded column of the title, the levels
 // between two spacers, and the footer.
 func newMenu() *ui.Document {
-	doc := ui.NewDocument(kit.Theme(), ui.CSS(page))
-	level := ui.Style("width: 72px; height: 56px;")
+	doc := kit.NewDocument(
+		ui.Styles(page()),
+	)
+	level := ui.Styled(
+		style.Width(style.Px(72)),
+		style.Height(style.Px(56)),
+	)
 	levels := kit.Grid(4, kit.Gap(12), ui.ID("levels"))
 	for n := 1; n <= 8; n++ {
 		levels.Append(kit.Button(fmt.Sprint(n), level))
 	}
 
-	button := ui.Style("width: 110px; height: 36px;")
+	button := ui.Styled(
+		style.Width(style.Px(110)),
+		style.Height(style.Px(36)),
+	)
 	footer := kit.Row(kit.Fill(), kit.Gap(12), kit.AlignCenter(), ui.ID("footer"),
 		kit.Button("Settings", button),
 		kit.Label("ember 0.1", kit.Expand(), kit.Center()),
@@ -51,9 +85,9 @@ func newMenu() *ui.Document {
 
 	doc.Body().Append(kit.Column(ui.Class("menu"), kit.Padding(24), kit.Gap(16), kit.AlignCenter(),
 		kit.Label("Ember Quest", ui.ID("title")),
-		ui.Div(kit.Expand()),
+		html.Div(kit.Expand()),
 		levels,
-		ui.Div(kit.Expand()),
+		html.Div(kit.Expand()),
 		footer,
 	))
 	return doc

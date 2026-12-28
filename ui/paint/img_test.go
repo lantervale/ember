@@ -6,9 +6,9 @@ import (
 	"github.com/lantervale/ember/render"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -23,7 +23,7 @@ func TestAnImageFillsItsContentBoxByDefault(t *testing.T) {
 
 func TestAnElementGivenAPictureDrawsItAsAnImgDoes(t *testing.T) {
 	neutral := ctl(dom.Unknown, 100, 50, "src", "arrow")
-	neutral.Node.SetBehaviour(dom.ShowsPicture)
+	dom.SetBehaviour(neutral.Node, dom.ShowsPicture)
 
 	imgs := pictures(neutral).of("image")
 
@@ -32,7 +32,7 @@ func TestAnElementGivenAPictureDrawsItAsAnImgDoes(t *testing.T) {
 	assert.Empty(t, pictures(ctl(dom.Unknown, 100, 50, "src", "arrow")).of("image"), "given nothing")
 
 	pressed := ctl(dom.Img, 100, 50, "src", "arrow")
-	pressed.Node.SetBehaviour(dom.Press)
+	dom.SetBehaviour(pressed.Node, dom.Press)
 	assert.Empty(t, pictures(pressed).of("image"), "an img given another behaviour")
 }
 

@@ -1,0 +1,2 @@
+/* A check's box and its text in a row, a hidden one left alone. The rest is their own style. */
+:where(.kit-check:not([hidden])) { display: inline-flex; }

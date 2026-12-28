@@ -9,6 +9,9 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -40,7 +43,7 @@ body { margin: 0; padding: 20px; display: grid; grid-template-columns: repeat(6,
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"t.css":     {Data: []byte(sheet)},
 		"beach.png": {Data: beach},
 	}, "t.css"))
@@ -52,7 +55,7 @@ func main() {
 			if k == "text" {
 				args = append(args, ui.Text("Ab"))
 			}
-			d.Body().Append(ui.Div(args...))
+			d.Body().Append(html.Div(args...))
 		}
 	}
 	pages.Run(d, 640, 560)

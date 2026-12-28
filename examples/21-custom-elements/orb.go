@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 )
@@ -21,7 +22,7 @@ type Orb struct {
 // NewOrb returns a full orb, with any of the usual ui arguments.
 func NewOrb(doc *ui.Document, full float32, args ...ui.Arg) *Orb {
 	o := &Orb{doc: doc, health: full, max: full}
-	o.node = ui.Canvas(o.draw, append([]ui.Arg{ui.Attr("role", "meter")}, args...)...)
+	o.node = html.Canvas(o.draw, append([]ui.Arg{ui.Attr("role", "meter")}, args...)...)
 	o.show()
 	return o
 }

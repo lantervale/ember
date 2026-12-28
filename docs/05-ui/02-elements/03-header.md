@@ -3,9 +3,9 @@
 ![An inventory's title and slot count above a dashed line, its content below](header.png "ember · header")
 
 ```go
-ui.Header(
-	ui.H2(ui.Text("Inventory")),
-	ui.P(ui.Text("12 of 20 slots used")),
+html.Header(
+	html.H2(ui.Text("Inventory")),
+	html.P(ui.Text("12 of 20 slots used")),
 )
 ```
 

@@ -3,7 +3,7 @@
 An element tells what the player did through callbacks you give it when you build it. Screens, tools and examples use them, so the reaction reads beside the element:
 
 ```go
-ui.Button(ui.Text("Save"), ui.OnClick(save))
+html.Button(ui.Text("Save"), ui.OnClick(save))
 ```
 
 Every event is also a World event, for code that isn't the element's builder: a system elsewhere, or a test.
@@ -24,11 +24,11 @@ func (s *Settings) Update(f world.Frame) {
 
 | Callback | World event | When |
 |---|---|---|
-| `ui.OnClick` | `ui.Clicked{Node, Clicks}` | a button, an element given [`ui.Press()`](12-behaviours.md), a summary, a canvas or an element with a `tabindex` pressed: by the pointer, a key, a pad or automation. `Clicks` is 2 or 3 for a double or triple click |
+| `ui.OnClick` | `ui.Clicked{Node, Clicks}` | a button, an element given [`ui.Press()`](12-behaviours.md), a summary, a canvas, or an element with a `tabindex` and an `OnClick` of its own, pressed: by the pointer, a key, a pad or automation. `Clicks` is 2 or 3 for a double or triple click |
 | `ui.OnInput` | `ui.Edited{Node}` | a value changing while edited: each keystroke, each step of a range, a checkbox toggled |
 | `ui.OnChange` | `ui.Changed{Node}` | a value committed: a checkbox, or an element given [`ui.Check()`](12-behaviours.md#check), toggled, an option chosen, a text field left or submitted after an edit |
 | `ui.OnSubmit` | `ui.Submitted{Node}` | Enter in a one-line text field, or a textarea's submit shortcut; on a `form`, the form submitted and valid ([below](#forms)) |
-| `ui.OnToggle` | `ui.Toggled{Node}` | a `details` element opened or closed |
+| `ui.OnToggle` | `ui.Toggled{Node}` | a `details`, or an element given [`ui.Disclose()`](12-behaviours.md#disclosure), opened or closed: by a press, or by its `open` attribute set or removed |
 | `ui.OnClose` | `ui.Closed{Node, Value}` | a dialog closed, with its return value, "" for Escape |
 | `ui.OnSort` | `ui.Sorted{Node, Column, Descending}` | a table's column header pressed |
 | `ui.OnKey` | `ui.KeyPressed{Node, Key, Text, Command, Shift, Alt, Control, Super, Pad}` | a key nothing took, on the focused element or the open modal dialog ([below](#keys)) |
@@ -38,6 +38,7 @@ func (s *Settings) Update(f world.Frame) {
 | `ui.OnPointerDown` | `ui.PointerPressed{Node, At, Button}` | a mouse button pressed over it (pointerdown); the press then focuses, clicks and selects as ever |
 | `ui.OnPointerMove` | `ui.PointerMoved{Node, At}` | the pointer moved over it, or anywhere while it holds the pointer (pointermove) |
 | `ui.OnPointerUp` | `ui.PointerReleased{Node, At, Button}` | a mouse button released over it, or anywhere while it holds the pointer (pointerup) |
+| `ui.OnPointerCancel` | `ui.PointerCanceled{Node, At}` | the system took the press for itself, as iOS does when another app opens over it (pointercancel). It comes in place of `ui.OnPointerUp`, and nothing is clicked or dropped |
 | `ui.OnContextMenu` | `ui.ContextClicked{Node, At}` | the right button pressed and released on it, or on macOS the left one with Control held. `At` is the pointer's place |
 | `ui.OnDrop` | `ui.Dropped{Target, Dragged}` | a draggable element let go over it, a drop target |
 | `ui.OnDragEnd` | `ui.DragEnded{Source, Dropped}` | its drag ended, taken by a target or cancelled |
@@ -103,7 +104,9 @@ A `form` is submitted by its submit button, by Enter in its field, or by `doc.Re
 Text whose `user-select` allows it ([CSS](03-css.md#selecting-text)) is selected with the pointer, as in Chrome on macOS. A Document has one selection, apart from its fields' own.
 
 ```go
-doc := ui.NewDocument(kit.Theme(), ui.CSS(`#letter { user-select: text; }`))
+doc := kit.NewDocument(
+	css.CSS(`#letter { user-select: text; }`),
+)
 ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(doc.Selection().Text))) }).Apply(doc.Body())
 ```
 
@@ -111,14 +114,15 @@ ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(
 
 | Input | Does |
 |---|---|
-| a press and a drag | selects from the place nearest the press to the place nearest the pointer, over elements, lines, blocks, columns and scrollers. Held past the edge of a box that scrolls the text, it scrolls it |
+| a press and a drag | selects from the place nearest the press to the place nearest the pointer, over elements, lines, blocks, columns and scrollers. Held within 20 points of an edge of a box that scrolls the text, or past it, it scrolls it, up, down or sideways, the faster the farther out, as Chrome; a text field too |
+| a press or a drag above a text field's lines, or below them | goes to the start of its text, or to the end; on Windows to the character under the pointer, on the nearest line, as Chrome |
 | a double click, a triple click | selects the word, the block; a drag then goes on by words or blocks |
 | Shift and a click | moves the selection's end there |
 | a click in text or beside it | clears the selection |
 | a press inside the selection, moved 3 points | drags its text ([below](#dragging-selected-text)) |
 | a press inside the selection, let go | clears it, as a click elsewhere |
 | a finger held half a second on a touchscreen | selects the word under it, in the page or a field. The page's selection shows a handle at each end that a finger drags along, and a tap clears it |
-| a press on a button, a link, a control, a `summary`, a `label` or an element given [`ui.Labels()`](12-behaviours.md#label), an element with a `tabindex`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
+| a press on a button, a link, a control, a `summary`, a `label` or an element given [`ui.Labels()`](12-behaviours.md#label), an element with a `tabindex` and an `OnClick`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
 | Cmd+C (Ctrl+C elsewhere) | copies it, while no field has the focus |
 | Cmd+A (Ctrl+A elsewhere) | selects all the Document's text that can be, while no field has the focus |
 | Shift and an arrow, Home or End (with the platform's word and line keys) | moves the end of a selection that exists, by a character, a word, a line, to the line's or the text's end |
@@ -167,7 +171,15 @@ On vertical lines ([writing modes](03-css.md#writing-modes)) the same works down
 Only the left button selects, as in Chrome. A Document made with `ui.RightDragSelects()` also selects with the right one ([decision 0109](../99-decisions/0109-a-right-drag-selects-text-only-where-a-document-asks.md)). A program can then answer a selection made that way, with a card of what to do with it, and leave the left button's a plain one:
 
 ```go
-page := ui.NewDocument(ui.BrowserSheets(), ui.RightDragSelects())
+page := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	ui.BrowserSheets(),
+	ui.RightDragSelects(),
+)
 ui.OnRightDragSelect(func() { card.Open(page.Selection().Text) }).Apply(page.Body())
 ```
 
@@ -194,7 +206,7 @@ card := kit.Panel(ui.OnContextMenu(func(e ui.Event) { doc.ShowModal(menu) }))
 A drag of the page's own, such as a panel's edge, takes the pointer from its `OnPointerDown`. `doc.SetPointerCapture(n)` sends `n` the pointer's moves and its release wherever the pointer goes, and lets go once no button is down; `doc.PointerCapture()` reads it.
 
 ```go
-edge := ui.Div(ui.Class("edge"), ui.OnPointerDown(func(e ui.Event) { doc.SetPointerCapture(e.Node) }),
+edge := html.Div(ui.Class("edge"), ui.OnPointerDown(func(e ui.Event) { doc.SetPointerCapture(e.Node) }),
 	ui.OnPointerMove(func(e ui.Event) {
 		if doc.PointerCapture() == e.Node {
 			resize(e.At.X)

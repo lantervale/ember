@@ -3,13 +3,14 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestARulesSelectorsAreWrittenAsCSSOMWritesThem(t *testing.T) {
 	d, _ := sheetsDoc()
-	s := d.AddSheet(`li:nth-child( +n + 7 )   >   .x , p::before { color: red }
+	s := css.AddSheet(d, `li:nth-child( +n + 7 )   >   .x , p::before { color: red }
 @media (min-width: 1px) { li:nth-child( +n + 7 ) { color: red } }
 .a { & .b { color: red } }
 [data-x="{"]:NTH-OF-TYPE(odd) { color: red }`)
@@ -25,9 +26,9 @@ func TestARulesSelectorsAreWrittenAsCSSOMWritesThem(t *testing.T) {
 
 func TestAnInsertedRuleIsWrittenAsCSSOMWritesIt(t *testing.T) {
 	d, _ := sheetsDoc()
-	s := d.AddSheet(`.box { width: 200px; }`)
+	s := css.AddSheet(d, `.box { width: 200px; }`)
 
-	require.NoError(t, s.InsertRule(1, `.box:nth-last-child( 2n + 0 ){}`))
+	require.NoError(t, css.InsertRule(s, 1, `.box:nth-last-child( 2n + 0 ){}`))
 
 	assert.Equal(t, `.box:nth-last-child(2n) {}`, s.Rules()[1])
 	assert.Equal(t, s.Rules()[1], s.Rule(1), "one rule reads as in the list")

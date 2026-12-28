@@ -1,6 +1,6 @@
 # ui: screens of HTML elements and CSS
 
-A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subset checked against Chrome, added to a window as an entity. `ui/kit` builds ember's components on it. Guide: `docs/05-ui`; examples `examples/15-ui-elements` to `examples/22-testing-ui`, every kit component alone in `examples/92-ui-kit -element <name>`.
+A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subset checked against Chrome, added to a window as an entity. `kit` builds ember's components on it. Guide: `docs/05-ui`; examples `examples/15-ui-elements` to `examples/22-testing-ui`, every kit component alone in `examples/92-ui-kit -element <name>`.
 
 ## Make a screen
 
@@ -8,32 +8,43 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 |---|---|
 | a Document | `ui.NewDocument(opts ...ui.DocumentOption) *ui.Document` |
 | ember's look (kit components need it) | `kit.Theme() ui.DocumentOption` |
-| a sheet written in the code | `ui.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
-| a CSS file, with its fonts | `ui.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
+| the kit in other colours | `style.Set(kit.AccentColor, style.Hex("#8cc7f2"))` in a rule of `ui.Styles` or in `ui.Styled`: `kit.PanelColor`, `BorderColor`, `LightTextColor`, `MutedColor`, `AccentColor`, `HoverColor`, `ActiveColor`, `WindowColor`, `WindowBarColor`, `WindowEdgeColor`, `ButtonColor` (and `ButtonTextColor`, `ButtonHoverColor`, `ButtonHoverTextColor`, `ButtonActiveColor`, `ButtonActiveTextColor`, `ButtonTextShadowColor`), `DisabledColor`; `FontSize` and `LightTextColor` on the root. Variables, not `style.AccentColor`'s property |
+| what elements look like before any sheet | `kit.NewDocument(options…)` gives it; with `ui.NewDocument` it is `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document has only those it is given (decision 0305): with none every element is an inline line of text, and `Warnings` says so. A test with a set of its own gives `html.Defaults()` first; `html.Controls()` without it panics |
+| the program's own look, in Go | `ui.Styles(sheets ...style.Stylesheet) ui.DocumentOption`: beats every set of `ui.Defaults` whatever the weight, stands with `css.CSS` and `css.Stylesheet` in the order given (decision 0307); each from `style.Sheet(name, style.Rule(subject, settings...), ...)` |
+| a sheet written in the code | `css.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
+| a CSS file, with its fonts | `css.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
+| a font file, without a text sheet | `ui.FontFace(family string, files fs.FS, file string) ui.DocumentOption`, then `style.FontFamily(family)`; a missing file is a warning |
 | pictures for `url()` and `img` | `ui.Images(fsys fs.FS) ui.DocumentOption` |
-| sheets an `@import` names | `ui.FetchSheets(fetch ui.SheetFetcher) ui.DocumentOption`: `func(url, sheet string) ([]byte, error)`, called off the frame, each sheet spliced where its import stands (media, `layer()`); `web.Sheets(base string)` fetches over HTTP; a `Stylesheet`'s imports are read from its `fsys` first; `doc.SheetsLoading()` |
-| pictures no file system holds | `ui.FetchImages(fetch ui.ImageFetcher) ui.DocumentOption`: `func(url string) ([]byte, error)`, called off the frame; `web.Images(base string)` (package `ui/web`) fetches over HTTP and adds JPEG and GIF |
+| sheets an `@import` names | `css.FetchSheets(fetch css.SheetFetcher) ui.DocumentOption`: `func(url, sheet string) ([]byte, error)`, called off the frame, each sheet spliced where its import stands (media, `layer()`); `web.Sheets(base string)` fetches over HTTP; a `Stylesheet`'s imports are read from its `fsys` first; `doc.SheetsLoading()` |
+| pictures no file system holds | `ui.FetchImages(fetch ui.ImageFetcher) ui.DocumentOption`: `func(url string, modifiers ui.RequestModifiers) ([]byte, error)`, called off the frame, the modifiers a `url()`'s `cross-origin()`, `referrer-policy()` and `integrity()`, zero for none; `web.Images(base string)` (package `ui/web`) fetches over HTTP and adds JPEG and GIF |
 | SVG pictures in `img` and `url()` | `import _ "github.com/lantervale/ember/ui/svg"`: sized as Chrome sizes them (width and height, a view box alone, neither), rasterised at the size shown times the pixel ratio; text, clip-path, masks, filters and patterns are not drawn and go to `doc.Warnings()` naming the file |
 | user scrolls that move at once instead of gliding | `ui.InstantScrolls() ui.DocumentOption`, `doc.InstantScrolls()`, `doc.SetInstantScrolls(on)`: by default the wheel's notches, the keys and a track click glide as Chrome's (a notch up to 12 frames, a key 9); a trackpad (`win.Input().WheelPrecise()`) always moves at once; tests reading a scroll the next frame set it or run the glide out |
+| animated pictures played normally, once, or never | `ui.AnimatedPictures(play ui.PicturePlay) ui.DocumentOption`, `doc.AnimatedPictures()`, `doc.SetAnimatedPictures(play)`: `ui.PlayNormally` (the default, as the file says), `ui.PlayOnce` (rests on the last frame), `ui.PlayNever` (the first frame, no frame asked); the window's Document rules its iframes |
 | scrollbars over the content, taking no room | `ui.OverlayScrollbars() ui.DocumentOption`, `doc.OverlayScrollbars()`: every scroller of the Document; classic bars (a 15-point gutter) are the default |
 | a page taller than its window that scrolls | `ui.ScrollingViewport() ui.DocumentOption`, `doc.ScrollingViewport()`: the viewport scrolls as a browser's (`html` as high as the page, `position: fixed` stays put, `html { overflow: hidden }` stops it); off by default, a game's screen never scrolls as a whole; `doc.ScrollIntoView(n)` shows an element by the least scroll, `doc.ScrollToStart(n)` puts it at the top of its scrollers, `doc.Scroll(n) geom.Vec2` and `doc.SetScroll(n, off geom.Vec2)` read and set a scroller's offset (the viewport's on `doc.HTML()`) |
-| a page written for browsers | `ui.BrowserSheets() ui.DocumentOption`, `doc.BrowserSheets()`: sheets and style attributes read as Chrome reads them (`-webkit-` aliases, other engines' names dropped in silence, `@supports` answered, `@layer`, `box-sizing: content-box`); off by default, never for a game's own sheet, whose warnings it hides |
+| a page written for browsers | `ui.BrowserSheets() ui.DocumentOption`, `doc.BrowserSheets()`: sheets and style attributes read as Chrome reads them (`-webkit-` aliases, other engines' names dropped in silence, `@supports` answered, `@layer`, `box-sizing: content-box`), a `role` gives no behaviour and no look, and ui's own `data-` attributes (`data-window-bar`, `data-shortcodes`…) do nothing; off by default, never for a game's own sheet, whose warnings it hides |
 | everything bigger, as browser zoom | `ui.Zoom(f float32) ui.DocumentOption`, `doc.SetZoom(f)`, `doc.Zoom()` |
 | show it | `doc.Body().Append(nodes...)`, then `win.Add(doc)`: it lays out at the window's size |
+| an element's rectangle on each line or in each column | `doc.BoxRects(n) []geom.Rect`: its border box in parts, in the space of `node.Box()`, as a browser's `getClientRects`; `doc.TextRects(n, from, to)` for the characters of a text node |
+| sizes read between two frames | `doc.Measure(size geom.Vec2)`, then `node.Box()`: as `doc.Layout`, but what has arrived (fonts, pictures, imported sheets) waits for the next frame, so two measures agree |
 
 - Sheets apply in the order given: `kit.Theme()` first, the game's sheet after it.
+- The kit's boxes, texts and buttons are its own elements (`kit-box`, `kit-text`, `kit-press`): restyle them by class (`.kit-button`), a rule for `button` or `span` does not reach them.
 - `html, body { height: 100%; }` lets the body centre or stretch what it holds.
 - A sheet's mistakes go to `doc.Warnings()`, never a crash.
 
 ## Elements and arguments
 
-Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`, `Footer`, `Nav`, `Main`, `Aside`, `Article`, `P`, `H1`–`H4`, `Span`, `Strong`, `Em`, `Code`, `Kbd`, `Samp`, `Pre`, `Label`, `Button`, `Input`, `Select`, `Option`, `Textarea`, `Details`, `Summary`, `Dialog`, `Table`, `Thead`, `Tbody`, `Tfoot`, `Caption`, `Tr`, `Th`, `Td`, `Progress`, `Meter`, `Img`, `Hr`, and the text elements in Chrome's default look: `Ul`, `Ol`, `Li`, `Menu`, `Dl`, `Dt`, `Dd`, `H5`, `H6`, `Blockquote`, `Figure`, `Figcaption`, `Form`, `Fieldset`, `Legend`, `Address`, `Hgroup`, `Search`, `Center`, `Br`, `A` (with an `href` it takes the focus and its `OnClick`), `B`, `I`, `U`, `S`, `Small`, `Big`, `Sub`, `Sup`, `Abbr`, `Cite`, `Q`, `Mark`, `Time`, `Var`, `Del`, `Ins`, `Dfn`, `Bdi`, `Bdo`, `Data`, `Font`. A `*ui.Node` is itself an Arg: as an argument, it becomes a child.
+Every element is `func(args ...ui.Arg) *ui.Node`: `html.Div`, `Section`, `Header`, `Footer`, `Nav`, `Main`, `Aside`, `Article`, `P`, `H1`–`H4`, `Span`, `Strong`, `Em`, `Code`, `Kbd`, `Samp`, `Pre`, `Label`, `Button`, `Input`, `Select`, `Option`, `Textarea`, `Details`, `Summary`, `Dialog`, `Table`, `Thead`, `Tbody`, `Tfoot`, `Caption`, `Tr`, `Th`, `Td`, `Progress`, `Meter`, `Img`, `Hr`, and the text elements in Chrome's default look: `Ul`, `Ol`, `Li`, `Menu`, `Dl`, `Dt`, `Dd`, `H5`, `H6`, `Blockquote`, `Figure`, `Figcaption`, `Form`, `Fieldset`, `Legend`, `Address`, `Hgroup`, `Search`, `Center`, `Br`, `A` (with an `href` it takes the focus and its `OnClick`), `B`, `I`, `U`, `S`, `Small`, `Big`, `Sub`, `Sup`, `Abbr`, `Cite`, `Q`, `Mark`, `Time`, `Var`, `Del`, `Ins`, `Dfn`, `Bdi`, `Bdo`, `Data`, `Font`. A `*ui.Node` is itself an Arg: as an argument, it becomes a child.
 
 | Arg | For |
 |---|---|
 | `ui.ID(id)`, `ui.Class(names...)` | selectors, `doc.ByID`, automation paths |
 | `ui.Text(s)` | a text child |
-| `ui.Style(css)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
+| `css.Style(text)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
+| `ui.Styled(style.Width(style.Px(120)), ...)` | the element's own style without CSS text; of it and the attribute, the last written wins |
+| `ui.Styled(button)`, with `var button = style.New(style.Width(…), style.When(style.Hovered, …), …)` | a style many elements share, made once in a package variable; the later wins, so the states come last. `style.When` takes `style.Hovered`, `Pressed`, `FocusShown`, `Focused`, `Checked`, `Disabled`, `First`, `Last`, `Even`, `style.Attribute(name, value)`, or `style.Parent(condition)`: the same asked of the element directly above. `style.Placeholder(style.Color(…))` in it is for the text an empty field shows |
+| `ui.BaseStyle(button)` | the same as the look a control is made with: any rule, class or `ui.Styled` of the program wins over it (decision 0321) |
 | `ui.Attr(name, value)`, `ui.Type(t)`, `ui.Value(v)`, `ui.Placeholder(s)`, `ui.For(id)` | attributes |
 | `ui.Checked(on)`, `ui.Open()`, `ui.Disabled()`, `ui.Selected()`, `ui.Draggable()`, `ui.TabIndex(i)` | flags |
 | `ui.Attr("autofocus", "")` | the first focus |
@@ -44,7 +55,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`,
 | `ui.EditLine()` | what a text `input` does, on any element, with no look: a line the user edits, its text its `ui.Value` and never its children; give it `overflow: hidden` so a long line follows the caret |
 | `ui.EditText()` | the same on several lines, what a `textarea` does; give it `overflow: auto` so tall text scrolls to the caret |
 | `ui.Modal()` | what a `dialog` does, on any element, opened by `doc.ShowModal(n)`; its sheet must hide it closed (`:not([open]) { display: none }`) and place it |
-| `ui.Choose()` | what a `select` does, on any element, its options `ui.Option` children: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
+| `ui.Choose()` | what a `select` does, on any element, its options children given `ui.Option()` or `html.Option`: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
 | `ui.Disclose()`, `ui.Discloser()` | what a `details` and its `summary` do: closed, the first shows only its first `ui.Discloser()` child, whose press opens it; `doc.Open(n)`, `doc.SetOpen(n, on)` |
 | `ui.ShowProgress()` | what a `progress` says, on any element: `value` out of `max` to automation, `:indeterminate` without a value; its sheet draws it |
 | `ui.ShowPicture()` | what an `img` shows, on any element: `src`, `srcset`, `alt`; sized by its picture or its sheet, never by `width`/`height` attributes |
@@ -59,7 +70,7 @@ Each returns `*ui.Node` unless said; `args ...ui.Arg` go on the element.
 | CollapsiblePanel | `kit.CollapsiblePanel(title, open, args...)` | a panel that folds to its title |
 | Card | `kit.Card(args...)` | a pressable panel, clicked by pointer or keys |
 | Row, Column | `kit.Row(args...)`, `kit.Column(args...)` | flex lines, 4 points apart by default |
-| Grid | `kit.Grid(columns int, args...)`, `kit.Columns(tracks string)` | children in rows of columns |
+| Grid | `kit.Grid(columns int, args...)`, `kit.Columns(tracks ...style.Track)` | children in rows of columns; `kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1))` |
 | spacing | `kit.Gap(px)`, `kit.Padding(px)` | the gap and padding of any box |
 | placement | `kit.Expand()`, `kit.Fill()`, `kit.AlignStart/Center/End()`, `kit.JustifyStart/Center/End/Between()` | flex children and their line |
 | Label | `kit.Label(text, args...)`, `kit.Wrap()`, `kit.Truncate()`, `kit.Center()`, `kit.Right()`, `kit.Caps()` | one line of text unless Wrap |
@@ -99,7 +110,7 @@ Full table: `docs/05-ui/03-css.md`. Lay screens out with flex or grid.
 - **Text extras:** the `font` shorthand; `text-decoration` (underline, overline, line-through; solid, double, dotted, dashed); `vertical-align` (every value; `top | middle | bottom` on a cell); `list-style-type` disc, circle, square, a string or any counter style (decimal, lower/upper-alpha, lower/upper-roman, lower-greek… or one of the sheet's `@counter-style` rules: cyclic, numeric, alphabetic, symbolic, additive, fixed, extends, prefix/suffix, range, pad, negative, fallback), `list-style-image: url()`, `ol`/`li` `type`; `:link` matches an element with an `href`; installed fonts by name only with `ui.SystemFonts()` on the Document.
 - **Pseudo-elements:** `::before` and `::after` make a box inside their element once `content` is set (`content: ""` for a shape): any display, position, background or transition, `li:nth-child(2)::before`, `a:hover::after`. `content` takes strings, `attr(name)`, `url(pic.png)`, `counter(name[, style])`, `counters(name, ".")`, `open-quote`/`close-quote`; `counter-reset`, `counter-increment`, `counter-set` count, and a list's numbers are the `list-item` counter (`ol` `start`, `reversed`, `li` `value`). `li::marker` takes colour, font and `content` (`::before::marker` for a list-item `::before`); `content: url(pic.png)` alone on an element replaces it by the picture; checkboxes and radios take `::before`/`::after`; `q`'s marks follow `quotes`. Also `::placeholder` (color, opacity), `::selection` (background-color, color), `::backdrop`. A generated box is no element: no selector, automation or `Children()` sees it, and a click on it clicks its element. `::first-line` (colour, font, spacing, case, decoration, background: the line is broken in them, its inline elements inherit from it) and `::first-letter` (those, plus margins, padding, borders and `float` for a drop cap; the letter takes the punctuation round it).
 - **Selecting text:** nothing of a screen is selectable by default (`html { user-select: none }`, kit included). `user-select: text` on an element lets the player select its text with the pointer (drag, double click a word, triple click a block, Shift+click) and copy it (Cmd/Ctrl+C; Cmd/Ctrl+A selects all that can be) while no field has the focus; `user-select: all` takes an element whole, `none` leaves it out. `::selection { background-color; color }` styles it, inherited by what the element holds. From code: `doc.Selection()` (`Anchor`, `Focus`, `Text`, `Empty()`), `doc.Select(ui.Position{Node: textNode, Offset: n}, …)`, `doc.SelectAll()`, `doc.SelectContents(n)`, `doc.ClearSelection()`, `doc.SelectionRects()`; `ui.OnSelectionChange(fn).Apply(doc.Body())` or the World event `ui.SelectionChanged`. Under `ui.BrowserSheets()` a page's text is selectable as in a browser.
-- **Refused** (a warning): `vertical-align` but baseline, sub and super, `text-decoration: wavy`, `animation`, `@import` without `ui.FetchSheets` (a `Stylesheet`'s imports are read from its files).
+- **Refused** (a warning): `vertical-align` but baseline, sub and super, `text-decoration: wavy`, `animation`, `@import` without `css.FetchSheets` (a `Stylesheet`'s imports are read from its files).
 - **`@media`:** answered for the Document's viewport in its own pixels (window points divided by `Zoom`) and followed on resize: `@media (max-width: 600px) { .side { width: auto } }`; `width`, `height`, `aspect-ratio`, `orientation`, `resolution`, ranges (`width >= 600px`), `and`, `,`, `not`; the scheme is `light` unless the program passes `ui.Preferences(prefs)` or `ui.ColorScheme(a)`, the pointer a mouse until a finger touches the screen; an unknown feature is false with a warning.
 - **Colour schemes:** `color-scheme: light dark` on `:root` draws the page in the Document's preferred scheme (`dark` always dark, `normal` always light); system colours (`Canvas`, `CanvasText`, `Field`, `ButtonFace`, `LinkText`…) and `light-dark(#fff, #111)` resolve in it, and the browser sheet's controls go dark: `.card { background: light-dark(#fff, #1e1e2e); color: CanvasText }`.
 - **Right to left:** `ui.Attr("dir", "rtl")` (or `direction: rtl`) mirrors lines, blocks, flex, grid, tables and list markers; Hebrew and Arabic among Latin and numbers are ordered by UAX #9, `unicode-bidi: isolate` keeps a name apart; use `margin-inline-start` and the other logical names so a screen flips with its direction. Arabic is not shaped.
@@ -116,7 +127,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | stop a Back or key going up | `e.StopPropagation()`; Back and keys bubble from the focused element to its ancestors, clicks don't |
 | from code that didn't build the element | World events `ui.Clicked`, `Changed`, `Edited`, `Submitted`, `Toggled`, `BackPressed`, `Closed` |
 
-- A click reaches the innermost element with behaviour: a control, an element given `ui.Press()`, `ui.Check()`, `ui.Range()`, `ui.EditLine()` or `ui.EditText()`, a canvas, a `label` (or an element given `ui.Labels()`), a `summary` or an element with a `tabindex`. A plain `div` needs `ui.TabIndex(0)` for its OnClick.
+- A click reaches the innermost element with behaviour: a control, an element given `ui.Press()`, `ui.Check()`, `ui.Range()`, `ui.EditLine()` or `ui.EditText()`, a canvas, a `label` (or an element given `ui.Labels()`), a `summary`, or an element with both a `tabindex` and an OnClick. A plain `div` needs `ui.TabIndex(0)` for its OnClick.
 - What a callback changes shows the next frame.
 - A menu of the screen's own on a right click: `ui.OnContextMenu` on the root (it bubbles; Control+click on macOS too), `e.At` for where (the Document's points), `doc.ElementAt(at) *ui.Node` for what is under a point (window points, as `BoxOf`; nil where no box takes the pointer).
 - A text field's selection: `doc.SelectionRange(n) (from, to int)`, `doc.SetSelectionRange(n, from, to)`, in characters of `doc.Value(n)`.
@@ -127,17 +138,21 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | Need | API |
 |---|---|
 | text | `n.SetText(s)`, read with `n.Text()` |
-| attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `n.SetStyle(css)` |
+| attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `css.SetStyle(n, text)` (replaces the text), `ui.SetStyled(n, style.Left(style.Px(x)))` (replaces those properties; `style.RevertLayer` gives one back to the sheets) |
+| a variable, from Go | `var Gap = style.Custom("gap", style.Px(12))` once for the package (a colour or a size); `style.Set(Gap, style.Px(20))` in a rule or `ui.SetStyled`, for the element and all below; `style.Var(Gap)` reads it, `var(--gap)` in a sheet |
+| a value made of a variable | `style.BoxShadow(style.VarInto(Accent, func(c style.AnyColor) []style.Shadow { … }))`: the function only builds, it never asks what the variable holds; `style.Into(style.Var(Accent), …)` when you are given the late value. Given to `ui.SetStyled` every frame, keep the declaration |
+| `calc()` of lengths and percentages | `style.Sum(style.Percent(100), style.Px(-40))`; it panics on a keyword such as `style.Auto` |
 | classes | `n.AddClass(c)`, `n.RemoveClass(c)`, `n.HasClass(c)` |
 | hide, show | `n.SetAttr("hidden", "")`, `n.RemoveAttr("hidden")` |
-| add, remove | `n.Append(children...)`, `n.Remove(child)` |
-| dialogs | `doc.ShowModal(d)`, `doc.Show(d)`, `doc.Close(d, value)`, `doc.Open(d)`: a `kit.Alert` or `ui.Dialog` appended to the body first; a modal ignores keys and pad buttons still held from before it opened, until they're released |
+| add, remove | `n.Append(children...)`, `n.InsertBefore(node, before)`, `n.Remove()` |
+| find, walk | `n.ByID(id)`, `for d := range n.Descendants()` (elements and texts) |
+| dialogs | `doc.ShowModal(d)`, `doc.Show(d)`, `doc.Close(d, value)`, `doc.Open(d)`: a `kit.Alert` or `html.Dialog` appended to the body first; a modal ignores keys and pad buttons still held from before it opened, until they're released |
 | redraw a canvas | `doc.Invalidate(canvas)` |
 | a tag that follows a 2D entity | `ui.Follow(target twod.Entity, offset geom.Vec2) ui.Arg`, `ui.SetFollow(n, target, offset)` (`examples/20-hud-over-world`) |
 
-## Draw your own: ui.Canvas
+## Draw your own: html.Canvas
 
-`ui.Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node` is an element the game draws (`examples/21-custom-elements`).
+`html.Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node` is an element the game draws (`examples/21-custom-elements`).
 
 - For HUD widgets only (an orb, a minimap); a game's play area is twod entities (SKILL.md), so effects, particles and lights can go on it.
 
@@ -148,16 +163,16 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 - `ui.OnClick` on a canvas runs on a click on it; `doc.PointerOn(n) (geom.Vec2, bool)` is then the pointer in the canvas's own points, false when it is off the canvas.
 - Tell automation what a canvas shows with `ui.Attr("role", "meter")` and `ui.Attr("aria-valuenow", v)`.
 
-## A Document in another: ui.Iframe
+## A Document in another: html.Iframe
 
-`ui.Iframe(child *ui.Document, args ...ui.Arg) *ui.Node` shows a Document the program built in an `iframe` element: 300 by 150 with an inset border unless CSS or its `width`, `height` and `frameborder` attributes say otherwise.
+`html.Iframe(child *ui.Document, args ...ui.Arg) *ui.Node` shows a Document the program built in an `iframe` element: 300 by 150 with an inset border unless CSS or its `width`, `height` and `frameborder` attributes say otherwise.
 
 - The child lays out in the frame's content box (its `@media` follows it), is clipped to it, and scrolls there with `ui.ScrollingViewport()`.
 - `doc.SetFrame(n, child)` swaps what it shows (nil for nothing), `doc.Frame(n)` reads it, `doc.FrameShown(n)` says whether it was drawn last frame.
 - The pointer reaches the child only where nothing of the page lies over the frame; the wheel scrolls the child first, then the page; keys go to the child while the frame has the page's focus; Tab walks in and out.
 - `doc.FramePoint(n, at) (geom.Vec2, bool)` turns a page point into the child's, for `child.ElementAt`.
 - Taken out of its Document, the iframe lets go of the child at the next frame; put back later it shows nothing until `SetFrame`.
-- A child the program does not trust (a page it loaded): `ui.Iframe(child, ui.Guarded())` stops a panic of its layout, input, callbacks or paint at the frame, which empties; `doc.FrameBroken(n) error` (a `*ui.FrameError`: `Value`, `Stack`) says so until `SetFrame`, and the stack is in `errors.log`. Without it a panic is the program's.
+- A child the program does not trust (a page it loaded): `html.Iframe(child, ui.Guarded())` stops a panic of its layout, input, callbacks or paint at the frame, which empties; `doc.FrameBroken(n) error` (a `*ui.FrameError`: `Value`, `Stack`) says so until `SetFrame`, and the stack is in `errors.log`. Without it a panic is the program's.
 - In tests, drive it through the window's input as any screen; automation ids of the child are under the frame's id.
 
 ## Focus and keys
@@ -190,10 +205,12 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
@@ -201,9 +218,27 @@ import (
 const left, top, cell, size = 56, 60, 48, 5
 
 // The HUD sits right; the board is drawn left of it, in the 2D world.
-const page = `html, body { height: 100%; }
-body { display: flex; align-items: center; justify-content: flex-end; padding-right: 48px; }
-#hud { min-width: 200px; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	beside := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignFlexEnd),
+		style.PaddingRight(style.Px(48)),
+	)
+
+	hud := style.Rule(
+		selector.ID("hud"),
+		style.MinWidth(style.Px(200)),
+	)
+
+	return style.Sheet("page", whole, beside, hud)
+}
 
 // Lights is the rules: plain Go, tested without a window.
 type Lights struct {
@@ -247,7 +282,11 @@ type HUD struct {
 }
 
 func newHUD(game *Lights) *HUD {
-	h := &HUD{doc: ui.NewDocument(kit.Theme(), ui.CSS(page))}
+	doc := kit.NewDocument(
+		ui.Styles(page()),
+	)
+
+	h := &HUD{doc: doc}
 	h.score = kit.Label("0", ui.ID("score"))
 	h.bar = kit.Progress(0, kit.Range(0, 25))
 	h.ask = kit.Alert("Restart?", "The score goes back to zero.",

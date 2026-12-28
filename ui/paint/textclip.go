@@ -2,9 +2,9 @@ package paint
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // clipsText reports whether a layer of st's background, or its colour,

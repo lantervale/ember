@@ -399,17 +399,19 @@ type Font struct {
 	sources []*opentype.Font
 	// layouts are each source's layout tables, memos the plan each
 	// shaped with last, and shapedRuns the runs shaped so far, by plan
-	// and glyphs, shapedCount of them; pending, run and ids are scratch
+	// and key (shape.AppendKey), shapedCount of them; pending, run and key are scratch
 	// for a text being shaped.
-	layouts     []*shape.Font
-	memos       []planMemo
+	layouts []*shape.Font
+	memos   []planMemo
+	// backwards is whether the text being shaped is shown right to left.
+	backwards   bool
 	shapedRuns  map[*shape.Plan]map[string][]shape.Glyph
 	shapedCount int
 	pending     []pending
 	starts      []int
 	line        []item
 	run         []shape.Glyph
-	ids         []byte
+	key         []byte
 	// only are the characters each source draws, and blank those drawn
 	// as nothing when no source has them (Face.Only, Face.Blank).
 	only          [][]Range
@@ -423,9 +425,12 @@ type Font struct {
 	buf          sfnt.Buffer
 	cell         int
 	penX, penY   int
-	ascent       float32
-	lineHeight   float32
-	size         float32
+	// tallest is the height of the atlas's row being filled: its tallest
+	// glyph's.
+	tallest    int
+	ascent     float32
+	lineHeight float32
+	size       float32
 	// smoothing is how glyphs are rasterized.
 	smoothing smoothing
 	// stroke is how wide the glyphs' outlines are stroked, in pixels of
@@ -630,9 +635,15 @@ func (f *Font) glyphAt(r rune, phase int) glyph {
 }
 
 // raster rasterizes r at phase into the atlas, from the first face that
-// has it; '?' when none has it, nothing in no room for a default ignorable
-// character (a bidi control, a joiner…), as HarfBuzz draws one.
+// has it; '?' when none has it, in the room of the first face's missing
+// glyph, as layout measures it; nothing in no room for a default ignorable
+// character (a bidi control, a joiner…), as HarfBuzz draws one, even where a face
+// has a glyph for it, as Menlo has for U+FEFF.
 func (f *Font) raster(r rune, phase int) glyph {
+	if shape.DefaultIgnorable(r) {
+		return glyph{}
+	}
+
 	face, idx := -1, sfnt.GlyphIndex(0)
 	for i, src := range f.sources {
 		if !Covers(f.only[i], r) {
@@ -644,13 +655,17 @@ func (f *Font) raster(r rune, phase int) glyph {
 		}
 	}
 	if face < 0 {
-		if r == '?' || shape.DefaultIgnorable(r) || (len(f.blank) > 0 && Covers(f.blank, r)) {
+		if r == '?' || (len(f.blank) > 0 && Covers(f.blank, r)) {
 			return glyph{}
 		}
 		if a, ok := SpaceAdvance(r, f.size*f.looks[0].scale(), f.ownAdvance); ok {
 			return glyph{advance: a, face: -1, r: r}
 		}
-		return f.glyphAt('?', phase)
+		question := f.glyphAt('?', phase)
+		question.idx = 0
+		question.advance = f.advance(0, 0)
+
+		return question
 	}
 	return f.rasterIndex(face, idx, r, phase)
 }
@@ -738,20 +753,22 @@ func threshold(a *image.Alpha, r image.Rectangle) {
 	}
 }
 
-// place finds room for a w×h glyph in the atlas, row by row, doubling the
+// place finds room for a w×h glyph in the atlas, row by row, each as tall as
+// its tallest glyph and a character's cell at least, doubling the
 // atlas's height when it is full; there is none once the atlas would
 // pass MaxAtlasSide.
 func (f *Font) place(w, h int) (image.Rectangle, bool) {
 	row := max(f.cell, h) + 2
-	penX, penY := f.penX, f.penY
+	penX, penY, tallest := f.penX, f.penY, max(f.tallest, row)
 	if penX+w+2 > f.Atlas.Rect.Dx() {
-		penX, penY = 0, penY+row
+		penX, penY, tallest = 0, penY+f.tallest, row
 	}
-	if w+2 > f.Atlas.Rect.Dx() || penY+row > MaxAtlasSide {
+	if w+2 > f.Atlas.Rect.Dx() || penY+tallest > MaxAtlasSide {
 		return image.Rectangle{}, false
 	}
-	f.penX, f.penY = penX, penY
-	for f.penY+row > f.Atlas.Rect.Dy() {
+
+	f.penX, f.penY, f.tallest = penX, penY, tallest
+	for f.penY+f.tallest > f.Atlas.Rect.Dy() {
 		grown := image.NewAlpha(image.Rect(0, 0, f.Atlas.Rect.Dx(), min(f.Atlas.Rect.Dy()*2, MaxAtlasSide)))
 		draw.Draw(grown, f.Atlas.Rect, f.Atlas, image.Point{}, draw.Src)
 		f.Atlas = grown

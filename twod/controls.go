@@ -4,6 +4,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/inputfeed"
 )
 
 // press tracks a mouse press on r: clicked on the release over it, held
@@ -19,7 +20,8 @@ func (u *Canvas) press(r geom.Rect, key uint64) (bool, bool, bool) {
 		if u.in.Pressed(input.MouseLeft) {
 			u.active = key
 		}
-		if u.active == key && u.in.Released(input.MouseLeft) {
+		released := u.in.Released(input.MouseLeft) && !inputfeed.Of(u.in).PressCancelled()
+		if u.active == key && released {
 			clicked = true
 		}
 	}
@@ -55,12 +57,14 @@ func (u *Canvas) Interact(r geom.Rect, name string) Interaction {
 	return in
 }
 
-// Record publishes an element's final state for automation.
-func (u *Canvas) Record(name, role, label string, value any, enabled bool, r geom.Rect, acts ...string) {
+// Record publishes an element's final state for automation, and returns the ID it is listed
+// by: the second of one name in a frame is "name#2". "" while nothing is recorded.
+func (u *Canvas) Record(name, role, label string, value any, enabled bool, r geom.Rect, acts ...string) string {
 	if !u.registry().Recording() {
-		return
+		return ""
 	}
-	u.record(
+
+	return u.record(
 		automation.Element{
 			ID:      u.ID(name),
 			Role:    role,

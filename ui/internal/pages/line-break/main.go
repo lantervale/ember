@@ -10,6 +10,9 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -30,35 +33,35 @@ p { margin: 0; width: 96px; background: #f1ece4; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Language("ja"), ui.Stylesheet(fstest.MapFS{
+	d := usual.Document(ui.Language("ja"), css.Stylesheet(fstest.MapFS{
 		"page.css": {Data: []byte(sheet)},
 		"kana.ttf": {Data: kana},
 	}, "page.css"))
 	const text = "漢字漢字漢ぁ字ーカァ々字ゝ漢字漢〜字‐漢字……漢字！字・漢字1％字A＄1漢字漢字。"
 	row := func(lang string) *ui.Node {
-		r := ui.Div(ui.Class("row"), ui.Attr("lang", lang))
+		r := html.Div(ui.Class("row"), ui.Attr("lang", lang))
 		for _, v := range []string{"auto", "loose", "normal", "strict"} {
-			r.Append(ui.P(ui.Style("line-break: "+v), ui.Text(text)))
+			r.Append(html.P(css.Style("line-break: "+v), ui.Text(text)))
 		}
 		return r
 	}
 	d.Body().Append(
 		row("ja"),
 		row("en"),
-		ui.Div(ui.Class("row"),
-			ui.P(ui.Class("wide"), ui.Style("line-break: anywhere"), ui.Text("Breaks anywhere, (even) here: 3.14!")),
-			ui.P(ui.Class("wide"), ui.Text("plain"), ui.Span(ui.Class("red"), ui.Style("line-break: anywhere"),
+		html.Div(ui.Class("row"),
+			html.P(ui.Class("wide"), css.Style("line-break: anywhere"), ui.Text("Breaks anywhere, (even) here: 3.14!")),
+			html.P(ui.Class("wide"), ui.Text("plain"), html.Span(ui.Class("red"), css.Style("line-break: anywhere"),
 				ui.Text("anywhereanywhere")), ui.Text("after")),
-			ui.P(ui.Class("wide", "under"), ui.Style("line-break: anywhere"), ui.Text("abc"),
-				ui.Span(ui.Class("box"), ui.Text("defghij")), ui.Text("klmnop漢字")),
+			html.P(ui.Class("wide", "under"), css.Style("line-break: anywhere"), ui.Text("abc"),
+				html.Span(ui.Class("box"), ui.Text("defghij")), ui.Text("klmnop漢字")),
 		),
-		ui.Div(ui.Class("row"),
-			ui.P(ui.Style("line-break: strict"), ui.Text("漢字漢字漢"), ui.Span(ui.Class("red"),
-				ui.Style("line-break: loose"), ui.Text("ぁ字々漢字"))),
-			ui.P(ui.Style("line-break: loose"), ui.Text("漢字漢字漢"), ui.Span(ui.Class("red"),
-				ui.Style("line-break: strict"), ui.Text("ぁ字々漢字"))),
-			ui.P(ui.Style("line-break: strict; word-break: break-all"), ui.Text("漢字漢字漢ぁ字ABCDEFGHー")),
-			ui.Div(ui.Style("display: inline-block; width: min-content; line-break: anywhere; background: #f1ece4"),
+		html.Div(ui.Class("row"),
+			html.P(css.Style("line-break: strict"), ui.Text("漢字漢字漢"), html.Span(ui.Class("red"),
+				css.Style("line-break: loose"), ui.Text("ぁ字々漢字"))),
+			html.P(css.Style("line-break: loose"), ui.Text("漢字漢字漢"), html.Span(ui.Class("red"),
+				css.Style("line-break: strict"), ui.Text("ぁ字々漢字"))),
+			html.P(css.Style("line-break: strict; word-break: break-all"), ui.Text("漢字漢字漢ぁ字ABCDEFGHー")),
+			html.Div(css.Style("display: inline-block; width: min-content; line-break: anywhere; background: #f1ece4"),
 				ui.Text("min content")),
 		),
 	)

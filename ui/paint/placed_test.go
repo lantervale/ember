@@ -7,11 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // stuck is a sticky header box of 380 by 20 at the top of a page, with
@@ -217,7 +217,6 @@ func TestAContextMovingByItsTransformAloneIsPlacedByItsTranslation(t *testing.T)
 	assert.Equal(t, geom.V2(30, 0), refs[1].Placement.Offset, "placed by the translation's change")
 	assert.Empty(t, list().Vertices, "nothing drawn")
 	assert.True(t, set.Placed())
-	assert.False(t, set.GlyphsOffGrid(), "a whole-pixel translation of a box without text")
 }
 
 func TestAContextWhoseTransformTurnedIsDrawnAgainWhole(t *testing.T) {

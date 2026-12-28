@@ -5,8 +5,11 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/cull"
@@ -37,17 +40,28 @@ func longPage(tb testing.TB, sections int) (*ui.Document, *world.World, *platfor
 // longPageUnder is longPage under top, an element over its sections.
 func longPageUnder(tb testing.TB, sections int, top *ui.Node) (*ui.Document, *world.World, *platform.Window) {
 	tb.Helper()
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(longSheet))
+	return longPageStyled(tb, sections, top, longSheet)
+}
+
+// longPageStyled is longPageUnder with the page's sheet.
+func longPageStyled(
+	tb testing.TB,
+	sections int,
+	top *ui.Node,
+	sheet string,
+) (*ui.Document, *world.World, *platform.Window) {
+	tb.Helper()
+	doc := usual.Document(ui.ScrollingViewport(), css.CSS(sheet))
 	if top != nil {
 		doc.Body().Append(top)
 	}
 	for i := range sections {
-		doc.Body().Append(ui.H2(ui.Text(fmt.Sprintf("Section %d", i))), ui.Div(ui.Class("thumb")))
+		doc.Body().Append(html.H2(ui.Text(fmt.Sprintf("Section %d", i))), html.Div(ui.Class("thumb")))
 		for range 3 {
-			doc.Body().Append(ui.P(
+			doc.Body().Append(html.P(
 				ui.Text("A paragraph of the article, long enough to wrap over a few lines of the window, with "),
-				ui.A(ui.Attr("href", "#"), ui.Text("a link")), ui.Text(" in it and a note"),
-				ui.Span(ui.Class("note"), ui.Text("[1]")),
+				html.A(ui.Attr("href", "#"), ui.Text("a link")), ui.Text(" in it and a note"),
+				html.Span(ui.Class("note"), ui.Text("[1]")),
 				ui.Text(" after which the text goes on for a while, as an article's does, to the end of its paragraph.")))
 		}
 	}
@@ -96,9 +110,9 @@ func BenchmarkLongPageScrollFrame(b *testing.B) {
 // page, the header and the badge, and paints nothing (decision 0286).
 func BenchmarkStickyPageScrollFrame(b *testing.B) {
 	eachWalk(b, func(b *testing.B) {
-		top := ui.Div(ui.Style("position: sticky; top: 0; height: 40px; background: #246"),
+		top := html.Div(css.Style("position: sticky; top: 0; height: 40px; background: #246"),
 			ui.Text("A header stuck to the top"),
-			ui.Div(ui.Style("position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; background: #c33")))
+			html.Div(css.Style("position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; background: #c33")))
 		doc, w, win := longPageUnder(b, 1000, top)
 		high := ui.ScrollSize(doc, doc.HTML()).Y - 700
 		vertices := 0
@@ -154,19 +168,19 @@ func hoverPage(tb testing.TB, sections int, raised bool) (*world.World, *platfor
 	if raised {
 		sheet += ".section { position: relative; z-index: 0; }"
 	}
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc := usual.Document(ui.ScrollingViewport(), css.CSS(sheet))
 	var links [2]*ui.Node
 	for i := range sections {
-		section := ui.Div(ui.Class("section"), ui.H2(ui.Text(fmt.Sprintf("Section %d", i))), ui.Div(ui.Class("thumb")))
+		section := html.Div(ui.Class("section"), html.H2(ui.Text(fmt.Sprintf("Section %d", i))), html.Div(ui.Class("thumb")))
 		for j := range 3 {
-			link := ui.A(ui.Attr("href", "#"), ui.Text("a link"))
+			link := html.A(ui.Attr("href", "#"), ui.Text("a link"))
 			if j == 0 && (i == sections/2 || i == sections/2+1) {
 				links[i-sections/2] = link
 			}
-			section.Append(ui.P(
+			section.Append(html.P(
 				ui.Text("A paragraph of the article, long enough to wrap over a few lines of the window, with "),
 				link, ui.Text(" in it and a note"),
-				ui.Span(ui.Class("note"), ui.Text("[1]")),
+				html.Span(ui.Class("note"), ui.Text("[1]")),
 				ui.Text(" after which the text goes on for a while, as an article's does, to the end of its paragraph.")))
 		}
 		doc.Body().Append(section)

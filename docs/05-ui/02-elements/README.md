@@ -1,14 +1,14 @@
 # Elements
 
-A screen is a tree of HTML elements built from Go. Each element has a constructor named after its tag (`ui.Div`, `ui.H1`, `ui.Textarea`, `ui.Canvas`) that takes `ui.Arg`s: attributes, classes, styles, callbacks, and children, since a `*ui.Node` is an `Arg` too. Every element has a page here with its default look, its attributes and how automation records it.
+A screen is a tree of HTML elements built from Go. Each element has a constructor named after its tag (`html.Div`, `html.H1`, `html.Textarea`, `html.Canvas`) that takes `ui.Arg`s: attributes, classes, styles, callbacks, and children, since a `*ui.Node` is an `Arg` too. Every element has a page here with its default look, its attributes and how automation records it.
 
 ![The settings panel: a section, a heading, a form and a row of buttons](../settings.png "ember · settings")
 
 ```go
-ui.Section(ui.Class("kit-panel"),
-	ui.H2(ui.Text("Settings")),
-	ui.Label(ui.For("name"), ui.Text("Name")),
-	ui.Input(ui.ID("name"), ui.Type("text"), ui.Value("Ayla")),
+html.Section(ui.Class("kit-panel"),
+	html.H2(ui.Text("Settings")),
+	html.Label(ui.For("name"), ui.Text("Name")),
+	html.Input(ui.ID("name"), ui.Type("text"), ui.Value("Ayla")),
 )
 ```
 
@@ -31,7 +31,7 @@ ui.Section(ui.Class("kit-panel"),
 | `ID(id)`, `Class(names…)`, `Style(css)`, `Attr(name, value)` | identity and look |
 | `Text(s)` | its text |
 | `Type(t)`, `Value(v)`, `Placeholder(s)`, `Checked(on)`, `Selected()`, `Disabled()`, `Open()`, `For(id)`, `TabIndex(i)` | controls |
-| `Press()`, `Check()`, `Range()`, `Labels()`, `EditLine()`, `EditText()`, `Modal()`, `Choose()`, `Disclose()`, `Discloser()`, `ShowProgress()`, `ShowPicture()` | what a button, a checkbox, a slider, a label, a text input, a textarea, a dialog, a select, a details, its summary, a progress or an img does, on any element ([behaviours](../12-behaviours.md)) |
+| `Press()`, `Check()`, `Range()`, `Labels()`, `EditLine()`, `EditText()`, `Modal()`, `Choose()`, `Option()`, `Disclose()`, `Discloser()`, `ShowProgress()`, `ShowPicture()` | what a button, a checkbox, a slider, a label, a text input, a textarea, a dialog, a select, an option, a details, its summary, a progress or an img does, on any element ([behaviours](../12-behaviours.md)) |
 
 ## Changing it
 
@@ -39,8 +39,8 @@ A node changed by these calls is restyled at the next frame, and only what chang
 
 | Call | Changes |
 |---|---|
-| `n.Append(children…)`, `n.Remove(child)` | the tree |
-| `n.SetText(s)`, `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `n.AddClass(c)`, `n.RemoveClass(c)`, `n.SetStyle(css)` | a node |
+| `n.Append(children…)`, `n.InsertBefore(node, before)`, `n.Remove()` | the tree |
+| `n.SetText(s)`, `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `n.AddClass(c)`, `n.RemoveClass(c)`, `css.SetStyle(n, text)`, `ui.SetStyled(n, style.Width(style.Px(120)))` | a node |
 | `doc.SetValue(n, v)`, `doc.Value(n)`, `doc.SetChecked(n, on)`, `doc.Checked(n)`, `doc.SetSelected(n, i)`, `doc.Selected(n)` | a control's value, without events |
 | `doc.Show(n)`, `doc.ShowModal(n)`, `doc.Close(n, value)` | a dialog |
 | `doc.SetOpen(n, on)` | a details, without events |
@@ -68,6 +68,8 @@ Each element alone, in its default look: `-element` takes its tag.
 [main.go](../../../examples/93-html-elements/main.go)
 
 [elements.go](../../../examples/93-html-elements/elements.go)
+
+[look.go](../../../examples/93-html-elements/look.go)
 
 [blocks.go](../../../examples/93-html-elements/blocks.go)
 

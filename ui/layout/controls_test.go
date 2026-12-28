@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func inlineBlock(st *computed.Computed) { st.Display = computed.InlineBlock }
@@ -32,7 +32,7 @@ func control(tag dom.Tag, shown string, edit func(*computed.Computed), children 
 	shadow := dom.NewText(shown)
 	ss := dom.Data(n).Style.Clone()
 	dom.Data(shadow).Style = ss
-	dom.Data(n).Shadow = shadow
+	dom.Data(n).SetShadow(shadow)
 	return n, shadow
 }
 
@@ -198,5 +198,87 @@ func TestARangeTakesChromesNaturalSize(t *testing.T) {
 		"a block": {blockRange, geom.V2(129, 16)},
 	} {
 		assert.Equal(t, c.want, tr.Of[c.n].Size, name)
+	}
+}
+
+// TestAFieldsLineStandsAsInChromesInnerEditor lays out a field of Ahem at 10px, whose
+// normal line is 10 high.
+func TestAFieldsLineStandsAsInChromesInnerEditor(t *testing.T) {
+	percent := computed.Length{
+		Kind:      computed.Fixed,
+		Percent:   50,
+		IsPercent: true,
+	}
+
+	for _, c := range []struct {
+		name         string
+		line         computed.LineHeight
+		edit         func(*computed.Computed)
+		field        float32
+		top, tallest float32
+	}{
+		{"its own line-height", computed.LineHeight{Px: 20}, nil, 20, 0, 20},
+		{"a line the font's size", computed.LineHeight{Factor: 1}, nil, 10, 0, 10},
+		{"a line under the font's size", computed.LineHeight{Px: 6}, nil, 10, 0, 10},
+		{"a line a fraction over it", computed.LineHeight{Px: 10.5}, nil, 10, 0, 10},
+		{"a taller height", computed.LineHeight{Px: 20}, ofHeight(40), 40, 15, 10},
+		{"a height as tall", computed.LineHeight{Px: 20}, ofHeight(20), 20, 0, 20},
+		{"a shorter height", computed.LineHeight{Px: 20}, ofHeight(12), 12, -4, 20},
+		{"a taller min-height", computed.LineHeight{Px: 20}, func(st *computed.Computed) {
+			st.MinSize.Height = computed.Px(40)
+		}, 40, 10, 20},
+		{"a height in percent", computed.LineHeight{Px: 20}, func(st *computed.Computed) {
+			st.Size.Height = percent
+		}, 10, 0, 10},
+		{"an align-content", computed.LineHeight{Px: 20}, func(st *computed.Computed) {
+			st.Size.Height = computed.Px(40)
+			st.AlignContent = computed.AlignStart
+		}, 40, 15, 10},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			in, _ := control(dom.Input, "HI", func(st *computed.Computed) {
+				st.LineHeight = c.line
+				if c.edit != nil {
+					c.edit(st)
+				}
+			})
+			b := lay(el(dom.Div, block, in), 400).Of[in]
+			run := b.Children[0]
+			line := run.Lines[0].Rect
+
+			assert.InDelta(t, c.field, b.Size.Y, 0.01, "the field's height")
+			assert.InDelta(t, c.top, run.Pos.Y+line.Y, 0.01, "where its line starts")
+			assert.InDelta(t, c.tallest, line.H, 0.01, "how tall its line is")
+		})
+	}
+
+	t.Run("a wider vertical field", func(t *testing.T) {
+		in, _ := control(dom.Input, "HI", func(st *computed.Computed) {
+			st.LineHeight = computed.LineHeight{Px: 20}
+			st.Mode = computed.VerticalRL
+			st.Size.Width = computed.Px(50)
+		})
+		line := lay(el(dom.Div, block, in), 400).Of[in].Children[0].Lines[0].Rect
+
+		assert.InDelta(t, 10, line.W, 0.01, "its line is as wide as its letters")
+	})
+}
+
+// TestAButtonKeepsItsLineHeight holds what a field drops to fields alone.
+func TestAButtonKeepsItsLineHeight(t *testing.T) {
+	in, _ := control(dom.Input, "HI", func(st *computed.Computed) {
+		st.LineHeight = computed.LineHeight{Px: 6}
+	})
+	in.SetAttr("type", "submit")
+
+	b := lay(el(dom.Div, block, in), 400).Of[in]
+
+	assert.InDelta(t, 6, b.Size.Y, 0.01)
+}
+
+// ofHeight gives a style a height.
+func ofHeight(height float32) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Size.Height = computed.Px(height)
 	}
 }

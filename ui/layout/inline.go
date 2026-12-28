@@ -9,15 +9,15 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 
 	"github.com/rivo/uniseg"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/internal/bidi"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // inlineContent is a block container's inline formatting context: its text, the inline
@@ -25,6 +25,12 @@ import (
 // laid out in lines.
 type inlineContent struct {
 	owner *node
+	// placing is set where the content shows nothing but holds, in a positioned inline
+	// element, a box that element places: its one line has no height.
+	placing bool
+	// field is the style of a one-line field's line where it is not its owner's: with a
+	// normal line-height (dropsLineHeight).
+	field *computed.Computed
 	runs  []*textRun
 	spans []*inlineSpan
 	// pieces is the content cut at break opportunities, text measured once.
@@ -71,12 +77,19 @@ type inlineContent struct {
 	// measured and laid out at its width and at none several times.
 	broken, unbroken []line
 	brokenAt         float32
+	// clamp is how many of the lines a line clamp shows, 0 for all.
+	clamp int
 	// flow is the formatting context whose floats the lines go round, set while the
 	// owner is laid out among them, with where its content box starts in its border box;
 	// flowed marks broken as lines broken round floats.
 	flow              *blockContext
 	flowTop, flowLeft float32
 	flowed            bool
+	// laid are the lines the owner's layout broke round floats at laidAt. They stay as the
+	// owner is measured after it, away from the floats: flowAmong lets go of broken, the
+	// same memory, before other lines are written over it.
+	laid   []line
+	laidAt float32
 	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst
 	// and nextEnd the next of each as its runs advance (orderSpans).
 	byFirst, byEnd     []int
@@ -88,13 +101,17 @@ type inlineContent struct {
 	// the context they are placed from while pending.
 	lineFloats []*lineFloat
 	floatsFrom *floatsFrom
+	// placesCut has placeText gather where the lines hold the spans blocks cut, for their
+	// container's layout to ask (cutEnds).
+	placesCut bool
 	// unindented is set where the first line is not its block container's: an anonymous
 	// block after other content.
 	unindented bool
 	// reorders is set when the pieces' bidi levels may order a line otherwise than its
-	// text, and base is the level of its first paragraph.
+	// text, base is the level of its first paragraph, and bases are those of all.
 	reorders bool
 	base     bidi.Level
+	bases    []bidi.Level
 	// isolated is, for each span that isolates its content (unicode-bidi isolate,
 	// isolate-override or plaintext), the level it stands at in the text round it: its
 	// isolate initiator's.
@@ -114,13 +131,18 @@ type inlineContent struct {
 	// height is the owner's content height its atomic inlines' percentages are of, none
 	// where it depends on the content.
 	height float32
+	// widest is the content width the owner's max-width allows, none without one.
+	widest float32
 	// space is the advance of a space in the owner's font.
 	space float32
-	// lineBoxes are the tops and bottoms of the lines last written.
+	// lineBoxes are the tops and bottoms of the lines last placed or written.
 	lineBoxes []span
 	// tabbed marks content holding a ruby column whose base holds a tab,
 	// which leadColumns lays out again at its line's lead.
 	tabbed bool
+	// ruled marks content holding a ruby column that a ::first-line styles, which
+	// styleColumns lays out again on its line.
+	ruled bool
 }
 
 // inlineOOF is an absolutely positioned (or fixed) element inside inline content: its
@@ -129,6 +151,9 @@ type inlineContent struct {
 // leafChildren reads it through oofOf.
 type inlineOOF struct {
 	static point
+	// byRight is set where it stands with its right edge there: a line set from the right
+	// has got to it from that side.
+	byRight bool
 	// areaAt and areaSize are the containing block when positioned.
 	areaAt     point
 	areaSize   size
@@ -139,8 +164,10 @@ type inlineOOF struct {
 // anchorAt is an out-of-flow element before run i, in the box parent: the owner's, top,
 // or an inline element's.
 type anchorAt struct {
-	node   *node
-	run    int
+	node *node
+	run  int
+	// level is its bidi level, set where the content reorders.
+	level  bidi.Level
 	parent *box.Box
 	top    bool
 }
@@ -204,8 +231,9 @@ type inlineSpan struct {
 	extent extent
 	// holds is the stamp of the last line the span holds an atomic inline on.
 	holds int
-	// noStart and noEnd are set on a part of an element blocks cut that is not its
-	// first or not its last: it has no edge there.
+	// cut is set on a part of an element blocks cut. noStart and noEnd are set on one that
+	// is not its first or not its last: it has no edge there.
+	cut            *cutInline
 	noStart, noEnd bool
 	// lineSt is the span's style on its block's first line, and lineMargin, lineBorder and
 	// linePadding its edges there.
@@ -225,7 +253,7 @@ const (
 	// the content beside it.
 	edge
 	// emergency is a break between two graphemes of a word whose run has overflow-wrap:
-	// taken only when the word fits no line whole.
+	// taken only when the word fits no line whole. One between two runs has start set.
 	emergency
 	// marker is a summary's disclosure triangle and the space after it, first on its first
 	// line and stuck to what follows.
@@ -252,12 +280,23 @@ type piece struct {
 	start bool
 	// level is its bidi embedding level: odd ones are shown right to left.
 	level bidi.Level
+	// base is the level of the paragraph the piece is in, set where the content reorders,
+	// and closes marks a newline that ends one.
+	base   bidi.Level
+	closes bool
 	// stop is a tab's distance between tab stops, none under tab-size: 0, and least
 	// the room it takes at the least.
 	stop, least float32
 	// unspaced marks a gap whose first space starts the content's text, and so takes no
 	// word-spacing.
 	unspaced bool
+	// wide marks an ideographic space a line may break after, and between a collapsible
+	// space with one before it and one after it (widespace.go).
+	wide, between bool
+	// still marks a space justify does not widen: a kept one hanging at its line's end,
+	// or one of text-justify: none. bound marks a no-break space that it does widen, a
+	// word of its own among those it holds together (nobreakspace.go).
+	still, bound bool
 	// hyphen is a soft hyphen's width at a line's end; shows marks the one that ends
 	// the line it is shown in.
 	hyphen float32
@@ -279,12 +318,17 @@ type piece struct {
 	cutLater   bool
 	unmeasured bool
 	split      int32
+	// ellipsis marks the "…" of a cut line, a word of no text: at is where it is cut.
+	ellipsis bool
 	// amid says joinRuns measured the piece amid its neighbours, and its cutStart with it.
 	amid bool
 	// ligated marks a space a ligature draws that starts the word before it, with text
 	// of its run after it: no line breaks after it on a line the word starts
 	// (ligatureOpens).
 	ligated bool
+	// room are the places in the text where a justified line takes room beside an ideograph,
+	// by byte; of a box, 0 is the place before it and 1 the one after (spread.go).
+	room []int
 }
 
 const (
@@ -373,7 +417,8 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 			visible = true
 		}
 	}
-	if !visible {
+	c.placing = !visible && c.placesFromSpan()
+	if !visible && !c.placing {
 		return nil
 	}
 	for _, r := range c.runs {
@@ -383,6 +428,19 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 	}
 	c.cut(t.fonts)
 	return c
+}
+
+// placesFromSpan reports a box out of the flow gathered in a positioned inline element.
+func (c *inlineContent) placesFromSpan() bool {
+	for _, a := range c.anchors {
+		for b := a.parent; b != nil && b != c.owner.box; b = b.Parent {
+			if b.Style.Position != computed.Static {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // shows reports runs gathered that show something: an atomic inline or text that is not
@@ -456,7 +514,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			continue
 		}
 		st := styleOf(it.element)
-		if st.Display == computed.DisplayNone {
+		if t.leftOut(it.element, st) {
 			continue
 		}
 		if it.cut == nil && partOf(it.element) != computed.NoTablePart {
@@ -507,13 +565,13 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 		if it.cut != nil {
 			it.cut.parts = append(it.cut.parts, b)
 		} else {
-			t.place(it.element, b)
-			inside = t.flatten(c.owner, shownFlow(it.element))
+			t.placeNodeless(it.element, b)
+			inside = t.boxed(c.owner, it.element)
 		}
 		first, inner := len(c.runs), len(c.spans)
 		t.gather(c, b, inside)
 		mode := frameOf(c.owner)
-		s := &inlineSpan{box: b, parent: parent, st: t.turned(st, mode), first: first, end: len(c.runs),
+		s := &inlineSpan{box: b, parent: parent, st: t.turned(st, mode), first: first, end: len(c.runs), cut: it.cut,
 			noStart: it.cut != nil && !it.first, noEnd: it.cut != nil && !it.last}
 		s.lineSt = t.turned(c.lineStyle(it.element, st), mode)
 		for i := first; i < len(c.runs); i++ {
@@ -539,13 +597,16 @@ func (t *tree) gatherTable(c *inlineContent, parent *box.Box, items []item, at i
 
 // droppedSpace reports a text of collapsible white space alone.
 func droppedSpace(text *dom.Node) bool {
-	p := text.Parent()
+	p := dom.DrawnIn(text)
 	return isCollapsibleSpace(text.Text()) && (p == nil || collapses(styleOf(p).WhiteSpace))
 }
 
 // firstLineOf is the style of the first line of owner's block, nil where no
 // ::first-line styles it.
 func firstLineOf(owner *node) *computed.Computed {
+	if ruby := rubyOfBase(owner); ruby != nil {
+		return dom.Data(ruby).FirstLine()
+	}
 	e := owner.box.Node
 	if e == nil && owner.parent != nil {
 		e = owner.parent.box.Node
@@ -553,7 +614,7 @@ func firstLineOf(owner *node) *computed.Computed {
 	if e == nil || e.IsText() {
 		return nil
 	}
-	return dom.Data(e).FirstLine
+	return dom.Data(e).FirstLine()
 }
 
 // lineBack is the node of the box behind the first line of owner's block, nil for none.
@@ -565,7 +626,7 @@ func lineBack(owner *node) *dom.Node {
 	if e == nil || e.IsText() {
 		return nil
 	}
-	return dom.Data(e).LineBack
+	return dom.Data(e).LineBack()
 }
 
 // lineStyle is the style on the first line of what e holds, of style st: the block's
@@ -577,7 +638,7 @@ func (c *inlineContent) lineStyle(e *dom.Node, st *computed.Computed) *computed.
 	if b := c.owner.box.Node; e == b || b == nil && c.owner.parent != nil && e == c.owner.parent.box.Node {
 		return c.line
 	}
-	if s := dom.Data(e).FirstLine; s != nil {
+	if s := dom.Data(e).FirstLine(); s != nil {
 		return s
 	}
 	return st
@@ -585,8 +646,8 @@ func (c *inlineContent) lineStyle(e *dom.Node, st *computed.Computed) *computed.
 
 // letterNode is the ::first-letter node that takes text's first letter, nil for none.
 func letterNode(text *dom.Node) *dom.Node {
-	g := dom.Data(text).Letter
-	if g == nil || dom.Data(g).Style == nil || dom.Data(g).Letter != text {
+	g := dom.Data(text).Letter()
+	if g == nil || dom.Data(g).Style == nil || dom.Data(g).Letter() != text {
 		return nil
 	}
 	return g
@@ -599,8 +660,8 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 	if g == nil {
 		return nil, 0
 	}
-	end := dom.Data(text).LetterEnd
-	if kids := g.Children(); end > len(shown) || len(kids) != 1 || !strings.HasSuffix(shown[:end], kids[0].Text()) {
+	end := dom.Data(text).LetterEnd()
+	if end > len(shown) || dom.ChildCount(g) != 1 || !strings.HasSuffix(shown[:end], dom.FirstChild(g).Text()) {
 		return nil, 0
 	}
 	return g, end
@@ -610,7 +671,7 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 // first letter.
 func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
 	st := c.owner.st
-	if p := n.Parent(); p != nil && p != c.owner.box.Node {
+	if p := dom.DrawnIn(n); p != nil && p != c.owner.box.Node {
 		st = styleOf(p)
 	}
 	text, skip := Translated(n, t.translate), int32(0)
@@ -622,10 +683,10 @@ func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
 	}
 	b := &box.Box{Kind: box.TextRun, Node: n, Style: st}
 	r := &textRun{box: b, parent: parent, st: st, span: -1, skip: skip, lineSt: st,
-		text: shownText(text, st, n.Parent(), &c.inWord)}
+		text: shownText(text, st, dom.DrawnIn(n), &c.inWord)}
 	if c.line != nil {
-		r.lineSt = c.lineStyle(n.Parent(), st)
-		r.lineText = shownText(text, r.lineSt, n.Parent(), &c.firstInWord)
+		r.lineSt = c.lineStyle(dom.DrawnIn(n), st)
+		r.lineText = shownText(text, r.lineSt, dom.DrawnIn(n), &c.firstInWord)
 	}
 	c.runs = append(c.runs, r)
 }
@@ -661,7 +722,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *com
 		t.breakStyles[st] = kept
 	}
 	b := &box.Box{Kind: box.Element, Node: e, Style: st}
-	t.place(e, b)
+	t.placeNodeless(e, b)
 	first := len(c.runs)
 	c.runs = append(c.runs,
 		&textRun{box: &box.Box{Kind: box.TextRun, Style: kept}, parent: b, st: kept, lineSt: kept, span: -1, text: "\n",
@@ -675,6 +736,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *com
 // edge pieces around its runs.
 func (c *inlineContent) cut(fonts box.Fonts) {
 	c.pieces, c.broken, c.unbroken = slices.Grow(c.pieces[:0], c.piecesAbout()), nil, nil
+	c.laid = nil
 	c.fonts, c.ties = fonts, nil
 	c.space = advance(fonts, c.owner.st, " ")
 	afterSpace := true
@@ -713,7 +775,7 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 				width: r.st.Font.Size})
 			afterSpace = false
 		} else {
-			afterSpace = c.cutRun(fonts, i, r, soft[i], afterSpace, lv)
+			afterSpace = c.cutRun(fonts, i, r, soft, afterSpace, lv)
 		}
 		c.closeSpans(i)
 	}
@@ -754,7 +816,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 		if whole && c.amid(fonts, k) {
 			lead, before := beside(c.pieces, k, -1, p.whole)
 			trail, after := beside(c.pieces, k, 1, p.whole)
-			w := wf.AdvanceAmid(r.st.Font, text, lead, trail, before, after)
+			w := wf.AdvanceAmid(c.fontOf(p), text, lead, trail, before, after)
 			p.width = w + r.st.SpacingAfter(c.textBefore(k), text)
 			p.unmeasured = false
 			if p.unspaced {
@@ -767,7 +829,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 			continue
 		}
 		if p.unmeasured {
-			p.width = advance(fonts, r.st, text) + r.st.SpacingAfter(c.textBefore(k), text)
+			p.width = c.advanceOf(p, text) + r.st.SpacingAfter(c.textBefore(k), text)
 			p.unmeasured = false
 			if p.unspaced {
 				p.width -= r.st.WordGap()
@@ -788,10 +850,34 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 		// break-all is measured within it.
 		rs := []rune(r.text)
 		from, to := min(int(p.at), len(rs)), min(int(end), len(rs))
-		own := cf.AdvanceIn(r.st.Font, text, string(rs[max(0, from-contextRunes):from]),
+		own := cf.AdvanceIn(c.fontOf(p), text, string(rs[max(0, from-contextRunes):from]),
 			string(rs[to:min(len(rs), to+contextRunes)]))
-		p.width += cf.AdvanceIn(r.st.Font, text, before, after) - own
+		p.width += cf.AdvanceIn(c.fontOf(p), text, before, after) - own
 	}
+}
+
+// fontOf is the font piece p is measured in.
+func (c *inlineContent) fontOf(p *piece) computed.Font {
+	return shownFont(c.runs[p.run].st, p.level)
+}
+
+// shownFont is st's font for text at a bidi level, an odd one shown from
+// its last character to its first.
+func shownFont(st *computed.Computed, level bidi.Level) computed.Font {
+	font := st.Font
+	font.Backwards = level%2 == 1
+
+	return font
+}
+
+// advanceOf is advance for the text of piece p.
+func (c *inlineContent) advanceOf(p *piece, text string) float32 {
+	st := c.runs[p.run].st
+	if st.Stands() {
+		return advance(c.fonts, st, text)
+	}
+
+	return c.fonts.Advance(c.fontOf(p), text)
 }
 
 // markLigated marks space k, shaped between lead and trail, ligated where a ligature
@@ -810,8 +896,7 @@ func (c *inlineContent) markLigated(fonts box.Fonts, k int, lead, trail, before,
 	if next == len(c.pieces) || c.pieces[next].run != p.run {
 		return
 	}
-	font := c.runs[p.run].st.Font
-	if _, starts := cf.Carets(font, unshown(p.text), lead, trail, before, after); starts[0] {
+	if _, starts := cf.Carets(c.fontOf(p), unshown(p.text), lead, trail, before, after); starts[0] {
 		return
 	}
 	prev := k - 1
@@ -824,7 +909,7 @@ func (c *inlineContent) markLigated(fonts box.Fonts, k int, lead, trail, before,
 	w := c.pieces[prev]
 	wLead, wBefore := beside(c.pieces, prev, -1, w.whole)
 	wTrail, wAfter := beside(c.pieces, prev, 1, w.whole)
-	_, starts := cf.Carets(c.runs[w.run].st.Font, unshown(w.text), wLead, wTrail, wBefore, wAfter)
+	_, starts := cf.Carets(c.fontOf(&w), unshown(w.text), wLead, wTrail, wBefore, wAfter)
 	p.ligated = !slices.Contains(starts[1:len(starts)-1], true)
 }
 
@@ -873,6 +958,30 @@ func (c *inlineContent) shapingRuns() {
 			open = false
 		}
 	}
+	c.leaveEndSpaces()
+}
+
+// leaveEndSpaces takes the spaces that collapse at the content's end and before a forced
+// break out of the text shaped as one: Chrome removes them before it shapes, so the word
+// they follow is not kerned with them.
+func (c *inlineContent) leaveEndSpaces() {
+	atEnd := true
+	for k := len(c.pieces) - 1; k >= 0; k-- {
+		p := &c.pieces[k]
+		switch p.kind {
+		case newline:
+			atEnd = true
+		case word, atomic, marker, tab:
+			atEnd = false
+		case gap:
+			if !atEnd || !collapses(c.runs[p.run].st.WhiteSpace) || p.wide {
+				atEnd = false
+				continue
+			}
+			p.whole = 0
+		case edge, breakHere, emergency, anchor, softHyphen:
+		}
+	}
 }
 
 // sameShaping reports whether Chrome shapes text of styles a and b as one: of one font,
@@ -889,12 +998,12 @@ func languageOf(n *dom.Node) string {
 	if n == nil {
 		return ""
 	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.DrawnIn(n); p != nil; p = dom.DrawnIn(p) {
 		if v, ok := p.Attr("lang"); ok {
 			return v
 		}
-		if p.Parent() == nil {
-			return dom.Data(p).Language
+		if dom.DrawnIn(p) == nil {
+			return dom.Data(p).Language()
 		}
 	}
 	return ""
@@ -1179,7 +1288,7 @@ func (c *inlineContent) cutFirst(fonts box.Fonts) {
 // span's style there in place of their own.
 func (c *inlineContent) useFirst(on bool) bool {
 	was := c.firstOn
-	if on == was || c.firstPieces == nil {
+	if on == was || c.firstPieces == nil || on && c.pastFirst() {
 		return was
 	}
 	c.firstOn = on
@@ -1205,12 +1314,19 @@ func (c *inlineContent) swapStyles() {
 
 // hasFirst reports whether the content's first line is its block's styled by a
 // ::first-line.
-func (c *inlineContent) hasFirst() bool { return c.firstPieces != nil && !c.unindented }
+func (c *inlineContent) hasFirst() bool {
+	apart := c.unindented && rubyOfBase(c.owner) == nil // a base stands under its annotation, on the ruby's line
+
+	return c.firstPieces != nil && !apart && !c.pastFirst()
+}
 
 // rootStyle is the style of the line's own box: the owner's, or its first line's.
 func (c *inlineContent) rootStyle() *computed.Computed {
 	if c.firstOn {
 		return c.line
+	}
+	if c.field != nil {
+		return c.field
 	}
 	return c.owner.st
 }
@@ -1240,10 +1356,38 @@ func (c *inlineContent) first() bool {
 	return true
 }
 
+// addText adds p, a word or a space of a run's text, measured: a word whose text breaks
+// between any two graphemes as the pieces they are.
+func (c *inlineContent) addText(fonts box.Fonts, p piece) {
+	st := c.runs[p.run].st
+	binds := p.kind == word && c.widensNoBreakSpaces(st) && strings.Contains(p.text, noBreakSpace)
+	if p.kind == word && wraps(st.WhiteSpace) && splitsWords(st) {
+		first := len(c.pieces)
+		c.graphemes(fonts, st, p.run, p.text, p.at, p.level)
+		if binds {
+			markBound(c.pieces[first:])
+		}
+		return
+	}
+	if binds {
+		c.addBound(fonts, st, p)
+		return
+	}
+
+	c.measure(fonts, st, &p)
+	p.still = p.kind == gap && st.Justify == computed.JustifyNone
+	if p.kind == gap && p.text == ideographicSpace {
+		c.joinWide()
+		p.still = p.still || st.Justify == computed.JustifyInterWord // it parts no words
+		p.wide = true
+	}
+	c.pieces = append(c.pieces, p)
+}
+
 // cutRun cuts run i's text into pieces, afterSpace saying whether a collapsible space
 // came last before it, and reports the same after it. levels are its characters' bidi
 // levels, nil for none: a word is cut where they change, its parts glued.
-func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]bool, afterSpace bool,
+func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[int]bool, afterSpace bool,
 	levels []bidi.Level) bool {
 	ws := r.st.WhiteSpace
 	defer c.tieSpaces(fonts, r.st, len(c.pieces))
@@ -1256,18 +1400,15 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		if b.Len() == 0 && kind == word {
 			return
 		}
-		s := b.String()
+		read := piece{kind: kind, run: i, text: b.String(), at: from, level: level}
 		b.Reset()
-		if kind == word && wraps(ws) && splitsWords(r.st) {
-			c.graphemes(fonts, r.st, i, s, from, level)
-			return
-		}
-		p := piece{kind: kind, run: i, text: s, at: from, level: level}
-		c.measure(fonts, r.st, &p)
-		c.pieces = append(c.pieces, p)
+		c.addText(fonts, read)
 	}
-	for at, ch := range collapsedBlanks(r.text, ws) {
-		if levels != nil && levels[n] != level {
+	removed := removedBreaks(r.text, ws)
+	shown := collapsedBlanks(r.text, ws)
+	for at, ch := range shown {
+		turned := levels != nil && levels[n] != level
+		if turned {
 			emit(word)
 			level = levels[n]
 		}
@@ -1275,28 +1416,31 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			from = n
 		}
 		n++
-		if c.softBreakAt(soft, r, at, ch, b.Len() > 0) {
-			if b.Len() > 0 {
+		if inWord := b.Len() > 0; c.softBreakAt(soft[i], r, at, ch, inWord) {
+			if inWord {
 				emit(word)
 				from = n - 1
-				c.pieces = append(c.pieces, piece{kind: breakHere, run: i, level: level})
-			} else {
-				c.breakBeforeEdges(i, piece{kind: breakHere, run: i, level: level})
 			}
+			c.breakBetween(i, inWord, level)
+		} else {
+			c.splitAt(i, n == 1, turned, ch, level)
 		}
 		switch {
+		case removed[at]:
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
 			emit(word)
+			c.splitBeforeSpace(i, ch, level)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
-		case ch == ' ':
+		case ch == ' ' || string(ch) == ideographicSpace && c.breaksAfterWide(shown, soft, i, at):
 			emit(word)
-			if collapses(ws) && afterSpace {
+			if ch == ' ' && collapses(ws) && afterSpace {
 				continue
 			}
+			c.splitBeforeSpace(i, ch, level)
 			from = n - 1
-			b.WriteRune(' ')
+			b.WriteRune(ch)
 			emit(gap)
-			afterSpace = true
+			afterSpace = ch == ' ' && collapses(ws)
 		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse
@@ -1310,14 +1454,60 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 	return afterSpace
 }
 
+// breakBetween lets a line break in run i's text where it goes on, inWord, or where it
+// starts, before the start edges it opens.
+func (c *inlineContent) breakBetween(i int, inWord bool, level bidi.Level) {
+	p := piece{kind: breakHere, run: i, level: level}
+	if inWord {
+		c.pieces = append(c.pieces, p)
+		return
+	}
+
+	c.breakBeforeEdges(i, p)
+}
+
+// splitWhereTurned lets a line break inside a word of run i cut where its bidi level
+// becomes level, before character next, as graphemes does between two others.
+func (c *inlineContent) splitWhereTurned(i int, next rune, level bidi.Level) {
+	st := c.runs[i].st
+	k := len(c.pieces) - 1
+	inWord := k >= 0 && c.pieces[k].kind == word && c.pieces[k].run == i
+	if !inWord || !wraps(st.WhiteSpace) || unicode.IsSpace(next) || unicode.Is(unicode.Cf, next) {
+		return
+	}
+
+	p := piece{kind: emergency, run: i, level: level}
+	last := c.pieces[k].text
+	switch {
+	case st.LineBreak == computed.LineBreakAnywhere,
+		st.WordBreak == computed.BreakAll && breaksAll(last, string(next), st.Strictness):
+		p.kind = breakHere
+	case !st.WrapsAnywhere():
+		return
+	}
+	c.pieces = append(c.pieces, p)
+}
+
 // softBreakAt reports whether a line breaks before character ch at byte at of run r's
-// text where it is no space: inside a word, when inWord, or after the word before the run.
+// text where it is no space: inside a word, when inWord, or right after a word.
 func (c *inlineContent) softBreakAt(soft map[int]bool, r *textRun, at int, ch rune, inWord bool) bool {
 	if ch == ' ' || ch == '\n' || string(ch) == zeroWidthSpace ||
 		!soft[at] && (at != 0 || !c.breaksAllBefore(collapsedBlanks(r.text, r.st.WhiteSpace))) {
 		return false
 	}
-	return inWord || at == 0 && c.wordBefore() >= 0
+	return inWord || c.wordBefore() >= 0
+}
+
+// splitAt adds the emergency break character ch of run i, of the bidi level, may stand
+// after where no line breaks before it: at the run's start (first), or where the text
+// turned to another direction.
+func (c *inlineContent) splitAt(i int, first, turned bool, ch rune, level bidi.Level) {
+	switch {
+	case first && c.splitsBefore(i, ch):
+		c.breakBeforeEdges(i, piece{kind: emergency, run: i, level: level, start: true})
+	case turned:
+		c.splitWhereTurned(i, ch, level)
+	}
 }
 
 // breakBeforeEdges adds break p, where run i's text starts, before the start edges of the
@@ -1390,7 +1580,7 @@ func splitsWords(st *computed.Computed) bool {
 func (c *inlineContent) control(fonts box.Fonts, st *computed.Computed, i int, at int32, ch rune,
 	level bidi.Level) bool {
 	if ch != '\t' {
-		c.pieces = append(c.pieces, piece{kind: newline, run: i, level: level})
+		c.pieces = append(c.pieces, piece{kind: newline, run: i, level: level, closes: ch != lineSeparator})
 		return true
 	}
 	space := advance(fonts, st, " ")
@@ -1428,7 +1618,7 @@ func (c *inlineContent) graphemes(fonts box.Fonts, st *computed.Computed, i int,
 	var starts []bool
 	cf, carets := fonts.(box.CaretFonts)
 	if carets = carets && !st.Stands() && unshown(s) == s; carets {
-		xs, starts = cf.Carets(st.Font, s, "", "", "", "")
+		xs, starts = cf.Carets(shownFont(st, level), s, "", "", "", "")
 	}
 	first := len(c.pieces)
 	spaced := spacedEnds(c.textBefore(first), s)
@@ -1893,10 +2083,13 @@ func (c *inlineContent) compress() {
 	}
 }
 
-// hangsOnParent reports content holding an inline-level box whose width
-// is a percentage or a calc-size(): its max-content width, found with no
-// width to take a percentage of, is no width to lay its lines out in.
+// hangsOnParent reports content whose text-indent is a percentage, or holding an
+// inline-level box whose width is one or a calc-size(): its max-content width, found with
+// no width to take a percentage of, is no width to lay its lines out in.
 func (c *inlineContent) hangsOnParent() bool {
+	if hasPercent(c.owner.st.TextIndent) {
+		return true
+	}
 	for i := range c.pieces {
 		p := &c.pieces[i]
 		if p.kind != atomic {
@@ -1923,13 +2116,13 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 	defer c.useFirst(was)
 	t.sizeAtomics(c, maxContentSpace, parent)
 	for _, l := range c.measured() {
-		maxW = max(maxW, l.x+l.width)
+		maxW = max(maxW, l.indent+l.width+l.trail)
 	}
 	t.sizeAtomics(c, minContentSpace, parent)
 	c.compress()
 	if !c.anyWraps() {
 		for _, l := range c.measured() {
-			minW = max(minW, l.x+l.width)
+			minW = max(minW, l.indent+l.width+l.trail)
 		}
 		return minW, maxW
 	}
@@ -1942,9 +2135,25 @@ func (c *inlineContent) minContent() float32 {
 	cur := c.pen(c.indent(unbounded))
 	cur.origin = -c.lead()
 	hung, bare := false, true
+	// loose is the room of the spaces last on the line, that go with its end if nothing
+	// follows them
+	var loose float32
 	for i, p := range c.pieces {
-		if p.kind != edge && p.kind != atomic {
-			bare = false
+		bare = bare && (p.kind == edge || p.kind == atomic)
+		if p.kind != edge && (p.kind != gap || c.held(i) || c.wrapsAt(i)) {
+			loose = 0
+		}
+		if c.held(i) {
+			cur.step(p, 0)
+			minW = max(minW, cur.end())
+			cur = c.pen(0)
+			continue
+		}
+		if c.solid(i) {
+			loose = 0
+			cur.step(p, 0)
+			minW = max(minW, cur.end())
+			continue
 		}
 		switch p.kind {
 		case word, marker:
@@ -1952,12 +2161,12 @@ func (c *inlineContent) minContent() float32 {
 			minW = max(minW, cur.end())
 		case edge:
 			cur.step(p, 0)
-			minW = max(minW, cur.end())
+			minW = max(minW, cur.end()-loose)
 			if hung && !c.edgeAt(i+1, false) {
 				cur, hung = c.pen(0), false
 			}
 		case emergency:
-			if c.runs[p.run].st.MinAnywhere() {
+			if c.splitStyle(i).MinAnywhere() {
 				cur = c.pen(0)
 			}
 		case atomic:
@@ -1969,35 +2178,65 @@ func (c *inlineContent) minContent() float32 {
 			}
 			cur = c.pen(0)
 		case gap:
-			switch {
-			case c.held(i):
-				cur.step(p, 0)
-				minW = max(minW, cur.end())
-				cur = c.pen(0)
-			case !collapses(c.runs[p.run].st.WhiteSpace):
-				cur = c.pen(0)
-			case c.edgeAt(i+1, false):
-				// the span's end stays with the word before the space
-				hung = true
-			default:
-				cur = c.pen(0)
-			}
+			var held float32
+			held, loose, hung = c.stepSpace(&cur, i, loose, hung)
+			minW = max(minW, held)
 		case softHyphen:
 			if c.wrapsAt(i) {
 				minW = max(minW, cur.end()+p.hyphen)
 				cur = c.pen(0)
 			}
-		case tab:
-			if c.held(i) {
-				cur.step(p, 0)
-				minW = max(minW, cur.end())
-			}
-			cur = c.pen(0)
-		case breakHere, newline, anchor:
+		case tab, breakHere, newline, anchor:
 			cur = c.pen(0)
 		}
 	}
 	return minW
+}
+
+// stepSpace steps walk over the space i, or starts it again where a line may break there.
+// It returns how wide the line must be to hold what the space does not leave, the room
+// loose at the line's end after it, and whether a span's end hangs after the space,
+// hung before it.
+func (c *inlineContent) stepSpace(walk *pen, i int, loose float32, hung bool) (float32, float32, bool) {
+	p := c.pieces[i]
+	if !c.wrapsAt(i) {
+		loose = c.looseAfter(walk, p, loose)
+		if c.drops(p) {
+			return 0, loose, hung
+		}
+		return walk.end(), loose, hung
+	}
+
+	closes := c.edgeAt(i+1, false)
+	if p.wide {
+		// it stays with the word before it, and the next begins after it
+		walk.step(p, 0)
+		held := walk.end()
+		if !closes && !c.wideAt(i+1) {
+			*walk = c.pen(0)
+		}
+		return held, loose, closes
+	}
+	if closes && c.drops(p) {
+		// the span's end stays with the word before the space
+		return 0, loose, true
+	}
+	*walk = c.pen(0)
+
+	return 0, loose, hung
+}
+
+// looseAfter steps walk over p, a space the line may not break at, and returns the room
+// that goes if the line ends there: p's added to loose where p collapses, none where it
+// is kept.
+func (c *inlineContent) looseAfter(walk *pen, p piece, loose float32) float32 {
+	before := walk.end()
+	walk.step(p, 0)
+	if !c.drops(p) {
+		return 0
+	}
+
+	return loose + walk.end() - before
 }
 
 // edgeAt reports whether piece i is a span's edge, its start or its end.
@@ -2006,12 +2245,15 @@ func (c *inlineContent) edgeAt(i int, start bool) bool {
 }
 
 func (c *inlineContent) anyWraps() bool {
+	if slices.ContainsFunc(c.pieces, func(p piece) bool { return p.kind == emergency }) {
+		return true
+	}
 	for _, r := range c.runs {
 		if r.atomic == nil && wraps(r.st.WhiteSpace) {
 			return true
 		}
 	}
-	return false
+	return c.wrapsBetweenRuns()
 }
 
 // line is the pieces [from, to) on one line, without its trailing spaces; forced is set when
@@ -2030,8 +2272,17 @@ type line struct {
 	push     float32
 	// indent is the part of x text-indent is, which tab stops are not measured from.
 	indent float32
+	// beside is the room the floats at the line's start take, nor are they from there.
+	beside float32
 	// hyphen is the soft hyphen the line breaks after, showing its hyphen, -1 for none.
 	hyphen int
+	// hang is how far the kept spaces hanging at the line's end, before the edges hung
+	// after them, reach past its width.
+	hang float32
+	// trail is the room of the kept spaces that hang at the end of a line nothing wraps:
+	// the content's max-content width counts them, as CSS Text has them hang only where
+	// they do not fit.
+	trail float32
 	// start is how the line starts, which sets the trim of an opening bracket starting
 	// it, and closed is set when its last closing bracket is trimmed to fit
 	// (text-spacing-trim).
@@ -2042,8 +2293,18 @@ type line struct {
 // pen is a pen at x walking l, its tab stops measured from l's start.
 func (l line) pen(unit, x float32) pen {
 	p := newPen(unit, x)
-	p.origin = x - l.indent
+	p.origin = x - l.indent - l.beside
 	return p
+}
+
+// tallLines are ls but a last one without height, which counts for no line: it has no
+// baseline, and columns, line-clamp and text-box-trim pass it by.
+func tallLines(ls []line) []line {
+	if last := len(ls) - 1; last >= 0 && ls[last].phantom {
+		return ls[:last]
+	}
+
+	return ls
 }
 
 // pen is a pen at x walking the content, its tab stops measured from the
@@ -2078,6 +2339,15 @@ func (c *inlineContent) lead() float32 {
 	return n.lead + n.parent.lead
 }
 
+// besideStart is the room floats take before a line, at the start of its direction: the
+// line has room from x on, in a content box width wide.
+func (c *inlineContent) besideStart(x, room, width float32) float32 {
+	if c.owner.st.Dir == computed.RTL {
+		return max(width-x-room, 0)
+	}
+	return max(x, 0)
+}
+
 // startInset is how far right of its room's left a line indented by indent starts: the
 // indent itself, none under rtl, where the indent is on the right.
 func (c *inlineContent) startInset(indent float32) float32 {
@@ -2101,8 +2371,9 @@ func (c *inlineContent) indent(width float32) float32 {
 }
 
 func (c *inlineContent) wrapsAt(i int) bool {
-	if c.pieces[i].run < 0 {
-		// the edges of the elements of lines holding no text
+	if p := c.pieces[i]; p.run < 0 || p.kind == marker {
+		// the edges of the elements of lines holding no text, and the
+		// marker, which is in no run: an item of a marker alone has none
 		return wraps(c.owner.st.WhiteSpace)
 	}
 	r := c.runs[c.pieces[i].run]
@@ -2113,15 +2384,20 @@ func (c *inlineContent) wrapsAt(i int) bool {
 }
 
 // unitEnd is where the unit starting at piece i ends: a word, edge, marker or anchor
-// takes the pieces glued after it, and the space or tab break-spaces holds after them.
+// takes the pieces glued after it, and the space or tab break-spaces holds after them. An
+// atomic box keeps the ends of the elements it closes, as Chrome does: no line breaks
+// before them.
 func (c *inlineContent) unitEnd(i int) int {
 	if end, ok := c.rubyEnd(i); ok {
 		return end
 	}
+	if c.pieces[i].kind == atomic {
+		return c.endsAfter(i + 1)
+	}
 	end := i + 1
-	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor {
+	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor || c.solid(i) {
 		hyphen := false
-		for end < len(c.pieces) && (glued(c.pieces[end].kind) || c.held(end) && !c.anywhere(end)) {
+		for end < len(c.pieces) && (glued(c.pieces[end].kind) || c.solid(end) || c.held(end) && !c.anywhere(end)) {
 			if after, ok := c.rubyEnd(end); ok {
 				end = after
 				continue
@@ -2159,10 +2435,32 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 		end++
 	}
 	if end < len(c.pieces) && c.pieces[end].kind == atomic {
-		end++
+		end = c.endsAfter(end + 1)
 	}
 
 	return end, true
+}
+
+// endsAfter is the first piece from i on that is not the end edge of an element.
+func (c *inlineContent) endsAfter(i int) int {
+	for i < len(c.pieces) && c.edgeAt(i, false) {
+		i++
+	}
+
+	return i
+}
+
+// solid reports whether piece i is a space or a tab of text that keeps its spaces and does
+// not wrap (white-space: pre): it does not hang, but takes its room as a word does, in one
+// unit with what it touches.
+func (c *inlineContent) solid(i int) bool {
+	p := c.pieces[i]
+	if p.kind != gap && p.kind != tab {
+		return false
+	}
+	ws := c.runs[p.run].st.WhiteSpace
+
+	return !collapses(ws) && !wraps(ws)
 }
 
 // held reports whether piece i is a space or a tab of text under white-space:
@@ -2226,7 +2524,7 @@ func (c *inlineContent) passes(p piece) bool {
 	case edge, anchor, breakHere:
 		return true
 	case gap:
-		return collapses(c.runs[p.run].st.WhiteSpace)
+		return c.drops(p)
 	case word, atomic, newline, emergency, marker, tab, softHyphen:
 	}
 	return false
@@ -2259,7 +2557,7 @@ func (c *inlineContent) fitEnd(i, end int, width float32) int {
 // end there, the spaces would be dropped. hung is false for a unit that begins otherwise.
 func (c *inlineContent) hangEnd(pending, i, end int) (int, bool) {
 	for k := pending; k < i; k++ {
-		if !c.passes(c.pieces[k]) {
+		if !c.passes(c.pieces[k]) && !c.hangs(k) {
 			return end, false
 		}
 	}
@@ -2276,6 +2574,58 @@ func (c *inlineContent) hangEnd(pending, i, end int) (int, bool) {
 		return last + 1, true
 	}
 	return end, false
+}
+
+// hangs reports whether piece i is a space or a tab of text that keeps its spaces and
+// wraps (white-space: pre-wrap), or an ideographic space, unless under white-space: pre:
+// at a line's end it hangs, taking no room of the line.
+func (c *inlineContent) hangs(i int) bool {
+	p := c.pieces[i]
+	if p.kind != gap && p.kind != tab {
+		return false
+	}
+	ws := c.runs[p.run].st.WhiteSpace
+	if p.wide || p.between {
+		return collapses(ws) || wraps(ws)
+	}
+
+	return !collapses(ws) && wraps(ws)
+}
+
+// allHang reports whether every piece from from to end hangs (hangs).
+func (c *inlineContent) allHang(from, end int) bool {
+	for i := from; i < end; i++ {
+		if !c.hangs(i) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// endsLine reports whether piece i, with nothing but such pieces after it on its line, is
+// of the line's end: an edge, an anchor, or a space its text keeps there, which matters
+// where it hangs to justified lines alone.
+func (c *inlineContent) endsLine(i int) bool {
+	kind := c.pieces[i].kind
+	if kind == edge || kind == anchor || c.held(i) {
+		return true
+	}
+
+	return c.justifies() && c.hangs(i)
+}
+
+// keptAtEnd is the kept space i as the end of its line shows it: text, which nothing
+// stretches or drops, or where it hangs a space that justify leaves as wide as it is.
+func (c *inlineContent) keptAtEnd(i int) piece {
+	p := c.pieces[i]
+	if c.held(i) {
+		p.kind = word
+	} else {
+		p.still = true
+	}
+
+	return p
 }
 
 // shown is line l's pieces as they are placed: the collapsible spaces before its first
@@ -2303,11 +2653,9 @@ func (c *inlineContent) shown(l line) []piece {
 	for ; i >= 0 && (c.passes(pieces[i]) || pieces[i].kind == newline); i-- {
 		drop(i)
 	}
-	for ; i >= 0 && (pieces[i].kind == edge || pieces[i].kind == anchor || c.held(l.from+i)); i-- {
+	for ; i >= 0 && c.endsLine(l.from+i); i-- {
 		if pieces[i].kind == gap {
-			p := pieces[i]
-			p.kind = word
-			set(i, p)
+			set(i, c.keptAtEnd(l.from+i))
 		}
 	}
 	if l.hyphen >= l.from && l.hyphen < l.to {
@@ -2345,6 +2693,12 @@ func (c *inlineContent) shown(l line) []piece {
 			out[last-l.from].width += end
 		}
 	}
+	if at := c.boundAtEdge(l, out); at >= 0 {
+		p := out[at]
+		p.bound = false
+		set(at, p)
+	}
+
 	return out
 }
 
@@ -2384,10 +2738,9 @@ func (c *inlineContent) cutStartOf(k int) float32 {
 		return p.cutStart
 	}
 	wf, _ := c.fonts.(box.WholeFonts)
-	r := c.runs[p.run]
 	lead, before := beside(c.pieces, k, -1, p.whole)
 	trail, after := beside(c.pieces, k, 1, p.whole)
-	p.cutStart = wf.AdvanceAmid(r.st.Font, unshown(p.text), "", trail, before+lead, after) - p.shaped
+	p.cutStart = wf.AdvanceAmid(c.fontOf(p), unshown(p.text), "", trail, before+lead, after) - p.shaped
 	p.cutLater = false
 
 	return p.cutStart
@@ -2405,19 +2758,27 @@ func (c *inlineContent) reshaped(ls []line) []line {
 // joined is the pen from at past the pieces from end no line may end among: the units
 // joined by the spaces of text that does not wrap.
 func (c *inlineContent) joined(at pen, end int) pen {
+	for last := c.joinedEnd(end); end < last; end++ {
+		at.step(c.pieces[end], 0)
+	}
+
+	return at
+}
+
+// joinedEnd is where the pieces that joined takes from end stop.
+func (c *inlineContent) joinedEnd(end int) int {
 	for end < len(c.pieces) && c.pieces[end].kind == gap && !c.wrapsAt(end) {
-		from := end
-		for end < len(c.pieces) && c.pieces[end].kind == gap {
-			end++
+		next := end
+		for next < len(c.pieces) && c.pieces[next].kind == gap {
+			next++
 		}
-		if end == len(c.pieces) || !c.joins(end) {
+		if next == len(c.pieces) || !c.joins(next) {
 			break
 		}
-		for end = c.unitEnd(end); from < end; from++ {
-			at.step(c.pieces[from], 0)
-		}
+		end = c.unitEnd(next)
 	}
-	return at
+
+	return end
 }
 
 // joins reports whether piece i is of a unit a line holds: not a break.
@@ -2459,7 +2820,10 @@ type breaker struct {
 	out      []line
 	cur      line
 	at, kept pen
-	pending  int
+	// hung is the pen were the line to break here, the kept spaces before its last edges
+	// hanging, which take their room as long as it goes on (hungUnit's fits).
+	hung    pen
+	pending int
 	// spaced is the space the edges hung on the line's last unit came after, -1 past
 	// any other unit: the line may still end at it, whatever follows the edges.
 	spaced int
@@ -2494,7 +2858,7 @@ func (b *breaker) open(i int, x, avail, push float32) {
 		b.cur.start = wrappedStart
 	}
 	b.at = b.c.pen(0)
-	b.kept = b.at
+	b.kept, b.hung = b.at, b.at
 	b.pending, b.spaced = -1, -1
 	b.empty, b.blank = true, true
 }
@@ -2502,8 +2866,8 @@ func (b *breaker) open(i int, x, avail, push float32) {
 // indent has the open line start in by indent, text-indent.
 func (b *breaker) indent(indent float32) {
 	b.cur.indent = indent
-	b.at.origin = -indent - b.c.lead()
-	b.kept = b.at
+	b.at.origin = -indent - b.cur.beside - b.c.lead()
+	b.kept, b.hung = b.at, b.at
 }
 
 // one breaks the open line from piece i, no wider than width where it may wrap, and
@@ -2511,6 +2875,7 @@ func (b *breaker) indent(indent float32) {
 // left open.
 func (b *breaker) one(i int, width float32) (int, bool) {
 	c := b.c
+	width = roomToFit(width, c.unit)
 	for i < len(c.pieces) {
 		p := c.pieces[i]
 		if p.kind == newline {
@@ -2519,6 +2884,10 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 			b.cur.forced = true
 			b.finish(end)
 			return end, true
+		}
+		if b.wideWraps(i, width) {
+			b.finish(i)
+			return i, true
 		}
 		if b.between(i) {
 			i++
@@ -2539,28 +2908,22 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 				next, alone = c.measureUnit(b.at, b.pending, i, end, lead)
 			}
 		}
-		kept := next
+		h := hungUnit{kept: next}
 		if hung {
-			kept = b.kept
-			for k := i; k < end; k++ {
-				kept.step(lead.of(c.pieces, k), 0)
-			}
+			h = b.hang(i, end, lead, next, width)
 		}
-		if !b.blank && !hung && b.wrapsBefore(i) && !b.ligatureOpens() && b.endsBefore(i, end, next, width) {
+		if b.mayEnd(i, h) && b.endsBefore(i, end, next, width) {
+			b.hangSpaces()
+			b.takeSpaces(i)
 			b.finish(i)
 			return i, true
 		}
-		if b.empty && alone.end() > width {
-			if after, ok := b.breakInside(i, end, width); ok {
+		if b.empty && (alone.end() > width || c.joined(alone, end).end() > width) {
+			if after, ok := b.breakInside(i, c.joinedEnd(end), width); ok {
 				return after, true
 			}
 		}
-		b.at, b.kept = next, kept
-		b.spaced = -1
-		if hung {
-			b.spaced = b.pending
-		}
-		b.pending = -1
+		b.take(next, h)
 		b.cur.to = end
 		b.empty = false
 		for k := i; b.blank && k < end; k++ {
@@ -2569,6 +2932,108 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 		i = end
 	}
 	return i, false
+}
+
+// hungUnit is how a unit of edges after the spaces pending before it stands on its line:
+// kept is the pen the line's width reaches past it, hung is set where the unit hangs
+// after those spaces, hangs where the spaces are kept ones that hang too, and fits where
+// kept spaces take their room instead, the unit fitting after them, ending the pen were
+// the line to break right after it, where they hang all the same.
+type hungUnit struct {
+	kept   pen
+	ending pen
+	hung   bool
+	hangs  bool
+	fits   bool
+}
+
+// hang is how the unit [i, end), measured to next with the spaces pending before it and
+// hung after them, stands on the open line: the spaces a sheet keeps take their room
+// where the unit fits in width after them, and hang where it does not, or beside a space
+// that hangs whatever the room (alwaysHangs).
+func (b *breaker) hang(i, end int, lead leadWord, next pen, width float32) hungUnit {
+	c := b.c
+	hangs := c.hangs(b.pending)
+	kept := b.hung
+	for k := i; k < end; k++ {
+		kept.step(lead.of(c.pieces, k), 0)
+	}
+	if hangs && !c.alwaysHangs(i-1) && !c.alwaysHangs(end) && !b.endsBefore(i, end, next, width) {
+		return hungUnit{kept: next, ending: kept, fits: true}
+	}
+
+	return hungUnit{kept: kept, hung: true, hangs: hangs}
+}
+
+// mayEnd reports whether the open line may end before the unit at i, which hangs as h
+// says: once it holds content, or the kept spaces it starts with.
+func (b *breaker) mayEnd(i int, h hungUnit) bool {
+	if h.hung || h.fits || b.blank && !b.opensOnKept() {
+		return false
+	}
+
+	return b.wrapsBefore(i) && !b.ligatureOpens()
+}
+
+// opensOnKept reports whether the line holds nothing yet but spaces its text keeps and
+// hangs: they stand on a line of their own where what follows does not fit after them.
+func (b *breaker) opensOnKept() bool {
+	return b.blank && b.pending >= 0 && b.c.hangs(b.pending)
+}
+
+// takeSpaces puts the kept spaces before piece end on the open line, hanging, where it
+// holds nothing else.
+func (b *breaker) takeSpaces(end int) {
+	if !b.opensOnKept() {
+		return
+	}
+
+	b.cur.hang = b.pendingRoom(end)
+	b.cur.to, b.pending = end, -1
+	b.empty, b.blank = false, false
+}
+
+// pendingRoom is how wide the pieces pending before piece end are.
+func (b *breaker) pendingRoom(end int) float32 {
+	at := b.kept
+	for _, p := range b.c.pieces[b.pending:end] {
+		at.step(p, 0)
+	}
+
+	return at.end() - b.kept.end()
+}
+
+// take moves the open line past a unit that stands on it as h says, next the pen past it.
+func (b *breaker) take(next pen, h hungUnit) {
+	b.at, b.kept, b.hung = next, h.kept, h.kept
+	if h.fits {
+		b.hung = h.ending
+	}
+
+	b.cur.hang = 0
+	if h.hangs {
+		b.cur.hang = next.end() - h.kept.end()
+	}
+
+	b.spaced, b.cur.trail = -1, 0
+	if h.hung {
+		b.spaced = b.pending
+	}
+	if h.hung && b.c.endsHanging(b.pending) {
+		b.cur.trail = next.end() - h.kept.end()
+	}
+	b.pending = -1
+}
+
+// hangSpaces has the kept spaces before the open line's last edges hang, as the line
+// breaks after them.
+func (b *breaker) hangSpaces() {
+	if b.hung == b.kept {
+		return
+	}
+
+	b.cur.hang = b.kept.end() - b.hung.end()
+	b.kept = b.hung
 }
 
 // closingAfter takes the newline at i and the span ends right after it onto the open
@@ -2625,13 +3090,23 @@ func (b *breaker) endsBefore(i, end int, next pen, width float32) bool {
 }
 
 // wrapsBefore reports whether the line may end before piece i: by the white-space of the
-// space pending before it, whose text the break is in, and by the piece's own after none.
+// space pending before it, whose text the break is in, and after none by the piece's own,
+// or between two runs as wrapsBetween says.
 func (b *breaker) wrapsBefore(i int) bool {
 	if b.pending >= 0 {
 		return b.c.wrapsAt(b.pending)
 	}
-	if b.spaced >= 0 && b.c.wrapsAt(b.spaced) {
+	if b.c.solid(i) {
+		return false
+	}
+	if b.spaced >= 0 {
+		return b.c.wrapsAt(b.spaced) || b.c.wrapsAt(i)
+	}
+	if b.c.followsWrappingMark(b.cur.from, i) {
 		return true
+	}
+	if before, after, ok := b.c.runsRound(b.cur.from, i); ok {
+		return b.c.wrapsBetween(before, after)
 	}
 	return b.c.wrapsAt(i)
 }
@@ -2641,12 +3116,12 @@ func (b *breaker) wrapsBefore(i int) bool {
 // break at.
 func (b *breaker) between(i int) bool {
 	p := b.c.pieces[i]
-	if b.c.held(i) {
+	if b.c.held(i) || b.c.solid(i) {
 		return false
 	}
 	switch p.kind {
 	case gap:
-		if (b.empty || b.blank) && collapses(b.c.runs[p.run].st.WhiteSpace) {
+		if (b.empty || b.blank) && b.c.drops(p) {
 			if b.empty {
 				b.cur.from, b.cur.to = i+1, i+1
 			}
@@ -2690,11 +3165,18 @@ func (b *breaker) breakInside(i, end int, width float32) (int, bool) {
 func (b *breaker) close() []line {
 	b.keepPreserved(len(b.c.pieces))
 	trails := b.trails()
-	if !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from {
+	switch {
+	case b.holdsAnchorsAlone():
+		// What is out of the flow after a forced break stands under the lines, as in Chrome,
+		// and takes no line.
+		b.cur.phantom = true
+		b.out = append(b.out, b.cur)
+	case !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from:
+		b.cur.phantom = b.c.placing
 		b.cur.width = b.kept.end()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
 		b.out = append(b.out, b.cur)
-	} else if trails && b.opensSpan() {
+	case trails && b.opensSpan():
 		// An inline element whole after the break stands on a line of its own, as
 		// Chrome's, a line of no height.
 		b.cur.phantom = true
@@ -2707,27 +3189,17 @@ func (b *breaker) close() []line {
 }
 
 // keepPreserved puts the spaces pending before piece end, a newline or the content's
-// end, on the open line where they neither collapse nor wrap (white-space: pre), as
-// Chrome's line holds them, a line of its own after a forced break.
+// end, on the open line where they all hang.
 func (b *breaker) keepPreserved(end int) {
-	c := b.c
 	if b.pending < 0 {
 		return
 	}
-	for _, p := range c.pieces[b.pending:end] {
-		if p.kind != gap && p.kind != tab {
-			return
-		}
-		if ws := c.runs[p.run].st.WhiteSpace; collapses(ws) || wraps(ws) {
-			return
-		}
+
+	hung := b.c.endOfWide(b.pending, end)
+	if b.c.allHang(b.pending, hung) {
+		b.cur.trail = b.pendingRoom(hung)
+		b.takeSpaces(hung)
 	}
-	for _, p := range c.pieces[b.pending:end] {
-		b.at.step(p, 0)
-	}
-	b.kept = b.at
-	b.cur.to, b.pending = end, -1
-	b.empty, b.blank = false, false
 }
 
 // trails reports an open line after a forced break that holds only span edges of no
@@ -2742,6 +3214,27 @@ func (b *breaker) trails() bool {
 		}
 	}
 	return true
+}
+
+// holdsAnchorsAlone reports an open line, after another, of nothing but the anchors of
+// elements out of the flow.
+func (b *breaker) holdsAnchorsAlone() bool {
+	if len(b.out) == 0 {
+		return false
+	}
+
+	held := false
+	for _, p := range b.c.pieces[b.cur.from:b.cur.to] {
+		switch p.kind {
+		case anchor:
+			held = true
+		case breakHere, emergency:
+		case word, gap, atomic, marker, newline, edge, tab, softHyphen:
+			return false
+		}
+	}
+
+	return held
 }
 
 // opensSpan reports an open line holding the start of a span.
@@ -2782,6 +3275,8 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	indent := c.indent(width)
 	y, bottom := c.flowTop, c.flowTop
 	floats := c.restartFloats()
+	// as in Chrome, a line too wide for its room only looks for more below where lines wrap
+	lower := wraps(c.owner.st.WhiteSpace)
 	for i := 0; i < len(c.pieces); {
 		kept := len(b.out)
 		if kept > 0 {
@@ -2793,6 +3288,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			room -= indent
 			b.out = b.out[:kept]
 			b.open(i, x-c.flowLeft+c.startInset(indent), room, y-bottom)
+			b.cur.beside = c.besideStart(x-c.flowLeft, room+indent, width)
 			b.indent(indent)
 			was := c.useFirst(b.cur.first)
 			after, ended := b.one(i, room)
@@ -2803,7 +3299,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				l = b.out[kept]
 			}
 			last := tries >= 16
-			if !last && some(next) && l.width > room+fitTolerance {
+			if !last && lower && some(next) && l.width > room+fitTolerance {
 				y, h = next, strut
 				continue
 			}
@@ -2813,7 +3309,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				continue
 			}
 			on := c.floatsOn(floats, l, after, ended)
-			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept == 0) {
+			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept) {
 				floats = floats[1:]
 				continue
 			}
@@ -2825,7 +3321,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				top, _ := t.trims(c, []line{l})
 				y -= top
 			}
-			c.placeFloats(on, y)
+			c.placeFloats(on, y, kept)
 			floats = floats[len(on):]
 			bottom = y
 			y = c.clearedBelow(l, y)
@@ -2833,15 +3329,16 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 		}
 	}
 	// after the last line's content, as one after a br ending the lines: below it
-	c.placeFloats(floats, y)
+	c.placeFloats(floats, y, len(b.out))
 	c.clearedAfter = y - bottom
-	return c.reshaped(b.close())
+	return c.reshaped(t.styledBeside(c, width, b.close()))
 }
 
-// placeFloats places floats in c's flow at y.
-func (c *inlineContent) placeFloats(floats []*lineFloat, y float32) {
+// placeFloats places floats, which stand on line, in c's flow at y.
+func (c *inlineContent) placeFloats(floats []*lineFloat, y float32, line int) {
 	for _, f := range floats {
-		f.at, f.placed = c.flow.place(f.box, y, f.side, f.clearing, false), true
+		f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+		f.placed, f.line = true, line
 	}
 }
 
@@ -2896,15 +3393,17 @@ func (c *inlineContent) floatsOn(floats []*lineFloat, l line, after int, ended b
 	return floats[:n]
 }
 
-// besideLine places f on line l, at y in room wide, when it fits beside what stands
-// before it there, or nothing does, and reports whether it did: the line is then broken
-// again round it. A float that doesn't goes below the line, and the floats after it too.
-func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, first bool) bool {
+// besideLine places f on l, the line numbered line, at y in room wide, when it fits
+// beside what stands before it there, or nothing does, and reports whether it did: the
+// line is then broken again round it. A float that doesn't goes below the line, and the
+// floats after it too.
+func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line int) bool {
 	used := c.widthBefore(l, c.pieceOf(f.run))
 	if used > 0 && used+f.box.w > room+fitTolerance {
 		return false
 	}
-	f.at, f.placed, f.first = c.flow.place(f.box, y, f.side, f.clearing, false), true, first
+	f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+	f.placed, f.line, f.first = true, line, line == 0
 	return true
 }
 
@@ -2952,6 +3451,16 @@ func (c *inlineContent) lines(width float32) []line {
 		c.broken, c.brokenAt = out, width
 	}
 	return out
+}
+
+// shownLines are the lines the owner shows in a content box width wide: those its layout
+// broke round floats, whatever it was measured at since, or lines.
+func (c *inlineContent) shownLines(width float32) []line {
+	if c.laid != nil && c.laidAt-width < 0.01 && width-c.laidAt < 0.01 {
+		return c.laid
+	}
+
+	return c.lines(width)
 }
 
 // refits reports lines broken at brokenAt that break the same at width: none of them
@@ -3318,10 +3827,10 @@ func (t *tree) outsidePictureTop(c *inlineContent) float32 {
 func (c *inlineContent) listMarker() *computed.Computed {
 	n := c.owner.box.Node
 	if n == nil || !c.owner.st.ListItem || n.Tag() == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
-		!dom.Data(n).HasMarkerText {
+		!dom.Data(n).HasMarkerText() {
 		return nil
 	}
-	return dom.Data(n).Marker
+	return dom.Data(n).Marker()
 }
 
 // styleAt is the style of span k, the owner's for -1.
@@ -3487,9 +3996,24 @@ func asciiText(s string) bool {
 	return true
 }
 
+// lineRoom is how wide the lines are broken in avail, for content minW to maxW wide. sized
+// tells the box has a width of its own; one that takes its content's is no narrower than
+// minW, nor are its lines, unless its max-width is.
+func (c *inlineContent) lineRoom(avail, minW, maxW float32, sized bool) float32 {
+	if !sized {
+		return max(min(avail, maxW), fmin(minW, c.widest))
+	}
+	if c.hangsOnParent() {
+		return avail
+	}
+
+	return min(avail, maxW)
+}
+
 // measure is the inline content's size and baselines, Taffy's measure function for text.
 // Lines break at the available width; content wider than that (a word that breaks only
-// with overflow-wrap, or not at all) widens the size it reports, not the lines.
+// with overflow-wrap, or not at all) widens the size it reports; lineRoom says whether it
+// widens the lines too.
 func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, clamp int) (size, float32, float32,
 	int) {
 	minW, maxW := t.contentWidths(c, parent)
@@ -3502,10 +4026,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		case maxContent:
 			lineW = maxW
 		case definite:
-			lineW = min(avail.w.v, maxW)
-			if some(parent.w) && c.hangsOnParent() {
-				lineW = avail.w.v
-			}
+			lineW = c.lineRoom(avail.w.v, minW, maxW, some(parent.w))
 		}
 		w = max(lineW, minW)
 	}
@@ -3513,6 +4034,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		parent.w = w
 	}
 	t.sizeAtomics(c, def(lineW), parent)
+	c.clampTo(clamp)
 	var cleared float32
 	if c.flow != nil {
 		c.broken, c.brokenAt = t.flowLines(c, lineW), lineW
@@ -3522,7 +4044,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 	first, last := none, none
 	ls := c.lines(lineW)
 	for range 3 {
-		if !t.leadColumns(c, ls, def(lineW), parent) {
+		if !t.settleColumns(c, ls, def(lineW), parent) {
 			break
 		}
 		if c.flow != nil {
@@ -3530,6 +4052,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		}
 		ls = c.lines(lineW)
 	}
+	ls = tallLines(ls)
 	for i, l := range ls {
 		if clamp > 0 && i == clamp {
 			break
@@ -3566,6 +4089,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 // and the room above and below the text-box-edge its first line's and its last line's
 // root inline boxes keep: off the top of the first line and the bottom of the last.
 func (t *tree) trims(c *inlineContent, ls []line) (float32, float32) {
+	ls = tallLines(ls)
 	if c == nil || len(ls) == 0 {
 		return 0, 0
 	}
@@ -3664,12 +4188,13 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 	c := n.inline
 	content := s.w - inset.horizontal()
 	t.sizeAtomics(c, def(content), size{content, none})
-	ls := c.lines(content)
+	ls := c.shownLines(content)
 	y := t.textTop(n, ls, inset.t, s.h-inset.vertical())
 	// the spans' parts on the lines place the out-of-flow boxes they hold (containingSpan)
-	gathers := len(c.oofs) > 0
+	gathers := len(c.oofs) > 0 || c.placesCut || c.atomicsHandUp()
 	if gathers {
 		c.parts.reset(len(c.spans))
+		c.lineBoxes = c.lineBoxes[:0]
 	}
 	for li, l := range ls {
 		lh, lb := t.lineBox(c, l)
@@ -3681,6 +4206,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		if gathers {
 			c.parts.newLine()
 			t.spanRects(c, l, shown, order, start, perGap, y, lb, false)
+			c.lineBoxes = append(c.lineBoxes, span{y, y + lh})
 		}
 		at := c.penOn(l, start)
 		for _, p := range shown {
@@ -3688,6 +4214,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 			if p.kind == anchor {
 				k := c.anchors[p.span].node
 				c.oofs[k].static = c.staticOf(k, l, p.span, point{x, y}, start, lh, inset.l, content)
+				c.oofs[k].byRight = c.standsByRight(k, p.level)
 			}
 			if p.kind == atomic {
 				a := c.runs[p.run].atomic
@@ -3699,9 +4226,9 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 					l.location.y = 2*y + lh - l.location.y - a.height - a.margin.b + a.margin.t
 				}
 				st := a.node.st
-				moved := inlineOffset(st, size{content, none})
+				moved := inlineOffset(st, size{content, c.height})
 				for k := c.runs[p.run].span; k >= 0; k = c.spans[k].up {
-					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, none}))
+					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, c.height}))
 				}
 				l.location = point{l.location.x + moved.X, l.location.y + moved.Y}
 				l.margin = a.margin
@@ -3717,8 +4244,20 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		y += lh
 	}
 	for _, o := range c.oofs {
-		c.containingSpan(o, size{content, none})
+		c.containingSpan(o, size{content, c.height})
 	}
+	c.containHandedUp(size{content, c.height})
+}
+
+// standsByRight reports whether out-of-flow box k, of bidi level level on its line, stands
+// with its right edge at its static place: an inline-level one where the text runs from
+// the right there, a block-level one where the lines do.
+func (c *inlineContent) standsByRight(k *node, level bidi.Level) bool {
+	if k.st.StaticInline {
+		return level%2 == 1
+	}
+
+	return c.owner.st.Dir == computed.RTL
 }
 
 // staticOf is the static place of out-of-flow box k anchored at at on line l, which
@@ -3766,40 +4305,69 @@ func (c *inlineContent) framedStart(sp *inlineSpan) bool {
 	return sp.margin.l != 0 || sp.border.l != 0 || sp.padding.l != 0
 }
 
-// containingSpan makes the nearest positioned span holding o its containing block: the
-// box from the start of its first fragment's padding box to the end of its last one's,
-// as CSS defines it for an inline element, moved with the spans position: relative moves
-// round it. o's static place moves with the spans holding it; cb is what their offsets'
-// percentages are of.
+// containingSpan makes the nearest positioned span holding o its containing block. o's
+// static place moves with the spans holding it; cb is what their offsets' percentages
+// are of.
 func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 	o.positioned = false
 	for k := o.span; k >= 0; k = c.spans[k].up {
 		moved := inlineOffset(c.spans[k].st, cb)
 		o.static = point{o.static.x + moved.X, o.static.y + moved.Y}
 	}
-	for k := o.span; k >= 0; k = c.spans[k].up {
+	if area, ok := c.positionedArea(o.span, cb); ok {
+		o.areaAt = area.offset
+		o.areaSize = area.size
+		o.positioned = true
+	}
+}
+
+// positionedArea is the containing block the nearest positioned span from span k up
+// makes, false where none is, where it is on no line, or where blocks cut it, which its
+// container's layout then answers for (containInCuts): the box from the start of its
+// first fragment's padding box to the end of its last one's, as CSS defines it for an
+// inline element, moved with the spans position: relative moves round it.
+func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
+	for ; k >= 0; k = c.spans[k].up {
 		sp := c.spans[k]
 		if sp.st.Position == computed.Static {
 			continue
 		}
-		frags := c.parts.lines[k]
-		if len(frags) == 0 {
-			return
+		first, last, ok := c.endsOf(k)
+		if !ok || sp.cut != nil {
+			return oofArea{}, false
 		}
-		first, last := frags[0].r, frags[len(frags)-1].r
-		x0 := first.X + sp.border.l
-		x1 := last.X + last.W - sp.border.r
-		y0 := first.Y + sp.border.t
-		y1 := last.Y + last.H - sp.border.b
 		moved := geom.Vec2{}
 		for j := k; j >= 0; j = c.spans[j].up {
 			moved = moved.Add(inlineOffset(c.spans[j].st, cb))
 		}
-		o.areaAt = point{x0 + moved.X, y0 + moved.Y}
-		o.areaSize = size{max(x1-x0, 0), max(y1-y0, 0)}
-		o.positioned = true
-		return
+		area := oofArea{
+			size:   size{max(last.X+last.W-first.X, 0), max(last.Y+last.H-first.Y, 0)},
+			offset: point{first.X + moved.X, first.Y + moved.Y},
+		}
+
+		return area, true
 	}
+
+	return oofArea{}, false
+}
+
+// endsOf is span k's first fragment and its last one, inside its borders at their start
+// and at their end, false where it is on no line.
+func (c *inlineContent) endsOf(k int) (geom.Rect, geom.Rect, bool) {
+	frags := c.parts.lines[k]
+	if len(frags) == 0 {
+		return geom.Rect{}, geom.Rect{}, false
+	}
+	sp := c.spans[k]
+	mode := frameOf(c.owner)
+	first := c.acrossLine(frags[0].r, mode)
+	last := c.acrossLine(frags[len(frags)-1].r, mode)
+	first.X += sp.border.l
+	first.Y += sp.border.t
+	last.W -= sp.border.r
+	last.H -= sp.border.b
+
+	return first, last, true
 }
 
 // writeText writes the fragments of the laid-out text into the box tree.
@@ -3812,10 +4380,17 @@ func (t *tree) writeText(n *node) {
 	c := n.inline
 	for _, s := range c.spans {
 		s.box.Children = s.box.Children[:0]
+		s.box.Settled = false
 	}
 	for _, r := range c.runs {
 		if r.atomic == nil {
 			r.box.Lines = r.box.Lines[:0]
+			r.box.Settled = false
+		}
+	}
+	for _, m := range []*box.Box{c.back, c.marker} {
+		if m != nil {
+			m.Settled = false
 		}
 	}
 	f := n.final
@@ -3830,7 +4405,7 @@ func (t *tree) writeText(n *node) {
 	}
 	t.sizeAtomics(c, def(content), size{content, none})
 	runRects := t.writeLines(n, c, inset, content)
-	cb := size{content, none}
+	cb := size{content, c.height}
 	if mode := frameOf(n); mode.Vertical() {
 		// the box's size, cut by columns the union of its parts
 		turnLines(c, size{n.box.Size.Y, n.box.Size.X}, mode, runRects)
@@ -3891,6 +4466,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 		for len(opens) > 0 && c.spans[opens[0]].first == i {
 			k := opens[0]
 			opens = opens[1:]
+			c.spans[k].box.Shuffled = n.shuffled()
 			add(c.spans[k].parent, c.spans[k].box)
 		}
 	}
@@ -3938,7 +4514,8 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 	c.parts.reset(len(c.spans))
 	c.back = nil
 	c.lineBoxes = c.lineBoxes[:0]
-	ls := c.lines(content)
+	c.clampTo(n.clamp.shown)
+	ls := c.shownLines(content)
 	y := t.textTop(n, ls, inset.t, f.size.h-inset.vertical()-f.scrollbar.h)
 	for li, l := range ls {
 		lh, lb := t.lineBox(c, l)
@@ -3952,6 +4529,10 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		}
 		off, perGap := c.align(n.st, l, li == len(ls)-1, l.avail-l.width)
 		x := inset.l + l.x + off
+		if c.direction(n.st, l) == computed.RTL {
+			// what hangs at the line's end shows past it, on the left
+			x -= l.hang
+		}
 		if c.outside {
 			c.markerLine.X, c.markerLine.W = inset.l+l.x, l.avail
 		}
@@ -3962,25 +4543,22 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		past := n.clamp.shown > 0 && li >= n.clamp.shown && n.clamp.hides
 		discardAtomics(c, pieces, past)
 		t.spanRects(c, l, pieces, order, x, perGap, y, lb, past)
-		cut, cutStart := false, false
 		switch {
 		case past:
 			pieces = nil
 		case n.clamp.ellipsis && li == n.clamp.shown-1 && len(c.runs) > 0:
 			// the clamp's last line makes room for its ellipsis, aligned with it
-			pieces, cut = t.ellipsize(c, pieces, l.avail)
+			pieces = t.ellipsize(c, pieces, l.avail)
 			w := c.pen(0)
 			for _, p := range pieces {
 				w.step(p, 0)
 			}
-			ends := c.runs[pieces[len(pieces)-1].run].st
-			off, perGap = c.align(n.st, l, true, l.avail-w.end()-t.fonts.Advance(ends.Font, "…"))
+			off, perGap = c.align(n.st, l, true, l.avail-w.end())
 			x = inset.l + l.x + off
 		case ellipsis && l.width > l.avail && len(c.runs) > 0:
-			pieces, x, cut, cutStart = t.ellipsizeLine(n, c, pieces, x, inset.l+l.x, l.avail)
+			pieces, x = t.ellipsizeLine(n, c, pieces, x, inset.l+l.x, l.avail)
 		}
-		t.writeRuns(c, pieces, geom.Rect{X: x, Y: y, H: lh}, lb, l.indent, perGap, [2]bool{cutStart, cut}, runRects,
-			seen, c.tailOf(l))
+		t.writeRuns(c, pieces, geom.Rect{X: x, Y: y, H: lh}, lb, l.indent+l.beside, perGap, runRects, seen, c.tailOf(l))
 		c.lineBoxes = append(c.lineBoxes, span{y, y + lh})
 		c.useFirst(was)
 		y = flowY + lh
@@ -4004,17 +4582,15 @@ func discardAtomics(c *inlineContent, pieces []piece, past bool) {
 }
 
 // writeRuns writes the fragments of a line's pieces into their runs' boxes, the line
-// at at (its width aside) with its baseline lb, an ellipsis before or after it as cut
-// says, and grows each run's rectangle in rects.
-func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, indent, perGap float32, cut [2]bool,
+// at at (its width aside) with its baseline lb, and grows each run's rectangle in rects.
+func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, indent, perGap float32,
 	rects []geom.Rect, seen []bool, tail lineTail) {
 	y, lh := at.Y, at.H
-	cutStart := cut[0]
 	walk := c.penOn(line{indent: indent}, at.X)
 	for i := 0; i < len(pieces); {
 		run := pieces[i].run
 		if k := pieces[i].kind; k == atomic || k == edge || k == marker || k == anchor || k == tab || k == newline ||
-			k == gap && perGap > 0 {
+			(k == gap || pieces[i].bound) && perGap > 0 {
 			x := walk.step(pieces[i], perGap)
 			if k == marker {
 				c.placeMarker(geom.Rect{X: x, Y: y, W: pieces[i].width, H: lh}, lb)
@@ -4035,10 +4611,15 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 		}
 		r := geom.Rect{X: start, Y: y, W: max(end-start, 0), H: lh}
 		st := c.runs[run].st
-		frag := t.fragment(st, text, r, y+lb+c.runs[run].shift+t.alphabetic(c, st), cutStart, cut[1] && i == len(pieces))
+		frag := box.Fragment{
+			Text:     unshown(text),
+			Rect:     r,
+			Baseline: y + lb + c.runs[run].shift + t.alphabetic(c, st),
+			Ellipsis: pieces[first].ellipsis,
+		}
 		frag.Start, frag.RTL, frag.Unspaced = from+c.runs[run].skip, rtl, unspaced
 		if !rtl {
-			frag.Spacing = fragmentSpacing(pieces[first:i])
+			frag.Spacing = roomSpacing(fragmentSpacing(pieces[first:i]), frag.Text, pieces[first:i], perGap)
 		}
 		for _, p := range pieces[first:i] {
 			if p.shows {
@@ -4046,11 +4627,11 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 			}
 		}
 		//nolint:gosec // a text node's length
-		if before, after := c.around(run, from, from+int32(utf8.RuneCountInString(text))); shape.JoinsAcross(before,
-			after) {
+		if before, after := c.around(run, from, from+int32(utf8.RuneCountInString(text))); !frag.Ellipsis &&
+			shape.JoinsAcross(before, after) {
 			frag.Before, frag.After = before, after
 		}
-		if whole := wholeOf(pieces[first:i]); whole != 0 && !frag.Ellipsis {
+		if whole := wholeOf(pieces[first:i]); whole != 0 && !besideCut(pieces, first, i) {
 			start, end := first, i-1
 			if rtl {
 				start, end = end, start
@@ -4072,7 +4653,6 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 		if c.firstOn {
 			frag.Style = c.runs[run].st
 		}
-		cutStart = false
 		c.runs[run].box.Lines = append(c.runs[run].box.Lines, frag)
 		rects[run] = unionRect(rects[run], frag.Rect, seen[run])
 		seen[run] = true
@@ -4103,7 +4683,8 @@ func runText(walk *pen, pieces []piece, i int, perGap float32) (string, float32,
 	run, level, start := pieces[i].run, pieces[i].level, walk.at()
 	first, size, texts := i, 0, 0
 	for i < len(pieces) && pieces[i].run == run && pieces[i].level == level && isText(pieces[i].kind) &&
-		(pieces[i].kind != gap || perGap == 0) {
+		(i == first || !pieces[i].ellipsis && !pieces[first].ellipsis) &&
+		(!pieces[i].widens() || perGap == 0) {
 		at := walk.step(pieces[i], perGap)
 		if texts == 0 {
 			start = at
@@ -4122,20 +4703,12 @@ func runText(walk *pen, pieces []piece, i int, perGap float32) (string, float32,
 	return text.String(), start, from, rtl, i
 }
 
-// fragment is a line's piece of a run's text at r, with the ellipsis where the line was
-// cut before or after it.
-func (t *tree) fragment(st *computed.Computed, text string, r geom.Rect, baseline float32,
-	cutBefore, cutAfter bool) box.Fragment {
-	frag := box.Fragment{Text: unshown(text), Rect: r, Baseline: baseline}
-	if cutBefore {
-		frag.Ellipsis = true
-	}
-	if cutAfter {
-		frag.Text += "…"
-		frag.Ellipsis = true
-		frag.Rect.W += t.fonts.Advance(st.Font, "…")
-	}
-	return frag
+// besideCut reports whether pieces[first:end] stand beside the "…" of their line.
+func besideCut(pieces []piece, first, end int) bool {
+	before := first > 0 && pieces[first-1].ellipsis
+	after := end < len(pieces) && pieces[end].ellipsis
+
+	return before || after
 }
 
 // placeMarker puts the ::marker box at r, its triangle on baseline lb.
@@ -4154,19 +4727,18 @@ func (c *inlineContent) placeMarker(r geom.Rect, lb float32) {
 }
 
 // ellipsizeLine cuts a line too wide for content and puts the ellipsis at its end, or at
-// its left, then flush with the content's right: the end of a line of direction rtl.
-func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left, content float32) ([]piece, float32,
-	bool, bool) {
+// its left, then flush with the content's right: the end of a line of direction rtl. It
+// returns the pieces left and where they start.
+func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left, content float32) ([]piece, float32) {
 	if !n.st.EllipsisStart && n.st.Dir != computed.RTL {
-		kept, cut := t.ellipsize(c, pieces, content)
-		return kept, x, cut, false
+		return t.ellipsize(c, pieces, content), x
 	}
 	pieces = t.ellipsizeStart(c, pieces, content, n.st.EllipsisStart)
 	w := c.pen(0)
 	for _, p := range pieces {
 		w.step(p, 0)
 	}
-	return pieces, left + content - w.end(), false, true
+	return pieces, left + content - w.end()
 }
 
 // spanLine is a span's part on a line: its border box there, and which of the span's left
@@ -4374,11 +4946,12 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 	}
 }
 
-// ellipsize drops the line's end until it and an ellipsis fit in width.
-func (t *tree) ellipsize(c *inlineContent, pieces []piece, width float32) ([]piece, bool) {
+// ellipsize drops the line's right end until it and an ellipsis fit in width. A line left
+// ending in something else than text, a line break or a box, shows no ellipsis.
+func (t *tree) ellipsize(c *inlineContent, pieces []piece, width float32) []piece {
 	last := pieces[len(pieces)-1].run
 	room := width - t.fonts.Advance(c.runs[last].st.Font, "…")
-	out := make([]piece, 0, len(pieces))
+	out := make([]piece, 0, len(pieces)+1)
 	used := float32(0)
 	for _, p := range pieces {
 		if used+p.width <= room {
@@ -4387,8 +4960,8 @@ func (t *tree) ellipsize(c *inlineContent, pieces []piece, width float32) ([]pie
 			continue
 		}
 		if p.kind == word {
-			if head, w := t.fitPrefix(c.runs[p.run].st, p.text, room-used); head != "" {
-				out = append(out, piece{kind: word, run: p.run, text: head, width: w})
+			if left := t.leftOf(c.runs[p.run].st, p, room-used); left.text != "" {
+				out = append(out, left)
 			}
 		}
 		break
@@ -4397,13 +4970,18 @@ func (t *tree) ellipsize(c *inlineContent, pieces []piece, width float32) ([]pie
 		out = out[:len(out)-1]
 	}
 	if len(out) == 0 {
-		out = []piece{{kind: word, run: last}}
+		return []piece{t.ellipsisOf(c, last, 0)}
 	}
-	return out, true
+	end := out[len(out)-1]
+	if end.kind != word {
+		return out
+	}
+
+	return append(out, t.ellipsisOf(c, end.run, end.right()))
 }
 
-// ellipsizeStart drops the line's start until an ellipsis and the rest fit in width, the
-// ellipsis a word of the first run kept, a space after it dropped when trim says so, as
+// ellipsizeStart drops the line's left end until an ellipsis and the rest fit in width, the
+// ellipsis in the first run kept, a space after it dropped when trim says so, as
 // truncate-start's isolated text has none there. The line then ends at the box's end, as Chrome's
 // right-to-left cut leaves its room before the ellipsis.
 func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width float32, trim bool) []piece {
@@ -4419,8 +4997,8 @@ func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width float32, t
 			continue
 		}
 		if p.kind == word {
-			if tail, w := t.fitSuffix(c.runs[p.run].st, p.text, room-used); tail != "" {
-				out = append(out, piece{kind: word, run: p.run, text: tail, width: w})
+			if right := t.rightOf(c.runs[p.run].st, p, room-used); right.text != "" {
+				out = append(out, right)
 			}
 		}
 		break
@@ -4429,49 +5007,187 @@ func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width float32, t
 	for trim && len(out) > 0 && out[0].kind == gap {
 		out = out[1:]
 	}
-	run := last
 	for _, p := range out {
 		if p.kind == word {
-			run = p.run
-			break
+			return append([]piece{t.ellipsisOf(c, p.run, p.left())}, out...)
 		}
 	}
-	e := piece{kind: word, run: run, text: "…", width: t.fonts.Advance(c.runs[run].st.Font, "…")}
-	return append([]piece{e}, out...)
+
+	return append([]piece{t.ellipsisOf(c, last, 0)}, out...)
 }
 
-// align is where line l starts in free room and how much each of its spaces grows: justify
-// spreads the room over the spaces of every line but the last and those a newline ends.
-func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
-	dir := st.Dir
-	if st.Bidi == computed.BidiPlaintext {
-		// the paragraph's own direction, read from its text
-		dir = computed.LTR
-		if c.base%2 == 1 {
-			dir = computed.RTL
+// ellipsisOf is the "…" that stands in run for the text cut at its character at.
+func (t *tree) ellipsisOf(c *inlineContent, run int, at int32) piece {
+	return piece{
+		kind:     word,
+		run:      run,
+		text:     "…",
+		width:    t.fonts.Advance(c.runs[run].st.Font, "…"),
+		at:       at,
+		ellipsis: true,
+	}
+}
+
+// leftOf is what of the word p, of style st, fits in room from its left: its first
+// characters, or its last where it is shown right to left.
+func (t *tree) leftOf(st *computed.Computed, p piece, room float32) piece {
+	if p.level%2 == 1 {
+		return t.endOf(st, p, room)
+	}
+	return t.startOf(st, p, room)
+}
+
+// rightOf is what of the word p, of style st, fits in room up to its right.
+func (t *tree) rightOf(st *computed.Computed, p piece, room float32) piece {
+	if p.level%2 == 1 {
+		return t.startOf(st, p, room)
+	}
+	return t.endOf(st, p, room)
+}
+
+func (t *tree) startOf(st *computed.Computed, p piece, room float32) piece {
+	text, width := t.fitPrefix(st, p.text, room)
+
+	return piece{kind: word, run: p.run, text: text, width: width, at: p.at, level: p.level}
+}
+
+func (t *tree) endOf(st *computed.Computed, p piece, room float32) piece {
+	text, width := t.fitSuffix(st, p.text, room)
+	dropped := characters(p.text) - characters(text)
+
+	return piece{kind: word, run: p.run, text: text, width: width, at: p.at + dropped, level: p.level}
+}
+
+func characters(text string) int32 {
+	return int32(utf8.RuneCountInString(text)) //nolint:gosec // a text node's length
+}
+
+// left is the place in its run's text of the left edge of p, a word or a gap.
+func (p *piece) left() int32 {
+	if p.level%2 == 1 {
+		return p.at + characters(p.text)
+	}
+	return p.at
+}
+
+// right is the place in its run's text of the right edge of p.
+func (p *piece) right() int32 {
+	if p.level%2 == 1 {
+		return p.at
+	}
+	return p.at + characters(p.text)
+}
+
+// keptRoom is the room the spaces kept at the end of l, the last of its paragraph or one a
+// newline ends, take of free, whether they stand after its last element or in it: what
+// they fit in, hanging past it. They all hang where an ideographic space ends them, or
+// where the last of them, a run of spaces or of tabs, stands whole past the line's end,
+// as in Chrome.
+func (c *inlineContent) keptRoom(l line, free float32) float32 {
+	room := max(l.trail, l.hang)
+	if room == 0 || free <= 0 {
+		return 0
+	}
+
+	last := l.to
+	for last < len(c.pieces) && (c.pieces[last].kind == gap || c.pieces[last].kind == tab) {
+		last++
+	}
+	last--
+	for last > l.from && !c.spaceAt(last) {
+		last--
+	}
+	if c.alwaysHangs(last) {
+		return 0
+	}
+
+	if past := room - free; past > 0 && past >= c.runOfSpaces(l, last) {
+		return 0
+	}
+
+	return min(room, free)
+}
+
+// runOfSpaces is how wide the run of spaces, or of tabs, that piece last ends is on l.
+func (c *inlineContent) runOfSpaces(l line, last int) float32 {
+	first := last
+	for first > l.from && c.pieces[first-1].kind == c.pieces[last].kind && c.pieces[first-1].run == c.pieces[last].run {
+		first--
+	}
+
+	walk := c.penOn(l, 0)
+	start := float32(0)
+	for k := l.from; k <= last; k++ {
+		at := walk.step(c.pieces[k], 0)
+		if k == first {
+			start = at
 		}
 	}
+
+	return walk.end() - start
+}
+
+// spaceAt reports whether piece i is a space or a tab, but for one that collapses.
+func (c *inlineContent) spaceAt(i int) bool {
+	p := c.pieces[i]
+
+	return p.kind == tab || p.kind == gap && !c.drops(p)
+}
+
+// align is where line l starts in free room and how much each of its places takes: justify
+// spreads the room over the places (spreadOn) of every line but the last and those a newline ends.
+// The spaces such a line keeps at its end take the room they fit in, and only hang past it.
+func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
+	dir := c.direction(st, l)
 	if free < 0 && dir == computed.RTL {
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
 	}
-	start := alignOffset(computed.Start.Resolve(dir), free)
-	if a := st.TextAlign; a != computed.Justify {
-		return alignOffset(a.Resolve(dir), free), 0
-	}
-	if last || l.forced || free <= 0 {
-		return start, 0
-	}
-	gaps := 0
-	for _, p := range c.shown(l) {
-		if p.kind == gap {
-			gaps++
+
+	side := st.TextAlign
+	before := float32(0)
+	if last || l.forced {
+		side = lastLineAlign(st)
+		kept := c.keptRoom(l, free)
+		free -= kept
+		if dir == computed.RTL {
+			// they stand on the left of the text
+			before = kept
 		}
 	}
-	if gaps == 0 {
-		return start, 0
+	if rubyLines(c.owner) {
+		off, perGap := c.alignRuby(st, l, dir, free)
+
+		return before + off, perGap
 	}
-	return 0, free / float32(gaps)
+	if side != computed.Justify {
+		return before + alignOffset(side.Resolve(dir), free, c.unit), 0
+	}
+
+	gaps := c.spreadOn(l)
+	if gaps == 0 || free <= 0 {
+		return before + alignOffset(computed.Start.Resolve(dir), free, c.unit), 0
+	}
+
+	return before, free / float32(gaps)
+}
+
+// direction is the direction line l of a block styled st is aligned in: the block's, or
+// under unicode-bidi: plaintext that of the line's paragraph, read from its text.
+func (c *inlineContent) direction(st *computed.Computed, l line) computed.Direction {
+	if st.Bidi != computed.BidiPlaintext {
+		return st.Dir
+	}
+
+	base := c.base
+	if len(c.pieces) > 0 {
+		base = c.pieces[min(l.from, len(c.pieces)-1)].base
+	}
+	if base%2 == 1 {
+		return computed.RTL
+	}
+
+	return computed.LTR
 }
 
 // fitPrefix is the longest run of whole graphemes at the start of text no wider than room,
@@ -4530,7 +5246,8 @@ func (t *tree) fitSuffix(st *computed.Computed, text string, room float32) (stri
 	return text[starts[lo]:], width(lo)
 }
 
-func alignOffset(a computed.TextAlign, free float32) float32 {
+// alignOffset is how far into its free room a line starts.
+func alignOffset(a computed.TextAlign, free, unit float32) float32 {
 	if free <= 0 {
 		return 0
 	}
@@ -4538,7 +5255,7 @@ func alignOffset(a computed.TextAlign, free float32) float32 {
 	case computed.Right, computed.End, computed.BlockRight:
 		return free
 	case computed.Center, computed.BlockCenter:
-		return free / 2
+		return halfOf(free, unit)
 	case computed.Start, computed.Left, computed.Justify, computed.BlockLeft:
 	}
 	return 0

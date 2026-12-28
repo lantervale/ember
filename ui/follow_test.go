@@ -4,15 +4,20 @@ import (
 	"image"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // followPage is a window showing a sprite, a camera and a Document whose
@@ -30,10 +35,10 @@ func tagOffset() geom.Vec2 { return geom.V2(0, -10) }
 
 func newFollowPage(t *testing.T, opts ...ui.DocumentOption) *followPage {
 	t.Helper()
-	p := &followPage{win: platform.NewWindow(platform.Size(400, 300)), doc: ui.NewDocument(opts...)}
+	p := &followPage{win: platform.NewWindow(platform.Size(400, 300)), doc: usual.Document(opts...)}
 	p.sprite = twod.NewSprite(twod.NewTexture(image.NewNRGBA(image.Rect(0, 0, 8, 8))), twod.At(100, 100))
 	p.cam = twod.NewCamera()
-	p.tag = ui.Span(ui.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("x"),
+	p.tag = html.Span(css.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("x"),
 		ui.Follow(p.sprite, tagOffset()))
 	p.doc.Body().Append(p.tag)
 	p.win.Add(p.sprite, p.cam, p.doc)
@@ -70,7 +75,7 @@ func TestATagFollowsAMovingSprite(t *testing.T) {
 
 func TestATagFollowsItsSpriteOverAScrolledViewport(t *testing.T) {
 	p := newFollowPage(t, ui.ScrollingViewport(), ui.OverlayScrollbars())
-	p.doc.Body().Append(ui.Div(ui.Style("height: 2000px")))
+	p.doc.Body().Append(html.Div(css.Style("height: 2000px")))
 	p.w.RunFrames(2)
 	p.win.Input().AddWheel(geom.V2(0, 4))
 	p.w.RunFrames(3)
@@ -98,10 +103,10 @@ func TestATagHidesOffScreenAndShowsBackOn(t *testing.T) {
 	p := newFollowPage(t)
 	p.sprite.SetPosition(geom.V2(5000, 5000))
 	p.w.RunFrames(2)
-	assert.Contains(t, p.tag.Style(), "visibility: hidden")
+	assert.False(t, dom.Data(p.tag).Style.Visible)
 	p.sprite.SetPosition(geom.V2(150, 150))
 	p.w.RunFrames(2)
-	assert.NotContains(t, p.tag.Style(), "visibility")
+	assert.True(t, dom.Data(p.tag).Style.Visible)
 	p.assertOn(t, "back on screen")
 }
 
@@ -144,7 +149,7 @@ func counts(w *world.World) map[string]int {
 
 func TestATagMadeToFollowOnceLaidOutFollowsAtOnce(t *testing.T) {
 	p := newFollowPage(t)
-	still := ui.Span(ui.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("y"))
+	still := html.Span(css.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("y"))
 	p.doc.Body().Append(still)
 	p.w.RunFrames(3)
 	p.tag = still

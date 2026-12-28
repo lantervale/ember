@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -15,20 +16,20 @@ import (
 // their panels, Video selected.
 func tabbed() (*ui.Node, []*ui.Node, []*ui.Node) {
 	var tabs, panels []*ui.Node
-	list := ui.Div(ui.Attr("role", "tablist"))
+	list := html.Div(ui.Attr("role", "tablist"))
 	for i, name := range []string{"Video", "Audio", "Controls", "Game"} {
 		selected := "false"
 		if i == 0 {
 			selected = "true"
 		}
-		tab := ui.Button(ui.Attr("role", "tab"), ui.Attr("aria-selected", selected),
+		tab := html.Button(ui.Attr("role", "tab"), ui.Attr("aria-selected", selected),
 			ui.Attr("aria-controls", "panel-"+name), ui.Text(name))
 		if name == "Game" {
 			tab.SetAttr("disabled", "")
 		}
 		list.Append(tab)
 		tabs = append(tabs, tab)
-		panels = append(panels, ui.Div(ui.ID("panel-"+name), ui.Attr("role", "tabpanel"), ui.Text(name+" settings")))
+		panels = append(panels, html.Div(ui.ID("panel-"+name), ui.Attr("role", "tabpanel"), ui.Text(name+" settings")))
 	}
 	return list, tabs, panels
 }
@@ -68,7 +69,7 @@ func TestTabsShowTheSelectedTabsPanel(t *testing.T) {
 }
 
 func TestTabsAreWalkedByTheArrowsAndSelectedAsTheyGo(t *testing.T) {
-	before, after := ui.Button(ui.Text("Before")), ui.Button(ui.Text("After"))
+	before, after := html.Button(ui.Text("Before")), html.Button(ui.Text("After"))
 	list, tabs, panels := tabbed()
 	l := liveDoc(t, append([]*ui.Node{before, list, after}, panels...)...)
 	l.doc.Focus(before)

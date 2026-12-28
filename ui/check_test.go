@@ -6,6 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -16,7 +18,7 @@ type checker func(args ...ui.Arg) *ui.Node
 func checkbox(args ...ui.Arg) *ui.Node {
 	given := append([]ui.Arg{ui.Type("checkbox")}, args...)
 
-	return ui.Input(given...)
+	return html.Input(given...)
 }
 
 func switchBox(args ...ui.Arg) *ui.Node {
@@ -31,7 +33,7 @@ func neutralChecker(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Check(),
-			ui.Style("display: inline-block; width: 20px; height: 20px"),
+			css.Style("display: inline-block; width: 20px; height: 20px"),
 		},
 		args...,
 	)
@@ -80,7 +82,7 @@ func TestCheckTogglesByThePointerTheKeysAndAutomation(t *testing.T) {
 }
 
 func TestCheckStartsCheckedAndIsSetByTheProgram(t *testing.T) {
-	sheet := ui.CSS(`
+	sheet := css.CSS(`
 .c { color: #00f; }
 .c:checked { color: #0f0; }
 .c:indeterminate { color: #f00; }
@@ -107,9 +109,9 @@ func TestCheckStartsCheckedAndIsSetByTheProgram(t *testing.T) {
 
 func TestCheckTakesItsPlaceInTheTabOrder(t *testing.T) {
 	onEachChecker(t, func(t *testing.T, build checker) {
-		before := ui.Button(ui.Text("before"))
+		before := html.Button(ui.Text("before"))
 		n := build()
-		after := ui.Button(ui.Text("after"))
+		after := html.Button(ui.Text("after"))
 		l := liveDoc(t, before, n, after)
 		l.doc.Focus(before)
 		l.frames(1)
@@ -123,11 +125,11 @@ func TestCheckTakesItsPlaceInTheTabOrder(t *testing.T) {
 }
 
 func TestADisabledCheckKeepsItsState(t *testing.T) {
-	sheet := ui.CSS(".c { color: #00f } .c:disabled { color: #f00 }")
+	sheet := css.CSS(".c { color: #00f } .c:disabled { color: #f00 }")
 	onEachChecker(t, func(t *testing.T, build checker) {
 		off := build(ui.Class("c"), ui.Disabled())
 		fenced := build(ui.Class("c"), ui.Checked(true))
-		set := ui.Fieldset(ui.Attr("disabled", ""), fenced)
+		set := html.Fieldset(ui.Attr("disabled", ""), fenced)
 		l := liveDocWith(t, []ui.DocumentOption{sheet}, off, set)
 
 		l.clickAt(off)
@@ -144,10 +146,10 @@ func TestADisabledCheckKeepsItsState(t *testing.T) {
 func TestALabelChecksWhatItHoldsOrNames(t *testing.T) {
 	onEachChecker(t, func(t *testing.T, build checker) {
 		held := build()
-		words := ui.Span(ui.Text("Torch"))
+		words := html.Span(ui.Text("Torch"))
 		named := build(ui.ID("lamp"))
-		naming := ui.Label(ui.For("lamp"), ui.Text("Lamp"))
-		l := liveDoc(t, ui.Label(words, held), named, naming)
+		naming := html.Label(ui.For("lamp"), ui.Text("Lamp"))
+		l := liveDoc(t, html.Label(words, held), named, naming)
 
 		l.clickAt(words)
 		l.clickAt(naming)
@@ -161,8 +163,8 @@ func TestALabelChecksWhatItHoldsOrNames(t *testing.T) {
 func TestARequiredCheckHoldsItsFormUntilChecked(t *testing.T) {
 	onEachChecker(t, func(t *testing.T, build checker) {
 		agree := build(ui.Attr("required", ""))
-		send := ui.Button(ui.Text("Send"))
-		form := ui.Form(agree, send)
+		send := html.Button(ui.Text("Send"))
+		form := html.Form(agree, send)
 		l := liveDoc(t, form)
 		assert.False(t, l.doc.Valid(agree))
 
@@ -184,10 +186,10 @@ func TestACheckIsNamedByItsOwnTextWithoutALabel(t *testing.T) {
 }
 
 func TestAButtonGivenCheckSubmitsNoForm(t *testing.T) {
-	name := ui.Input()
-	other := ui.Input()
-	toggle := ui.Button(ui.Text("Torch"), ui.Check())
-	l := liveDoc(t, ui.Form(name, other, toggle))
+	name := html.Input()
+	other := html.Input()
+	toggle := html.Button(ui.Text("Torch"), ui.Check())
+	l := liveDoc(t, html.Form(name, other, toggle))
 
 	l.clickAt(toggle)
 	assert.True(t, l.doc.Checked(toggle))
@@ -203,7 +205,7 @@ func TestCheckReadsBackAndTheLastBehaviourHolds(t *testing.T) {
 	assert.Equal(t, checkbox().Behaviour(), neutralChecker().Behaviour())
 	assert.Equal(t, "check", neutralChecker().Behaviour().String())
 
-	pressing := checkbox(ui.Press(), ui.Style("width: 20px; height: 20px"))
+	pressing := checkbox(ui.Press(), css.Style("width: 20px; height: 20px"))
 	l := liveDoc(t, pressing)
 	l.clickAt(pressing)
 	assert.Equal(t, []*ui.Node{pressing}, l.clicks)
@@ -213,7 +215,7 @@ func TestCheckReadsBackAndTheLastBehaviourHolds(t *testing.T) {
 func TestCheckGivesNoLook(t *testing.T) {
 	plain := ui.Element("x-plain", ui.Text("Torch"))
 	checked := ui.Element("x-check", ui.Check(), ui.Checked(true), ui.Text("Torch"))
-	liveDoc(t, ui.Div(plain), ui.Div(checked))
+	liveDoc(t, html.Div(plain), html.Div(checked))
 
 	assert.Equal(t, plain.Box().W, checked.Box().W)
 	assert.Equal(t, plain.Box().H, checked.Box().H)
@@ -221,8 +223,8 @@ func TestCheckGivesNoLook(t *testing.T) {
 
 func TestALabelledChecksPathIsItsLabelsNotItsOwnText(t *testing.T) {
 	n := ui.Element("x-check", ui.Check(), ui.Text("lit"))
-	words := ui.Span(ui.Text("Torch"))
-	l := liveDoc(t, ui.Label(words, n))
+	words := html.Span(ui.Text("Torch"))
+	l := liveDoc(t, html.Label(words, n))
 
 	l.act(t, "torch", automation.ActPress)
 

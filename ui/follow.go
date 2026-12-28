@@ -4,11 +4,13 @@ import (
 	"sync/atomic"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // following is what a node follows: its entity, the offset, and where it
@@ -38,18 +40,18 @@ func Follow(target twod.Entity, offset geom.Vec2) Arg {
 // where it was, shown.
 func SetFollow(n *Node, target twod.Entity, offset geom.Vec2) {
 	if target == nil {
-		if f, _ := dom.Data(n).Follow.(*following); f != nil && f.hidden {
-			setStyleVar(n, "visibility", "")
+		if f, _ := dom.Data(n).Follow().(*following); f != nil && f.hidden {
+			rules.Unstyle(n, "visibility")
 		}
-		dom.Data(n).Follow = nil
+		dom.Data(n).SetFollow(nil)
 		followings.Add(1)
 		return
 	}
-	if f, _ := dom.Data(n).Follow.(*following); f != nil {
+	if f, _ := dom.Data(n).Follow().(*following); f != nil {
 		f.target, f.offset = target, offset
 		return
 	}
-	dom.Data(n).Follow = &following{target: target, offset: offset}
+	dom.Data(n).SetFollow(&following{target: target, offset: offset})
 	followings.Add(1)
 }
 
@@ -68,7 +70,7 @@ func (d *Document) findFollowers() {
 	}
 	d.followingsSeen, d.followers = seen, d.followers[:0]
 	for n := range d.tree.Of {
-		if dom.Data(n).Follow != nil {
+		if dom.Data(n).Follow() != nil {
 			d.followers = append(d.followers, n)
 		}
 	}
@@ -86,7 +88,7 @@ func (d *Document) follow(c *twod.Canvas) bool {
 	screen, zoom := c.Screen(), d.Zoom()
 	moved := false
 	for _, n := range d.followers {
-		f, _ := dom.Data(n).Follow.(*following)
+		f, _ := dom.Data(n).Follow().(*following)
 		b := d.tree.Of[n]
 		if f == nil || b == nil {
 			continue
@@ -95,7 +97,7 @@ func (d *Document) follow(c *twod.Canvas) bool {
 		ok = ok && at.X >= screen.X && at.Y >= screen.Y && at.X <= screen.X+screen.W && at.Y <= screen.Y+screen.H
 		if ok != !f.hidden {
 			f.hidden = !ok
-			setStyleVar(n, "visibility", map[bool]string{true: "", false: "hidden"}[ok])
+			showFollower(n, ok)
 			moved = true
 		}
 		if !ok {
@@ -108,12 +110,20 @@ func (d *Document) follow(c *twod.Canvas) bool {
 			continue
 		}
 		f.left, f.top, f.placed = left, top, true
-		setStyleVar(n, "position", "absolute")
-		setStyleVar(n, "left", px(left))
-		setStyleVar(n, "top", px(top))
+		rules.SetStyled(n, style.Position(style.PositionAbsolute))
+		styleAt(n, left, top)
 		moved = true
 	}
 	return moved
+}
+
+func showFollower(n *Node, on bool) {
+	if on {
+		rules.Unstyle(n, "visibility")
+		return
+	}
+
+	rules.SetStyled(n, style.Visibility(style.VisibilityHidden))
 }
 
 // containerOrigin is the padding box's top-left of n's containing block
@@ -122,7 +132,7 @@ func (d *Document) follow(c *twod.Canvas) bool {
 func (d *Document) containerOrigin(n *Node) geom.Vec2 {
 	for a := n.Parent(); a != nil; a = a.Parent() {
 		st := dom.Data(a).Style
-		if st == nil || st.Position == computed.Static {
+		if st == nil || st.Position == computed.Static || st.Display == computed.Contents {
 			continue
 		}
 		if b := d.tree.Of[a]; b != nil {

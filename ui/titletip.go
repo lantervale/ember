@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 )
 
@@ -93,20 +94,17 @@ func anyKeyPressed(f inputfeed.Feed) bool {
 // is laid out (placeTitle).
 func (d *Document) showTitle(text string) {
 	tt := &d.title
-	b := Div(Class("ember-title-tip"), Attr("aria-hidden", "true"))
+	b := element(dom.Div, Class("ember-title-tip"), Attr("aria-hidden", "true"))
 	b.SetText(text)
 	tt.box, tt.shownAt, tt.pointer, tt.placed = b, d.clock, d.pointerAt, false
-	setStyleVar(b, "left", px(d.pointerAt.X+titleOffsetX))
-	setStyleVar(b, "top", px(d.pointerAt.Y+titleOffsetY))
-	d.html.Append(b)
+	styleAt(b, d.pointerAt.X+titleOffsetX, d.pointerAt.Y+titleOffsetY)
+	dom.Carry(d.html, b)
 }
 
 func (d *Document) hideTitle() {
 	if b := d.title.box; b != nil {
 		d.title.box = nil
-		if b.Parent() != nil {
-			b.Parent().Remove(b)
-		}
+		dom.Drop(b)
 	}
 }
 
@@ -138,7 +136,6 @@ func (d *Document) placeTitle() bool {
 	if x == r.X && y == r.Y {
 		return false
 	}
-	setStyleVar(tt.box, "left", px(x))
-	setStyleVar(tt.box, "top", px(y))
+	styleAt(tt.box, x, y)
 	return true
 }

@@ -1,0 +1,2 @@
+:where(.kit-search) { background-image: url(images/magnifier.png); }
+:where(.kit-search-field:not([hidden])) { display: inline-block; }

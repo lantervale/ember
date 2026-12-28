@@ -7,6 +7,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/textedit"
@@ -14,8 +16,6 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/paint"
 	"github.com/lantervale/ember/world"
@@ -24,8 +24,7 @@ import (
 // interaction is what the pointer, the keys and the focus are doing to a
 // Document.
 type interaction struct {
-	machines map[*Node]any
-	owner    owner
+	owner owner
 	// pendingFocus is the element a Focus asked for before it could take
 	// the focus, given it at the next retarget where it can.
 	pendingFocus *Node
@@ -66,8 +65,6 @@ type interaction struct {
 	// captured each frame.
 	armed       []int
 	restructure bool
-	// autofocused are the elements with autofocus that had their chance.
-	autofocused map[*Node]bool
 	targets     [2][]control.Target[*Node]
 	flip        int
 	focus       control.Focus[*Node]
@@ -90,6 +87,10 @@ type interaction struct {
 	// pointerAt is where the pointer was this frame, in the Document's
 	// space.
 	pointerAt geom.Vec2
+	// letGoFurther is whether the left button came up this frame further than where the
+	// last one saw it: what it held goes there first, as a browser has the move before
+	// the release.
+	letGoFurther bool
 	// stated are the elements states() gave a pointer or focus state, and
 	// within those the focus is in, its own and its ancestors.
 	stated   []*Node
@@ -135,6 +136,10 @@ type interaction struct {
 	// rightPressed the element the right button went down on (decision 0062).
 	drag         *dragState
 	rightPressed *Node
+	// slide is how far up the page is drawn, clear of a phone's keyboard.
+	slide keyboardSlide
+	// finger is a finger down in what scrolls, nil for none.
+	finger *fingerPress
 	// controlClick is a left press with Control on macOS, a right one.
 	controlClick bool
 	// capture is the element holding the pointer, and releasing set once
@@ -177,8 +182,6 @@ type interaction struct {
 	// revealing is a grid row the game selected, scrolled into view once
 	// laid out.
 	revealing *Node
-	// sorts are the grids' own row orders (SortBy).
-	sorts map[*Node]func(a, b *Node, column int, descending bool) int
 	// lastPress is the grid row or listbox option clicked last, at
 	// lastPressAt on the clock, for a double click.
 	lastPress   *Node
@@ -190,6 +193,8 @@ type interaction struct {
 	raisedZ int
 	// sel is the text selected outside the fields (decision 0090).
 	sel selecting
+	// textDragged is what the drag selecting text, in a field or not, scrolls.
+	textDragged dragScroll
 	// textDrag is a press inside a selection and the drag of its text
 	// (decision 0222).
 	textDrag textDrag
@@ -226,6 +231,17 @@ func (d *Document) focused() *Node { return d.focus.Key() }
 
 // Focused reports whether n holds its window's focus.
 func (d *Document) Focused(n *Node) bool { return n != nil && d.focused() == n }
+
+// FocusedElement is the element of d that Focused reports, nil for none
+// and for one that left d.
+func (d *Document) FocusedElement() *Node {
+	n := d.focused()
+	if n == nil || !d.inDocument(n) {
+		return nil
+	}
+
+	return n
+}
 
 // Focus gives n the focus, shown as when reached by Tab. One that can't
 // take it yet, such as an element shown this frame and not laid out, gets
@@ -266,11 +282,11 @@ func (d *Document) ScrollToStart(n *Node) { d.pendingReveal, d.revealStart = n, 
 // nothing, which ScrollToStart does.
 func (d *Document) SetTarget(n *Node) {
 	if d.fragment != nil {
-		d.fragment.SetState(dom.Target, false)
+		dom.SetState(d.fragment, dom.Target, false)
 	}
 	d.fragment = n
 	if n != nil {
-		n.SetState(dom.Target, true)
+		dom.SetState(n, dom.Target, true)
 	}
 }
 
@@ -287,7 +303,7 @@ func (d *Document) Scroll(n *Node) geom.Vec2 {
 			return b.Scroll
 		}
 	}
-	return dom.Data(n).Scroll
+	return dom.Data(n).Scroll()
 }
 
 // SetScroll scrolls n's content to off, kept within what n scrolls, as
@@ -314,10 +330,10 @@ func (d *Document) Scrolled() []*Node {
 // noteMoved adds n to what Scrolled lists.
 func (d *Document) noteMoved(n *Node) {
 	data := dom.Data(n)
-	if data.Moved {
+	if data.Moved() {
 		return
 	}
-	data.Moved = true
+	data.SetMoved(true)
 	d.moved = append(d.moved, n)
 }
 
@@ -326,7 +342,7 @@ func (d *Document) forgetMoved() {
 	d.moved = slices.DeleteFunc(d.moved, func(n *Node) bool {
 		gone := !d.inDocument(n)
 		if gone {
-			dom.Data(n).Moved = false
+			dom.Data(n).SetMoved(false)
 		}
 		return gone
 	})
@@ -363,7 +379,7 @@ func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 		b = d.scroller(n)
 	}
 	if b == nil {
-		dom.Data(n).Scroll = off
+		dom.Data(n).SetScroll(off)
 		d.noteMoved(n)
 		d.scrolled = true
 		return
@@ -473,27 +489,36 @@ func focusable(n *Node) (int, bool) {
 func isLink(n *Node) bool { return n.Tag() == dom.A && has(n, "href") }
 
 // pressable reports an element without a control that still clicks: one
-// with a tabindex, or a link.
-func pressable(n *Node) bool { return has(n, "tabindex") || isLink(n) }
+// with a tabindex that hears clicks, or a link. A tabindex alone gives the
+// focus and nothing else, as in a browser.
+func pressable(n *Node) bool { return isLink(n) || has(n, "tabindex") && hears(n, EventClick) }
 
-// candidate is an element that takes the focus, with its own tabindex.
+// candidate is an element that takes the focus, with its own tabindex, and what it is by
+// its attributes, which is not asked again until they change: a page has thousands of links.
 type candidate struct {
-	n        *Node
-	tabIndex int
+	n                               *Node
+	tabIndex                        int
+	tab, radio, menuItem, autofocus bool
 }
 
-// retarget gives the focus its targets: what takes the focus, where and in
-// what order, and shows or hides the tab panels and reset buttons. Only a
+// retarget gives the focus its targets: what takes the focus and in what
+// order, and shows or hides the tab panels and reset buttons. Only a
 // change css or layout saw, or one interact made, can move them, so a
 // frame without one keeps the last. Which elements take the focus changes
 // only with the tree or an attribute, so the tree is walked for them only
-// then; otherwise the last walk's are placed again, with their tab
-// indexes, scopes and rects as they stand.
+// then; otherwise the last walk's are listed again, with their tab
+// indexes and scopes as they stand. Where each is, only a move towards a
+// side asks (placeTargets).
 func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
-		d.radios = d.radios[:0]
-		d.html.Walk(d.found)
+		d.radios, d.group = d.radios[:0], d.group[:0]
+		dom.WalkShown(d.html, d.found)
+		forgetPast(d.candidates)
+		forgetPast(d.shows)
+		forgetPast(d.shortcutItems)
+		forgetPast(d.radios)
+		forgetPast(d.group)
 		d.restructure = false
 	}
 	for _, n := range d.shows {
@@ -505,27 +530,69 @@ func (d *Document) retarget() {
 	}
 	d.flip ^= 1
 	targets := d.targets[d.flip][:0]
+	var autofocused []*Node
 	for _, c := range d.candidates {
 		n, i := c.n, c.tabIndex
-		if n.Box().W <= 0 {
+		if !hasWidth(n) {
 			continue
 		}
-		if isTab(n) {
+		if c.tab {
 			i = d.tabTabIndex(n, i)
 		}
-		if d.isRadio(n) {
+		if c.radio {
 			i = d.radioTabIndex(n, d.walkedGroup(n), i)
 		}
-		if isMenuItem(n) {
+		if c.menuItem {
 			i = d.menuTabIndex(n)
 		}
-		targets = append(targets, control.Target[*Node]{Key: n, Rect: n.Box(), TabIndex: i, Scope: d.scopeOf(n)})
+		if c.autofocus {
+			autofocused = append(autofocused, n)
+		}
+		targets = append(targets, control.Target[*Node]{Key: n, TabIndex: i, Scope: d.scopeOf(n)})
 	}
+	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
-	d.autofocus(targets)
+	d.autofocus(autofocused)
 	d.focusPending()
 	d.targeted = true
+}
+
+// hasWidth reports whether the last layout gave n a box with a width.
+func hasWidth(n *Node) bool {
+	b, placed := dom.Data(n).Placed.(*box.Box)
+
+	return placed && b != nil && b.Size.X > 0
+}
+
+// placeTargets says where each of the focus's targets is now.
+func (d *Document) placeTargets() {
+	targets := d.targets[d.flip]
+	for i := range targets {
+		targets[i].Rect = targets[i].Key.Box()
+	}
+}
+
+// focusTowards moves the focus to the nearest target towards dir.
+func (d *Document) focusTowards(dir geom.Vec2) bool {
+	return d.moveFocus(func() bool {
+		d.placeTargets()
+
+		return d.focus.Move(dir)
+	})
+}
+
+// focusFrom moves the focus to the target nearest from towards dir, off the one that
+// has it when it comes in from outside.
+func (d *Document) focusFrom(from geom.Rect, dir geom.Vec2, outside bool) bool {
+	return d.moveFocus(func() bool {
+		if outside {
+			d.focus.Blur()
+		}
+		d.placeTargets()
+
+		return d.focus.MoveFrom(from, dir)
+	})
 }
 
 // found keeps n, met on retarget's walk of the tree, in the lists it is
@@ -544,25 +611,28 @@ func (d *Document) found(n *Node) bool {
 		d.shows = append(d.shows, n)
 	}
 	if i, ok := focusable(n); ok {
-		d.candidates = append(d.candidates, candidate{n, i})
+		d.candidates = append(d.candidates, candidate{
+			n:         n,
+			tabIndex:  i,
+			tab:       isTab(n),
+			radio:     d.isRadio(n),
+			menuItem:  isMenuItem(n),
+			autofocus: has(n, "autofocus"),
+		})
 	}
 	return true
 }
 
-// autofocus gives the focus to the first target with autofocus, in tree
+// autofocus gives the focus to the first of targets, those with autofocus in tree
 // order, when nothing has it, as HTML does when a page loads. Each such
 // element gets that one chance, when it first becomes a target, so one
 // left by the player never takes the focus back.
-func (d *Document) autofocus(targets []control.Target[*Node]) {
-	for _, t := range targets {
-		n := t.Key
-		if d.autofocused[n] || !has(n, "autofocus") {
+func (d *Document) autofocus(targets []*Node) {
+	for _, n := range targets {
+		if dom.Data(n).Autofocused() {
 			continue
 		}
-		if d.autofocused == nil {
-			d.autofocused = map[*Node]bool{}
-		}
-		d.autofocused[n] = true
+		dom.Data(n).SetAutofocused(true)
 		if d.focused() == nil {
 			d.focus.Set(n, true)
 		}
@@ -605,7 +675,9 @@ func (d *Document) interact(c *twod.Canvas) bool {
 		} else {
 			d.touchSelection(c, in)
 			d.pointer(c, in)
+			d.turnBehind(c, in)
 		}
+		d.tellDropped(in)
 		if entered := d.framed != nil && d.framed.entered; entered {
 			d.framed.entered = false
 		} else if !d.fresh && d.keyed() {
@@ -626,6 +698,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 			d.dispatch(w, e)
 		}
 	}
+	clear(d.events)
 	d.events = d.events[:0]
 	if d.releasing {
 		d.capture, d.releasing = nil, false
@@ -695,6 +768,8 @@ func emitPointer(w *world.World, e any) {
 		world.Emit(w, e)
 	case PointerReleased:
 		world.Emit(w, e)
+	case PointerCanceled:
+		world.Emit(w, e)
 	default:
 		emitTransition(w, e)
 	}
@@ -721,8 +796,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 	if e.Has(control.Input) {
 		d.events = append(d.events, Edited{n})
 		d.typing = n
-		d.used(n, edited)
-		d.uses[n] &^= set
+		use(n, edited, set)
 		if v, _ := n.Attr("dir"); strings.EqualFold(v, "auto") {
 			dom.Invalidate(n, "[dir")
 		}
@@ -732,11 +806,11 @@ func (d *Document) fire(n *Node, e control.Events) {
 	}
 	if e.Has(control.Changed) {
 		d.events = append(d.events, Changed{n})
-		d.used(n, changed)
+		use(n, changed, 0)
 	}
 	if e.Has(control.Submitted) {
 		d.events = append(d.events, Submitted{n})
-		d.used(n, changed)
+		use(n, changed, 0)
 		if n.Tag() == dom.Input || editsLine(n) {
 			defer d.implicitSubmit(n)
 		}
@@ -759,8 +833,12 @@ func (d *Document) fire(n *Node, e control.Events) {
 // left is the focus leaving n: a text field commits its edit.
 func (d *Document) left(n *Node) {
 	d.closeSuggestions(n)
+	t := textOf(d.machine(n))
+	if t != nil {
+		d.keepComposed(n, t)
+	}
 	settle(d.machine(n))
-	if t := textOf(d.machine(n)); t != nil {
+	if t != nil {
 		d.fire(n, t.Blur())
 	}
 }
@@ -861,7 +939,7 @@ func chain(n *Node) []*Node {
 }
 
 // activates reports whether a click on n does something of its own: a
-// control (not a details or a dialog), a summary, a label, a tabindex, a
+// control (not a details or a dialog), a summary, a label, a pressable, a
 // menu item, a grid row, a sort header or an option.
 func (d *Document) activates(n *Node) bool {
 	switch {
@@ -874,7 +952,7 @@ func (d *Document) activates(n *Node) bool {
 }
 
 // target is the element a click on chain activates: the innermost with
-// behaviour, a summary, a label or a tabindex.
+// behaviour, a summary, a label or a pressable.
 func (d *Document) target(c []*Node) *Node {
 	for _, n := range c {
 		if d.activates(n) {
@@ -886,6 +964,7 @@ func (d *Document) target(c []*Node) *Node {
 
 func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 	at := d.mouse(c)
+	d.letGoFurther = in.Released(input.MouseLeft) && at != d.pointerAt
 	d.pointerAt = at
 	hit, n := d.hitAt(at)
 	if !d.replay.quiet || len(d.hovered) == 0 || d.hovered[0] != n {
@@ -906,6 +985,9 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 		d.selectionCursor(c, hit, at)
 	}
 	d.pointerEvents(in, at, n)
+	if inputfeed.Of(in).PressCancelled() {
+		d.forgetPress()
+	}
 	if d.rightClick(in, at) {
 		return
 	}
@@ -927,22 +1009,37 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 	if in.Pressed(input.MouseLeft) && d.leftPress(in, at, open, pick) {
 		return
 	}
-	if in.Down(input.MouseLeft) && !in.Pressed(input.MouseLeft) && len(d.pressed) > 0 {
+	if d.leftHolds(in) && !in.Pressed(input.MouseLeft) && len(d.pressed) > 0 {
 		d.leftHeld(at)
 	}
 	if in.Released(input.MouseLeft) {
-		d.leftRelease(open, pick)
+		d.leftRelease(in, open, pick)
 	}
+}
+
+// leftHolds reports whether the left button moves what it holds this frame: it is down, or
+// it was let go of further on.
+func (d *Document) leftHolds(in *input.State) bool {
+	return in.Down(input.MouseLeft) || d.letGoFurther
+}
+
+// forgetPress gives up what a press began that its release would end by a click, a drop or
+// a menu: the system took the pointer. What is held then lets go as at any release.
+func (d *Document) forgetPress() {
+	d.rightPressed = nil
+	d.pressOpened = nil
+	d.endDrag(false)
+	d.endTextDrag()
 }
 
 // pointerTaken reports the pointer taken before the elements get it: by
 // a press that moves the system's window, a drag of an element, a
-// window of the Document's own, the wheel over a number field, or the
-// scrollbars.
+// window of the Document's own, the wheel over a number field, the
+// scrollbars, or a finger that may scroll.
 func (d *Document) pointerTaken(c *twod.Canvas, in *input.State, at geom.Vec2, hit *box.Box) bool {
 	return d.appRegionPress(c, in) || d.dragPointer(c, in, at) || d.textDragPointer(in, at) ||
 		d.windowPointer(in, at) || d.wheelNumber(in) ||
-		d.scrollPointer(c, in, hit)
+		d.scrollPointer(c, in, hit) || d.fingerPointer(in, at, hit)
 }
 
 // heldSelection extends the selection a press began while the button is
@@ -951,12 +1048,14 @@ func (d *Document) heldSelection(in *input.State, at geom.Vec2) {
 	if !d.sel.held || in.Pressed(input.MouseLeft) {
 		return
 	}
-	if in.Down(input.MouseLeft) {
+	if d.leftHolds(in) {
 		d.dragSelection(at)
+	}
+	if in.Down(input.MouseLeft) {
 		return
 	}
 	d.sel.held = false
-	d.dragScrollEnded()
+	d.endDragScroll()
 }
 
 // leftHeld moves what the held left button drags: the selection of the
@@ -979,23 +1078,37 @@ func (d *Document) leftHeld(at geom.Vec2) {
 func (d *Document) hitAt(at geom.Vec2) (*box.Box, *Node) {
 	hit := d.replay.hit
 	if !d.replay.quiet {
-		hit = nil
-		if d.tree != nil {
-			hit = paint.HitTest(d.inked(), at,
-				paint.Controls(d.machine), paint.Viewport(d.viewport), paint.Scale(d.fonts.Scale()))
-		}
+		hit = d.boxAt(at)
 		d.replay.hit = hit
 	}
-	var n *Node
-	if hit != nil {
-		n = hit.Node
-		for b := hit; n == nil && b != nil; b = b.Parent {
-			n = b.Node
-		}
-		// a ::before or ::after box is its element's to the pointer
-		n = dom.Origin(n)
+
+	return hit, hitNode(hit)
+}
+
+// boxAt is the innermost box at at, in the Document's points, nil for none.
+func (d *Document) boxAt(at geom.Vec2) *box.Box {
+	if d.tree == nil {
+		return nil
 	}
-	return hit, n
+
+	return paint.HitTest(
+		d.inked(),
+		at,
+		paint.Controls(d.machine),
+		paint.Viewport(d.viewport),
+		paint.Scale(d.fonts.Scale()),
+	)
+}
+
+// hitNode is the element hit is of, a ::before or ::after box its element's to the pointer.
+func hitNode(hit *box.Box) *Node {
+	for b := hit; b != nil; b = b.Parent {
+		if b.Node != nil {
+			return dom.Origin(b.Node)
+		}
+	}
+
+	return nil
 }
 
 // pickAt is the option of an open select under at, the replay's own while
@@ -1075,8 +1188,10 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 }
 
 // leftRelease ends a press: a range drag, a press that opened something,
-// else a click on what was pressed if the pointer is still over it.
-func (d *Document) leftRelease(open *control.Select, pick paint.Pick) {
+// else a click on what was pressed if the pointer is still over it, and the
+// system did not take the press.
+func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint.Pick) {
+	d.endDragScroll()
 	if held, r := d.dragged(); r != nil {
 		d.fire(held, r.Release())
 	}
@@ -1089,7 +1204,7 @@ func (d *Document) leftRelease(open *control.Select, pick paint.Pick) {
 		d.pressed = nil
 		return
 	}
-	if t := d.target(d.pressed); t != nil && contains(d.hovered, t) {
+	if t := d.target(d.pressed); t != nil && !inputfeed.Of(in).PressCancelled() && contains(d.hovered, t) {
 		d.pointerClick = t
 		d.click(t)
 		d.pointerClick = nil
@@ -1131,7 +1246,7 @@ func (d *Document) dragPointer(c *twod.Canvas, in *input.State, at geom.Vec2) bo
 		return false
 	}
 	if !g.on {
-		if !in.Down(input.MouseLeft) || at.Sub(g.from).Len() < dragStart {
+		if !d.leftHolds(in) || at.Sub(g.from).Len() < dragStart {
 			if !in.Down(input.MouseLeft) {
 				d.drag = nil
 			}
@@ -1245,6 +1360,10 @@ func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
 	if d.capture != nil {
 		to = d.capture
 	}
+	if inputfeed.Of(in).PressCancelled() {
+		d.cancelPointer(to, at)
+		return
+	}
 	if moved && to != nil {
 		d.events = append(d.events, PointerMoved{Node: to, At: at})
 	}
@@ -1263,6 +1382,15 @@ func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
 	}) {
 		d.releasing = true
 	}
+}
+
+// cancelPointer tells to, nil for none, that the system took the pointer, and has what
+// holds it let go.
+func (d *Document) cancelPointer(to *Node, at geom.Vec2) {
+	if to != nil {
+		d.events = append(d.events, PointerCanceled{Node: to, At: at})
+	}
+	d.releasing = d.capture != nil
 }
 
 // SetPointerCapture has n hold the pointer while a button is down, as the
@@ -1366,7 +1494,7 @@ func (d *Document) cssCursor(c *twod.Canvas, hit *box.Box) {
 
 // cursorAt is the cursor property of what the pointer is over: the box
 // hit's ::marker, else the hovered element.
-func (d *Document) cursorAt(hit *box.Box) string {
+func (d *Document) cursorAt(hit *box.Box) computed.Cursor {
 	for b := hit; b != nil; b = b.Parent {
 		if b.Kind == box.Marker && b.Style != nil {
 			return b.Style.Cursor
@@ -1383,7 +1511,7 @@ func (d *Document) cursorAt(hit *box.Box) string {
 	return ""
 }
 
-var cssCursors = map[string]platform.Cursor{ //nolint:gochecknoglobals // a read-only table
+var cssCursors = map[computed.Cursor]platform.Cursor{ //nolint:gochecknoglobals // a read-only table
 	"default": platform.CursorArrow, "pointer": platform.CursorHand,
 	"text": platform.CursorText, "none": platform.CursorHidden,
 	"ew-resize": platform.CursorResizeEW, "col-resize": platform.CursorResizeEW,
@@ -1431,8 +1559,8 @@ func (d *Document) controlParts(at geom.Vec2) {
 // selectOpen reports whether a select shows its list, the only time the
 // pointer can be over one of its options.
 func (d *Document) selectOpen() bool {
-	for _, m := range d.machines {
-		if s, ok := m.(*control.Select); ok && s.Open {
+	for _, n := range d.controls {
+		if s, ok := dom.Data(n).Control().(*control.Select); ok && s.Open {
 			return true
 		}
 	}
@@ -1617,7 +1745,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	if dir := focusDir(i); dir != (geom.Vec2{}) {
-		if d.moveFocus(func() bool { return d.focus.Move(dir) }) {
+		if d.focusTowards(dir) {
 			d.enterFrame(dir)
 		} else if d.focus.Active() {
 			d.leaveFrame(dir)
@@ -1743,6 +1871,20 @@ func (d *Document) intent(n *Node, m any, i control.Intent) bool {
 	return false
 }
 
+// enter types what the player typed in the text field n, whose text is t.
+func (d *Document) enter(n *Node, t *control.Text, typed []rune) {
+	for _, r := range typed {
+		if num, ok := d.machine(n).(*control.Number); ok {
+			d.fire(n, num.Type(string(r)))
+			continue
+		}
+		d.fire(n, t.Type(string(r)))
+		if r == ':' && isShortcodeField(n) {
+			d.expandShortcode(n, t)
+		}
+	}
+}
+
 // edit hands a focused text field the typed text and the editing keys,
 // once its OnKey callbacks heard them.
 func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Text) {
@@ -1760,16 +1902,11 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 		return
 	}
 	if !m.Super && !m.Control {
-		for _, r := range typed {
-			if num, ok := d.machine(n).(*control.Number); ok {
-				d.fire(n, num.Type(string(r)))
-				continue
-			}
-			d.fire(n, t.Type(string(r)))
-			if r == ':' && isShortcodeField(n) {
-				d.expandShortcode(n, t)
-			}
-		}
+		d.enter(n, t, typed)
+	}
+	if d.compose(in, n, t) {
+		// its keys are the input method's until it ends
+		return
 	}
 	if isShortcodeField(n) {
 		defer d.suggest(n, t)
@@ -1894,8 +2031,8 @@ func (d *Document) states() {
 	}
 	set := func(n *Node) {
 		held := d.pinned[n]
-		n.SetState(dom.Hover, contains(d.hovered, n) || held&dom.Hover != 0)
-		n.SetState(dom.Active, contains(d.pressed, n) || held&dom.Active != 0)
+		dom.SetState(n, dom.Hover, contains(d.hovered, n) || held&dom.Hover != 0)
+		dom.SetState(n, dom.Active, contains(d.pressed, n) || held&dom.Active != 0)
 		parts := held & (dom.PartHover | dom.PartActive)
 		if len(d.hovered) > 0 && d.hovered[0] == n {
 			parts |= d.overParts
@@ -1903,11 +2040,11 @@ func (d *Document) states() {
 		if len(d.pressed) > 0 && d.pressed[0] == n {
 			parts |= d.pressedParts
 		}
-		n.SetState((dom.PartHover|dom.PartActive)&^parts, false)
-		n.SetState(parts, true)
-		n.SetState(dom.Focus, n == focused && takes || held&dom.Focus != 0)
-		n.SetState(dom.FocusVisible, n == focused && takes && d.focus.Active() || held&dom.FocusVisible != 0)
-		n.SetState(dom.FocusWithin, contains(d.within, n) || held&dom.FocusWithin != 0)
+		dom.SetState(n, (dom.PartHover|dom.PartActive)&^parts, false)
+		dom.SetState(n, parts, true)
+		dom.SetState(n, dom.Focus, n == focused && takes || held&dom.Focus != 0)
+		dom.SetState(n, dom.FocusVisible, n == focused && takes && d.focus.Active() || held&dom.FocusVisible != 0)
+		dom.SetState(n, dom.FocusWithin, contains(d.within, n) || held&dom.FocusWithin != 0)
 	}
 	for _, n := range d.stated {
 		set(n)
@@ -1932,6 +2069,8 @@ func (d *Document) states() {
 	for _, n := range d.within {
 		add(n)
 	}
+	forgetPast(d.within)
+	forgetPast(d.stated)
 	d.pin()
 }
 
@@ -1948,7 +2087,31 @@ func ancestry(to []*Node, n *Node) []*Node {
 // pin sets the pseudo-classes a test page pinned on its nodes.
 func (d *Document) pin() {
 	for n, s := range d.pinned {
-		n.SetState(s, true)
+		dom.SetState(n, s, true)
+	}
+}
+
+// dragThumb scrolls the container whose thumb the pointer, at at, drags; let go, it snaps.
+func (d *Document) dragThumb(in *input.State, at geom.Vec2) {
+	n := d.dragging
+	b := d.scroller(n)
+	if b == nil {
+		d.dragging = nil
+		return
+	}
+
+	s := d.scrolling(n)
+	held := paint.Pointer{At: at, Down: d.leftHolds(in)}
+	off, _ := s.Input(paint.BarsOf(b, origin(b)), held, d.lineStep(b))
+	if d.letGoFurther {
+		s.LetGo()
+	}
+	d.noteScrolled(d.scrollerOf(n), b.Scroll, off)
+	d.setScroll(b, off)
+
+	if !s.Dragging() {
+		d.dragging = nil
+		d.scrollBoxTo(b, b.Scroll, snapEnd, true, false)
 	}
 }
 
@@ -1966,20 +2129,8 @@ func (d *Document) scrollPointer(c *twod.Canvas, in *input.State, hit *box.Box) 
 		d.dragResize(in, at)
 		return true
 	}
-	if n := d.dragging; n != nil {
-		b := d.scroller(n)
-		s := d.scrolling(n)
-		if b != nil {
-			off, _ := s.Input(paint.BarsOf(b, origin(b)), paint.Pointer{At: at, Down: in.Down(input.MouseLeft)}, d.lineStep(b))
-			d.noteScrolled(d.scrollerOf(n), b.Scroll, off)
-			d.setScroll(b, off)
-		}
-		if b == nil || !s.Dragging() {
-			d.dragging = nil
-			if b != nil {
-				d.scrollBoxTo(b, b.Scroll, snapEnd, true, false)
-			}
-		}
+	if d.dragging != nil {
+		d.dragThumb(in, at)
 		return true
 	}
 	if d.trackHeld != nil {
@@ -1990,31 +2141,15 @@ func (d *Document) scrollPointer(c *twod.Canvas, in *input.State, hit *box.Box) 
 	if in.Pressed(input.MouseLeft) && (d.pressResizer(hit, at) || d.pressBars(held, at)) {
 		return true
 	}
-	w, precise := in.Wheel(), in.WheelPrecise()
-	if inputfeed.Of(in).RawDown(int(input.KeyShift)) && w.X == 0 {
-		w = geom.V2(w.Y, 0)
-	}
-	if w = d.wheeled(w); w == (geom.Vec2{}) {
+	w := d.turned(in)
+	if w == (geom.Vec2{}) {
 		return false
 	}
 	if child := frameOf(firstOf(d.hovered)); child != nil && child.framed != nil && child.wheels(w) {
 		return false
 	}
-	for _, b := range held {
-		bars := paint.BarsOf(b, origin(b))
-		if !canScroll(bars, w) {
-			if overscrollContained(b, w) {
-				break
-			}
-			continue
-		}
-		step := d.lineStep(b) * 3
-		if precise {
-			step = pointsPerPreciseLine
-		}
-		d.wheelTurned(b, w.Scale(step), precise)
-		break
-	}
+	d.turn(held, w, in.WheelPrecise())
+
 	return false
 }
 
@@ -2239,7 +2374,7 @@ func (d *Document) reveal(n *Node, start bool) {
 	}
 	var moves []move
 	m := b.Style.Snap.Margin
-	for _, s := range scrollContainers(b.Parent) {
+	for _, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)
 		r = geom.Rect{X: r.X - m.Left.At(0), Y: r.Y - m.Top.At(0), W: r.W + m.Left.At(0) + m.Right.At(0),
@@ -2287,22 +2422,6 @@ func nearest(a, al, v, vl float32) float32 {
 	return 0
 }
 
-// scrollContainers are the scroll containers holding b, b included,
-// innermost first.
-func scrollContainers(b *box.Box) []*box.Box {
-	var out []*box.Box
-	for ; b != nil; b = b.Parent {
-		if b.Kind != box.Element && b.Kind != box.Viewport || b.Node == nil || b.Style == nil {
-			continue
-		}
-		o := b.Style.Overflow
-		if scrolls(o.Width) || scrolls(o.Height) {
-			out = append(out, b)
-		}
-	}
-	return out
-}
-
 func scrolls(o computed.Overflow) bool { return o == computed.Scroll || o == computed.OverflowAuto }
 
 // scroller is the box whose scroll offset n keeps: n's own, or for the
@@ -2347,7 +2466,7 @@ func (d *Document) scrolling(n *Node) *paint.Scrolling {
 // setScroll scrolls b's node to off: kept on the node for later layouts,
 // which clamp it, and on the box for this frame's paint.
 func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
-	dom.Data(b.Node).Scroll = off
+	dom.Data(b.Node).SetScroll(off)
 	b.Scroll = off
 	d.noteMoved(b.Node)
 	d.scrolled = true

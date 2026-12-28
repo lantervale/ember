@@ -7,8 +7,8 @@ import (
 
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // systemFallback is a Set's drawing of the characters no face of a font
@@ -76,29 +76,45 @@ const (
 // written in Taiwan, Hong Kong or Macao, or said to be Traditional, is
 // Traditional, other Chinese Simplified.
 func localeOf(lang string) locale {
-	if lang == "" {
-		return localeNone
-	}
-	tags := strings.Split(strings.ToLower(strings.ReplaceAll(lang, "_", "-")), "-")
-	switch tags[0] {
-	case "ja":
+	language, rest := cutTag(lang)
+	switch {
+	case strings.EqualFold(language, "ja"):
 		return localeJa
-	case "ko":
+	case strings.EqualFold(language, "ko"):
 		return localeKo
-	case "yue":
+	case strings.EqualFold(language, "yue"):
 		return localeZhHant
-	case "zh":
-		for _, t := range tags[1:] {
-			switch t {
-			case "hant", "tw", "hk", "mo":
-				return localeZhHant
-			case "hans", "cn", "sg":
-				return localeZhHans
-			}
-		}
-		return localeZhHans
+	case strings.EqualFold(language, "zh"):
+		return chineseLocale(rest)
 	}
 	return localeNone
+}
+
+// chineseLocale is the locale of Chinese as the parts of its tag after the language say:
+// the first of them that names a script or a place.
+func chineseLocale(parts string) locale {
+	for parts != "" {
+		var part string
+		part, parts = cutTag(parts)
+		named := func(tag string) bool { return strings.EqualFold(part, tag) }
+
+		switch {
+		case named("hant"), named("tw"), named("hk"), named("mo"):
+			return localeZhHant
+		case named("hans"), named("cn"), named("sg"):
+			return localeZhHans
+		}
+	}
+	return localeZhHans
+}
+
+// cutTag is the first part of a language tag, and the parts after it.
+func cutTag(tag string) (string, string) {
+	end := strings.IndexAny(tag, "-_")
+	if end < 0 {
+		return tag, ""
+	}
+	return tag[:end], tag[end+1:]
 }
 
 // fallbackClass is the kind of face the font list stands on, which Chrome's
@@ -109,6 +125,14 @@ const (
 	classSans fallbackClass = iota
 	classSerif
 	classMono
+	// classNamedSerif is a serif family by its own name, as Times, without the generic one
+	// behind it: macOS keeps to serif faces where the language names no face of its own.
+	classNamedSerif
+	// classNamedSerifBeforeSerif is one with the generic serif behind it: all are serif faces.
+	classNamedSerifBeforeSerif
+	// classSansBeforeSerif is a family that is no serif, the generic serif behind it: the
+	// faces a language names are serif ones, and the others not.
+	classSansBeforeSerif
 )
 
 // SetSystemFallback has the set draw a character that no face of a font
@@ -179,12 +203,12 @@ func rangesOf(runes []rune) []Range {
 	return out
 }
 
-// contextOf is f's fallback context: its class is the generic family of
-// its list that comes before any family the set or the machine has,
-// sans-serif when none does.
+// contextOf is f's fallback context: its class is that of the first of its
+// list that is a generic family or one the set or the machine has, with the
+// generic families behind that one, else that of the initial family.
 func (s *Set) contextOf(f computed.Font) fallbackContext {
 	cx := fallbackContext{locale: localeOf(f.Lang), bold: f.Weight >= 600, italic: f.Italic}
-	for _, entry := range f.Family {
+	for i, entry := range f.Family {
 		name, quoted := computed.FamilyName(entry)
 		generic := strings.ToLower(name)
 		if quoted {
@@ -204,9 +228,11 @@ func (s *Set) contextOf(f computed.Font) fallbackContext {
 			continue
 		}
 		if s.has(name) || s.hasWeb(name) || s.installed != nil && s.installedFamily(name) != "" {
+			cx.class = classNamed(name, f.Family[i+1:])
 			return cx
 		}
 	}
+	cx.class = classNamed(s.initialFamily(), nil)
 	return cx
 }
 
@@ -250,6 +276,8 @@ func (s *Set) systemGlyph(f computed.Font, r rune) (*Face, sfnt.GlyphIndex) {
 	return c, g
 }
 
+// assign has c draw r in cx. What is measured stays: r had no face yet, so no text kept
+// holds it but one measured while the coverage was read, which landCoverage forgets.
 func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 	if s.fallback.drawn == nil {
 		s.fallback.drawn = map[fallbackContext]*fallbackFaces{}
@@ -264,7 +292,6 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 	}
 	d.runes[c] = append(d.runes[c], r)
 	s.fallback.gen++
-	s.forget()
 }
 
 // choose is the face drawing r in cx, settled false while the coverage
@@ -275,22 +302,23 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	script, ok := scriptOf(r)
 	cjk := cjkCommon(r)
-	if ok || cjk {
-		for _, p := range preferred(script, cjk, cx.locale, cx.class) {
-			fam := s.installed.family(p.name)
-			if fam == nil {
-				continue
-			}
-			weight := p.regular
-			if cx.bold {
-				weight = p.bold
-			}
-			if weight == 0 {
-				weight = cx.weight()
-			}
-			if c := s.fallbackFace(fam, closestFace(fam.faces, weight, cx.italic), r); c != nil {
-				return c, true
-			}
+	if !ok {
+		script = 0
+	}
+	for _, p := range preferred(script, cjk, cx.locale, cx.class) {
+		fam := s.installed.family(p.name)
+		if fam == nil {
+			continue
+		}
+		weight := p.regular
+		if cx.bold {
+			weight = p.bold
+		}
+		if weight == 0 {
+			weight = cx.weight()
+		}
+		if c := s.fallbackFace(fam, closestFace(fam.faces, weight, cx.italic), r); c != nil {
+			return c, true
 		}
 	}
 	if !ok && !cjk {
@@ -383,12 +411,12 @@ func scriptOf(r rune) (shape.Tag, bool) {
 }
 
 // cjkCommon reports whether r is a character of no script that Chinese,
-// Japanese and Korean share: their punctuation, symbols and full-width
-// forms, and the kana's prolonged sound mark.
+// Japanese and Korean share: their punctuation, symbols, vertical, small
+// and full-width forms, and the kana's prolonged sound mark.
 func cjkCommon(r rune) bool {
 	switch {
-	case r >= 0x3000 && r <= 0x303F, r >= 0x3200 && r <= 0x33FF, r >= 0xFE30 && r <= 0xFE4F,
-		r >= 0xFF00 && r <= 0xFFEF, r == 0x30FB, r == 0x30FC:
+	case r >= 0x3000 && r <= 0x303F, r >= 0x3200 && r <= 0x33FF, r >= 0xFE10 && r <= 0xFE1F,
+		r >= 0xFE30 && r <= 0xFE6F, r >= 0xFF00 && r <= 0xFFEF, r == 0x30FB, r == 0x30FC:
 		return true
 	}
 	return false

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const shapeTestdata = "../../../internal/shape/testdata/"
@@ -184,7 +184,7 @@ func TestABoldFontPicksTheBoldFaceAndASerifOneItsOwnList(t *testing.T) {
 	assert.Equal(t, classSerif, s.contextOf(serif).class)
 	named := goFont("")
 	named.Family = []string{"nope", "Go", "serif"}
-	assert.Equal(t, classSans, s.contextOf(named).class, "a family the set has comes first")
+	assert.Equal(t, classSansBeforeSerif, s.contextOf(named).class, "a family the set has comes first")
 }
 
 func TestAWebFontsChainFallsBackToTheMachine(t *testing.T) {
@@ -226,5 +226,22 @@ func TestLocales(t *testing.T) {
 		"zh-HK": localeZhHant, "zh-Hant": localeZhHant, "zh_TW": localeZhHant, "yue": localeZhHant,
 	} {
 		assert.Equal(t, want, localeOf(lang), lang)
+	}
+}
+
+func TestAnIdeographicSpaceNoFaceHasIsAnEmWide(t *testing.T) {
+	for _, installed := range []bool{false, true} {
+		s := fallbackSet(t, installed)
+		f := goFont("")
+
+		assert.InDelta(t, f.Size, s.Advance(f, "\u3000"), 0.001, "with the machine's faces: %t", installed)
+	}
+}
+
+func TestALocaleIsReadWithoutAllocating(t *testing.T) {
+	for _, lang := range []string{"", "en", "fr-FR", "ja-JP", "zh_Hant_TW", "ZH-Latn-HK"} {
+		allocs := testing.AllocsPerRun(100, func() { localeOf(lang) })
+
+		assert.Zero(t, allocs, lang)
 	}
 }

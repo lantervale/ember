@@ -1,6 +1,7 @@
 package sysprefs
 
 import (
+	"iter"
 	"math"
 	"slices"
 	"strconv"
@@ -25,6 +26,19 @@ type System struct {
 func (s System) Equal(o System) bool {
 	return s.Appearance == o.Appearance && s.Motion == o.Motion && s.Contrast == o.Contrast &&
 		s.ForcedColors == o.ForcedColors && s.Highlight == o.Highlight && slices.Equal(s.Languages, o.Languages)
+}
+
+// Tell gives each of preferences what the system says.
+func (s System) Tell(preferences iter.Seq[platform.Preferred]) {
+	for preferred := range preferences {
+		p := preferred.GetPreferences()
+		p.SyncAppearance(s.Appearance)
+		p.SyncMotion(s.Motion)
+		p.SyncContrast(s.Contrast)
+		p.SyncForcedColors(s.ForcedColors)
+		p.SyncHighlight(s.Highlight)
+		p.SyncLanguages(s.Languages...)
+	}
 }
 
 // ForcedContrast is the contrast a system forcing its colours asks for,

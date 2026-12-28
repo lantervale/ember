@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // scrollingRoot is a root in a viewport that scrolls: overflow auto with
@@ -23,7 +23,7 @@ func scrollingRoot(gutter, scroll float32, children ...*dom.Node) *dom.Node {
 		st.Display = computed.Block
 		st.Viewport = port
 	}, children...)
-	dom.Data(root).Scroll = geom.V2(0, scroll)
+	dom.Data(root).SetScroll(geom.V2(0, scroll))
 	return root
 }
 
@@ -64,10 +64,10 @@ func TestAScrolledViewportMovesThePage(t *testing.T) {
 	assert.Equal(t, geom.Rect{Y: -300, W: 400, H: 2000}, tr.Of[tall].Rect())
 	assert.Equal(t, geom.Vec2{}, tr.Of[root].Scroll, "the offset is the viewport's, not html's")
 
-	dom.Data(root).Scroll = geom.V2(0, 99999)
+	dom.Data(root).SetScroll(geom.V2(0, 99999))
 	assert.True(t, movedIn(tr, root))
 	assert.Equal(t, geom.V2(0, 1400), tr.Root.Scroll, "clamped to the page's end")
-	assert.Equal(t, geom.V2(0, 1400), dom.Data(root).Scroll)
+	assert.Equal(t, geom.V2(0, 1400), dom.Data(root).Scroll())
 }
 
 func TestPercentHeightsResolveAgainstTheViewport(t *testing.T) {
@@ -124,7 +124,7 @@ func TestAFixedBoxStaysPutInAScrolledViewport(t *testing.T) {
 	assert.Equal(t, geom.Rect{Y: 5, W: 50, H: 10}, tr.Of[inner].Rect(), "held once, by the fixed box around it")
 	assert.Equal(t, float32(2100), tr.Root.Content.Y, "a fixed box adds nothing to what scrolls")
 
-	dom.Data(root).Scroll = geom.V2(0, 700)
+	dom.Data(root).SetScroll(geom.V2(0, 700))
 	Refresh(tr, root)
 	assert.Equal(t, geom.Rect{Y: 20, W: 50, H: 30}, tr.Of[bar].Rect())
 }
@@ -146,7 +146,7 @@ func TestStickySticksToAScrolledViewport(t *testing.T) {
 	tr := lay(root, 400)
 	assert.Equal(t, float32(5), tr.Of[header].Rect().Y)
 
-	dom.Data(root).Scroll = geom.V2(0, 50)
+	dom.Data(root).SetScroll(geom.V2(0, 50))
 	Refresh(tr, root)
 	assert.Equal(t, float32(50), tr.Of[header].Rect().Y, "back in the flow, 100 down the page")
 }

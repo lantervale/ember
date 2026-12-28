@@ -1,0 +1,17 @@
+/* Row and Column: their layout, and what the classes a program gives change. The rest is their own style. */
+:where(.kit-row:not([hidden])), :where(.kit-column:not([hidden])) { display: flex; }
+
+:where(.kit-row > .kit-expand), :where(.kit-column > .kit-expand) { flex-grow: 1; }
+:where(.kit-row > .kit-fill), :where(.kit-column > .kit-fill) { align-self: stretch; }
+
+:where(.kit-toolbar) { padding: 8px; gap: 8px; align-items: center; }
+:where(.kit-body) { padding: 16px; gap: 8px; }
+:where(.kit-footer) { padding: 12px; gap: 8px; align-items: center; }
+
+:where(.kit-justify-start) { justify-content: flex-start; }
+:where(.kit-justify-center) { justify-content: center; }
+:where(.kit-justify-end) { justify-content: flex-end; }
+:where(.kit-justify-between) { justify-content: space-between; }
+:where(.kit-align-start) { align-items: flex-start; }
+:where(.kit-align-center) { align-items: center; }
+:where(.kit-align-end) { align-items: flex-end; }

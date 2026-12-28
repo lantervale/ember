@@ -34,6 +34,11 @@ type State struct {
 	pendingTurns                turns
 	text                        []rune
 	pendingText                 []rune
+	composition                 Composition
+	prevComposition             Composition
+	liveComposition             Composition
+	compositionDropped          bool
+	textCaret, nextTextCaret    textCaret
 	dropped                     []string
 	pendingDrops                []string
 	pads, livePads              [MaxGamepads]Gamepad
@@ -53,9 +58,13 @@ type State struct {
 
 	pointerCaptured, nextPointer   bool
 	pointerLocked, rebase          bool
+	outside, liveOutside           bool
+	pointerGone, prevPointerGone   bool
+	cancelling, cancelled          bool
 	keyboardCaptured, nextKeyboard bool
 	capturedKeys, nextKeys         [keyCount]bool
 	capturedPad, nextPadButtons    [gamepadButtonCount]bool
+	touchOnly                      bool
 	lastDevice                     Device
 }
 
@@ -182,6 +191,10 @@ func (s *State) padButtonCaptured(b GamepadButton) bool {
 // cam.ScreenToWorld(in.Mouse()).
 func (s *State) Mouse() geom.Vec2 { return s.mouse }
 
+// PointerInside reports whether the pointer is in the window. Once it has left, Mouse
+// stays at its last place, and follows it only while a button is held.
+func (s *State) PointerInside() bool { return !s.outside }
+
 // MouseDelta is the pointer's movement since the previous frame.
 func (s *State) MouseDelta() geom.Vec2 { return s.mouse.Sub(s.prevMouse) }
 
@@ -271,10 +284,14 @@ func applyEdges(live []bool, edges *[]edge) {
 	*edges = rest
 }
 
-// SetMouse moves the pointer to p, in window points.
-func (s *State) SetMouse(p geom.Vec2) { s.liveMouse = p }
+// SetMouse moves the pointer to p, in window points, in the window.
+func (s *State) SetMouse(p geom.Vec2) { s.liveMouse, s.liveOutside = p, false }
 
-// AddWheel turns the wheel by d notches, seen next frame.
+// SetPointerInside says whether the pointer is in the window, Mouse staying where it was.
+func (s *State) SetPointerInside(on bool) { s.liveOutside = !on }
+
+// AddWheel turns the wheel by d notches, seen next frame: Y above 0 scrolls down, X above
+// 0 to the right.
 func (s *State) AddWheel(d geom.Vec2) {
 	s.pendingWheel = s.pendingWheel.Add(d)
 	s.pendingTurns |= notched
@@ -328,6 +345,8 @@ func (f feed) BeginFrame() {
 		s.prevMouse = s.mouse
 		s.rebase = false
 	}
+	s.outside = s.liveOutside
+	s.noteCancel()
 	s.pointerCaptured, s.nextPointer = s.nextPointer, false
 	s.keyboardCaptured, s.nextKeyboard = s.nextKeyboard, false
 	s.capturedKeys, s.nextKeys = s.nextKeys, [keyCount]bool{}
@@ -336,7 +355,9 @@ func (f feed) BeginFrame() {
 	s.beginTouches()
 	s.wheel, s.pendingWheel = s.pendingWheel, geom.Vec2{}
 	s.wheelPrecise, s.pendingTurns = s.pendingTurns == precise, 0
+	s.prevPointerGone, s.pointerGone = s.pointerGone, s.leftAlone()
 	s.text, s.pendingText = append(s.text[:0], s.pendingText...), s.pendingText[:0]
+	s.beginComposition()
 	s.dropped, s.pendingDrops = append(s.dropped[:0], s.pendingDrops...), s.pendingDrops[:0]
 	clear(s.repeated[:])
 	for _, k := range s.pendingRepeats {
@@ -355,7 +376,47 @@ func (f feed) Changed() bool { return f.pointerMoved() || f.changedBesidesThePoi
 // the move changed nothing under it.
 func (f feed) OnlyPointerMoved() bool { return f.pointerMoved() && !f.changedBesidesThePointer() }
 
-func (f feed) pointerMoved() bool { return f.s.mouse != f.s.prevMouse }
+func (f feed) pointerMoved() bool {
+	return f.s.mouse != f.s.prevMouse || f.s.pointerGone != f.s.prevPointerGone
+}
+
+func (f feed) PointerGone() bool { return f.s.pointerGone }
+
+func (f feed) CancelPress() {
+	s := f.s
+	var none [mouseButtonCount]bool
+	s.cancelling = s.liveButtons != none
+
+	for b := range s.liveButtons {
+		s.SetMouseButton(MouseButton(b), false)
+	}
+	s.SetPointerInside(false)
+}
+
+func (f feed) PressCancelled() bool { return f.s.cancelled }
+
+// noteCancel has the frame that sees a cancelled press let go of tell so.
+func (s *State) noteCancel() {
+	var none [mouseButtonCount]bool
+	letGo := s.buttons == none && s.prevButtons != none
+
+	s.cancelled = s.cancelling && letGo
+	if s.cancelled {
+		s.cancelling = false
+	}
+}
+
+func (f feed) SetTouchOnly()   { f.s.touchOnly = true }
+func (f feed) TouchOnly() bool { return f.s.touchOnly }
+
+// leftAlone is whether the pointer is out of the window, and no button held or let go this
+// frame keeps it the window's.
+func (s *State) leftAlone() bool {
+	var none [mouseButtonCount]bool
+	held := s.buttons != none || s.prevButtons != none
+
+	return s.outside && !held
+}
 
 // changedBesidesThePointer is Changed but for the pointer's position.
 func (f feed) changedBesidesThePointer() bool {
@@ -365,7 +426,7 @@ func (f feed) changedBesidesThePointer() bool {
 		len(s.touches) > 0 || s.pinch != 0 || s.rotation != 0 || s.pan != (geom.Vec2{}) || s.swipe != (geom.Vec2{}) {
 		return true
 	}
-	if slices.Contains(s.repeated[:], true) {
+	if slices.Contains(s.repeated[:], true) || s.compositionChanged() {
 		return true
 	}
 	for i := range s.pads {

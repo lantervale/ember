@@ -7,9 +7,10 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 //go:embed beach.png
@@ -28,8 +29,8 @@ func main() {
 		"Music/song.ogg":          file(4100000),
 		"Notes/ideas.md":          file(3000),
 	}
-	d := ui.NewDocument(kit.Theme(),
-		ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte("html { background-color: #141210; }")},
+	d := usual.Document(kit.Theme(),
+		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte("html { background-color: #141210; }")},
 			"beach.png": {Data: beach}}, "page.css"))
 	fd := kit.NewFileDialog(d, fsys,
 		kit.FileType("Pictures", ".png", ".jpg"),

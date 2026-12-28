@@ -12,7 +12,7 @@ import (
 
 func TestAPointerMoveAloneRepaintsNothing(t *testing.T) {
 	button := Button(Text("Hover me"))
-	d := NewDocument(CSS("button:hover { background: red }"))
+	d := usualDocument(sheetText("button:hover { background: red }"))
 	d.Body().Append(button)
 	win := platform.NewWindow(platform.Size(320, 200))
 	win.Add(d)

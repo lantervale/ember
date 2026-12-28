@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 type controlKind uint8
@@ -31,7 +31,7 @@ const emptyLine = "\u00a0"
 const textareaCaret = 1
 
 func controlOf(e *dom.Node) controlKind {
-	if dom.Data(e).Shadow == nil {
+	if dom.Data(e).Shadow() == nil {
 		return noControl
 	}
 	switch e.Behaviour() { //nolint:exhaustive // the others have no text of their own
@@ -70,9 +70,9 @@ func controlOf(e *dom.Node) controlKind {
 // buildControl gives an input, select or textarea its shadow text as its only inline
 // content: on one unwrapped line, except a textarea's, and never a select's options.
 func (t *tree) buildControl(n *node, kind controlKind) {
-	shadow := dom.Data(n.box.Node).Shadow
-	t.buildShadowText(n, shadow, kind)
+	shadow := dom.Data(n.box.Node).Shadow()
 	n.control = kind
+	t.buildShadowText(n, shadow, kind)
 }
 
 // buildSelectParts lays out a select of appearance base-select that has a ::before or an
@@ -83,7 +83,7 @@ func (t *tree) buildSelectParts(n *node) {
 
 	var flow []item
 	if d.Before != nil {
-		flow = append(flow, t.flatten(n, []*dom.Node{d.Before})...)
+		flow = append(flow, t.flat(n, d.Before)...)
 	}
 
 	st := computed.Initial()
@@ -94,11 +94,11 @@ func (t *tree) buildSelectParts(n *node) {
 		parent: n,
 		fresh:  true,
 	}
-	t.buildShadowText(label, d.Shadow, selectControl)
+	t.buildShadowText(label, d.Shadow(), selectControl)
 	flow = append(flow, item{part: label})
 
 	if d.After != nil {
-		flow = append(flow, t.flatten(n, []*dom.Node{d.After})...)
+		flow = append(flow, t.flat(n, d.After)...)
 	}
 	t.buildItems(n, t.lift(n, flow))
 }
@@ -131,8 +131,53 @@ func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 	b := &box.Box{Kind: box.TextRun, Node: shadow, Style: styleOf(shadow)}
 	c := &inlineContent{owner: n, runs: []*textRun{{box: b, parent: n.box, st: st, span: -1, text: text}},
 		unit: unitsPerPoint(t.fonts), height: none}
+	if n.isField() && dropsLineHeight(n.box.Style) {
+		c.field = withNormalLine(n.box.Style)
+		if st.LineHeight == n.box.Style.LineHeight {
+			st.LineHeight = c.field.LineHeight
+		}
+	}
 	c.cut(t.fonts)
 	n.inline = c
+}
+
+// isField reports an input whose text a person writes, on one line.
+func (n *node) isField() bool {
+	return n.control == inputControl && n.box.Node.Tag() == dom.Input && !isButtonInput(n.box.Node)
+}
+
+// dropsLineHeight reports the line-height a field does without, as Chrome's inner editor:
+// one no taller than the font's size, which would cut the letters, and one shorter than
+// the height the field is given, border and padding included. It drops any under a
+// height in percent, and counts the line in whole pixels.
+func dropsLineHeight(st *computed.Computed) bool {
+	if st.LineHeight.Normal {
+		return false
+	}
+
+	line := st.LineHeight.Px
+	if st.LineHeight.Factor != 0 {
+		line = st.LineHeight.Factor * st.Font.Size
+	}
+	line = float32(math.Trunc(float64(line)))
+	if st.Font.Size >= line {
+		return true
+	}
+
+	height := st.Size.Height
+	if st.Mode.Vertical() {
+		height = st.Size.Width
+	}
+
+	return height.Kind == computed.Fixed && (height.IsPercent || height.Px > line)
+}
+
+// withNormalLine is st with a normal line-height.
+func withNormalLine(st *computed.Computed) *computed.Computed {
+	normal := st.Clone()
+	normal.LineHeight = computed.LineHeight{Normal: true}
+
+	return normal
 }
 
 // caretWidth is the point a field's caret takes after its text.
@@ -144,10 +189,10 @@ const caretWidth = 1
 // scrolls nothing.
 func (t *tree) inputText(n *node) float32 {
 	d := dom.Data(n.box.Node)
-	if d.Placeholder {
+	if d.Placeholder() {
 		return 0
 	}
-	st, text := styleOf(d.Shadow), Translated(d.Shadow, t.translate)
+	st, text := styleOf(d.Shadow()), Translated(d.Shadow(), t.translate)
 	w := t.fonts.Advance(st.Font, text) + caretWidth
 	for _, s := range LineSpacing(t.fonts, st, text) {
 		w += s.Space
@@ -174,10 +219,14 @@ func centresContent(n *node) bool {
 	return t != "checkbox" && t != "radio"
 }
 
-// contentAlign is where n's content stands in its height: where its align-content says,
-// else in the middle of a button, input or select, and where its vertical-align says in
-// a cell (top, middle or bottom; baseline and the rest as top).
+// contentAlign is where n's content stands in its height: in the middle of a field
+// whatever its align-content, as Chrome's, else where its align-content says, else in the
+// middle of a button, input or select, and where its vertical-align says in a cell (top,
+// middle or bottom; baseline and the rest as top).
 func contentAlign(n *node) computed.Align {
+	if n.isField() {
+		return computed.AlignCenter
+	}
 	if n.st.AlignContent != computed.AlignNormal || !centresContent(n) {
 		return n.st.AlignContent
 	}
@@ -214,7 +263,7 @@ func (n *node) lower(by float32) {
 
 // textTop is where the owner's first line box starts: the top of its content box, or the
 // lines centred in it for a button, input or select, or where a cell's vertical-align
-// puts them, unless its align-content says where.
+// puts them, unless its align-content says where, as any block's may.
 func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 	trim, end := t.trims(n.inline, ls)
 	share := contentShare(n)
@@ -226,13 +275,26 @@ func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 		lh, _ := t.lineBox(n.inline, l)
 		h += l.push + lh
 	}
-	return top + max(contentHeight-h, 0)*share - trim
+	return top + roomAbove(n, contentHeight-h) - trim
 }
 
-// contentShare is the share of the free height a box that centres its content leaves
-// above it: half, or what its align-content says, or a cell's vertical-align.
+// roomAbove is what the box leaves above its text of the free height round it: text
+// taller than its box starts at the top, unless the align-content is unsafe, but in a
+// field, which keeps its line's middle in its own.
+func roomAbove(n *node, free float32) float32 {
+	if free < 0 && !n.isField() && !n.st.AlignContent.Unsafe() {
+		return 0
+	}
+
+	return free * contentShare(n)
+}
+
+// contentShare is the share of its free height a box leaves above its text: what its
+// align-content says, else half for one that centres its content, or what a cell's
+// vertical-align says. Text in columns has none: align-content places the columns.
 func contentShare(n *node) float32 {
-	if !centresContent(n) {
+	inColumns := n.st.Multicol() && n.columnar()
+	if !centresContent(n) && (inColumns || fromTheTop(n.st.AlignContent.Position())) {
 		return 0
 	}
 	switch contentAlign(n).Position() {
@@ -247,9 +309,20 @@ func contentShare(n *node) float32 {
 	return 0.5
 }
 
+// fromTheTop reports an align-content that leaves a block's text, one item to it, at the
+// top: none, or one that shares out the room between items or stretches them.
+func fromTheTop(a computed.Align) bool {
+	switch a { //nolint:exhaustive // the others place the text
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignSpaceBetween:
+		return true
+	}
+
+	return false
+}
+
 // compressibleControl reports a form control whose percentage size counts as nothing at its
 // narrowest in a flex line, as Chrome sizes CSS Sizing 3's compressible elements there: a
-// select, a textarea, and an input but a button, a checkbox or a radio. A picture keeps its
+// select, a textarea, a range, and an input but a button, a checkbox or a radio. A picture keeps its
 // percentage.
 func compressibleControl(n *node) bool {
 	e := n.box.Node
@@ -257,11 +330,11 @@ func compressibleControl(n *node) bool {
 		return false
 	}
 
-	tag := e.Tag()
-	if tag == dom.Select || tag == dom.Textarea {
+	does := e.Behaviour()
+	if does.EditsText() || does == dom.Choice || n.ranged() {
 		return true
 	}
-	if tag != dom.Input {
+	if e.Tag() != dom.Input {
 		return false
 	}
 
@@ -293,7 +366,7 @@ func intAttr(e *dom.Node, name string, fallback int) int {
 func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 	st := n.st
 	e := n.box.Node
-	lh, base := t.lineHeight(n.inline, st)
+	lh, base := t.lineHeight(n.inline, n.inline.rootStyle())
 	avg := t.fonts.Advance(st.Font, "x")
 	rows := 1
 	var w float32
@@ -317,7 +390,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 		for _, o := range dom.Options(e) {
 			w = max(w, t.fonts.Advance(st.Font, GroupIndent(o)+o.Text()))
 		}
-		if dom.Data(e).Placeholder && len(n.inline.runs) > 0 {
+		if dom.Data(e).Placeholder() && len(n.inline.runs) > 0 {
 			w = max(w, t.fonts.Advance(st.Font, n.inline.runs[0].text))
 		}
 		w = float32(math.Ceil(float64(w)))

@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // RequestSubmit submits the form n, as the DOM's requestSubmit and as its
@@ -23,7 +23,7 @@ func (d *Document) submit(form, submitter *Node) {
 	d.html.Walk(func(c *Node) bool {
 		if m := d.machine(c); m != nil && formOwner(c) == form {
 			if !presses(c) && !submits(c) {
-				d.used(c, changed)
+				use(c, changed, 0)
 			}
 			if first == nil && d.fieldStates(c, m, d.groupNow)&dom.Invalid != 0 {
 				first = c

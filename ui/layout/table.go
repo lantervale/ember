@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // tableRole marks the nodes of a table: the table, its row groups, its rows, its columns
@@ -55,23 +55,24 @@ func partOf(e *dom.Node) computed.TablePart {
 
 func shown(e *dom.Node) bool { return !e.IsText() && styleOf(e).Display != computed.DisplayNone }
 
-// flat lists children with those of display: contents in their place, noted on owner.
-func (t *tree) flat(owner *node, children []*dom.Node) []*dom.Node {
-	items := t.flatten(owner, children)
-	out := make([]*dom.Node, 0, len(items))
+// nodesIn are the nodes of items, which hold no part.
+func nodesIn(items []item) []*dom.Node {
+	nodes := make([]*dom.Node, 0, len(items))
 	for _, it := range items {
 		if it.text != nil {
-			out = append(out, it.text)
+			nodes = append(nodes, it.text)
 		} else {
-			out = append(out, it.element)
+			nodes = append(nodes, it.element)
 		}
 	}
-	return out
+
+	return nodes
 }
 
 // loose gathers the children of a table part that are none of its own, for the
 // anonymous part CSS wraps them in (CSS 2 §17.2.1).
 type loose struct {
+	t   *tree
 	run []*dom.Node
 }
 
@@ -79,8 +80,11 @@ type loose struct {
 // else, or, whatever its white-space, a child of a table, a row group or a row, which
 // make no box of it as Chrome's.
 func (l *loose) add(c *dom.Node) {
-	if c.IsText() && isCollapsibleSpace(c.Text()) && (len(l.run) == 0 && droppedSpace(c) || inTableBox(c)) ||
-		!c.IsText() && !shown(c) {
+	if !c.IsText() && !shown(c) {
+		l.t.leave(c)
+		return
+	}
+	if c.IsText() && isCollapsibleSpace(c.Text()) && (len(l.run) == 0 && droppedSpace(c) || inTableBox(c)) {
 		return
 	}
 	l.run = append(l.run, c)
@@ -89,9 +93,9 @@ func (l *loose) add(c *dom.Node) {
 // inTableBox reports a node whose parent is a table or one of its parts but a cell or a
 // caption.
 func inTableBox(c *dom.Node) bool {
-	p := c.Parent()
+	p := dom.DrawnIn(c)
 	for p != nil && styleOf(p).Display == computed.Contents {
-		p = p.Parent()
+		p = dom.DrawnIn(p)
 	}
 	if p == nil || p.IsText() {
 		return false
@@ -119,16 +123,16 @@ func (l *loose) flush(wrap func([]*dom.Node)) {
 // anonymous row or cell it misses. The columns and their groups go first, under the rows
 // that are drawn over them, then the row groups as Chrome draws them: the first header
 // group on top, the bodies and loose rows, then the first footer group.
-func (t *tree) buildTable(n *node, children []*dom.Node) {
+func (t *tree) buildTable(n *node, children []item) {
 	n.role = roleTable
 	var head, foot *node
 	var body, columns []*node
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		body = append(body, t.anonymousRow(n, run))
 		n.anonymous = true
 	}
-	for _, c := range t.flat(n, children) {
+	for _, c := range nodesIn(children) {
 		switch partOf(c) {
 		case computed.TableCaption:
 			rest.flush(wrap)
@@ -161,7 +165,7 @@ func (t *tree) buildTable(n *node, children []*dom.Node) {
 		case computed.TableColumnGroup:
 			rest.flush(wrap)
 			g := t.leafBox(c, n, roleColumnGroup)
-			for _, k := range t.flat(g, c.Flow()) {
+			for _, k := range nodesIn(t.drawn(g, c)) {
 				if partOf(k) == computed.TableColumn {
 					g.kids = append(g.kids, t.leafBox(k, g, roleColumn))
 				}
@@ -192,12 +196,12 @@ func (t *tree) buildGroup(c *dom.Node, parent *node) *node {
 		return k
 	}
 	g := t.leafBox(c, parent, roleGroup)
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		g.kids = append(g.kids, t.anonymousRow(g, run))
 		g.anonymous = true
 	}
-	for _, r := range t.flat(g, c.Flow()) {
+	for _, r := range nodesIn(t.drawn(g, c)) {
 		if partOf(r) == computed.TableRow {
 			rest.flush(wrap)
 			g.kids = append(g.kids, t.buildRow(r, g))
@@ -216,18 +220,18 @@ func (t *tree) buildRow(r *dom.Node, parent *node) *node {
 		return k
 	}
 	rn := t.leafBox(r, parent, roleRow)
-	t.buildCells(rn, t.flat(rn, r.Flow()))
+	t.buildCells(rn, nodesIn(t.drawn(rn, r)))
 	return rn
 }
 
 // buildCells gives the row rn its cells from children, those that are none wrapped in
 // anonymous cells.
 func (t *tree) buildCells(rn *node, children []*dom.Node) {
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		cn := t.anonymous(rn)
 		cn.cell = true
-		t.buildChildren(cn, run)
+		t.buildChildren(cn, t.flat(cn, run...))
 		rn.kids = append(rn.kids, cn)
 		rn.anonymous = true
 	}
@@ -292,7 +296,7 @@ func (t *tree) wrapParts(parent *node, from *computed.Computed, inline bool, par
 		t.anonymousTables[key] = st
 	}
 	n := &node{box: &box.Box{Kind: box.AnonymousBlock, Style: st}, st: st, parent: parent, fresh: true}
-	t.buildTable(n, parts)
+	t.buildTable(n, t.flat(n, parts...))
 	return n
 }
 
@@ -359,8 +363,10 @@ func (t *tree) captionHeights(n *node, w float32) (float32, float32) {
 }
 
 // placeCaptions lays the captions out at the table's width w: those above from its top,
-// those below from y, under the grid.
-func (t *tree) placeCaptions(n *node, w, y float32) {
+// those below from y, under the grid. It gives the boxes out of the flow in them that wait
+// for their containing block.
+func (t *tree) placeCaptions(n *node, w, y float32) []oofCandidate {
+	var waiting []oofCandidate
 	top := float32(0)
 	for _, c := range n.captions() {
 		m := edges(c.st.Margin, w)
@@ -378,8 +384,11 @@ func (t *tree) placeCaptions(n *node, w, y float32) {
 			border:   c.borders(),
 			margin:   m,
 		}
+		waiting = append(waiting, translateCandidates(out.oof, c.unrounded.location)...)
 		*at += out.size.h + m.vertical()
 	}
+
+	return waiting
 }
 
 // table lays out a table by CSS's automatic table layout, as Chrome does for the plain
@@ -511,7 +520,7 @@ func (t *tree) table(n *node, in input) output {
 		case roleNone, roleTable, roleCaption, roleColumn, roleColumnGroup:
 		}
 	}
-	t.placeCaptions(n, w, hgt-below)
+	candidates = append(candidates, t.placeCaptions(n, w, hgt-below)...)
 	n.captionRoom = [2]float32{above, below}
 	padded := rect{r: s.w - border.horizontal(), b: s.h - border.vertical()}
 	return output{
@@ -915,6 +924,13 @@ func gridSlots(n *node, rows []*node, spans func(r *node, ci int) (int, int)) ([
 //
 //nolint:funlen,gocognit,gocyclo,cyclop,nestif // Chrome's table layout with spans in one pass, as its doc walks it
 func (t *tree) spanned(n *node, in input, rows []*node) output {
+	for _, r := range rows {
+		if r.row != nil {
+			// the cells leave the places the row placed them at
+			r.row.placed = false
+		}
+	}
+
 	st := n.st
 	tracks := n.tracks()
 	padding := edges(st.Padding, in.parent.w)
@@ -1150,7 +1166,7 @@ func (t *tree) spanned(n *node, in input, rows []*node) output {
 		}
 		n.box.Collapsed = n.shared.edges(at(shownX, inset.l), rowY)
 	}
-	t.placeCaptions(n, w, hgt-below)
+	candidates = append(candidates, t.placeCaptions(n, w, hgt-below)...)
 	n.captionRoom = [2]float32{above, below}
 	padded := rect{r: s.w - border.horizontal(), b: s.h - border.vertical()}
 	first := none

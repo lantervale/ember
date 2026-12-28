@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
@@ -209,11 +208,22 @@ func TestACleanRunLeavesTheLastCrashLogAsItWas(t *testing.T) {
 }
 
 func TestRunsKilledFromOutsideKeepTheLastCrashLog(t *testing.T) {
+	if path := os.Getenv("EMBER_TEST_KILLED_LOG"); path != "" {
+		watchFatal(path)
+		os.Exit(0)
+	}
 	path := filepath.Join(t.TempDir(), "crash.log")
 	require.NoError(t, os.WriteFile(path, []byte("last crash"), 0o600))
+	// A process of its own, for its files to close with it: Windows renames
+	// no file that is still open.
 	killed := func() {
-		watchFatal(path)
-		require.NoError(t, debug.SetCrashOutput(nil, debug.CrashOptions{}))
+		cmd := exec.Command(os.Args[0], "-test.run=^TestRunsKilledFromOutsideKeepTheLastCrashLog$")
+		cmd.Env = append(os.Environ(), "EMBER_TEST_KILLED_LOG="+path)
+		require.NoError(t, cmd.Run())
+
+		log, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Empty(t, log, "the run dies with its log open and empty")
 	}
 
 	killed()

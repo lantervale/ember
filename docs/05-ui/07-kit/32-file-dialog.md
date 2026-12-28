@@ -98,3 +98,5 @@ Matches Chrome within 0.27% of its pixels (threshold 0.31%).
 ```go
 pictures := kit.NewFileDialog(doc, os.DirFS(dir), kit.OwnWindow())
 ```
+
+The own window has a Document of its own. Given no option, `kit.OwnWindow()` styles it with `kit.Base()` and `kit.Theme()`, enough for the kit's own elements (an HTML element added to `fd.Node()` needs its sets given); a caller that gives options (`kit.OwnWindow(opts…)`, the Document's own) gives its sets too, `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` among them, or the window has no look.

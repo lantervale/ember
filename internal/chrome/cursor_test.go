@@ -17,7 +17,7 @@ func TestAPictureCursorShowsOnTheCanvas(t *testing.T) {
 	srv := servePackage(t, "./internal/chrome/testdata/cursor")
 	b, err := chrome.Launch(320, 200, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	if err = b.Navigate(srv.URL + "/index.html"); err != nil {

@@ -1,6 +1,7 @@
 package sysprefs_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -156,4 +157,17 @@ func TestSystemsAreEqualWhenTheySayTheSame(t *testing.T) {
 	b = a
 	b.Highlight.Text = color.White
 	assert.False(t, a.Equal(b))
+}
+
+func TestEveryPreferencesIsToldWhatTheSystemSays(t *testing.T) {
+	first, second := platform.NewPreferences(), platform.NewPreferences()
+	dark := sysprefs.System{Appearance: platform.AppearanceDark, Languages: []string{"fr"}}
+
+	dark.Tell(slices.Values([]platform.Preferred{first, second}))
+
+	for _, p := range []*platform.Preferences{first, second} {
+		if p.Appearance() != platform.AppearanceDark || !slices.Equal(p.Languages(), []string{"fr"}) {
+			t.Errorf("told %v %v", p.Appearance(), p.Languages())
+		}
+	}
 }

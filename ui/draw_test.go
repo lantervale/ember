@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
 
 	"github.com/lantervale/ember"
@@ -16,8 +19,8 @@ import (
 
 func TestADocumentInAWindowLaysOutAtTheWindowsSize(t *testing.T) {
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument()
-	card := ui.Div(ui.Style("height: 50px; margin: 10px"))
+	doc := usual.Document()
+	card := html.Div(css.Style("height: 50px; margin: 10px"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -33,15 +36,15 @@ func TestADocumentInAWindowLaysOutAtTheWindowsSize(t *testing.T) {
 
 func TestTransitionsRunOnTheWorldsRealTime(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument()
-	card := ui.Div(ui.Style("height: 20px; background-color: #000000; transition: background-color 1s linear"))
+	doc := usual.Document()
+	card := html.Div(css.Style("height: 20px; background-color: #000000; transition: background-color 1s linear"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
 	w.Time().Scale = 0
 
-	card.SetStyle("height: 20px; background-color: #ffffff; transition: background-color 1s linear")
+	css.SetStyle(card, "height: 20px; background-color: #ffffff; transition: background-color 1s linear")
 	w.RunFrames(30)
 	mid := ui.ShownBackground(card)
 	assert.Greater(t, mid.R, float32(0.05))
@@ -67,8 +70,8 @@ func (h *host) Draw(c *twod.Canvas) { h.doc.Draw(c) }
 
 func TestA2DEntityHostsADocumentInItsOwnSpace(t *testing.T) {
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument()
-	card := ui.Div(ui.ID("card"), ui.Style("height: 20px; margin: 4px"))
+	doc := usual.Document()
+	card := html.Div(ui.ID("card"), css.Style("height: 20px; margin: 4px"))
 	doc.Body().Append(card)
 	h := twod.Build(&host{Item: twod.Base(), doc: doc, size: geom.V2(200, 120)}, "host", twod.At(100, 50))
 	win.Add(h)

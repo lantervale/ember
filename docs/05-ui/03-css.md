@@ -20,16 +20,16 @@ ui styles its elements with a subset of CSS, laid out and drawn as Chrome draws 
 ![A card styled by its style attribute: a grid of an orange disc beside a title and a muted line](styled.png "ember · styled")
 
 ```go
-ui.Div(ui.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
-	ui.Div(ui.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
-	ui.Strong(ui.Text("Ember Quest")),
-	ui.Span(ui.Text("Area 2 · 1.5k to home")),
+html.Div(css.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
+	html.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
+	html.Strong(ui.Text("Ember Quest")),
+	html.Span(ui.Text("Area 2 · 1.5k to home")),
 )
 ```
 
 ## Where styles come from
 
-Stylesheets come from `ui.Stylesheet(fsys, name)`, after the user-agent sheet; `ui.Style(css)` is an element's style attribute, adding to what earlier arguments, such as `kit.Padding`, set. What a sheet gets wrong is in `doc.Warnings()`, never a crash.
+Stylesheets come from `css.Stylesheet(fsys, name)`, after the user-agent sheet; `css.Style(text)` is an element's style attribute, adding to what earlier arguments, such as `kit.Padding`, set. What a sheet gets wrong is in `doc.Warnings()`, never a crash.
 
 The presentational attributes of old pages style their element as Chrome reads them, under every rule of the sheets (decision 0092):
 
@@ -60,19 +60,20 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `div`, `.class`, `#id`, `[attr]`, `[attr="value"]` | simple |
 | `[attr~="word"]`, `[attr\|="en"]`, `[attr^="start"]`, `[attr$="end"]`, `[attr*="part"]`, each with the `i` flag | an attribute's value by a word, a prefix before a hyphen, its start, its end, a part; `i` compares whatever the case, and so do the values of `type`, `lang`, `rel`, `dir`, `align` and HTML's other enumerated attributes on an HTML element (`[type=checkbox]` matches `type="CHECKBOX"`), as in Chrome. The `s` flag drops the rule, as Chrome drops it |
 | `a b`, `a > b`, `a + b`, `a ~ b` | descendant, child, the next sibling, a later sibling |
-| `:hover`, `:focus`, `:focus-visible`, `:active`, `:disabled`, `:enabled`, `:checked`, `:open`, `:popover-open` | states; `:popover-open` is a popover shown ([below](#popovers)); `:enabled` and `:disabled` match controls only, a control in a disabled `fieldset` (but in its first `legend`) disabled as in Chrome, an `optgroup` and the options of a disabled one too; `:checked` is also a select's chosen `option` |
+| `:hover`, `:focus`, `:focus-visible`, `:active`, `:disabled`, `:enabled`, `:checked`, `:open`, `:popover-open` | states; `:popover-open` is a popover shown ([below](#popovers)); `:enabled` and `:disabled` match controls only, by what an element does ([behaviours](12-behaviours.md)) whatever its tag, a control in a disabled `fieldset` (but in its first `legend`) disabled as in Chrome, an `optgroup` and the options of a disabled one too; `:checked` is also a select's chosen `option` |
 | `:valid`, `:invalid`, `:user-valid`, `:user-invalid` | a field (an `input`, a `textarea`, a `select`, a submit button) by constraint validation as Chrome runs it: `required`, `pattern`, `min`, `max`, `step`, `minlength` and `maxlength` once the player edited the field, `type` `email` (and `multiple`), `url`, `number`, a required `select` left on its empty first option or a required listbox with none selected, a required radio group none of which is checked. A disabled or read-only field, a hidden input, a plain or reset button is neither; a `form` is `:invalid` when a field it owns is (one inside it, or one whose `form` attribute names it), a `fieldset` when a field in it is. `pattern` is read as JavaScript's v flag reads it, lookarounds, backreferences, `\p{…}` and class set operations with it, and one Chrome refuses constrains nothing; an email typed or given in the `value` attribute has its domain turned to punycode first ([decision 0159](../99-decisions/0159-a-pattern-is-read-as-javascript-and-a-form-is-submitted-by-its-button.md)). `:user-valid` and `:user-invalid` wait for the player to change the field (its `Changed`, `Submitted`) or to submit its form. `doc.Valid(n)` answers the same in Go (decision [0124](../99-decisions/0124-a-fields-validity-is-a-state-ui-keeps.md)) |
 | `:in-range`, `:out-of-range` | a number input against its `min` and `max`: an empty or unreadable one is in range, one with a value and neither limit neither; a range input is always in range |
-| `:required`, `:optional` | the `required` attribute on a `select`, a `textarea` or an input asked for a value (not `hidden`, `range`, `color` or a button); `:optional` is every other `input`, `select`, `textarea` and `button` |
+| `:required`, `:optional` | the `required` attribute on a `select`, a `textarea` or an input asked for a value (not `hidden`, `range`, `color` or a button); `:optional` is every other `input`, `select`, `textarea` and `button`. An element given a [behaviour](12-behaviours.md) counts as the tag that has it |
 | `:placeholder-shown` | an empty text, search, email, url, tel, password or number input, or `textarea`, with a `placeholder` attribute, even an empty one |
-| `:indeterminate`, `:default` | a checkbox `doc.SetIndeterminate(n, true)` set so until it is clicked or checked, a radio of a group none of which is checked, a `progress` without a value; `:default` a checkbox or radio with the `checked` attribute, an `option` with `selected`, its form's first submit button |
-| `:dir(ltr)`, `:dir(rtl)` | the `dir` attribute of the element or of the nearest one above it with `ltr`, `rtl` or `auto`; `auto` (and a `bdi` without one) takes the direction of the first letter of its text that has one, an input's of its value, leaving out a `bdi` and the elements with their own `dir`; ltr without one |
+| `:indeterminate`, `:default` | a checkbox `doc.SetIndeterminate(n, true)` set so until it is clicked or checked, a radio of a group none of which is checked, a `progress` (or an element given `ui.ShowProgress()`) without a value; `:default` a checkbox or radio with the `checked` attribute, an `option` with `selected`, its form's first submit button |
+| `:dir(ltr)`, `:dir(rtl)` | the `dir` attribute of the element or of the nearest one above it with `ltr`, `rtl` or `auto`; `auto` (and a `bdi` without one) takes the direction of the first letter of its text that has one, an input's of its value (or of an element given text to edit), leaving out a `bdi` and the elements with their own `dir`; ltr without one |
 | `:autofill`, `:-webkit-autofill` | nothing: ui fills no field itself |
 | `:focus-within` | the focused element and its ancestors; an iframe holding its Document's focus holds the page's, so the elements round it match too |
 | `:target` | the element `doc.SetTarget(n)` made the Document's target, as a browser does the one a fragment names; `ScrollToStart` scrolls to it |
-| `:read-write`, `:read-only` | a text field (an `input` typed in, a `textarea`) neither `readonly` nor disabled, or an element a `contenteditable` on it or above it makes editable; `:read-only` is every other element |
+| `:read-write`, `:read-only` | a text field (an `input` typed in, a `textarea`, an element given `ui.EditLine()` or `ui.EditText()`) neither `readonly` nor disabled, or an element a `contenteditable` on it or above it makes editable; `:read-only` is every other element |
 | `:lang(en)` | the `lang` attribute of the element or of the nearest one above it, else the Document's language (`ui.Language(tag)`, `doc.SetLanguage`, a page's Content-Language): that range or it followed by a hyphen, whatever the case. As in Chrome, one identifier only, no list and no string, both tags well formed, and a `*` matches nothing |
 | `:first-child`, `:last-child`, `:only-child`, `:nth-child()`, `:nth-last-child()`, `:first-of-type`, `:last-of-type`, `:only-of-type`, `:nth-of-type()`, `:nth-last-of-type()`, `:root`, `:empty` | structure; `:empty` is an element with no element in it and no text but empty text (a space is text, as in Chrome) |
+| `:nth-child(2 of .done)`, `:nth-last-child(odd of :not([hidden]))` | the same counted among the siblings that match a list of selectors after `of`, which the element must match too: `tr:nth-child(even of :not([hidden]))` stripes the rows shown. It weighs as a class and its heaviest selector. A class, an id, an attribute or a state that changes on a sibling counts them again |
 | `:not()`, `:is()`, `:where()` | a list of selectors: `:is()` and `:not()` weigh as their most specific one, `:where()` nothing; a selector `:is()` or `:where()` cannot read is left out of its list, as in Chrome |
 | `:has()` | relative selectors from the element: `.card:has(img)`, `li:has(> a)`, `h2:has(+ p)`, `:has(~ .x)`, weighing as their most specific one. As in Chrome, a `:has()` in another, a pseudo-element or an empty one drops the rule; a change below or after an element restyles it where its `:has()` reads what changed (decision [0113](../99-decisions/0113-has-flags-its-anchors-before-the-cascade.md)), and a `:has()` above the subject (`.card:has(:hover) .label`) restyles its subjects alone, not the whole subtree (decision [0290](../99-decisions/0290-a-has-above-the-subject-restyles-its-subjects.md)) |
 | `&`, `:scope` | in a nested rule, the rule it stands in, weighing as `:is()` of its list ([nesting](#nesting-and-scope)); `:scope` is an `@scope`'s root, weighing as a class, and the root element elsewhere, as `&` outside any rule |
@@ -85,15 +86,16 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 |---|---|
 | `px` (a point), `%`, `em`, `rem`, `fr`, and the absolute `pt`, `pc`, `in`, `cm`, `mm`, `Q` at 96 `px` an inch | units |
 | `ex`, `ch`, `cap`, `ic`, `lh`, and the root's `rex`, `rch`, `rcap`, `ric`, `rlh` | the element's font: its x-height, the advance of its `0`, the height of its capitals, the advance of its `水`, its line height; half an em, half an em, the ascent and an em where the face says nothing, as Chrome. In `font-size` they read the parent's font, and `lh` in `line-height` the parent's line. A font that lands styles again the lengths written in them |
-| `vw`, `vh`, `vmin`, `vmax`, `vi`, `vb`, and each with `s`, `l` or `d` before it (`dvh`, `svw`…) | hundredths of the Document's viewport, an iframe's being its own box; the small, large and dynamic viewports are the one there is. A viewport that changes styles again the lengths written in them, and nothing where none is |
+| `vw`, `vh`, `vmin`, `vmax`, `vi`, `vb`, and each with `s`, `l` or `d` before it (`dvh`, `svw`…) | hundredths of the Document's viewport, an iframe's being its own box, less the bars the root always shows (`overflow: scroll` on it, not `auto` nor `body`'s), which the root's own lengths and `@media` count in, as Chrome's; the small, large and dynamic viewports are the one there is; `vi` goes along the lines of the element's own `writing-mode` and `vb` across them. A viewport that changes styles again the lengths written in them, and nothing where none is |
 | `cqw`, `cqh`, `cqi`, `cqb`, `cqmin`, `cqmax` | hundredths of the nearest [container](#container-queries)'s content box on their axis, the small viewport's where there is none |
 | `auto`, `min-content`, `max-content`, `fit-content`, `minmax()`, `repeat()`, `calc()`, `var()` | sizes and functions |
 | `inherit`, `initial`, `unset`, `revert`, `revert-layer` | on any property: `revert` rolls an author's declaration back to the user-agent sheet's, the property unset where that sheet has none; `revert-layer` back to the cascade of the layers under its own, as `revert` from the first; left in a keyframe or a `var()` they are `unset` |
-| `env()` | `titlebar-area-x`, `-y`, `-width`, `-height`: the part of the title bar a window with `platform.OwnTitleBar()` leaves its Document between the system's buttons (`win.TitleBarArea()`), undefined elsewhere, as in Chrome without the window controls overlay; `safe-area-inset-*` and `keyboard-inset-*` are `0px`; an undefined name takes its fallback, else the declaration is invalid at computed-value time, as `var()` ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)) |
-| `@property --name { syntax: "<length>"; inherits: false; initial-value: 0px; }`, and `doc.RegisterProperty(css.PropertyDefinition{…})` as a page's `CSS.registerProperty` | a registered custom property: its value computes as its syntax's type (`<length>`, `<number>`, `<percentage>`, `<length-percentage>`, `<color>`, `<integer>`, `<angle>`, `<time>`, `<resolution>`, `<image>`, `<url>`, `<string>`, `<custom-ident>`, `<transform-function>`, `<transform-list>`, keywords, alternatives of them, `+` and `#` lists, or `*`) and is written back as Chrome's getComputedStyle writes it (`calc(1em + 2px)` is `22px`, `0.25turn` is `90deg`); a value its syntax refuses is unset, it inherits only where it says so, and its initial value stands where nothing sets it. A rule without a syntax, `inherits` or a valid initial value is dropped with a warning, the last rule of a name wins, and a Go registration wins over every rule ([decision 0174](../99-decisions/0174-registered-custom-properties-and-the-functions-a-cascade-substitutes.md)). One holding a unit of the font (`em`, `ex`, `ch`, `cap`, `ic`, `lh`, the root's units on the root) that `font-size` reads, or `lh` that `line-height` reads, makes a cycle, as `var()`s reading each other do: the longhand is unset, a registered property in the cycle inherits or takes its initial value as it says, and an unregistered one, as one whose `var()` has nothing and no fallback, is invalid, so a `var()` of it takes its fallback ([decision 0208](../99-decisions/0208-custom-properties-in-a-cycle-compute-as-invalid-as-chromes-cascade-finds-them.md)) |
-| `if(style(--n: 3): a; media(width > 600px): b; supports(display: grid): c; else: d)` | the value of the first branch whose condition holds, nothing when none does; conditions join with `and`, `or` and `not`. `style()` reads the element's own custom property, as its registration computes it |
-| `attr(data-x type(<length>), fallback)`, `attr(data-x px)`, `attr(data-x)` | the attribute in any property: parsed as the syntax `type()` names, as a number in a unit or `%`, or as a string; else the fallback, and the declaration is unset without one. In `content`, `attr(name)` alone reads the attribute as before |
-| `@function --name(--a <length>, --b: 1px) returns <length> { --local: …; result: …; }` | a custom function, called as `--name(1em)` (an argument holding commas in `{ }`): its parameters, typed or not, with defaults, its local custom properties and its `result`, under the `@media` and `@supports` rules in its body; inside, `var()` reads the parameters and locals of the calls under way, then the element's. A function that calls itself, or whose result its `returns` type refuses, leaves the declaration unset |
+| `all: unset` and the other keywords above | every property at once but `direction`, `unicode-bidi` and the custom ones, in its place: what a rule declares after it wins over it, as in Chrome |
+| `env()` | `titlebar-area-x`, `-y`, `-width`, `-height`: the part of the title bar a window with `platform.OwnTitleBar()` leaves its Document between the system's buttons (`win.TitleBarArea()`), undefined elsewhere, as in Chrome without the window controls overlay; `safe-area-inset-top`, `-right`, `-bottom`, `-left`: what a phone covers of the window's edges (`win.SafeArea()`), `0px` on a desktop and in an iframe; `keyboard-inset-height`: the height of the keyboard on a phone's screen, the home bar's included, `0px` while it is put away and on a desktop, the other `keyboard-inset-*` always `0px`; an undefined name takes its fallback, else the declaration is invalid at computed-value time, as `var()` ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)) |
+| `@property --name { syntax: "<length>"; inherits: false; initial-value: 0px; }`, and `css.RegisterProperty(doc, css.PropertyDefinition{…})` as a page's `CSS.registerProperty` | a registered custom property: its value computes as its syntax's type (`<length>`, `<number>`, `<percentage>`, `<length-percentage>`, `<color>`, `<integer>`, `<angle>`, `<time>`, `<resolution>`, `<image>`, `<url>`, `<string>`, `<custom-ident>`, `<transform-function>`, `<transform-list>`, keywords, alternatives of them, `+` and `#` lists, or `*`) and is written back as Chrome's getComputedStyle writes it (`calc(1em + 2px)` is `22px`, `0.25turn` is `90deg`); a value its syntax refuses is unset, it inherits only where it says so, and its initial value stands where nothing sets it. A rule without a syntax, `inherits` or a valid initial value is dropped with a warning, of the rules of one name the last in the strongest [layer](#browser-sheets) wins, and a Go registration wins over every rule ([decision 0174](../99-decisions/0174-registered-custom-properties-and-the-functions-a-cascade-substitutes.md)). One holding a unit of the font (`em`, `ex`, `ch`, `cap`, `ic`, `lh`, the root's units on the root) that `font-size` reads, or `lh` that `line-height` reads, makes a cycle, as `var()`s reading each other do: the longhand is unset, a registered property in the cycle inherits or takes its initial value as it says, and an unregistered one, as one whose `var()` has nothing and no fallback, is invalid, so a `var()` of it takes its fallback ([decision 0208](../99-decisions/0208-custom-properties-in-a-cycle-compute-as-invalid-as-chromes-cascade-finds-them.md)) |
+| `if(style(--n: 3): a; media(width > 600px): b; supports(display: grid): c; else: d)` | the value of the first branch whose condition holds, nothing when none does; conditions join with `and`, `or` and `not`, inside `style()` too. `style()` reads the element's own custom property, as its registration computes it |
+| `attr(data-x type(<length>), fallback)`, `attr(data-x px)`, `attr(data-x)` | the attribute in any property: parsed as the syntax `type()` names, as a number in a unit or `%`, or as a string; else the fallback, and the declaration is unset without one. Under a `type()` the functions in the attribute's own value (`data-x="var(--gap)"`) are replaced too; an attribute in a cycle takes the fallback. In `content`, `attr(name)` alone reads the attribute as before |
+| `@function --name(--a <length>, --b: 1px) returns <length> { --local: …; result: …; }` | a custom function, called as `--name(1em)` (an argument holding commas in `{ }`): its parameters, typed or not, with defaults, its local custom properties and its `result`, under the `@media` and `@supports` rules in its body; inside, `var()` reads the parameters and locals of the calls under way, then the element's. A default reads the parameters before it; an argument that is invalid or of another type leaves the default. `initial` on a local gives the parameter's own value, `inherit` the caller's; the other keywords leave it without a value. A function that calls itself, or whose result its `returns` type refuses, leaves the declaration unset. Of the functions of one name the last in the strongest [layer](#browser-sheets) wins |
 | `sibling-index()`, `sibling-count()` | the element's place among its parent's elements, from 1, and how many they are, in any math (`z-index: sibling-index()`, `transition-delay: calc(sibling-index() * 50ms)`), read again as elements come and go; a custom property keeps them as written, as Chrome |
 | `progress(value, start, end)`, `random(min, max)`, `random(min, max, step)`, `random(--key element-scoped property-scoped, …)`, `random(fixed 0.5, …)` | where value stands from start to end, a number from 0 to 1; a random value from min to max (min where max is below it), in steps from min when given, one per element, property and place in the value unless its key shares it, as Chrome: a `--name` alone across the document, `element-scoped` across the element's properties, `property-scoped` across the elements of a property, `property-index-scoped` (or a `ua-` name) across those of one place in it; kept as the element is styled again; `fixed` picks it; read back with the key Chrome writes (`random(element-scoped ua-width-1, …)`), and, left for a percentage, as `random(fixed n, …)` |
 | `calc-size(auto, size * 0.5 + 10px)` | in `width`, `height`, their min and max, `block-size`, `inline-size` and `flex-basis` (which alone takes `content` as a basis), the size a keyword (`auto`, `min-content`, `max-content`, `fit-content`, `stretch`), a length-percentage or another `calc-size()` gives, worked on by a calculation where `size` stands for it, kept whole where it is no line through `size` (`min(size, 100px)`); `any` takes the calculation alone. Every box lays it out from the size its basis gives it, in the box its `box-sizing` names, as Chrome, but a table cell's height, which Chrome lays out as its keyword ([decision 0269](../99-decisions/0269-calc-size-is-worked-in-every-place-a-size-is-chosen.md)) |
@@ -104,10 +106,13 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | hex, named colours, `transparent`, `currentColor`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()` (`srgb`, `srgb-linear`, `display-p3`, `a98-rgb`, `prophoto-rgb`, `rec2020`, `xyz`, `xyz-d50`, `xyz-d65`) | colours, their channels numbers, percentages, `none` or math (`rgb(calc(255 / 2) 0 0)`); `rgb()` and `hsl()` take the legacy commas too. Whatever the space, a colour is drawn in sRGB, clipped to it as Chrome clips ([decision 0139](../99-decisions/0139-colours-in-any-space-are-worked-out-in-srgb-as-the-cascade-reads-them.md)) |
 | `rgb(from <colour> r g b / alpha)` and the other functions' (`hsl(from teal calc(h + 120) s l)`, `color(from red srgb r g b)`) | a relative colour: each channel's name is the origin's channel in the function's space, a number, in math too |
 | `color-mix(in <space> [shorter, longer, increasing or decreasing hue], <colour> [<%>], <colour> [<%>])` | the two mixed in any space above, premultiplied, a missing channel taking the other's; percentages under 100% in all fade the mix. `currentColor` in a mix or an origin is the element's colour |
-| `linear-gradient(<angle> or to <side or corner>, <colour> [<length or %> [<length or %>]], …)` | in `background-image` or `background`: two stops or more, two positions on one stop a hard edge; `deg`, `rad`, `grad` or `turn`; `to` a corner follows the box's shape; colours blend in encoded sRGB, as Chrome's; a transition hint between two stops is read and computed; a colour interpolation method (`in lab`, `in hsl longer hue`, before or after the direction) is drawn, colours given without one in a non-legacy syntax mixing in Oklab, as CSS says |
-| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size is read and computed, but drawn as the farthest corner |
+| `linear-gradient(<angle> or to <side or corner>, <colour> [<length or %> [<length or %>]], …)` | in `background-image` or `background`: two stops or more, two positions on one stop a hard edge; `deg`, `rad`, `grad` or `turn`; `to` a corner follows the box's shape; colours blend in encoded sRGB, as Chrome's; a transition hint between two stops bends their blend, halfway where it stands; a colour interpolation method (`in lab`, `in hsl longer hue`, before or after the direction) is drawn, colours given without one in a non-legacy syntax mixing in Oklab, as CSS says |
+| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size, one length a circle's radius, two an ellipse's, each a length or a percentage of the box's side |
 | `conic-gradient([from <angle>] [at <position>], <colour> [<angle or %> [<angle or %>]], …)` | stops at angles or percentages of a turn, two positions a hard stop: a cooldown sweep is `conic-gradient(transparent 0 70%, rgba(0,0,0,.72) 70% 100%)` |
 | | all three blend in encoded sRGB as Chrome's and are cut to the box, rounded or not |
+| `repeating-linear-gradient()`, `repeating-radial-gradient()`, `repeating-conic-gradient()` | the same, their stops repeated along the line past the last and before the first; the seam between a period's last colour and the next's first is a hard edge, as Chrome's; stops all at one place fill with the last one's colour, as Chrome does (the specification says their mean) |
+| `image-set(<image or "address"> [<resolution>] [type("image/…")], …)` | wherever an image goes: of the pictures of a type the program reads, the one of the least resolution that covers the screen's, else of the greatest; `x`, `dppx`, `dpi`, `dpcm` or math, `1x` where none is written. A picture of `2x` is drawn at half its pixels, and only the picture chosen is fetched. `-webkit-image-set()` is read as it |
+| `filter(<image or "address">, <filter functions>)` | in `background-image` and `background` alone: the picture shown through the functions of the `filter` property but `url()`, as `filter(url(hero.png), grayscale(1))`, the element and its other backgrounds left as they are. The filters work on the picture at the size it is drawn, their lengths unscaled, and what they draw past it is cut. The specification has it; Chrome doesn't |
 
 ## Properties
 
@@ -115,6 +120,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 
 - `display` (block, inline, inline-block, flex, inline-flex, grid, flow-root, table, inline-table, table-row-group, table-header-group, table-footer-group, table-row, table-cell, table-column, table-column-group, table-caption, none, contents, and `-webkit-box` and `-webkit-inline-box`, [below](#clamping-lines))
 - `position` (static, relative, absolute, fixed, sticky)
+- `will-change`: names of properties by commas, or `auto`. As in Chrome it is more than a hint: an element that names `transform`, `perspective`, `filter`, `contain` and their like holds its fixed and absolute boxes, one that names `position` its absolute ones, and one that names any of these, `opacity`, `clip-path`, `mask`, `mix-blend-mode` or `isolation` stacks on its own, whatever the value of the property now. An animation or a transition of `transform`, `translate`, `rotate` or `scale` does as naming it would until it ends, in its delay too, and one of `filter` or `backdrop-filter` while it shows a filter
 - `float` (left, right, inline-start, inline-end, none)
 - `clear` (left, right, both, inline-start, inline-end, none)
 - `top` `right` `bottom` `left` `inset`
@@ -197,13 +203,17 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `direction` and `unicode-bidi` ([below](#right-to-left))
 - `writing-mode`
 - `text-orientation` and `text-combine-upright` ([below](#writing-modes))
-- `text-transform` (in text fields too: drawn cased, the value kept as typed, the caret and selection following what's drawn)
+- `text-transform`, by the rules of the text's language (its `lang`) for Turkish, Azeri, Lithuanian and Greek: `istanbul` in Turkish is `İSTANBUL`, and Greek capitals drop their accents (in text fields too: drawn cased, the value kept as typed, the caret and selection following what's drawn)
 - small capitals (in text fields, a select's list and a broken picture's alt text too)
-- `white-space` (a tab it keeps goes to the next stop, `tab-size` spaces of the font apart or a length, measured from the line's start before its indent, and a carriage return takes no room and breaks no line; under `break-spaces` the spaces and tabs take room at a line's end too, a line may break after any of them but not before the first after a word, and `justify` widens those between words alone, [decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) and its longhands `white-space-collapse` (`collapse`, `preserve`, `preserve-breaks`, `break-spaces`) and `text-wrap-mode` (`wrap`, `nowrap`)
+- `white-space` (a tab it keeps goes to the next stop, `tab-size` spaces of the font apart or a length, measured from the line's start before its indent; under `pre` spaces and tabs do not hang: they wrap as a word does where they do not fit; and a carriage return takes no room and breaks no line; under `break-spaces` the spaces and tabs take room at a line's end too, a line may break after any of them but not before the first after a word, unless `overflow-wrap` or `word-break: break-word` lets words break and it does not fit, and `justify` widens those between words alone, [decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) and its longhands `white-space-collapse` (`collapse`, `preserve`, `preserve-breaks`, `break-spaces`) and `text-wrap-mode` (`wrap`, `nowrap`)
+- `text-align: justify` shares a line's room out at its spaces and beside ideographs, kana, their punctuation, emoji and boxes in the line, once between two of them, and not in Hangul, as in Chrome. `text-justify: inter-word` keeps it to the spaces, `none` shares none.
+- An ideographic space (U+3000) never collapses. A line may break after it, and at a line's end it hangs, with the spaces between it and another; `break-spaces` has it take room there, and `pre` keeps it on its line. It counts in a box's `max-content` width, and `justify` widens it, as in Chrome.
 - `text-wrap` and `text-wrap-style` ([below](#balanced-and-pretty-lines))
+- `ruby-align` (`space-around`, `space-between`, `center`, `start`): how a ruby's base or annotation stands in a column wider than it. The two `space-` values share the room out at the places `text-align: justify` takes, beside ideographs and at spaces, and centre a text that has none. Under `space-around`, the initial value, an annotation keeps at most its font size at each end, a base in a block of `text-align: justify` starts flush, and an `rt` whose `text-align` is neither `start` nor `justify` keeps to it, as in Chrome.
 - `hyphens` and `hyphenate-character` (a soft hyphen takes no room and shows nothing, but where its line breaks, which then ends in the hyphen; `none` breaks at none)
 - `text-box`
 - `text-box-trim` and `text-box-edge` ([below](#trimming-the-text-box))
+- `margin-trim` ([below](#trimming-the-margins-at-a-blocks-edges))
 - `tab-size`
 - `text-overflow`
 - `line-clamp` and `-webkit-line-clamp` ([below](#clamping-lines))
@@ -229,7 +239,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `background-color` `-image` `-repeat` (repeat, no-repeat, repeat-x, repeat-y, space, round, or one of repeat, no-repeat, space and round for each axis) `-attachment` (scroll, fixed, local) `-origin` `-clip` (border-box, padding-box, content-box, text) `-size` (lengths, percentages, auto, cover, contain) `-position`
 - `border` and its parts (solid, dashed, dotted, double, inset, outset, groove, ridge; sides of other colours meet on a smoothed diagonal, decision [0132](../99-decisions/0132-border-sides-are-mitered-pieces-smoothed-by-their-own-geometry.md); round corners in every style, width and colour, dashes and dots laid round them, decision [0149](../99-decisions/0149-rounded-sides-are-bands-of-the-ring-cut-to-their-side-as-chrome-paints-them.md))
 - `border-radius`
-- `border-image` (nine-patches)
+- `border-image` (nine-patches; a gradient as the source is drawn at the border image area's size, then cut as a picture)
 - `border-image-repeat` and `border-image-width`
 - `box-shadow`
 - `outline` (every border style, round corners too, and `auto`, Chrome's focus ring: a stroke two thirds of its width over a white one a third wide)
@@ -237,7 +247,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `perspective` and `perspective-origin`, and `transform-origin`'s z: computed, animated and read back as Chrome's, a laid out element's origins in pixels of its border box, drawing nothing ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md))
 - `transform` `transform-origin` (2D and 3D functions; a 3D one is drawn flattened, the box as seen along z without perspective, and `perspective()` as nothing, [decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md))
 - `translate`, `rotate` and `scale` (applied in that order, then `transform`, about `transform-origin`; a z and an axis other than z are kept and drawn flattened, the box as seen along z without perspective, [decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md); each grows its scroller's scrollable overflow and is hit where it is drawn, decision [0214](../99-decisions/0214-translate-rotate-and-scale-are-their-own-values-before-transform.md); any of the four makes its element the containing block of its fixed and absolute descendants, turns the overflow it adds to a vertical scroller, a line or the viewport, and is hit by a point whose pixel square reaches it, as Chrome's, decision [0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md); turned or skewed, a picture's, a border's and a border-image's edges are anti-aliased as Chrome's, decision [0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md))
-- `filter` (`blur()`, `brightness()`, `contrast()`, `grayscale()`, `hue-rotate()`, `invert()`, `opacity()`, `saturate()`, `sepia()`, `drop-shadow()`, in any list: the element and its content filtered as one picture, a stacking context holding its absolute and fixed descendants, decision 0118; and `url(#id)`, a `filter` element inside an `svg` element of the Document (`ui.Svg`, with `ui/svg` imported), its primitives run on the GPU over the element's picture, before or after functions in the same list, a list naming no such element left out as Chrome leaves it, a `url()` to another file refused as ui fetches none, decision [0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md))
+- `filter` (`blur()`, `brightness()`, `contrast()`, `grayscale()`, `hue-rotate()`, `invert()`, `opacity()`, `saturate()`, `sepia()`, `drop-shadow()`, in any list: the element and its content filtered as one picture, a stacking context holding its absolute and fixed descendants, decision 0118; and `url(#id)`, a `filter` element inside an `svg` element of the Document (`html.Svg`, with `ui/svg` imported), its primitives run on the GPU over the element's picture, before or after functions in the same list, a list naming no such element left out as Chrome leaves it, a `url()` to another file refused as ui fetches none, decision [0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md))
 - `backdrop-filter` (the same functions and `url(#id)` on what lies behind the element in its rounded border box, up to its backdrop root)
 - `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`; `mix-blend-mode` also `plus-lighter`, the element's colours and alpha added to its backdrop's up to white, as Chrome adds them)
 - `isolation` (decision 0130)
@@ -315,7 +325,7 @@ Lay a screen out with flex or grid; tables are for tabular data, floats for text
 go run ./examples/92-ui-kit -element floated
 ```
 
-A float leaves the flow for the left or right edge of its container, and the lines after it take the room beside it; a line whose first word is wider than that room goes below the float.
+A float leaves the flow for the left or right edge of its container, and the lines after it take the room beside it; a line whose first word is wider than that room goes below the float. In a block whose lines do not wrap (`white-space: nowrap` or `pre`), it stays beside the float and overflows.
 
 - `clear` puts a block below the floats of a side.
 - On a `br` (or `<br clear="all|left|right">`) it starts the next line below them, or, where the `br` ends its block's lines, has the block reach below them, as Chrome does; a `br` just before the end of an element clears nothing, as in Chrome ([decision 0218](../99-decisions/0218-a-br-clears-from-the-end-of-its-line-and-blocks-follow-the-floats-where-they-were-laid-out.md)).
@@ -427,14 +437,14 @@ A program scrolls by an element ([decision 0111](../99-decisions/0111-a-program-
 
 ### Snapping
 
-A scroll container snaps its scroll to its descendants as Chrome does ([decision 0163](../99-decisions/0163-scrolls-snap-and-glide-as-chromes-strategies-on-the-documents-clock.md)): `scroll-snap-type` (`none`, `x`, `y`, `block`, `inline` or `both`, then `mandatory` or `proximity`, the default) names the axes, and each element whose nearest scroll container it is and whose `scroll-snap-align` (`none`, `start`, `end`, `center`; block then inline) isn't `none` is a snap area, lined up with the container's snapport, its scrollport less `scroll-padding`, its own box grown by `scroll-margin`.
+A scroll container snaps its scroll to its descendants as Chrome does ([decision 0163](../99-decisions/0163-scrolls-snap-and-glide-as-chromes-strategies-on-the-documents-clock.md)): `scroll-snap-type` (`none`, `x`, `y`, `block`, `inline` or `both`, then `mandatory` or `proximity`, the default) names the axes, and each element whose nearest scroll container it is and whose `scroll-snap-align` (`none`, `start`, `end`, `center`; block then inline) isn't `none` is a snap area, lined up with the container's snapport, its scrollport less `scroll-padding`, its own box as its transforms and those round it show it, grown by `scroll-margin`.
 
 - `SetScroll`, a thumb let go, `ScrollIntoView`, `ScrollToStart` and a drag of the selection past the container's edge, once let go, land on the snap position nearest where they were sent; `ScrollBy` and each notch of the wheel on the nearest of those ahead, an arrow on the first ahead, a page key, Space and a click on the track on the nearest a page ahead among those from 0.4 of a page to a page away, a trackpad once two frames pass without it on the nearest ahead, and none past an area of `scroll-snap-stop: always`; with none ahead, a `mandatory` container lands on the nearest to where it began.
 - Such a relative scroll that snaps on one axis stays where it began on the other, and one that finds no area on any axis lands where it was sent, unsnapped, as Chrome's ([decision 0175](../99-decisions/0175-relative-snaps-keep-their-unsnapped-axes-and-a-held-track-pages-on.md)).
-- A `proximity` container snaps only within a third of its snapport, and an area bigger than the snapport lets the scroll rest anywhere it covers it.
+- A `proximity` container snaps only within a third of its snapport, and an area bigger than the snapport lets the scroll rest anywhere it covers it, where a layout that moves it leaves the scroll too; once it no longer covers it, the scroll goes to the nearest of its positions.
 - A container snapping on both axes lands where the areas it snaps to on each are seen together, as Chrome: each axis is searched among the areas that meet the snapport where the scroll goes on the other; when the two found don't show together, the axis nearer where the scroll was sent is kept and the other searched again among the areas seen with it, and with none found, it lands on an area aligned on both axes nearest the scroll.
-- Of areas lined up alike, one aligned on both axes is the one it is snapped to ([decision 0169](../99-decisions/0169-the-users-scrolls-glide-on-chromes-curves-and-two-axis-snaps-land-where-both-areas-show.md)).
-- The first layout snaps a container, and a layout that moves its areas snaps it again to the ones it was snapped to; when the areas found on its two axes aren't seen together, such a snap keeps the block axis's, or the axis's it alone was snapped on.
+- Of areas lined up alike, it is snapped to one that has the focus or holds it, else one that is or holds the Document's target; of several still, to the innermost inside the first in the document, else to one aligned on both axes, else to the first. The choice is made as the scroll snaps: a focus that comes later, scrolling nothing, does not change it.
+- The first layout snaps a container, and a layout that moves its areas snaps it again to the ones it was snapped to; when the areas on its two axes aren't seen together any more, such a snap keeps the one with the focus, else the Document's target, else the one on the axis it alone was snapped on, else the block axis's, and snaps the other axis again among the areas seen with it.
 - `scroll-padding` also keeps `ScrollIntoView` and `ScrollToStart` clear of a sticky header, and `scroll-margin` keeps room round the element they show.
 - On a scrolling viewport these are `html`'s.
 
@@ -467,6 +477,8 @@ The window itself does not scroll: `html` is the outermost box, and a screen tal
 The `font` shorthand is `[style] [small-caps] [weight] [stretch] size[/line-height] family, …`, as CSS writes it: `font: italic bold condensed 12px/1.5 Georgia, serif`; it resets `font-variant`, `font-feature-settings` and `font-kerning`. The system fonts (`caption`, `menu`…) are refused.
 
 A line's height and its baseline are Chrome's to the layout unit, at every size and device scale ([decision 0217](../99-decisions/0217-line-metrics-round-to-device-pixels-as-chromes.md)): `line-height: normal` is the face's ascent, descent and line gap rounded each to whole device pixels (on macOS the machine's Times, Helvetica and Courier stand 15% taller, as Chrome has them there), a number or a length floors to 1/64 of a device pixel, and the line's baseline stands below the ascent by half the leading floored to device pixels; `sub` and `super` move a box by a fifth or a third of its parent's font size and a device pixel more.
+
+A one-line field (`input`) has Chrome's line: it stands in the middle of the field whatever its `align-content`, also when the field is too short for it. It does without its `line-height`, as if it were `normal`, where that is no taller than the font's size, shorter than the field's own `height` (not its `min-height`), or where that `height` is a percentage. The caret of a field or a text area is as tall as the letters, however tall the line.
 
 ### Font faces
 
@@ -519,7 +531,7 @@ A `border-image` draws its corners and sides `border-image-width` thick and lays
 - `background-position` places the picture at that size and `background-repeat` tiles it at that size.
 - The `background` shorthand takes the size after the position and a slash: `background: url(beach.png) no-repeat center / cover`.
 - An SVG picture may have no size of its own either ([SVG pictures](01-document.md#svg-pictures)): with a `viewBox` alone `auto` is `contain`, with nothing it is the whole padding box, and it is drawn at the tile's size whatever that is.
-- A gradient has no size of its own: `auto`, `cover` and `contain` are the whole padding box, and a length or a percentage sizes the box the gradient is drawn in, which then repeats, so `background-size: 20px 20px` over a radial gradient makes dots.
+- A gradient has no size of its own: `auto`, `cover` and `contain` are the whole padding box, and a length or a percentage sizes the box the gradient is drawn in, which then repeats, so `background-size: 20px 20px` over a radial gradient makes dots. A batch of plain gradients, with nothing lit, rounded, masked or mixed, is drawn by a shader of its own that reads the same ramp and draws the same pixels, for less GPU time (#1378).
 - Where two tiles of a scaled picture meet, each keeps its own edge, where Chrome blends the two over a pixel.
 
 A background shows in the box `background-clip` names (the border box, so it shows between the dashes of a border), and its picture is placed in the one `background-origin` names (the padding box).
@@ -558,6 +570,15 @@ A background has as many layers as `background-image` has pictures, comma-separa
 
 - It takes `inset()` (with `round` and its corners' radii, a slash before the vertical ones), `xywh()` and `rect()` (computed as the `inset()` they leave), `circle()` and `ellipse()` (lengths, percentages, `closest-side`, `farthest-side`, and `at` a position of one, two or four values), `polygon()`, `path()` and `shape()` (each after an optional `nonzero` or `evenodd`; `shape()`'s commands `move`, `line`, `hline`, `vline`, `curve`, `smooth`, `arc` and `close`, `to` a position or `by` an offset, in lengths and percentages of the box), placed in `border-box` (the default), `padding-box`, `content-box` or `margin-box` (`fill-box` is the content box, `stroke-box` and `view-box` the border box).
 - A box alone cuts to that box with its rounded corners.
+- In Go, `style.Filter` and `style.BackdropFilter` take their functions in turn, and `style.ClipPath` one shape:
+
+```go
+style.Filter(style.Grayscale(1), style.Brightness(0.8))
+style.BackdropFilter(style.Blur(style.Px(6)))
+style.ClipPath(style.InsetShape(style.Percent(30), style.Px(0), style.Px(0), style.Px(0)))
+```
+
+  A sheet drops, with a warning as CSS's, what CSS has no text for: a negative blur, amount or radius, a percentage in a blur or a shadow, a polygon with no corner. `Filter` and `BackdropFilter` take no keyword and no late value; `ClipPath` takes both.
 - Its shape is drawn once into a mask the GPU cuts by, and the pointer is tested against the outline itself, as Chrome does: on a rectangle's left and top edges and not its right and bottom ones, on any other outline.
 - Two shapes of a kind in the same box transition and animate between each other (a polygon with as many points and the same fill rule; two `path()`s or two `shape()`s of the same commands, value by value); any other pair flips, as Chrome does.
 
@@ -566,6 +587,8 @@ A `url()` whose address is a `data:` one, base64 or percent-encoded, is read fro
 ## Controls drawn from their CSS
 
 A control keeps ui's own look while its `appearance` is `auto` (or one of the old keywords, `checkbox`, `menulist`…, which compute as written). With `appearance: none` it is drawn from its CSS alone, as Chrome draws it ([decision 0160](../99-decisions/0160-a-control-of-appearance-none-is-drawn-from-its-css-and-its-parts.md)): the user agent's rules of its look hold no more, so a checkbox or a radio is an empty box, 0 by 0 until sized, with no tick or dot; a select has no chevron; a text field takes a 2-point inset border and a button a 2-point outset one, as in Chrome's sheet. A checked checkbox or radio of ui's own look whose `accent-color` is set is filled (ringed) in it, the tick white or dark grey, whichever shows more.
+
+An element of no HTML tag is drawn from its CSS alone, whatever it does. With `appearance: auto`, one given `ui.Range()` or `ui.ShowProgress()` has the look of a range or a progress ([decision 0310](../99-decisions/0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md)).
 
 A range, a progress and a meter of `appearance: none` are drawn as boxes of their parts, styled as real pages style them:
 
@@ -627,7 +650,10 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 
 - `balance` breaks the block's first paragraph so, when it has up to six lines and at least three places to break, else narrows the width the whole block breaks at, to within a pixel, as far as it keeps as many lines, when it holds no forced break; its lines are still aligned in the block's width.
 - `pretty` breaks so the last four lines of each paragraph whose last line is a single word under a third of the line, or whose two lines before the last end in hyphens.
-- Both keep the lines as they were where the new ones would be more or fewer, where a word is too wide for its line, and in a block under a `line-clamp`, a `::first-line`, or whose lines go round floats.
+- Both keep the lines as they were where the new ones would be more or fewer, and where a word is too wide for its line, cut or not.
+- Under a `line-clamp` or a `-webkit-line-clamp`, both take the lines it shows for the whole paragraph, ending where they did.
+- Beside floats, `pretty` keeps the lines as they were. `balance` evens them where the text starts beside the floats, their room changes once, below them, and every line is as high as the block's own text: no image, no float among the words, nothing raised or lowered.
+- Under a `::first-line`, `balance` only narrows the width, and `pretty` keeps the lines as they were.
 - `text-wrap: nowrap` is `white-space`'s `nowrap`; `stable` breaks as `auto`.
 - Vertical lines balance, wrap pretty and break at soft hyphens the same way.
 
@@ -635,6 +661,16 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 h1, h2, figcaption { text-wrap: balance; }
 p { text-wrap: pretty; }
 ```
+
+### Trimming the margins at a block's edges
+
+`margin-trim` drops the margins of a block's children that meet its own top or bottom, so the first and the last need no rule of their own.
+
+- `block-start` trims the top, `block-end` the bottom, `block` both. The inline edges are refused, as in Chrome.
+- It holds past the block's own padding, and reaches a margin deeper down where it would collapse with the child's.
+- Empty blocks at the end lose both margins, and stand where the last block with a height ends.
+- In columns, only what stands first and last in the whole box is trimmed.
+- Floats, and the items of a flex or grid container, keep their margins.
 
 ### Trimming the text box
 
@@ -690,7 +726,7 @@ Between two printable ASCII characters a line breaks as in Chrome, by Blink's ow
 
 ### OpenType features
 
-Text is shaped by its face's OpenType tables as Chrome shapes it with HarfBuzz ([decision 0145](../99-decisions/0145-text-is-shaped-by-a-pure-go-opentype-layout-reader.md)): GSUB's ligatures and alternates and GPOS's kerning, by pairs and by classes, a space's with the words beside it included.
+Text is shaped by its face's OpenType tables as Chrome shapes it with HarfBuzz ([decision 0145](../99-decisions/0145-text-is-shaped-by-a-pure-go-opentype-layout-reader.md)): GSUB's ligatures and alternates and GPOS's kerning, by pairs and by classes, a space's with the words beside it included; a face without GPOS kerning is kerned by its old `kern` table, Microsoft's or Apple's (Times on macOS), whose pairs are read as they are seen, from left to right, even in text shown right to left. A space that collapses at the end of a block or before a forced break is not shaped with the word it follows.
 
 - Kerning (`kern`), the common and contextual ligatures (`liga`, `clig`, `calt`) and the face's required forms are on unless turned off; `font-variant-ligatures` (`dlig`, `hlig` and the rest; `none` turns them all off), `font-variant-numeric` (`lnum`, `onum`, `pnum`, `tnum`, `frac`, `afrc`, `ordn`, `zero`), `font-variant-east-asian`, `font-variant-alternates: historical-forms` (`hist`) and `font-kerning` ask for others, a non-zero `letter-spacing` turns the optional ligatures off, an `@font-face`'s `font-feature-settings` comes after them, and an element's `font-feature-settings` last, as in Chrome: `font-feature-settings: "ss01", "liga" 0`.
 - `font-variant-caps` takes the face's own capitals where it has them (`smcp`, `c2sc`, `pcap`, `c2pc`, `unic`, `titl`; petite capitals drawn by small ones where the face has only those, a unicase's capitals by `smcp` and `c2sc`), else synthesises them as Chrome does, the letters it makes small uppercased at 70% of the size; `font-synthesis` without `small-caps` stops only the synthesis, as in Chrome.
@@ -746,7 +782,7 @@ A logical property is a physical one, chosen by the element's `writing-mode` and
 - `text-overflow: ellipsis` cuts a line at its left, a select holds its arrow on its left, and a field's text and caret stand from its right.
 - Logical properties in `@keyframes` and `transition-property` move the side the element's direction gives them. ui's sheet gives `dir` its direction and a `bdo` and the block elements their `unicode-bidi`, as Chrome's.
 
-Each line is ordered by the Unicode Bidirectional Algorithm: Hebrew and Arabic letters are shown right to left among others, numbers and brackets take their place as UAX #9 says, every character with a mirrored glyph (brackets, `<`, `≤`, `«`…) drawn as it, and an inline element's `unicode-bidi` (`embed`, `isolate`, `bidi-override`, `isolate-override`, `plaintext`) opens and closes its part of the text as the bidi controls would; a block of `unicode-bidi: plaintext` takes its direction from its text. An inline element's margin, border and padding stay on the side its own direction gives them. Text is not shaped: Arabic shows each letter in its own form.
+Each line is ordered by the Unicode Bidirectional Algorithm: Hebrew and Arabic letters are shown right to left among others, numbers and brackets take their place as UAX #9 says, every character with a mirrored glyph (brackets, `<`, `≤`, `«`…) drawn as it, and an inline element's `unicode-bidi` (`embed`, `isolate`, `bidi-override`, `isolate-override`, `plaintext`) opens and closes its part of the text as the bidi controls would; a block of `unicode-bidi: plaintext` takes its direction from its text, each paragraph its own, so a line after a forced break may start on the other side. An inline element's margin, border and padding stay on the side its own direction gives them. Text is not shaped: Arabic shows each letter in its own form.
 
 ```css
 .chat { direction: rtl; }
@@ -766,7 +802,6 @@ What ui refuses on purpose is below; what it does not do yet is in [What is miss
 | `filter: url()`, `backdrop-filter: url()` to another file | a `filter` element in an `svg` element of the page, named `url(#id)` |
 | `mix-blend-mode: plus-darker`, as Chrome refuses it | the other blend modes |
 | `initial-letter-align`, as Chrome refuses it | the drop cap aligned on its capitals, as `initial-letter` sets it |
-| repeating gradients, colour hints | a gradient's plain stops |
 | at-rules but `@import`, `@font-face`, `@media`, `@container`, `@scope`, `@keyframes`, `@starting-style`, `@counter-style` and `@position-try` | not supported |
 
 ## Anchor positioning
@@ -800,8 +835,8 @@ An element with the `popover` attribute is hidden until shown: `doc.ShowPopover(
 - The element that showed a popover is its implicit anchor: `position-area` (or `position-anchor: auto` with `anchor()`) places a menu under its button.
 
 ```go
-open := ui.Button(ui.Attr("popovertarget", "menu"), ui.Text("Options"))
-menu := ui.Div(ui.ID("menu"), ui.Attr("popover", ""), ui.Style("position-area: bottom span-right"), items)
+open := html.Button(ui.Attr("popovertarget", "menu"), ui.Text("Options"))
+menu := html.Div(ui.ID("menu"), ui.Attr("popover", ""), css.Style("position-area: bottom span-right"), items)
 ```
 
 ## Animations
@@ -814,6 +849,26 @@ Decision [0114](../99-decisions/0114-animations-run-on-transitions-clock-over-th
 .card { animation: in 250ms ease-out both; }
 .spinner::before { content: ""; animation: spin 1s linear infinite; }
 ```
+
+In Go, `style.Keyframes` names the frames, `style.Animation` runs them, and the sheet holds them:
+
+```go
+pulse := style.Keyframes("pulse",
+	style.Frame(0, style.Opacity(1)),
+	style.Frame(0.5, style.Opacity(0.4)),
+	style.Frame(1, style.Opacity(1)),
+)
+low := style.Rule(selector.Class("low"), style.Animation(
+	style.AnimationPart{
+		Keyframes:  pulse,
+		Duration:   0.8,
+		Iterations: float32(math.Inf(1)),
+	},
+))
+sheet := style.Sheet("hud", low).WithKeyframes(pulse)
+```
+
+An animation whose frames no sheet of the Document holds runs nothing, with a warning, but in a page's own sheets.
 
 An `@keyframes` rule (`@-webkit-keyframes` under `ui.BrowserSheets()`) names keyframes at `from`, `to` and percentages, a list of them sharing a block; the last rule of a name wins, one inside an `@media` while its query holds.
 
@@ -831,7 +886,7 @@ Each property runs on the keyframes that set it; a missing 0% or 100% is the ele
 - Custom properties animate in keyframes, and transition when `transition-property` names them (`all` leaves them out, as in Chrome): a registered one (`@property`) interpolates as its type, item by item in a list of as many, `currentColor` as the element's colour, a `<transform-list>` function by function when both lists have the same; the rest, and every unregistered one, flip halfway, a transition of them running only under `transition-behavior: allow-discrete`.
 - What reads them with `var()` follows.
 
-A transition runs on any of those properties `transition-property` names, a shorthand standing for its longhands, between two values that interpolate; between two that don't, the new one shows at once, as in Chrome, unless the entry has `transition-behavior: allow-discrete` (also a word of the `transition` shorthand): then it flips halfway, and `display` keeps the box all along, so `transition: opacity 0.3s, display 0.3s allow-discrete` fades an element out before it goes to `none`.
+A transition runs on any of those properties `transition-property` names, a shorthand standing for its longhands, between two values that interpolate; between two that don't, the new one shows at once, as in Chrome, unless the entry has `transition-behavior: allow-discrete` (also a word of the `transition` shorthand): then it flips halfway, and `display` keeps the box all along, so `transition: opacity 0.3s, display 0.3s allow-discrete` fades an element out before it goes to `none`. A name no property has is kept and moves nothing, as in Chrome; a sheet that is not read as a browser's warns of it, as it is most often misspelt.
 
 - An element that showed no box (its first style, or one out of `display: none`) transitions nothing, unless an `@starting-style` rule matches it: its transitions then start from the style those rules give it, which fades an element in as it appears.
 - A child's own transition of a value it inherits runs to its parent's end value, whatever the parent's transition shows meanwhile.
@@ -861,6 +916,16 @@ A pseudo-element ends its selector, after any compound: `.card:hover::before`, `
 #contents ul li::marker { content: "+ "; }
 ```
 
+In Go, the parts of `content` are a list, each counter a name and a number, and `quotes` its marks two by two:
+
+```go
+style.Rule(selector.Tag("h4"), style.CounterIncrement(style.Count("chapter", 1)))
+style.Rule(selector.Tag("h4").Before(), style.Content(style.ContentOf(
+	style.CounterText("chapter", style.ListUpperRoman),
+	style.Text(". "),
+)))
+```
+
 ```
 go run ./examples/92-ui-kit -element generated
 ```
@@ -870,7 +935,7 @@ go run ./examples/92-ui-kit -element generated
 | `"text"` | a string; several values side by side are joined |
 | `attr(name)` | the element's attribute, empty without it; it follows the attribute |
 | `url(picture.png)` | the picture at its own size, an inline box |
-| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default) |
+| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default; `none` is no counter style, so it is refused, where Chrome takes it) |
 | `counters(name, "separator")`, `counters(name, "separator", style)` | every counter of that name from the outermost in, joined |
 | `open-quote`, `close-quote`, `no-open-quote`, `no-close-quote` | a quotation mark of `quotes` at the depth, and one level deeper or back |
 | `<values> / "alternative text"` | the values; the alternative text is read and not used |
@@ -959,7 +1024,7 @@ A list numbers its items with the same counters: `ol`, `ul` and `menu` reset `li
 
 `::first-letter` is a box round the first letter of a block's first line, with the punctuation before and after it (`"W` of `"Well,"`), wherever that letter is: in an inline element, in `::before`'s text, in the first child block. It takes what `::first-line` takes, and margins, padding, borders, their radii and `float`: a floated letter is a drop cap, the lines going round it. It inherits from the element its letter is in. Under `white-space: pre` or `pre-wrap` the spaces before the letter go into its box, at its size; a translated text gives the letter of what the translation says; and a press or a drag on the letter places the caret in its text, as on the rest of it. A picture, a control, an inline block or a `br` before any text leaves the block none, as in Chrome.
 
-`initial-letter` on a `::first-letter` makes the drop cap as Chrome does, without sizing it by hand: `initial-letter: 3` sizes the letter so its capitals reach from the cap height of the first line to the baseline of the third, floats it at the start of the line, its box as wide as the letter's ink and as tall as its capitals, and the lines beside it go round. A second value is the line its baseline sits on: `3 2` raises it a line above the first, which moves down to make room, `2 raise` is `2 1`, and `drop`, the default, is the size rounded down, as Chrome 158: `2.5` sinks two lines and rises half a line above the first. Its padding, borders and margins go round that box.
+`initial-letter` on a `::first-letter` makes the drop cap as Chrome does, without sizing it by hand: `initial-letter: 3` sizes the letter so its capitals reach from the cap height of the first line to the baseline of the third, floats it at the start of the line, its box as wide as the letter's ink and as tall as its capitals, and the lines beside it go round. A second value is the line its baseline sits on: `3 2` raises it a line above the first, which moves down to make room, `2 raise` is `2 1`, and `drop`, the default, is the size rounded down, as Chrome 158: `2.5` sinks two lines and rises half a line above the first. Its padding, borders and margins go round that box. It inherits `text-indent`, which moves it once with the line and once more in its own box.
 
 In vertical text the drop cap is the horizontal one turned, in every writing mode: its capitals reach across the lines from the side the blocks start on, and its box runs down the line as far as its ink, a letter turned with the line by its width, one standing upright (an ideograph, or any letter under `text-orientation: upright`) by its height in its room ([decision 0223](../99-decisions/0223-a-vertical-drop-cap-is-the-horizontal-one-turned-and-an-element-is-never-one.md)). As in Chrome, `initial-letter` on an element, the first span or picture of a block included, is read and changes nothing: make the drop cap from the block's `::first-letter`. `initial-letter-align` is refused, as Chrome refuses it.
 
@@ -1037,14 +1102,14 @@ Decision [0086](../99-decisions/0086-media-queries-are-answered-for-the-document
 @media (max-width: 600px) { .side { width: auto; } }
 ```
 
-An `@media` rule applies while its query holds for the Document's viewport: the size the Document is laid out in, in its own pixels, so a window 1000 points wide under a `Zoom` of 2 is 500 wide. The rules follow a resize: one that crosses a query's boundary restyles the elements the rules it turns on or off can match, as a sheet added does (the whole Document where such a rule reaches beyond its keys: a selector without an id, a class or a tag, an `@container` or `@scope` rule), and one that crosses none restyles nothing.
+An `@media` rule applies, its `@property` and `@function` rules too, while its query holds for the Document's viewport: the size the Document is laid out in, in its own pixels, so a window 1000 points wide under a `Zoom` of 2 is 500 wide. The rules follow a resize: one that crosses a query's boundary restyles the elements the rules it turns on or off can match, as a sheet added does (the whole Document where such a rule reaches beyond its keys: a selector without an id, a class or a tag, an `@container` or `@scope` rule), and one that crosses none restyles nothing.
 
 | Media queries | |
 |---|---|
 | `all`, `screen` | hold; `print` and any other type never do |
 | `width`, `height`, `aspect-ratio`, `resolution`, each with `min-` and `max-` | the viewport and the window's pixel ratio; lengths in `px`, `em` and `rem` (16px), the other absolute units too, the viewport's (`vw`, `vh`, `vmin`, `vmax`, and their `s`, `l` and `d` forms), the initial font's (`ex`, `ch`, `cap`, `ic`, `lh` and their root ones, measured in the Document's initial family at 16px), and a `calc()`, `min()`, `max()` or `clamp()` of them, as `(max-width: calc(1120px - 1px))` or `(min-width: calc(50vh + 100px))`; ranges as `(width >= 600px)` and `(400px <= width < 900px)` |
 | `orientation` | `portrait` when the viewport is as high as wide or higher |
-| `device-width`, `device-height`, `device-aspect-ratio` | the viewport's: ui knows no screen |
+| `device-width`, `device-height`, `device-aspect-ratio` | the screen the window is on, as `win.ScreenSize()` has it; where none is known, the viewport of the outermost Document |
 | `hover`, `pointer` | `hover` and `fine`: a mouse; `none` and `coarse` while the pointer last used is a finger on a touchscreen, until the mouse moves (a trackpad's fingers are the mouse's) |
 | `any-hover`, `any-pointer` | `hover` and `fine`, and `coarse` too after a finger on a touchscreen; `none` and `coarse` alone on a Document with `ui.TouchOnly()` |
 | `prefers-color-scheme` | `light`; [the program's or the system's](#the-users-preferences) |
@@ -1064,7 +1129,15 @@ A Document answers light and no preference, the same on every machine, until the
 
 ```go
 prefs := platform.NewPreferences()
-doc := ui.NewDocument(ui.Stylesheet(files, "ui/menu.css"), ui.Preferences(prefs))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	css.Stylesheet(files, "ui/menu.css"),
+	ui.Preferences(prefs),
+)
 win.Add(doc)
 w := ember.New().AddEntities(win, prefs)
 ```
@@ -1122,7 +1195,7 @@ A container's size doesn't come from what it holds, as in Chrome: an `inline-siz
 | `@keyframes` inside `@container` | apply whatever the container, as in Chrome, which never asks their condition |
 | `scroll-state(stuck: top)`, `scroll-state(scrollable: y)`, `scroll-state(scrolled: bottom)`, `scroll-state(snapped: x)`, alone or joined by `and`, `or`, `not` inside | a `container-type: scroll-state` container's scroll state (with `size` or `inline-size` too): the sides a sticky container is stuck to, the sides a scroll container can still scroll toward and those its last scroll by the user or `ScrollBy` went toward on each axis (`top`… `left`, `block-start`… `inline-end`, `x`, `y`, `block`, `inline`; `none` before any), the axes a snap area is snapped on by its container (`x`, `y`, `block`, `inline`, `both`, `none`), answered after each layout and each scroll |
 
-A malformed condition (`@container none (…)`, a name after the query) drops the rule, as Chrome drops it. `doc.MatchedRules(n)` names the `@container` rules a match stands in.
+A malformed condition (`@container none (…)`, a name after the query) drops the rule, as Chrome drops it. `css.MatchedRules(doc, n)` names the `@container` rules a match stands in.
 
 ## Nesting and scope
 
@@ -1153,35 +1226,45 @@ A style rule holding rules is written back (`Sheet.Rules`, an exported page) as 
 
 ## Where a sheet came from
 
-A `url()` in a sheet is read beside the sheet: `ui.Stylesheet(fsys, "ui/tool.css")` reads `url(img/panel.png)` as `ui/img/panel.png` of its files. A sheet fetched from elsewhere and given as text says where it came from, and its `url()` are fetched from there by the Document's `ui.FetchImages`:
+A `url()` in a sheet is read beside the sheet: `css.Stylesheet(fsys, "ui/tool.css")` reads `url(img/panel.png)` as `ui/img/panel.png` of its files. A sheet fetched from elsewhere and given as text says where it came from, and its `url()` are fetched from there by the Document's `ui.FetchImages`:
 
 ```go
 ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	ui.FetchImages(web.Images(page)),
-	ui.CSS(text, ui.From("https://cdn.example/site/css/main.css")), // url(../img/wall.png) is https://cdn.example/site/img/wall.png
+	css.CSS(text, ui.From("https://cdn.example/site/css/main.css")), // url(../img/wall.png) is https://cdn.example/site/img/wall.png
 )
 ```
 
-`sheet.From()` reads it back. A `url()` in a style attribute is the page's, resolved by the fetcher. `@font-face` files are read from a `Stylesheet`'s files, and fetched from the sheet's address with [`ui.FetchFonts`](01-document.md#fonts-that-arent-files), and so are the sheets it imports, with `ui.FetchSheets` ([below](#imported-sheets)).
+`sheet.From()` reads it back. A `url()` in a style attribute is the page's, resolved by the fetcher. `@font-face` files are read from a `Stylesheet`'s files, and fetched from the sheet's address with [`ui.FetchFonts`](01-document.md#fonts-that-arent-files), and so are the sheets it imports, with `css.FetchSheets` ([below](#imported-sheets)).
 
 ## Imported sheets
 
 Decision [0112](../99-decisions/0112-imported-sheets-are-fetched-and-spliced-where-the-import-stands.md).
 
-An `@import` brings another sheet's rules in where it stands, as in a browser. A `Stylesheet` reads the sheets it imports beside it in its file system; any other sheet, or one its files lack, has them fetched by the Document's `ui.FetchSheets`, from the importing sheet's address:
+An `@import` brings another sheet's rules in where it stands, as in a browser. A `Stylesheet` reads the sheets it imports beside it in its file system; any other sheet, or one its files lack, has them fetched by the Document's `css.FetchSheets`, from the importing sheet's address:
 
 ```go
 doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	ui.BrowserSheets(),
-	ui.CSS(`@import url(theme.css) layer(theme) (min-width: 600px); body { margin: 0; }`,
+	css.CSS(`@import url(theme.css) layer(theme) (min-width: 600px); body { margin: 0; }`,
 		ui.From("https://site.example/css/site.css")), // theme.css is https://site.example/css/theme.css
-	ui.FetchSheets(web.Sheets("https://site.example/")),
+	css.FetchSheets(web.Sheets("https://site.example/")),
 )
 ```
 
 | | |
 |---|---|
-| `ui.SheetFetcher` | `func(url, sheet string) ([]byte, error)`: the sheet's text for the address its `@import` names, in full when the importing sheet says where it came from (`ui.From`), beside its name otherwise; `sheet` is the importing sheet's address, what a request gives as its referrer |
+| `css.SheetFetcher` | `func(url, sheet string) ([]byte, error)`: the sheet's text for the address its `@import` names, in full when the importing sheet says where it came from (`ui.From`), beside its name otherwise; `sheet` is the importing sheet's address, what a request gives as its referrer |
 | `web.Sheets(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Fonts`: a sheet served as a type other than `text/css` (none is taken, as Chrome takes it), over `web.MaxSheetBytes` (8 MB) or slower than `web.Timeout` is an error |
 | `doc.SheetsLoading()` | how many imported sheets are on their way |
 | `ui.Encoding(label)` (a `SheetOption`) | the encoding a sheet given as text was decoded from, which the sheets it imports fall back to; UTF-8 without it |
@@ -1191,38 +1274,38 @@ doc := ui.NewDocument(
 - An imported sheet's own imports are followed from its address. An import of a sheet it is imported through (`a.css` importing `b.css` importing `a.css`) stops there with a warning, as Chrome stops it.
 - An `@import` after any rule but `@charset` and `@layer` statements, or inside a block, is ignored with a warning, as browsers ignore it.
 - A sheet's bytes, a `Stylesheet`'s, an imported one's, are decoded as CSS Syntax decodes them (`css.Decode`): its byte order mark, then its `@charset "…";` (UTF-16 read as UTF-8), then the encoding of the sheet that imports it, then UTF-8, by the Encoding Standard's labels. `ui.Encoding(label)` names the encoding a sheet given as text was decoded from (a linked sheet's, or the page's of a style element), which its imports fall back to. A fetcher that got a charset with a sheet gives it back as UTF-8 behind a byte order mark, which wins ([decision 0230](../99-decisions/0230-a-sheet-is-decoded-as-css-syntax-decodes-bytes.md)).
-- A sheet is fetched once per Document, however many imports name it, and stands in each of their places. Until it lands the Document shows without it, then styles again, once a frame for all that landed. Its warnings, its `@font-face` rules and a failed fetch are the Document's, each with the sheet's address, and `doc.MatchedRules` names an imported rule by the sheet it came from.
-- Without `ui.FetchSheets`, an `@import` no file system holds is a warning, and the sheet shows without it.
+- A sheet is fetched once per Document, however many imports name it, and stands in each of their places. Until it lands the Document shows without it, then styles again, once a frame for all that landed. Its warnings, its `@font-face` rules and a failed fetch are the Document's, each with the sheet's address, and `css.MatchedRules` names an imported rule by the sheet it came from.
+- Without `css.FetchSheets`, an `@import` no file system holds is a warning, and the sheet shows without it.
 - `TestImportsCascadeAsChromes` (package `ui/web`) has Chrome and ui follow the same imports from a local server: order, a layer named before the import, media at two widths, `supports()`, a nested import, a cycle, a sheet imported twice, a sheet of the wrong type, one missing, one after a rule.
 
 ## Sheets changed while a Document shows
 
-A Document's stylesheets are `*ui.Sheet`s, in the order the cascade takes them: those its options gave, and those added since. A tool that edits a screen's look, or a page whose scripts write its styles, changes them there ([decision 0097](../99-decisions/0097-a-documents-sheets-are-changed-through-handles-once-a-frame.md)):
+A Document's stylesheets are `*css.Sheet`s, in the order the cascade takes them: those its options gave, and those added since. A tool that edits a screen's look, or a page whose scripts write its styles, changes them there ([decision 0097](../99-decisions/0097-a-documents-sheets-are-changed-through-handles-once-a-frame.md)):
 
 ```go
-theme := doc.AddSheet(`.card { width: 260px; }`)                  // after the others: wins at equal specificity
-reset := doc.InsertSheet(theme, `* { margin: 0; }`)                // before theme: loses to it
-theme.InsertRule(len(theme.Rules()), `.card:hover { color: #e0a040; }`)
-theme.SetMedia("(min-width: 600px)")
+theme := css.AddSheet(doc, `.card { width: 260px; }`)                  // after the others: wins at equal specificity
+reset := css.InsertSheet(doc, theme, `* { margin: 0; }`)                // before theme: loses to it
+css.InsertRule(theme, len(theme.Rules()), `.card:hover { color: #e0a040; }`)
+css.SetMedia(theme, "(min-width: 600px)")
 reset.Remove()
 ```
 
 | | |
 |---|---|
-| `doc.AddSheet(text, opts…)` | a sheet after the Document's others, read as `ui.CSS` reads one: `ui.From(address)`, `ui.Media(query)` |
-| `doc.InsertSheet(before, text, opts…)` | the same before the sheet `before`, which then wins where both say the same; after them all for nil |
-| `ui.PrepareSheet(text, opts…)`, `doc.AddPrepared(p)`, `doc.InsertPrepared(before, p)`, `ui.CSSPrepared(p)` | a sheet read ahead, on any goroutine, where its text arrives (`ui.AsBrowser()` reads it as a Document under `ui.BrowserSheets()` does), and taken at the frame as AddSheet, InsertSheet and `ui.CSS` take a text, parsing nothing there; a Document whose setting differs reads it again. A text read lately by any Document is not parsed again: the parsed sheets are kept, `ui.DefaultKeptSheets` (16 MB) of text at most or what `ui.KeepParsedSheets(bytes)` says (0 keeps none), the least recently read leaving first (decision [0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)) |
-| `doc.StyleSheets()` | the Document's sheets in cascade order, those of `ui.Stylesheet`, `ui.CSS` and `kit.Theme()` first |
-| `sheet.Replace(text)`, `sheet.Text()` | another text for the sheet, read as the first was; its text |
+| `css.AddSheet(doc, text, opts…)` | a sheet after the Document's others, read as `css.CSS` reads one: `ui.From(address)`, `css.InMedia(query)` |
+| `css.InsertSheet(doc, before, text, opts…)` | the same before the sheet `before`, which then wins where both say the same; after them all for nil |
+| `css.PrepareSheet(text, opts…)`, `css.AddPrepared(doc, p)`, `css.InsertPrepared(doc, before, p)`, `css.CSSPrepared(p)` | a sheet read ahead, on any goroutine, where its text arrives (`ui.AsBrowser()` reads it as a Document under `ui.BrowserSheets()` does), and taken at the frame as AddSheet, InsertSheet and `css.CSS` take a text, parsing nothing there; a Document whose setting differs reads it again. A text read lately by any Document is not parsed again: the parsed sheets are kept, `ui.DefaultKeptSheets` (64 MB) of memory at most, a sheet taking many times its text, or what `css.KeepParsedSheets(bytes)` says (0 keeps none), the least recently read leaving first (decision [0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)) |
+| `doc.StyleSheets()` | the Document's sheets in cascade order, those of `css.Stylesheet`, `css.CSS` and `kit.Theme()` first |
+| `css.Replace(sheet, text)`, `css.Text(sheet)` | another text for the sheet, read as the first was; its text |
 | `sheet.Remove()` | out of the Document, which looks as it did without it |
-| `sheet.Media()`, `sheet.SetMedia(query)` | the media query list its rules apply under, as a `style` element's `media`; `""` for always |
+| `css.MediaText(sheet)`, `css.SetMedia(sheet, query)` | the media query list its rules apply under, as a `style` element's `media`; `""` for always |
 | `sheet.Disabled()`, `sheet.SetDisabled(off)` | its rules left out of the cascade, its place kept |
 | `sheet.Rules()` | its top-level rules as CSS: each style rule, one holding rules with its declarations and each rule on a line of their own as CSSOM writes it, each at-rule with what it holds as written |
-| `sheet.InsertRule(i, text)`, `sheet.DeleteRule(i)` | one rule put before rule `i`, or taken out. Only the new rule is read. A rule ui reads part of is taken, what it drops a warning; the error is for a text that is no one rule, `ui.ErrNoRule` for an `i` out of range |
+| `css.InsertRule(sheet, i, text)`, `sheet.DeleteRule(i)` | one rule put before rule `i`, or taken out. Only the new rule is read. A rule ui reads part of is taken, what it drops a warning; the error is for a text that is no one rule, `ui.ErrNoRule` for an `i` out of range |
 
 - However many sheets change between two frames, and however often, the Document works its cascade out once, at the next frame, and lays out only what the new styles move. A thousand rules inserted one by one cost about 5 ms to read.
-- A run-time sheet is read as the Document's others: under `ui.BrowserSheets()` as a browser's, its `@media` answered for the viewport as it is resized, its `@layer` names shared with the other sheets, its warnings in `doc.Warnings()`. An `@font-face` in it is read as in `ui.CSS`, one inserted as a rule too, and its face goes with the sheet removed or disabled, or the rule deleted, each file read or fetched once however often its face comes back; its `@import` rules are followed as `ui.CSS`'s.
-- `doc.MatchedRules` and `doc.ComputedStyle` read the sheets as they stand, without waiting for the frame. A rule of a run-time sheet is named by its sheet (`style`, with its `From`), and one inserted alone stands at line 1 of its own text.
+- A run-time sheet is read as the Document's others: under `ui.BrowserSheets()` as a browser's, its `@media` answered for the viewport as it is resized, its `@layer` names shared with the other sheets, its warnings in `doc.Warnings()`. An `@font-face` in it is read as in `css.CSS`, one inserted as a rule too, and its face goes with the sheet removed or disabled, or the rule deleted, each file read or fetched once however often its face comes back; its `@import` rules are followed as `css.CSS`'s.
+- `css.MatchedRules` and `css.ComputedStyle` read the sheets as they stand, without waiting for the frame. A rule of a run-time sheet is named by its sheet (`style`, with its `From`), and one inserted alone stands at line 1 of its own text.
 - Each step of `TestSheetsChangedWhileADocumentShowsLayOutAsChromes` lays out as Chrome given the same sheets: a rule added later wins or loses by order, specificity and importance, and a removed sheet leaves the look before it.
 
 ## Browser sheets
@@ -1234,7 +1317,7 @@ A sheet written for browsers holds what a game's sheet never does: prefixes of f
 | With `ui.BrowserSheets()` | |
 |---|---|
 | `@supports` | answered: a declaration is supported when ui reads it without a warning, `selector()` when ui reads the selector; `not`, `and`, `or` as in CSS. The rules of a condition that fails go without a word |
-| `@layer` | real cascade layers: statements, blocks, nested and dotted names, anonymous layers; a later layer wins, unlayered rules win over every layer, and `!important` turns the order round. Layers are the Document's, shared by its sheets in order |
+| `@layer` | real cascade layers: statements, blocks, nested and dotted names, anonymous layers; a later layer wins, unlayered rules win over every layer, and `!important` turns the order round. `@property` and `@function` rules of one name follow the same order. Layers are the Document's, shared by its sheets in order |
 | `user-select` | `auto` on the root, so the page's text is selected and copied as in a browser ([Selecting text](#selecting-text)) |
 | `box-sizing` | `content-box` unless the sheet says otherwise, as in a browser's own sheet. Sized by their border as in Chrome: `button`, `select`, `table`, `progress`, `meter`, and `input` of type checkbox, radio, button, submit, reset, search and color (`TestChromeSizesTheSameBoxesByTheirBorder`) |
 | `text-align` of a control | `start` on `input`, `select` and `textarea`, `center` on an `input` of type button, submit and reset, whatever their parent's, as in Chrome (`TestChromeAlignsTheTextOfControlsAsABrowsersSheetDoes`); without the option a control takes its parent's |
@@ -1247,11 +1330,11 @@ Chrome's legacy gradients are read as the plain ones it draws: `-webkit-linear-g
 
 A prefixed name read as a plain one keeps its place in the cascade, so `-webkit-transform: rotate(3deg); transform: none` ends as `none` and the other order as the rotation. A warning about one names it as it was written.
 
-What ui can't do stays a warning with the option too: a property or value Chrome reads and ui doesn't (`columns`, `-webkit-line-clamp`, `display: -webkit-box`, `-webkit-fill-available`, a `-webkit-gradient()`), `@font-face` in a sheet given as text without `ui.FetchFonts`, `@import` without `ui.FetchSheets`. A declaration ui refuses whose value holds another engine's word (`transition: opacity 1s, -moz-transform 1s`) goes whole without a word.
+What ui can't do stays a warning with the option too: a property or value Chrome reads and ui doesn't (`columns`, `-webkit-line-clamp`, `display: -webkit-box`, `-webkit-fill-available`, a `-webkit-gradient()`), `@font-face` in a sheet given as text without `ui.FetchFonts`, `@import` without `css.FetchSheets`. A declaration ui refuses whose value holds another engine's word (`transition: opacity 1s, -moz-transform 1s`) goes whole without a word.
 
 ### Vendor prefixes
 
-One table for each vendor, as `ui/css/vendors.go` has them. `-webkit-`'s lists are Chrome's own: a test asks the Chrome the suite runs which plain property each `-webkit-` name sets (`TestChromeReadsWebkitPropertiesAsTheTable`), and another that it knows no name of the other four.
+One table for each vendor, as `css/vendors.go` has them. `-webkit-`'s lists are Chrome's own: a test asks the Chrome the suite runs which plain property each `-webkit-` name sets (`TestChromeReadsWebkitPropertiesAsTheTable`), and another that it knows no name of the other four.
 
 #### `-webkit-`
 

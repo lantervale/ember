@@ -5,10 +5,13 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Controls of appearance: none lose their own look's size and borders as
@@ -28,19 +31,19 @@ input[type="range"] { width: 100px; }
 .four::-webkit-slider-runnable-track { height: 4px; margin: 3px 0; }
 .thumb::-webkit-slider-thumb { appearance: none; width: 10px; height: 24px; }
 .padded::-webkit-slider-runnable-track { padding: 2px 0; border: 1px solid #000; }`
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	none := ui.Class("none")
 	d.Body().Append(
-		ui.Div(ui.Input(ui.Type("checkbox"), none), ui.Input(ui.Type("checkbox"), ui.Checked(true), none),
-			ui.Input(ui.Type("radio"), ui.Class("none", "sized")), ui.Input(ui.Type("checkbox"))),
-		ui.Div(ui.Select(none, ui.Option(ui.Text("Walls"))), ui.Select(ui.Option(ui.Text("Walls")))),
-		ui.Div(ui.Input(ui.Value("text"), none), ui.Button(ui.Text("Button"), none), ui.Textarea(none)),
-		ui.Div(ui.Input(ui.Type("range"), none), ui.Input(ui.Type("range"), ui.Class("none", "four")),
-			ui.Input(ui.Type("range"), ui.Class("none", "thumb")),
-			ui.Input(ui.Type("range"), ui.Class("none", "thumb", "padded")),
-			ui.Input(ui.Type("range"), ui.Class("none", "four", "thumb"))),
+		html.Div(html.Input(ui.Type("checkbox"), none), html.Input(ui.Type("checkbox"), ui.Checked(true), none),
+			html.Input(ui.Type("radio"), ui.Class("none", "sized")), html.Input(ui.Type("checkbox"))),
+		html.Div(html.Select(none, html.Option(ui.Text("Walls"))), html.Select(html.Option(ui.Text("Walls")))),
+		html.Div(html.Input(ui.Value("text"), none), html.Button(ui.Text("Button"), none), html.Textarea(none)),
+		html.Div(html.Input(ui.Type("range"), none), html.Input(ui.Type("range"), ui.Class("none", "four")),
+			html.Input(ui.Type("range"), ui.Class("none", "thumb")),
+			html.Input(ui.Type("range"), ui.Class("none", "thumb", "padded")),
+			html.Input(ui.Type("range"), ui.Class("none", "four", "thumb"))),
 	)
-	r := chrome.Match(t, d, geom.V2(640, 400))
+	r := uichrome.Match(t, d, geom.V2(640, 400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -50,18 +53,18 @@ input[type="range"] { width: 100px; }
 func TestAppearanceComputesAsChromes(t *testing.T) {
 	words := []string{"none", "auto", "textfield", "menulist-button", "checkbox", "radio", "button", "listbox",
 		"menulist", "meter", "progress-bar", "searchfield", "textarea", "base-select"}
-	d := ui.NewDocument()
+	d := usual.Document()
 	var els []*ui.Node
 	for _, w := range words {
-		els = append(els, ui.Div(ui.Style("appearance: "+w)))
+		els = append(els, html.Div(css.Style("appearance: "+w)))
 	}
-	els = append(els, ui.Input(), ui.Button(), ui.Select(), ui.Textarea(), ui.Progress(), ui.Meter(),
-		ui.Input(ui.Type("checkbox")), ui.Input(ui.Type("range")), ui.Div())
+	els = append(els, html.Input(), html.Button(), html.Select(), html.Textarea(), html.Progress(), html.Meter(),
+		html.Input(ui.Type("checkbox")), html.Input(ui.Type("range")), html.Div())
 	d.Body().Append(els...)
 	d.Layout(geom.V2(400, 300))
 	// The page's own-look sheet keeps Chrome from drawing its controls;
 	// out of the way, Chrome's cascade says what appearance computes to.
-	got, err := chrome.StylesAfter(d, geom.V2(400, 300), []string{"appearance"},
+	got, err := uichrome.StylesAfter(d, geom.V2(400, 300), []string{"appearance"},
 		`document.querySelector("style[data-ember-own-look]").remove();`)
 	if err != nil {
 		t.Fatal(err)

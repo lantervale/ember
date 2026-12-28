@@ -15,6 +15,8 @@ d.Body().Append(inspector)
 d.Show(inspector)
 ```
 
+Appending a window draws nothing: it is closed until `d.Show(inspector)`, and no warning says so, as a closed window is a normal state.
+
 | Option | Default | |
 |---|---|---|
 | `kit.Toolbar(args…)` | none | a row above the body |
@@ -43,6 +45,8 @@ d.Show(inspector)
 | `ui.WindowFolded{Node, Folded}` | its minimise light folded or unfolded it, or the zoom light unfolded it |
 
 Each fires once, when the gesture ends; a press on the bar without moving fires nothing. Callbacks: `ui.OnMove`, `OnResize`, `OnFold`.
+
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. It is drawn from `kit.WindowColor`, `kit.WindowBarColor` and `kit.WindowEdgeColor`.
 
 | CSS | |
 |---|---|

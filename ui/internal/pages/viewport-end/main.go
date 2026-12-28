@@ -6,12 +6,12 @@ package main
 
 import (
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
 
 func main() {
 	d := pages.TallPage()
-	dom.Data(d.HTML()).Scroll = geom.V2(0, 1e6)
+	dom.Data(d.HTML()).SetScroll(geom.V2(0, 1e6))
 	pages.Run(d, 320, 260)
 }

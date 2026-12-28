@@ -5,20 +5,22 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 func computedBaseline(t *testing.T, sheet, property string) string {
 	t.Helper()
-	parent := ui.Div()
-	box := ui.Span()
+	parent := html.Div()
+	box := html.Span()
 	parent.Append(box)
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(parent)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, property)
+	value, _ := css.ComputedValue(d, box, property)
 
 	return value
 }

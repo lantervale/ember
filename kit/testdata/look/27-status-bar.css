@@ -1,0 +1,2 @@
+/* StatusBar: its parts in a row, a hidden one left alone. The rest is the bar's own style. */
+:where(.kit-status-bar:not([hidden])) { display: flex; }

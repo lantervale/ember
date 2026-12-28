@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestEachLayoutPointsEveryNodeAtItsBox(t *testing.T) {
@@ -21,10 +21,10 @@ func TestEachLayoutPointsEveryNodeAtItsBox(t *testing.T) {
 	}{
 		{"a row moved", func() { list.Append(items[2]) }},
 		{"a row's text", func() { items[7].SetText("seventh") }},
-		{"a row removed", func() { list.Remove(removed) }},
+		{"a row removed", func() { removed.Remove() }},
 		{"the row back", func() { list.Append(removed) }},
 		{"a row hidden", func() { items[9].SetAttr("style", "display: none") }},
-		{"a row removed for good", func() { list.Remove(items[11]) }},
+		{"a row removed for good", func() { items[11].Remove() }},
 	} {
 		step.change()
 		d.Layout(geom.V2(300, 200))
@@ -46,7 +46,7 @@ func TestACellChangeInABigTablePlacesItsPathAlone(t *testing.T) {
 		rows = append(rows, r)
 		body.Append(r)
 	}
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(Table(body))
 	d.Layout(geom.V2(400, 300))
 	rows[3].Children()[1].SetText("7 KB")

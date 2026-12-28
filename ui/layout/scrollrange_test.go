@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // A 120-point box whose 15-point gutters hold no bar, its content 300
@@ -46,5 +46,42 @@ func TestAStableGuttersSidewaysRangeIsChromes(t *testing.T) {
 		overflow: overflowRect{rect: rect{r: 100, b: 40}}})
 	if content != geom.V2(100, 40) || start != (geom.Vec2{}) {
 		t.Errorf("content that fits keeps its overflow: %v from %v", content, start)
+	}
+}
+
+func TestAStableGutterHoldsNoBarForLessThanAPixelOfOverflow(t *testing.T) {
+	const wide, port, gutter = 300, 105, 15
+	st := computed.Initial()
+	st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
+	st.GutterStable, st.ScrollbarWidth, st.ScrollbarHeight = true, gutter, gutter
+
+	for long, bar := range map[float32]float32{80: 0, 80.4: 0, 80.5: gutter} {
+		f := placed{size: size{w: port + gutter, h: 80}, scrollbar: size{w: gutter},
+			overflow: overflowRect{rect: rect{r: wide, b: long}}}
+
+		content, _ := scrollRange(st, f)
+
+		if want := wide - (port + gutter - bar) + port; content.X != want {
+			t.Errorf("content %v long scrolls across %v, want %v", long, content.X, want)
+		}
+	}
+}
+
+func TestAVerticalBoxsStableGutterHoldsNoBarForLessThanAPixelOfOverflow(t *testing.T) {
+	const long, port, gutter = 300, 105, 15
+	st := computed.Initial()
+	st.Mode = computed.VerticalLR
+	st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
+	st.GutterStable, st.ScrollbarWidth, st.ScrollbarHeight = true, gutter, gutter
+
+	for wide, bar := range map[float32]float32{80: 0, 80.4: 0, 80.5: gutter} {
+		f := placed{size: size{w: 80, h: port + gutter}, scrollbar: size{h: gutter},
+			overflow: overflowRect{rect: rect{r: wide, b: long}}}
+
+		content, _ := scrollRange(st, f)
+
+		if want := long - (port + gutter - bar) + port; content.Y != want {
+			t.Errorf("content %v wide scrolls down %v, want %v", wide, content.Y, want)
+		}
 	}
 }

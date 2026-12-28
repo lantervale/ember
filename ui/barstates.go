@@ -3,9 +3,9 @@ package ui
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -27,17 +27,17 @@ func (d *Document) barStates(in *input.State, at geom.Vec2, hit *box.Box) {
 		}
 	}
 	held := d.barHeld
-	if held != nil && dom.Data(held).BarPressed.Part() == computed.BarThumb && in.Down(input.MouseLeft) {
-		on, part = held, dom.Data(held).BarPressed
+	if held != nil && dom.Data(held).BarPressed().Part() == computed.BarThumb && in.Down(input.MouseLeft) {
+		on, part = held, dom.Data(held).BarPressed()
 	}
 	if d.barOn != nil && d.barOn != on {
-		d.setBarState(d.barOn, func(p *dom.Pipeline) *computed.BarPart { return &p.BarHover }, computed.NoBarPart)
+		d.setBarState(d.barOn, hoveredBar(), computed.NoBarPart)
 	}
 	d.barOn = on
 	if on != nil {
-		d.setBarState(on, func(p *dom.Pipeline) *computed.BarPart { return &p.BarHover }, part)
+		d.setBarState(on, hoveredBar(), part)
 	}
-	pressed := func(p *dom.Pipeline) *computed.BarPart { return &p.BarPressed }
+	pressed := pressedBar()
 	switch {
 	case in.Pressed(input.MouseLeft) && on != nil:
 		if held != nil && held != on {
@@ -51,18 +51,35 @@ func (d *Document) barStates(in *input.State, at geom.Vec2, hit *box.Box) {
 	}
 }
 
-// setBarState sets the part field of n's pipeline names to part, and has
+// barState is one of the two bar parts a node's pipeline keeps.
+type barState struct {
+	part func(*dom.Pipeline) computed.BarPart
+	set  func(*dom.Pipeline, computed.BarPart)
+}
+
+func hoveredBar() barState {
+	return barState{(*dom.Pipeline).BarHover, (*dom.Pipeline).SetBarHover}
+}
+
+func pressedBar() barState {
+	return barState{(*dom.Pipeline).BarPressed, (*dom.Pipeline).SetBarPressed}
+}
+
+// setBarState sets the part state names in n's pipeline to part, and has
 // css restyle what reads it: n, or for the viewport's bars, whose parts
 // body's or the root's rules style, both.
-func (d *Document) setBarState(n *Node, field func(*dom.Pipeline) *computed.BarPart, part computed.BarPart) {
+func (d *Document) setBarState(n *Node, state barState, part computed.BarPart) {
 	data := dom.Data(n)
-	f := field(data)
-	if *f == part {
+	was := state.part(data)
+	if was == part {
 		return
 	}
-	data.BarsStale.Mark(*f)
-	data.BarsStale.Mark(part)
-	*f = part
+
+	stale := data.BarsStale()
+	stale.Mark(was)
+	stale.Mark(part)
+	data.SetBarsStale(stale)
+	state.set(data, part)
 	dom.Invalidate(n, ":scrollbar")
 	if n == d.html && d.body != nil {
 		dom.Invalidate(d.body, ":scrollbar")

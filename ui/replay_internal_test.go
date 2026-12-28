@@ -8,10 +8,10 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gobold"
@@ -20,7 +20,7 @@ import (
 func TestAMachineMovedWithoutTheDomRepaints(t *testing.T) {
 	box := Input(Type("checkbox"))
 	sheet := fstest.MapFS{"a.css": {Data: []byte("input:checked { background-color: #ff0000; }")}}
-	d := NewDocument(Stylesheet(sheet, "a.css"))
+	d := usualDocument(sheetFile(sheet, "a.css"))
 	d.Body().Append(box)
 	win := platform.NewWindow(platform.Size(200, 100))
 	win.Add(d)
@@ -49,7 +49,7 @@ func TestAMachineMovedWithoutTheDomRepaints(t *testing.T) {
 // quietDoc is a Document in a 300×200 window, run until its frames replay.
 func quietDoc(t *testing.T, at geom.Vec2, nodes ...*Node) (*Document, *platform.Window, func(int)) {
 	t.Helper()
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(nodes...)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)
@@ -61,26 +61,26 @@ func quietDoc(t *testing.T, at geom.Vec2, nodes ...*Node) (*Document, *platform.
 }
 
 func TestContentScrolledUnderAStillPointerTakesTheHover(t *testing.T) {
-	sc := Div(Style("height: 100px; overflow: auto"))
+	sc := Div(styleText("height: 100px; overflow: auto"))
 	var rows []*Node
 	for i := range 20 {
-		r := Div(Style("height: 20px"), Text(fmt.Sprint(i)))
+		r := Div(styleText("height: 20px"), Text(fmt.Sprint(i)))
 		rows = append(rows, r)
 		sc.Append(r)
 	}
 	d, win, frames := quietDoc(t, geom.V2(50, 50), sc)
-	require.True(t, rows[2].State().Has(dom.Hover))
+	require.True(t, dom.StateOf(rows[2]).Has(dom.Hover))
 
-	dom.Data(sc).Scroll = geom.V2(0, 40)
+	dom.Data(sc).SetScroll(geom.V2(0, 40))
 	d.scrolled = true
 	frames(1)
-	assert.True(t, rows[4].State().Has(dom.Hover), "the row now under the pointer, that frame")
-	assert.False(t, rows[2].State().Has(dom.Hover))
+	assert.True(t, dom.StateOf(rows[4]).Has(dom.Hover), "the row now under the pointer, that frame")
+	assert.False(t, dom.StateOf(rows[2]).Has(dom.Hover))
 
 	frames(3)
 	win.Input().AddWheel(geom.V2(0, 1))
 	frames(14)
-	assert.False(t, rows[4].State().Has(dom.Hover), "a wheel turn moves it on too, as it glides")
+	assert.False(t, dom.StateOf(rows[4]).Has(dom.Hover), "a wheel turn moves it on too, as it glides")
 }
 
 func TestAHiddenButtonLeavesTheTabOrderTheNextFrame(t *testing.T) {
@@ -88,7 +88,7 @@ func TestAHiddenButtonLeavesTheTabOrderTheNextFrame(t *testing.T) {
 	d, win, frames := quietDoc(t, geom.V2(290, 190), a, b, c)
 	d.Focus(a)
 	frames(3)
-	b.SetStyle("display: none")
+	b.SetAttr("style", "display: none")
 	frames(1)
 	win.Input().SetKey(input.KeyTab, true)
 	frames(1)
@@ -99,7 +99,7 @@ func TestAHiddenButtonLeavesTheTabOrderTheNextFrame(t *testing.T) {
 
 func TestAPinnedStateStillReplays(t *testing.T) {
 	b := Button(Text("Save"))
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(b)
 	d.pinned = map[*Node]dom.State{b: dom.Hover | dom.FocusVisible}
 	win := platform.NewWindow(platform.Size(300, 200))
@@ -107,13 +107,13 @@ func TestAPinnedStateStillReplays(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	win.Input().SetMouse(geom.V2(290, 190))
 	w.RunFrames(4)
-	assert.True(t, b.State().Has(dom.Hover|dom.FocusVisible))
+	assert.True(t, dom.StateOf(b).Has(dom.Hover|dom.FocusVisible))
 	assert.True(t, d.replay.replayedLast, "a pin held through states() leaves the tree clean")
 }
 
 func TestALiveFrameDrawsWhatAWholePaintWould(t *testing.T) {
 	in := Input(Value("Heron"))
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(in)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)
@@ -155,26 +155,26 @@ func TestHoverLeavesTheElementsItLeftAndTouchesNoOthers(t *testing.T) {
 	d, win, frames := quietDoc(t, geom.V2(290, 190), Div(a, b))
 	win.Input().SetMouse(a.Box().Center())
 	frames(2)
-	require.True(t, a.State().Has(dom.Hover))
-	assert.False(t, b.State().Has(dom.Hover))
+	require.True(t, dom.StateOf(a).Has(dom.Hover))
+	assert.False(t, dom.StateOf(b).Has(dom.Hover))
 
 	win.Input().SetMouse(b.Box().Center())
 	frames(2)
-	assert.False(t, a.State().Has(dom.Hover), "the element left loses its hover")
-	assert.True(t, b.State().Has(dom.Hover))
+	assert.False(t, dom.StateOf(a).Has(dom.Hover), "the element left loses its hover")
+	assert.True(t, dom.StateOf(b).Has(dom.Hover))
 	assert.LessOrEqual(t, len(d.stated), 8, "states() keeps only the chains, not the tree")
 }
 
 func TestArrowsReachWhatAScrollBroughtBeside(t *testing.T) {
-	from := Button(Text("from"), Style("position: absolute; left: 0; top: 10px; width: 60px; height: 20px"))
-	near, far := Button(Text("near"), Style("display: block; height: 20px")), Button(Text("far"),
-		Style("display: block; height: 20px; margin-top: 200px"))
-	sc := Div(Style("position: absolute; left: 100px; top: 0; width: 100px; height: 100px; overflow: auto"), near, far)
+	from := Button(Text("from"), styleText("position: absolute; left: 0; top: 10px; width: 60px; height: 20px"))
+	near, far := Button(Text("near"), styleText("display: block; height: 20px")), Button(Text("far"),
+		styleText("display: block; height: 20px; margin-top: 200px"))
+	sc := Div(styleText("position: absolute; left: 100px; top: 0; width: 100px; height: 100px; overflow: auto"), near, far)
 	d, win, frames := quietDoc(t, geom.V2(290, 190), from, sc)
 	d.Focus(from)
 	frames(2)
 
-	dom.Data(sc).Scroll = geom.V2(0, 220)
+	dom.Data(sc).SetScroll(geom.V2(0, 220))
 	d.scrolled = true
 	frames(2)
 	win.Input().SetKey(input.KeyRight, true)
@@ -185,7 +185,7 @@ func TestArrowsReachWhatAScrollBroughtBeside(t *testing.T) {
 }
 
 func TestAnElementGivenATabindexJoinsTheTabOrder(t *testing.T) {
-	a, card := Button(Text("a")), Div(Text("card"), Style("height: 20px"))
+	a, card := Button(Text("a")), Div(Text("card"), styleText("height: 20px"))
 	d, win, frames := quietDoc(t, geom.V2(290, 190), a, card)
 	d.Focus(a)
 	frames(3)
@@ -221,13 +221,13 @@ func glyphQuads(l *draw.List) int {
 
 func TestAFrameUncoveredThenChangedIsDrawnOnce(t *testing.T) {
 	held := make(chan struct{})
-	child := NewDocument(FetchFonts(func(string, string) ([]byte, error) {
+	child := usualDocument(FetchFonts(noneHeld(func(string, string) ([]byte, error) {
 		<-held
 		return gobold.TTF, nil
-	}), CSS(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: swap; }
+	})), sheetText(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: swap; }
 div { font: 25px/1 Heavy; }`))
 	child.Body().Append(Div(Text("1 2 3 4")))
-	outer := NewDocument(CSS(`iframe { width: 300px; height: 100px; border: 0; }
+	outer := usualDocument(sheetText(`iframe { width: 300px; height: 100px; border: 0; }
 .over { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: red; }`))
 	over := Div(Class("over"))
 	outer.Body().Append(Iframe(child), over)
@@ -237,7 +237,7 @@ div { font: 25px/1 Heavy; }`))
 	w.RunFrames(6)
 	require.Equal(t, 4, glyphQuads(draw.FrontFor(w, win)), "covered, the frame's text in the fallback family")
 
-	outer.Body().Remove(over)
+	over.Remove()
 	w.RunFrames(6)
 	assert.Equal(t, 4, glyphQuads(draw.FrontFor(w, win)), "uncovered and still, the same text once")
 

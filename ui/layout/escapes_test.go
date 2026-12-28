@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func absolute(st *computed.Computed) {
@@ -38,7 +38,7 @@ func TestAKeptLayoutForgetsAnEscapeThatWent(t *testing.T) {
 	var r Retained
 	tr := layKept(&r, root, 400)
 	assert.True(t, tr.Of[row].Escapes)
-	row.Remove(badge)
+	badge.Remove()
 	tr = layKept(&r, root, 400)
 	assert.False(t, tr.Of[row].Escapes, "cleared once the absolute child is gone")
 }

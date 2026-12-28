@@ -11,10 +11,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // TestAPressOnAFirstLetterIsChromes presses across the box of a
@@ -31,11 +34,11 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 .pre::first-letter { font-size: 30px; }
 .alone::first-letter { font-size: 28px; }`
 	ps := []*ui.Node{
-		ui.P(ui.Class("drop"), ui.Text("Lantern light over the crypt stairs")),
-		ui.P(ui.Class("boxed"), ui.Text("Every step rang hollow")),
-		ui.P(ui.Class("quoted"), ui.Text("  “Well,” said the warden")),
-		ui.P(ui.Class("pre"), ui.Text("  Under the boots")),
-		ui.P(ui.Class("alone"), ui.Text("A"), ui.B(ui.Text("lone")), ui.Text(" letter")),
+		html.P(ui.Class("drop"), ui.Text("Lantern light over the crypt stairs")),
+		html.P(ui.Class("boxed"), ui.Text("Every step rang hollow")),
+		html.P(ui.Class("quoted"), ui.Text("  “Well,” said the warden")),
+		html.P(ui.Class("pre"), ui.Text("  Under the boots")),
+		html.P(ui.Class("alone"), ui.Text("A"), html.B(ui.Text("lone")), ui.Text(" letter")),
 	}
 	l := selectableDoc(t, sheet, ps...)
 	var texts []*ui.Node
@@ -54,7 +57,7 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 		t.Helper()
 		points, err := json.Marshal(at)
 		require.NoError(t, err)
-		out, err := chrome.Eval(l.doc, geom.V2(640, 360), fmt.Sprintf(`
+		out, err := uichrome.Eval(l.doc, geom.V2(640, 360), fmt.Sprintf(`
 			const texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 			while (w.nextNode()) texts.push(w.currentNode);
 			return %s.map(p => {
@@ -69,7 +72,7 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 	var presses, drags []geom.Vec2
 	var pressed, dragged []caret
 	for _, p := range ps {
-		b := dom.Data(p).FirstLetter.Box()
+		b := dom.Data(p).FirstLetter().Box()
 		for x := b.X + 1; x < b.X+b.W+4; x += 3 {
 			at := geom.V2(x, b.Y+b.H/2)
 			l.doc.ClearSelection()
@@ -103,7 +106,7 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 // ones and dashes, with the spaces between that separate no words, as
 // Chrome lays them out (css-pseudo's first-letter-punctuation-and-space).
 func TestAFirstLetterTakesThePunctuationAndSpacesChromeTakes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 p { margin: 0 0 4px; float: left; clear: left; }
 p::first-letter { font-size: 40px; color: #a00; }
@@ -112,8 +115,8 @@ p::first-letter { font-size: 40px; color: #a00; }
 		"\" Test", "\" Test", "\" Test", "\" Test", "\"   Test", "T_est", "T)est", "T»est",
 		"T_)«est", "T \"est", "T  \"est", "T-est", "T(est", "T \"est", "T \"est",
 		"T est", "( x", "\" est"} {
-		d.Body().Append(ui.P(ui.Text(s)))
+		d.Body().Append(html.P(ui.Text(s)))
 	}
-	r := chrome.Match(t, d, geom.V2(400, 1200))
+	r := uichrome.Match(t, d, geom.V2(400, 1200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

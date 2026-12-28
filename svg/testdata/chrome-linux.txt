@@ -1,0 +1,9 @@
+# Over chrome.txt's rows on Linux: the text pictures, which Chrome draws with
+# the system's fonts, DejaVu and Liberation on the ubuntu runner where chrome.txt
+# was recorded against macOS's. Each is the runner's measure with the suite's
+# margin (×1.15 + 0.03), from the nightly's job of 26 December (#1226).
+own-text-path-length.svg 48x48-ff 4.23
+own-text-spacing.svg 200x120-ff 4.72
+own-text-spacing.svg 48x48-ff 7.92
+own-texts.svg 200x120-ff 4.08
+own-texts.svg 48x48-ff 7.15

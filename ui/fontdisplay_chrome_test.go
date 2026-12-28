@@ -20,10 +20,13 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // lateFace is an @font-face whose file comes after delay, and whether
@@ -74,7 +77,7 @@ func TestFontDisplayKeepsOrDropsALateFontAsChromeDoes(t *testing.T) {
 		}
 		var body strings.Builder
 		body.WriteString("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body { margin: 8px; }\n" + sheet +
-			"</style>" + chrome.EvalScript(`return Object.fromEntries([...document.querySelectorAll("span")].map(
+			"</style>" + uichrome.EvalScript(`return Object.fromEntries([...document.querySelectorAll("span")].map(
 	s => [s.id, s.getBoundingClientRect().width]))`) + "</head><body>")
 		for _, f := range lateFaces {
 			fmt.Fprintf(&body, "<div><span id=%q>%s</span></div>", f.id(), lateText)
@@ -84,7 +87,7 @@ func TestFontDisplayKeepsOrDropsALateFontAsChromeDoes(t *testing.T) {
 	}))
 	defer srv.Close()
 	require.True(t, strings.HasPrefix(srv.URL, "http://127.0.0.1:"))
-	out, err := chrome.EvalPage(srv.URL+"/", geom.V2(600, 400))
+	out, err := uichrome.EvalPage(srv.URL+"/", geom.V2(600, 400))
 	require.NoError(t, err)
 	var want map[string]float32
 	require.NoError(t, json.Unmarshal(out, &want))
@@ -110,7 +113,7 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 		}
 		return gates[ms]
 	}
-	d := ui.NewDocument(ui.FetchFonts(func(address, _ string) ([]byte, error) {
+	d := usual.Document(ui.FetchFonts(usual.NoneHeld(func(address, _ string) ([]byte, error) {
 		u, err := url.Parse(address)
 		if err != nil {
 			return nil, err
@@ -123,9 +126,9 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 			return goregular.TTF, nil
 		}
 		return gobold.TTF, nil
-	}), ui.CSS(sheet))
+	})), css.CSS(sheet))
 	for _, f := range lateFaces {
-		d.Body().Append(ui.Div(ui.Span(ui.ID(f.id()), ui.Text(lateText))))
+		d.Body().Append(html.Div(html.Span(ui.ID(f.id()), ui.Text(lateText))))
 	}
 	win := platform.NewWindow(platform.Size(600, 400))
 	win.Add(d)

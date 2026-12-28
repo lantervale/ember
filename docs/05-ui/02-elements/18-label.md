@@ -3,8 +3,8 @@
 ![Name, then a text field holding Ayla](label.png "ember · label")
 
 ```go
-ui.Label(ui.For("name"), ui.Text("Name"))
-ui.Input(ui.ID("name"), ui.Value("Ayla"))
+html.Label(ui.For("name"), ui.Text("Name"))
+html.Input(ui.ID("name"), ui.Value("Ayla"))
 ```
 
 | Attribute | |

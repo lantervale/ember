@@ -6,11 +6,14 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // forcedKeys are the system colours a forced listbox's rows are told
@@ -34,18 +37,18 @@ func TestAForcedListBoxsSelectedRowsTakeTheSystemsColours(t *testing.T) {
 }
 
 func forcedListBox(t *testing.T, scheme string) {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.ForcedColors(), ui.CSS(":root { color-scheme: "+scheme+" }"))
-	focused := ui.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
+	d := usual.Document(ui.BrowserSheets(), ui.ForcedColors(), css.CSS(":root { color-scheme: "+scheme+" }"))
+	focused := html.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
 		opt("C", ui.Selected(), ui.Disabled()))
 	d.Body().Append(
-		ui.Select(multiple(), opt("A", ui.Selected()), opt("B"), opt("C", ui.Selected(), ui.Disabled())),
+		html.Select(multiple(), opt("A", ui.Selected()), opt("B"), opt("C", ui.Selected(), ui.Disabled())),
 		focused,
-		ui.Select(multiple(), ui.Disabled(), opt("A", ui.Selected()), opt("B")),
+		html.Select(multiple(), ui.Disabled(), opt("A", ui.Selected()), opt("B")),
 	)
 	keys := map[*ui.Node]string{}
 	for _, k := range forcedKeys {
 		for _, p := range []string{"color", "background-color"} {
-			s := ui.Span(ui.Style(p + ": " + k))
+			s := html.Span(css.Style(p + ": " + k))
 			keys[s] = k
 			d.Body().Append(s)
 		}
@@ -58,7 +61,7 @@ func forcedListBox(t *testing.T, scheme string) {
 	d.Focus(focused)
 	w.RunFrames(2)
 	props := []string{"color", "background-color"}
-	styles, err := chrome.StylesAfter(d, size, props, `document.querySelector("#focused").focus();`)
+	styles, err := uichrome.StylesAfter(d, size, props, `document.querySelector("#focused").focus();`)
 	if err != nil {
 		t.Fatal(err)
 	}

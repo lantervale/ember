@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // dispatchLimited lays n out, then again at the size its content-keyword
 // min and max sizes (min-content, max-content, fit-content, or calc-size()
@@ -55,6 +55,12 @@ func contentKeyword(l computed.Length) bool {
 	case computed.Auto, computed.Fixed, computed.Fr, computed.None, computed.Stretch:
 	}
 	return false
+}
+
+// calcOfContent reports a calc-size() worked on the size the content gives its box: of
+// auto or of a content keyword.
+func calcOfContent(l computed.Length) bool {
+	return l.Sized && (l.Kind == computed.Auto || contentKeyword(l))
 }
 
 // contentLimits are n's content-keyword min and max sizes in the layout in

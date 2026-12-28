@@ -8,11 +8,11 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // LandImages waits for the pictures d is fetching, then lays it out at
@@ -225,7 +225,15 @@ func FieldCaretRect(d *Document, n *Node) geom.Rect {
 	t := textOf(d.machine(n))
 	i := t.Editor.Caret()
 	row := fieldLine(d, n, t.Layout, t.Layout.Line(i))
-	return geom.Rect{X: row.X + t.Layout.X(i), Y: row.Y, W: 1, H: row.H}
+	caret := d.lettersCaret(d.tree.Of[n], t.Layout, i)
+	scrolled := n.Box().Y - d.tree.Of[n].Scroll.Y
+
+	return geom.Rect{
+		X: row.X + t.Layout.X(i),
+		Y: scrolled + caret.Y,
+		W: 1,
+		H: caret.H,
+	}
 }
 
 // TransformedBox is the rect round n's border box as its transforms and

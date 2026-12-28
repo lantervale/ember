@@ -108,6 +108,17 @@ go run ./examples/01-hello-cube
 
 ## Hello
 
+In an empty folder, with Go 1.27 and a C compiler:
+
+```sh
+mkdir hello
+cd hello
+go mod init example.com/hello
+GOPROXY=direct go get github.com/lantervale/ember@main
+```
+
+Save this as `main.go`:
+
 ```go
 package main
 
@@ -125,11 +136,21 @@ func main() {
 }
 ```
 
+Then fetch the WebGPU library, once, and run it:
+
+```sh
+go mod tidy
+go run github.com/lantervale/ember/tools/wgpu
+go run .
+```
+
 <img src=".github/readme/hello.png" width="480" alt="A window titled hello showing Hello, ember">
 
-## Planned: ember without CSS
+The guide shows ember's `main`: the last release, v0.2.10, holds `ember/kit` and `ember/html` but not what `main` has added since, so take `main` with `@main`, with `GOPROXY=direct` (in PowerShell, `$env:GOPROXY = "direct"` first): Go's module proxy can lag `main` by an hour, and the guide then names things your copy does not have (`undefined: ui.OnPointerCancel` is one). [A first screen](docs/01-getting-started/02-first-screen.md) goes on from here with the kit and styles written in Go, a test and a picture.
 
-The interface engine, `ui`, imports the CSS package today, so every program that draws an interface links the parser. The plan, [ember#867](https://github.com/lantervale/ember/issues/867), moves CSS out of `ui` and makes it one way among others to write styles, beside typed Go styles, an `html` package for element names and a `kit` for game widgets. Nothing of it is on `main` yet.
+## ember without CSS
+
+The interface engine, `ui`, no longer imports the CSS language since 25 December ([ember#1248](https://github.com/lantervale/ember/pull/1248)): a program that writes its elements and its styles in Go, such as `examples/95-selectors`, links no CSS parser. A program that reads CSS text imports `css`: `css.Style`, `css.CSS`, `css.Stylesheet`, `css.AddSheet` and the rest take the text. A program gives its Documents their look with `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` ([decision 0305](docs/99-decisions/0305-a-program-gives-its-documents-their-default-look.md)), its own sheets written in Go with `ui.Styles` and a font with `ui.FontFace` ([decision 0307](docs/99-decisions/0307-a-programs-own-look-and-fonts-are-given-in-go.md)). The plan, [ember#867](https://github.com/lantervale/ember/issues/867), goes on: `ui` gives a Document no look but its program's; the language's files moved from `ui/css` to `css` on 26 December ([ember#1329](https://github.com/lantervale/ember/pull/1329)), and the kit's 126 rules written as text are Go rules since 26 December ([ember#1327](https://github.com/lantervale/ember/pull/1327)), its own styles and its `ColorRect`, `Glow` and `Columns` are values too ([ember#1346](https://github.com/lantervale/ember/pull/1346)), so that the kit links no CSS parser; the element names moved from `ui` to `html` on 26 December ([ember#1354](https://github.com/lantervale/ember/pull/1354)). [The packages of ui](docs/05-ui/11-packages.md) marks every box.
 
 ![ember's packages today, and after the interface engine stops depending on CSS](docs/design/ember-without-css.svg)
 

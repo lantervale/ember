@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -17,7 +17,7 @@ import (
 func (d *Document) rebuilds(why string, animating bool) bool {
 	moved := d.replay.moving
 	d.replay.moving = d.replay.moving[:0]
-	for n := range d.trans.Moving() {
+	for n := range d.moving() {
 		d.replay.moving = append(d.replay.moving, n)
 	}
 	d.replay.rebuilt = false
@@ -31,11 +31,11 @@ func (d *Document) rebuilds(why string, animating bool) bool {
 		// elements show (a sought animation), a script's animation
 		return false
 	}
+	paint.Inked(d.inked())
 	if !d.replay.live.Rebuild(boxes) {
 		return false
 	}
 	d.replay.changed = false
-	paint.Inked(d.inked())
 	d.replay.rebuilt = true
 
 	return true
@@ -47,13 +47,15 @@ func (d *Document) rebuilds(why string, animating bool) bool {
 // nothing and asks for none.
 func (d *Document) changedBoxes(moved []*Node, animating bool) []*box.Box {
 	var boxes []*box.Box
-	add := func(n *Node) {
+	add := func(n *Node) bool {
 		if b := d.tree.Of[n]; b != nil {
 			boxes = append(boxes, b)
 		}
+
+		return true
 	}
 	for _, n := range d.changes.nodes {
-		add(n)
+		d.withHeld(n, add)
 	}
 	if d.changes.laid {
 		for _, n := range d.tree.Written {
@@ -81,7 +83,7 @@ func (d *Document) listOpen() bool {
 		return true
 	}
 	for _, n := range d.controls {
-		if n.Tag() == dom.Select && n.State()&dom.Open != 0 {
+		if n.Behaviour() == dom.Choice && dom.StateOf(n)&dom.Open != 0 {
 			return true
 		}
 	}

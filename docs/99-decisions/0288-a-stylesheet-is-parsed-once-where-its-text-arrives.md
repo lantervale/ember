@@ -12,7 +12,7 @@ A page's stylesheets were parsed one after the other, on the goroutine that buil
 ## Decision
 
 - `ui.PrepareSheet(text, opts…)` parses a stylesheet on the caller's goroutine, where its text arrives: a fetch's goroutine for a linked sheet, the page's parser for a style element. `doc.AddPrepared`, `doc.InsertPrepared` and the `ui.CSSPrepared` option take it at the frame as `AddSheet`, `InsertSheet` and `ui.CSS` take a text, parsing nothing there. `ui.AsBrowser()` reads it as a Document under `ui.BrowserSheets()` does; a Document whose setting differs reads the text again, so what a page shows never depends on who prepared its sheets.
-- Parsed sheets are kept by their text, the address their `url()` resolve from and the browser setting, shared by every Document of the process: `ui.DefaultKeptSheets` (16 MB) of text at most until the program says otherwise with `ui.KeepParsedSheets(bytes)` (a memory-against-speed value, so the program's setting, 0 keeping none), the least recently read leaving first, a sheet larger than the whole kept not. `Replace` and `PrepareSheet` read through it. A parsed `css.Sheet` is read-only once parsed, its index built once, so Documents share one; what a Document makes of it (its imports spliced, its media joined, its font faces) is its own.
+- Parsed sheets are kept by their text, the address their `url()` resolve from and the browser setting, shared by every Document of the process: `ui.DefaultKeptSheets` (64 MB of memory, about what the sheets of a few large sites take; it was 16 MB of text, some 400 MB of memory, until #1725) at most until the program says otherwise with `ui.KeepParsedSheets(bytes)` (a memory-against-speed value, so the program's setting, 0 keeping none), the least recently read leaving first, a sheet larger than the whole kept not. `Replace` and `PrepareSheet` read through it. A parsed `css.Sheet` is read-only once parsed, its index built once, so Documents share one; what a Document makes of it (its imports spliced, its media joined, its font faces) is its own.
 
 ## Alternatives
 
@@ -22,4 +22,4 @@ A page's stylesheets were parsed one after the other, on the goroutine that buil
 
 ## Consequences
 
-A page parses each sheet where it arrives, beside the other fetches, and a page of a site seen before parses none of the site's sheets; a sheet whose text differs by a byte is parsed anew, and up to 16 MB of stylesheet text stays in memory while the program runs.
+A page parses each sheet where it arrives, beside the other fetches, and a page of a site seen before parses none of the site's sheets; a sheet whose text differs by a byte is parsed anew, and up to 64 MB of read stylesheets stays in memory while the program runs.

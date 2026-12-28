@@ -7,6 +7,9 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -27,18 +30,18 @@ const words = "The lantern swings over the crypt stairs and its light runs ahead
 	"down to the door where the old key waits"
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"line-clamp-past.css": {Data: []byte(sheet)}}, "line-clamp-past.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"line-clamp-past.css": {Data: []byte(sheet)}}, "line-clamp-past.css"))
 	clamped := func(class string) *ui.Node {
-		return ui.Div(ui.Class("c", class), ui.Text("Lit: "), ui.Span(ui.Class("s"), ui.Text(words)))
+		return html.Div(ui.Class("c", class), ui.Text("Lit: "), html.Span(ui.Class("s"), ui.Text(words)))
 	}
 	blocks := func(class string) *ui.Node {
-		return ui.Div(ui.Class("c", class), ui.P(ui.Text("First line")), ui.P(ui.Text("Second line")),
-			ui.Div(ui.Class("f")), ui.P(ui.Text("Third line"), ui.Span(ui.Class("a"))))
+		return html.Div(ui.Class("c", class), html.P(ui.Text("First line")), html.P(ui.Text("Second line")),
+			html.Div(ui.Class("f")), html.P(ui.Text("Third line"), html.Span(ui.Class("a"))))
 	}
 	d.Body().Append(
 		clamped(""), clamped("w"),
 		blocks(""), blocks("w"),
-		ui.Div(ui.Class("c", "auto"), ui.Text(words+" "+words)),
+		html.Div(ui.Class("c", "auto"), ui.Text(words+" "+words)),
 	)
 	pages.Run(d, 420, 360)
 }

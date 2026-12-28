@@ -17,6 +17,9 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -83,17 +86,17 @@ func ring() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"masks.css": {Data: []byte(sheet)}, "ring.png": {Data: ring()}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"masks.css": {Data: []byte(sheet)}, "ring.png": {Data: ring()}},
 		"masks.css"), ui.BrowserSheets())
 	for i, class := range []string{
 		"picture", "linear", "radial", "tiled", "space", "add", "intersect", "subtract", "exclude", "luminance",
 		"lumpicture", "content", "padding", "noclip", "round", "turned", "clipped", "faded", "filtered", "nested",
 		"webkit",
 	} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"cell"}, strings.Fields(class)...)...),
-			ui.Div(ui.Text(fmt.Sprint(i+1)))))
+		d.Body().Append(html.Div(ui.Class(append([]string{"cell"}, strings.Fields(class)...)...),
+			html.Div(ui.Text(fmt.Sprint(i+1)))))
 	}
-	d.Body().Append(ui.Div(ui.Class("icons"), ui.Span(ui.Class("icon")), ui.Span(ui.Class("icon"))))
-	d.Body().Append(ui.Div(ui.Class("stage"), ui.Div(ui.Class("mixed"), ui.Text("22")), ui.Div(ui.Class("frosted"))))
+	d.Body().Append(html.Div(ui.Class("icons"), html.Span(ui.Class("icon")), html.Span(ui.Class("icon"))))
+	d.Body().Append(html.Div(ui.Class("stage"), html.Div(ui.Class("mixed"), ui.Text("22")), html.Div(ui.Class("frosted"))))
 	pages.Run(d, 680, 560)
 }

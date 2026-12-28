@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func allKeys(of map[*dom.Node]*box.Box) map[*dom.Node]bool {
@@ -77,32 +77,32 @@ func TestAKeptLayoutsOfHoldsTheKeysOfAFreshOneAndDropsTheRest(t *testing.T) {
 		change func(p map[string]*dom.Node)
 	}{
 		{"nothing", func(map[string]*dom.Node) {}},
-		{"a row removed", func(p map[string]*dom.Node) { p["rows"].Remove(p["row2"]) }},
-		{"a row and its subtree removed", func(p map[string]*dom.Node) { p["rows"].Remove(p["row1"]) }},
+		{"a row removed", func(p map[string]*dom.Node) { p["row2"].Remove() }},
+		{"a row and its subtree removed", func(p map[string]*dom.Node) { p["row1"].Remove() }},
 		{"the removed row back", func(p map[string]*dom.Node) { p["rows"].Append(p["row1"]) }},
 		{"a row moved", func(p map[string]*dom.Node) { p["rows"].Append(p["row0"]) }},
 		{"a row emptied while detached", func(p map[string]*dom.Node) {
-			p["rows"].Remove(p["row1"])
-			p["row1"].Remove(p["nested"])
+			p["row1"].Remove()
+			p["nested"].Remove()
 		}},
 		{"a text to white space", func(p map[string]*dom.Node) { p["words"].SetText("   ") }},
 		{"the text back", func(p map[string]*dom.Node) { p["words"].SetText("words again ") }},
-		{"a span's text removed", func(p map[string]*dom.Node) { p["span"].Remove(p["spanText"]) }},
+		{"a span's text removed", func(p map[string]*dom.Node) { p["spanText"].Remove() }},
 		{"an inline-block made a span", func(p map[string]*dom.Node) {
 			restyle(p["chip"], func(st *computed.Computed) { st.Display = computed.Inline })
 		}},
 		{"a span made an inline-block", func(p map[string]*dom.Node) {
 			restyle(p["span"], func(st *computed.Computed) { st.Display = computed.InlineBlock })
 		}},
-		{"the absolute box removed", func(p map[string]*dom.Node) { p["p"].Remove(p["abs"]) }},
+		{"the absolute box removed", func(p map[string]*dom.Node) { p["abs"].Remove() }},
 		{"a span beside a block hidden", func(p map[string]*dom.Node) {
 			restyle(p["loose"], func(st *computed.Computed) { st.Display = computed.DisplayNone })
 		}},
 		{"the span beside a block shown", func(p map[string]*dom.Node) {
 			restyle(p["loose"], func(st *computed.Computed) { st.Display = computed.Inline })
 		}},
-		{"an absolute box out of a span beside a block", func(p map[string]*dom.Node) { p["loose"].Remove(p["spanAbs"]) }},
-		{"an absolute box beside a block removed", func(p map[string]*dom.Node) { p["mixed"].Remove(p["looseAbs"]) }},
+		{"an absolute box out of a span beside a block", func(p map[string]*dom.Node) { p["spanAbs"].Remove() }},
+		{"an absolute box beside a block removed", func(p map[string]*dom.Node) { p["looseAbs"].Remove() }},
 		{"the span beside a block emptied", func(p map[string]*dom.Node) { p["loose"].Children()[0].SetText(" ") }},
 		{"a row hidden", func(p map[string]*dom.Node) {
 			restyle(p["row0"], func(st *computed.Computed) { st.Display = computed.DisplayNone })
@@ -113,8 +113,8 @@ func TestAKeptLayoutsOfHoldsTheKeysOfAFreshOneAndDropsTheRest(t *testing.T) {
 		{"the paragraph shown", func(p map[string]*dom.Node) {
 			restyle(p["p"], func(st *computed.Computed) { st.Display = computed.Block })
 		}},
-		{"a row out of the contents wrapper", func(p map[string]*dom.Node) { p["wrap"].Remove(p["w1"]) }},
-		{"the contents wrapper removed", func(p map[string]*dom.Node) { p["wrap"].Parent().Remove(p["wrap"]) }},
+		{"a row out of the contents wrapper", func(p map[string]*dom.Node) { p["w1"].Remove() }},
+		{"the contents wrapper removed", func(p map[string]*dom.Node) { p["wrap"].Remove() }},
 	}
 	root, parts := keysPage()
 	var r Retained
@@ -141,7 +141,7 @@ func TestAReattachedElementGetsAFreshEntry(t *testing.T) {
 	root, parts := keysPage()
 	var r Retained
 	old := layKept(&r, root, 300).Of[parts["row1"]]
-	parts["rows"].Remove(parts["row1"])
+	parts["row1"].Remove()
 	tr := layKept(&r, root, 300)
 	_, in := tr.Of[parts["row1"]]
 	assert.False(t, in, "a removed row is gone from Of")

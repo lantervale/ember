@@ -1,0 +1,59 @@
+package dom
+
+// Pseudo is the pseudo-element a generated node stands for.
+type Pseudo uint8
+
+const (
+	NoPseudo Pseudo = iota
+	Before
+	After
+	FirstLetter
+	FirstLine
+	Marker
+	Backdrop
+)
+
+func (p Pseudo) String() string {
+	return [...]string{NoPseudo: "", Before: "before", After: "after", FirstLetter: "first-letter",
+		FirstLine: "first-line", Marker: "marker", Backdrop: "backdrop"}[p]
+}
+
+// NewGenerated is the node of origin's ::before, ::after, ::first-letter or ::first-line box: a span
+// whose parent is origin, not among origin's children, as a Shadow is.
+// css makes it, styles it and gives it the content's text nodes and
+// pictures as children; layout lays it out first or last among origin's
+// children. One node stands for the pseudo-element while it has a box, so
+// what is kept by node (boxes, transitions) is kept for it too.
+func NewGenerated(origin *Node, p Pseudo) *Node {
+	return &Node{tag: Span, parent: origin, gen: p}
+}
+
+// PseudoOf is the pseudo-element a generated node stands for, NoPseudo for
+// any other node.
+func PseudoOf(n *Node) Pseudo { return n.gen }
+
+// Generated reports a generated node or one inside it.
+func Generated(n *Node) bool {
+	return n.gen != NoPseudo || n.parent != nil && n.parent.gen != NoPseudo
+}
+
+// Origin is the element a generated node, or a node inside one, was
+// generated for, and n itself for any other node.
+func Origin(n *Node) *Node {
+	for n != nil && Generated(n) {
+		n = n.parent
+	}
+	return n
+}
+
+// SetGenerated gives a generated node its children, the text and the
+// pictures of its content, without flagging anything: css flags what its
+// change asks for.
+func SetGenerated(n *Node, children []*Node) {
+	for c := range ChildrenOf(n) {
+		n.unlink(c)
+	}
+	for _, c := range children {
+		n.linkLast(c)
+	}
+}

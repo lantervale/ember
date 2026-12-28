@@ -10,9 +10,9 @@ import (
 	"github.com/rivo/uniseg"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -69,10 +69,6 @@ type selecting struct {
 	rightArmed, rightDragged bool
 	rightAt                  Position
 	rightFrom                geom.Vec2
-	// scrolledAt is the clock when a drag last scrolled a container, and
-	// dragScrolled the containers it scrolled, snapped once it ends.
-	scrolledAt   float32
-	dragScrolled []*Node
 	// runs are the text nodes with fragments in tree order and maps what
 	// was asked of them, as layout serial laid them out.
 	runs    []*Node
@@ -209,7 +205,7 @@ func (d *Document) textRuns() []*Node {
 	}
 	d.html.Walk(func(n *Node) bool {
 		if n.IsText() {
-			if b := d.tree.Of[n]; b != nil && b.Kind == box.TextRun && (len(b.Lines) > 0 || dom.Data(n).Letter != nil) {
+			if b := d.tree.Of[n]; b != nil && b.Kind == box.TextRun && (len(b.Lines) > 0 || dom.Data(n).Letter() != nil) {
 				s.runs = append(s.runs, n)
 			}
 			return false
@@ -238,7 +234,8 @@ type runMap struct {
 }
 
 // fragMap is one fragment: offs[j] is the place in the node's text of
-// its character j, the last entry of its end, and xs, measured when
+// its character j, the last entry of its end, the "…" of a cut line
+// holding none of it, and xs, measured when
 // first asked, how far each stands from the fragment's start.
 type fragMap struct {
 	offs []int32
@@ -264,6 +261,10 @@ func (d *Document) mapOf(n *Node) *runMap {
 	}
 	m := &runMap{src: []rune(layout.Shown(n, b.Style, d.tr())), frags: make([]fragMap, len(b.Lines))}
 	for k, f := range b.Lines {
+		if f.Ellipsis {
+			m.frags[k].offs = []int32{f.Start, f.Start}
+			continue
+		}
 		offs := make([]int32, 0, len(f.Text)+1)
 		i := int(f.Start)
 		for _, r := range f.Text {
@@ -304,7 +305,9 @@ func (d *Document) edges(m *runMap, b *box.Box, k int) []float32 {
 	if st.Mode.Vertical() {
 		length = frag.Rect.H
 	}
-	carets, _ := d.fonts.Carets(st.Font, text, frag.Lead, frag.Trail, frag.Before, frag.After)
+	font := st.Font
+	font.Backwards = frag.RTL
+	carets, _ := d.fonts.Carets(font, text, frag.Lead, frag.Trail, frag.Before, frag.After)
 	advance := func(_, n int) float32 { return carets[n] }
 	switch {
 	case st.Combine && st.Mode.Vertical():
@@ -514,7 +517,7 @@ func (d *Document) runPieces(n, t *Node, shift int, b *box.Box, at geom.Vec2, ea
 	}
 	m := b.Style.Mode
 	for k, f := range b.Lines {
-		if f.Text == "" {
+		if f.Text == "" || f.Ellipsis {
 			continue
 		}
 		r := geom.Rect{X: pl.at.X + f.Rect.X, Y: pl.at.Y + f.Rect.Y, W: f.Rect.W, H: f.Rect.H}
@@ -606,7 +609,7 @@ func treeBefore(a, b *Node) bool {
 	if x.Parent() == nil {
 		return false
 	}
-	for _, c := range x.Parent().Children() {
+	for c := range dom.ChildrenOf(x.Parent()) {
 		if c == x || c == y {
 			return c == x
 		}
@@ -744,7 +747,7 @@ func (d *Document) joined(a, b *Node) bool {
 		}
 	}
 	between := false
-	for _, k := range top.Children() {
+	for k := range dom.ChildrenOf(top) {
 		switch {
 		case nodeInside(a, k):
 			between = true
@@ -788,7 +791,7 @@ func emptyInline(n *Node) bool {
 	if !plainInline(n) {
 		return false
 	}
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		if !emptyInline(k) {
 			return false
 		}
@@ -922,12 +925,12 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 		}
 		if l, ok := d.letterOf(n); ok && from < l.end && to > l.lead {
 			a, z := max(from, l.lead)-l.lead, min(to, l.end)-l.lead
-			if ps := d.partsOf(l.text, l.run, nil, a, z, false); len(ps) > 0 {
+			if ps := d.partsOf(l.text, l.run, a, z, false, d.tailTo(l.run, nil)); len(ps) > 0 {
 				s.parts[l.run] = ps
 				s.order = append(s.order, l.run)
 			}
 		}
-		if ps := d.partsOf(n, b, next, from, to, n != end.Node); len(ps) > 0 {
+		if ps := d.partsOf(n, b, from, to, n != end.Node, d.tailTo(b, next)); len(ps) > 0 {
 			s.parts[b] = ps
 			s.order = append(s.order, b)
 		}
@@ -1002,20 +1005,20 @@ type letter struct {
 // shows apart from n's run: a selection of n's text takes it too.
 func (d *Document) letterOf(n *Node) (letter, bool) {
 	data := dom.Data(n)
-	g := data.Letter
-	if g == nil || dom.Data(g).Letter != n || len(g.Children()) != 1 {
+	g := data.Letter()
+	if g == nil || dom.Data(g).Letter() != n || dom.ChildCount(g) != 1 {
 		return letter{}, false
 	}
 	shown := d.shown(n)
-	if data.LetterEnd > len(shown) {
+	if data.LetterEnd() > len(shown) {
 		return letter{}, false
 	}
-	t := g.Children()[0]
+	t := dom.FirstChild(g)
 	b := d.tree.Of[t]
-	if b == nil || b.Kind != box.TextRun || len(b.Lines) == 0 || !strings.HasSuffix(shown[:data.LetterEnd], t.Text()) {
+	if b == nil || b.Kind != box.TextRun || len(b.Lines) == 0 || !strings.HasSuffix(shown[:data.LetterEnd()], t.Text()) {
 		return letter{}, false
 	}
-	end := utf8.RuneCountInString(shown[:data.LetterEnd])
+	end := utf8.RuneCountInString(shown[:data.LetterEnd()])
 	return letter{text: t, run: b, lead: end - utf8.RuneCountInString(t.Text()), end: end}, true
 }
 
@@ -1023,10 +1026,10 @@ func (d *Document) letterOf(n *Node) (letter, bool) {
 // on each line from the first selected character to the last, as high as
 // the line and its glyphs, and where the selection goes on past the
 // fragment's end, on to the next fragment of the line, or a space wide
-// past the line's end, as Chrome draws a selected line break. next is
-// the run after b in the text, and on whether the selection goes on
-// past n.
-func (d *Document) partsOf(n *Node, b, next *box.Box, from, to int, on bool) []paint.Selected {
+// past the line's end, as Chrome draws a selected line break: tail is that
+// much past a fragment. on is whether the selection goes on past n. The
+// "…" of a cut line is never selected, as in Chrome.
+func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tailOf) []paint.Selected {
 	whole := from == 0 && to == math.MaxInt
 	var m *runMap
 	if !whole {
@@ -1040,6 +1043,9 @@ func (d *Document) partsOf(n *Node, b, next *box.Box, from, to int, on bool) []p
 	for k, f := range b.Lines {
 		if k > 0 && keeps {
 			out = append(out, d.emptyLines(n, b, k, from, to)...)
+		}
+		if f.Ellipsis {
+			continue
 		}
 		x0, x1, goesOn := float32(0), f.Rect.W, true
 		if mode.Vertical() {
@@ -1063,9 +1069,9 @@ func (d *Document) partsOf(n *Node, b, next *box.Box, from, to int, on bool) []p
 		case tabs:
 			x0, x1 = t0, t1
 		case f.RTL:
-			x0 -= d.tail(b, k, next)
+			x0 -= tail(k)
 		default:
-			x1 += d.tail(b, k, next)
+			x1 += tail(k)
 		}
 		if x1 <= x0 {
 			continue
@@ -1154,6 +1160,19 @@ func (d *Document) emptyLines(n *Node, b *box.Box, k, from, to int) []paint.Sele
 	return out
 }
 
+// tailOf is how far past its end the fragment k of a run is taken where the
+// characters asked for go on.
+type tailOf func(k int) float32
+
+// tailTo is the tail a selection draws past the fragments of b, next being the
+// run after it in the text.
+func (d *Document) tailTo(b, next *box.Box) tailOf {
+	return func(k int) float32 { return d.tail(b, k, next) }
+}
+
+// noTail takes a fragment to its end alone.
+func noTail(int) float32 { return 0 }
+
 // tail is how far past its end fragment k of b is selected when the
 // selection goes on: up to the fragment after it on its line, the gap a
 // tab or a padding leaves, nothing where that fragment shows on the
@@ -1204,6 +1223,9 @@ type copier struct {
 	out        strings.Builder
 	// began and done are set once the walk met the start and the end.
 	began, done bool
+	// cut is whether an ellipsis stands for some of the text node being written, or for
+	// all of it.
+	cut bool
 	// space is a white space layout collapsed away, written before the
 	// next text of the line.
 	space bool
@@ -1242,7 +1264,7 @@ func (c *copier) node(n *Node) {
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
 		return
 	}
-	block, cell := !hidden && c.breaks(n), tag == dom.Td || tag == dom.Th
+	block, cell := !hidden && c.breaks(n), tablePartOf(n) == computed.TableCell
 	if c.began && !hidden {
 		switch {
 		case tag == dom.Br:
@@ -1253,7 +1275,7 @@ func (c *copier) node(n *Node) {
 			c.put('\n')
 		}
 	}
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		c.node(k)
 	}
 	if !c.began || c.done || !block || c.last == 0 {
@@ -1273,17 +1295,45 @@ func (c *copier) node(n *Node) {
 // a block in the flow, a table row, never the page's html and body nor a
 // table's cell.
 func (c *copier) breaks(n *Node) bool {
-	switch n.Tag() { //nolint:exhaustive // the page's roots and a table's parts; the others by their style
-	case dom.HTML, dom.Body, dom.Td, dom.Th, dom.Thead, dom.Tbody, dom.Tfoot:
+	if n.Tag() == dom.HTML || n.Tag() == dom.Body {
 		return false
-	case dom.Tr:
+	}
+	switch tablePartOf(n) { //nolint:exhaustive // the others by their style
+	case computed.TableCell, computed.TableHeaderGroup, computed.TableRowGroup, computed.TableFooterGroup:
+		return false
+	case computed.TableRow:
 		return true
 	}
 	st := dom.Data(n).Style
-	if st.Float != computed.FloatNone || st.Position == computed.Absolute || st.Position == computed.FixedPosition {
+	if st == nil || st.Float != computed.FloatNone ||
+		st.Position == computed.Absolute || st.Position == computed.FixedPosition {
 		return false
 	}
 	return !inlineLevel(n)
+}
+
+// tablePartOf is the part of a table n is, by its tag or, where that names none, by its
+// display.
+func tablePartOf(n *Node) computed.TablePart {
+	switch n.Tag() { //nolint:exhaustive // the others by their display
+	case dom.Td, dom.Th:
+		return computed.TableCell
+	case dom.Tr:
+		return computed.TableRow
+	case dom.Thead:
+		return computed.TableHeaderGroup
+	case dom.Tbody:
+		return computed.TableRowGroup
+	case dom.Tfoot:
+		return computed.TableFooterGroup
+	}
+
+	st := dom.Data(n).Style
+	if st == nil {
+		return computed.NoTablePart
+	}
+
+	return st.TablePart
 }
 
 func (c *copier) text(n *Node) {
@@ -1302,8 +1352,11 @@ func (c *copier) text(n *Node) {
 		return
 	}
 	m := c.d.mapOf(n)
+	l, hasLetter := c.d.letterOf(n)
+	whole := len(b.Lines) == 0 && !hasLetter
+	c.cut = whole || slices.ContainsFunc(b.Lines, func(f box.Fragment) bool { return f.Ellipsis })
 	at := 0
-	if l, ok := c.d.letterOf(n); ok {
+	if hasLetter {
 		c.dropped(m.src, from, min(l.lead, to), b.Style.WhiteSpace, false)
 		if a, z := max(from, l.lead), min(to, l.end); z > a {
 			if c.space && c.last != 0 && !isBlank(c.last) {
@@ -1314,6 +1367,9 @@ func (c *copier) text(n *Node) {
 		at = l.end
 	}
 	for k, f := range b.Lines {
+		if f.Ellipsis {
+			continue
+		}
 		offs := m.frags[k].offs
 		c.dropped(m.src, max(at, from), min(int(offs[0]), to), b.Style.WhiteSpace, k > 0)
 		if j0, j1 := lower(offs, from), lower(offs, to); j1 > j0 {
@@ -1347,13 +1403,13 @@ func (c *copier) putFrom(text []rune, a, z int) {
 // dropped is the part from to to of a node's text that no fragment
 // holds: a line break where white-space keeps them, the space of a soft
 // wrap, which Chrome writes, else a space that waits for the text after
-// it.
+// it. Where the text is cut, what its "…" stands for is written too.
 func (c *copier) dropped(src []rune, from, to int, ws computed.WhiteSpace, wrap bool) {
 	if from >= to {
 		return
 	}
 	keeps := ws.KeepsBreaks()
-	for _, r := range src[from:to] {
+	for i, r := range src[from:to] {
 		switch {
 		case r == '\n' && keeps:
 			c.put('\n')
@@ -1365,6 +1421,11 @@ func (c *copier) dropped(src []rune, from, to int, ws computed.WhiteSpace, wrap 
 			}
 		case isBlank(r):
 			c.space = c.last != 0 && c.last != '\n'
+		case c.cut && r != zeroWidthSpace && r != '\u00ad':
+			if c.space && c.last != 0 && !isBlank(c.last) {
+				c.put(' ')
+			}
+			c.putFrom(src, from+i, from+i+1)
 		}
 	}
 }

@@ -200,11 +200,13 @@ type Window struct {
 	size        geom.Vec2
 	framebuffer geom.Vec2
 	position    geom.Vec2
+	screen      geom.Vec2
 	focused     bool
 	minimized   bool
 	capture     string
 	closing     bool
 	titleBar    TitleBarArea
+	safe        SafeArea
 	dialogs     []*FileDialog
 	popUps      []*PopUp
 	// pointerLocked is whether the window holds the pointer, pointerLost
@@ -224,6 +226,18 @@ type Window struct {
 // title bar above the content.
 type TitleBarArea struct {
 	Left, Right, Height float32
+}
+
+// SafeArea is what a phone covers of a window, in points from each of its
+// edges: the notch, the round corners, the bar that brings the home screen.
+// The window draws there too, but what must be read or touched belongs
+// inside. All zero on a desktop.
+type SafeArea struct {
+	Left, Top, Right, Bottom float32
+	// Keyboard is the height of the keyboard on the screen, from the window's
+	// bottom edge, the home bar's included: 0 while it is put away. It is no
+	// part of Bottom, which stays as it is under it.
+	Keyboard float32
 }
 
 // Windowed is any entity that is a window.
@@ -311,6 +325,16 @@ func (w *Window) TitleBarArea() TitleBarArea { return w.titleBar }
 // SyncTitleBar records the title bar the system draws over the content.
 // Called by platform implementations, and by tests in their place.
 func (w *Window) SyncTitleBar(area TitleBarArea) { w.titleBar = area }
+
+// SafeArea is what of the window's edges to keep clear of what must be read
+// or touched. It changes as a phone is turned, so read it each frame. A
+// style sheet reads it as env(safe-area-inset-top) and the other three, and
+// the keyboard's height as env(keyboard-inset-height).
+func (w *Window) SafeArea() SafeArea { return w.safe }
+
+// SyncSafeArea records what the device covers of the window. Called by
+// platform implementations, and by tests in their place.
+func (w *Window) SyncSafeArea(area SafeArea) { w.safe = area }
 
 // StartDrag has the system move the window with the pointer until the
 // left button, down now, is released: call it for a press on the
@@ -482,6 +506,24 @@ func (w *Window) CurrentPosition() geom.Vec2 {
 
 // SyncPosition records where the backend placed the window.
 func (w *Window) SyncPosition(p geom.Vec2) { w.position = p }
+
+// ScreenSize is the size of the screen the window is on, in the points of Size: the one
+// under its centre. It changes as the window goes to another screen. Zero where none is
+// known: on a phone, in a test, or while the system lists none, as when they all sleep. In
+// a hidden run (EMBER_HIDDEN) it is 1920 by 1080 on every computer, so that what is drawn
+// there never depends on the computer's screens.
+func (w *Window) ScreenSize() geom.Vec2 { return w.screen }
+
+// SyncScreenSize records the size of the screen the window is on, and asks for a frame when
+// it changed. Called by platform implementations, and by tests in their place.
+func (w *Window) SyncScreenSize(size geom.Vec2) {
+	if size == w.screen {
+		return
+	}
+
+	w.screen = size
+	w.RequestFrame()
+}
 
 // Size is the window size in logical points (what the mouse reports).
 // Add makes children of the window, and returns it: entities that show in

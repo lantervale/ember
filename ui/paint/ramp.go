@@ -9,8 +9,8 @@ import (
 
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A gradient is drawn as one quad reading a ramp: a picture whose first
@@ -32,14 +32,18 @@ const (
 	maxRampWidth       = 8192
 )
 
-// rampRows are a ramp's rows: its colours, then its hard stops.
+// rampRows are the rows of a ramp with hard stops: its colours, then
+// where they stand; a ramp without is its colours alone, read once a
+// pixel.
 const rampRows = 2
 
 // placed is a stop placed on the gradient line: at from its start, its
-// colour in encoded sRGB, premultiplied.
+// colour in encoded sRGB, premultiplied; or a transition hint, a place
+// with no colour where the two stops round it are blended halfway.
 type placed struct {
 	at   float32
 	rgba [4]float32
+	hint bool
 }
 
 // placedStops are g's stops on a line span long, placed as CSS places
@@ -80,7 +84,7 @@ func placedStops(g *computed.Gradient, span float32) []placed {
 	}
 	out := make([]placed, n)
 	for i, s := range g.Stops {
-		out[i] = placed{at: at[i], rgba: encoded(s.Color)}
+		out[i] = placed{at: at[i], rgba: encoded(s.Color), hint: s.Hint}
 	}
 
 	return out
@@ -88,24 +92,38 @@ func placedStops(g *computed.Gradient, span float32) []placed {
 
 // colourAt is the gradient's colour at u along its line: the first stop's
 // before it, the last's after it, blended between two stops, the later of
-// two standing together winning past them.
+// two standing together winning past them, and the blend bent by the hint
+// between them where there is one.
 func colourAt(stops []placed, u float32) [4]float32 {
 	if u <= stops[0].at {
 		return stops[0].rgba
 	}
+	a := stops[0]
+	var hint *placed
 	for i := 1; i < len(stops); i++ {
-		a, b := stops[i-1], stops[i]
+		b := stops[i]
+		if b.hint {
+			hint = &stops[i]
+
+			continue
+		}
 		if u > b.at {
+			a, hint = b, nil
+
 			continue
 		}
 		if b.at <= a.at {
 			return b.rgba
 		}
+		t := (u - a.at) / (b.at - a.at)
+		if hint != nil {
+			t = computed.HintWeight(t, (hint.at-a.at)/(b.at-a.at))
+		}
 
-		return mix(a.rgba, b.rgba, (u-a.at)/(b.at-a.at))
+		return mix(a.rgba, b.rgba, t)
 	}
 
-	return stops[len(stops)-1].rgba
+	return a.rgba
 }
 
 func mix(a, b [4]float32, t float32) [4]float32 {
@@ -135,6 +153,9 @@ func rampKeyOf(stops []placed, length float32, width int) rampKey {
 		b = binary.LittleEndian.AppendUint32(b, math.Float32bits(s.at/length))
 		for _, v := range s.rgba {
 			b = binary.LittleEndian.AppendUint32(b, math.Float32bits(v))
+		}
+		if s.hint {
+			b = append(b, 'h')
 		}
 	}
 
@@ -190,7 +211,7 @@ func (c *rampCache) ramp(stops []placed, length float32, width int) *twod.Textur
 
 	tex := drawRamp(stops, length, width)
 	c.entries[key] = tex
-	c.bytes += rampBytes(width)
+	c.bytes += rampBytes(tex)
 
 	return tex
 }
@@ -227,10 +248,12 @@ func (c *rampCache) Empty() {
 	c.hits, c.misses, c.drops = 0, 0, 0
 }
 
-// rampBytes is what a ramp's picture holds: rampRows rows of width
-// texels, four bytes each.
-func rampBytes(width int) int {
-	return width * rampRows * 4
+// rampBytes is what a ramp's picture holds: its rows of texels, four
+// bytes each.
+func rampBytes(tex *twod.Texture) int {
+	b := tex.Image.Bounds()
+
+	return b.Dx() * b.Dy() * 4
 }
 
 // drawRamp is the ramp's picture: texel i of its first row the colour at
@@ -240,28 +263,49 @@ func drawRamp(stops []placed, length float32, width int) *twod.Texture {
 	onTexels := make([]placed, len(stops))
 	for i, s := range stops {
 		at := s.at / length * float32(width-1)
-		onTexels[i] = placed{at: at, rgba: s.rgba}
+		onTexels[i] = placed{at: at, rgba: s.rgba, hint: s.hint}
 	}
 
-	img := image.NewRGBA(image.Rect(0, 0, width, rampRows))
+	rows := 1
+	hard := hardStops(colourStops(onTexels), width)
+	if len(hard) > 0 {
+		rows = rampRows
+	}
+	img := image.NewRGBA(image.Rect(0, 0, width, rows))
 	for i := range width {
 		c := colourAt(onTexels, float32(i))
 		for k, v := range c {
 			img.Pix[i*4+k] = uint8(math.Round(float64(min(max(v, 0), 1)) * 255))
 		}
 	}
-	markHardStops(img, onTexels)
+	for texel, mark := range hard {
+		img.SetRGBA(texel, 1, mark)
+	}
 
 	return twod.NewTexture(img, twod.Encoded())
 }
 
-// markHardStops writes where the colour of stops, placed in texels, turns
-// at once: in the second row of img, the texel before a hard stop is
-// opaque, its red and green the high and the low byte of how far the stop
-// is toward the next one. Of two between the same texels, less than half
-// a pixel apart, the last counts.
-func markHardStops(img *image.RGBA, stops []placed) {
-	last := img.Rect.Dx() - 1
+// colourStops are the stops without the transition hints, which no hard
+// stop is made of.
+func colourStops(stops []placed) []placed {
+	out := make([]placed, 0, len(stops))
+	for _, s := range stops {
+		if !s.hint {
+			out = append(out, s)
+		}
+	}
+
+	return out
+}
+
+// hardStops is where the colour of stops, placed in texels on a ramp
+// width wide, turns at once: by the texel before each hard stop, a mark
+// for the ramp's second row, opaque, its red and green the high and the
+// low byte of how far the stop is toward the next texel. Of two between
+// the same texels, less than half a pixel apart, the last counts.
+func hardStops(stops []placed, width int) map[int]color.RGBA {
+	last := width - 1
+	var marks map[int]color.RGBA
 	for i := 1; i < len(stops); i++ {
 		a, b := stops[i-1], stops[i]
 		if b.at > a.at || a.rgba == b.rgba || b.at < 0 || b.at >= float32(last) {
@@ -270,20 +314,31 @@ func markHardStops(img *image.RGBA, stops []placed) {
 
 		texel := int(b.at)
 		past := uint16(math.Round(float64(b.at-float32(texel)) * math.MaxUint16))
-		mark := color.RGBA{R: uint8(past >> 8), G: uint8(past & 0xff), A: 0xff}
-		img.SetRGBA(texel, 1, mark)
+		if marks == nil {
+			marks = map[int]color.RGBA{}
+		}
+		marks[texel] = color.RGBA{R: uint8(past >> 8), G: uint8(past & 0xff), A: 0xff}
 	}
+
+	return marks
 }
 
 // rampOf is g's ramp, its stops placed on a line of line, the ramp
 // length long from the line's start (past the line for a radial
 // gradient, to the farthest corner) and rampTexelsPerPixel texels a
-// device pixel of px, and its width.
-func (p *painter) rampOf(g *computed.Gradient, line, length, px float32) (*twod.Texture, float32) {
+// device pixel of px; its width, and its length: for a repeating
+// gradient one period of its stops, wound round (periodWindow), and the
+// texels a period holds of px.
+func (p *painter) rampOf(g *computed.Gradient, line, length, px float32) (*twod.Texture, float32, float32) {
+	stops := placedStops(g, line)
+	if g.Repeating {
+		period := stops[len(stops)-1].at - stops[0].at
+		stops, length, px = periodWindow(stops), period, px*period/length
+	}
 	width := rampWidth(px * max(p.scale, 1))
-	tex := ramps.ramp(placedStops(g, line), length, width)
+	tex := ramps.ramp(stops, length, width)
 
-	return tex, float32(width)
+	return tex, float32(width), length
 }
 
 // cornerReach is how far the farthest corner of area lies from c, in

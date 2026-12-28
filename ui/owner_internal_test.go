@@ -9,9 +9,9 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/world"
 )
 
@@ -30,12 +30,12 @@ type owned struct {
 
 func newOwned(t *testing.T) *owned {
 	t.Helper()
-	o := &owned{page: NewDocument(), top: NewDocument(), win: platform.NewWindow(platform.Size(640, 360))}
-	o.behind = Button(Style("position: absolute; left: 10px; top: 10px; width: 120px; height: 30px"), Text("Behind"))
-	o.field = Input(Style("position: absolute; left: 10px; top: 60px"))
+	o := &owned{page: usualDocument(), top: usualDocument(), win: platform.NewWindow(platform.Size(640, 360))}
+	o.behind = Button(styleText("position: absolute; left: 10px; top: 10px; width: 120px; height: 30px"), Text("Behind"))
+	o.field = Input(styleText("position: absolute; left: 10px; top: 60px"))
 	o.page.Body().Append(o.behind, o.field)
 	o.ok = Button(Text("OK"))
-	o.dlg = Dialog(Style("left: 400px; top: 200px; margin: 0"), o.ok)
+	o.dlg = Dialog(styleText("left: 400px; top: 200px; margin: 0"), o.ok)
 	o.top.Body().Append(o.dlg)
 	o.win.Add(o.page, o.top)
 	o.w = ember.New().AddEntities(o.win)
@@ -83,7 +83,7 @@ func TestAModalOwnsItsWindowsInputOverAnotherDocument(t *testing.T) {
 
 	o.win.Input().SetMouse(o.behind.Box().Center())
 	o.frames(2)
-	assert.False(t, o.behind.State().Has(dom.Hover), "the page under a modal of another document hovers nothing")
+	assert.False(t, dom.StateOf(o.behind).Has(dom.Hover), "the page under a modal of another document hovers nothing")
 	o.win.Input().AddText('x')
 	o.frames(2)
 	assert.Empty(t, o.page.Value(o.field), "it gets no keys, even with its focus")
@@ -150,7 +150,7 @@ func TestClosingAModalHandsTheInputBackAtOnce(t *testing.T) {
 	o.win.Input().SetMouse(o.behind.Box().Center())
 	o.win.Input().SetMouseButton(input.MouseLeft, true)
 	o.frames(1)
-	assert.True(t, o.behind.State().Has(dom.Active), "the page takes the press the same frame")
+	assert.True(t, dom.StateOf(o.behind).Has(dom.Active), "the page takes the press the same frame")
 }
 
 func TestModalOwnersStackTheLastOpenerWins(t *testing.T) {
@@ -184,8 +184,8 @@ func TestAHiddenDocumentGivesItsWindowBackUntilShown(t *testing.T) {
 }
 
 func TestAUIElementOverAGames2DEntityTakesItsClick(t *testing.T) {
-	doc := NewDocument()
-	cover := Div(Style("position: absolute; left: 0; top: 280px; width: 300px; height: 80px"))
+	doc := usualDocument()
+	cover := Div(styleText("position: absolute; left: 0; top: 280px; width: 300px; height: 80px"))
 	doc.Body().Append(cover)
 	win := platform.NewWindow(platform.Size(640, 360))
 	win.Add(doc)
@@ -203,7 +203,7 @@ func TestAUIElementOverAGames2DEntityTakesItsClick(t *testing.T) {
 	click()
 	assert.Zero(t, game.n, "a ui element drawn over the entity takes the click")
 
-	cover.SetStyle("position: absolute; left: 0; top: 280px; width: 300px; height: 80px; pointer-events: none")
+	cover.SetAttr("style", "position: absolute; left: 0; top: 280px; width: 300px; height: 80px; pointer-events: none")
 	w.RunFrames(2)
 	click()
 	assert.Equal(t, 1, game.n, "with pointer-events: none it lets the click through to the game")
@@ -222,23 +222,23 @@ func TestAFocusedElementUnderAnotherDocumentsModalLooksUnfocused(t *testing.T) {
 	o.frames(1)
 	focused := o.page.focused()
 	require.NotNil(t, focused)
-	require.True(t, focused.State().Has(dom.Focus), "focused, it looks it")
-	require.True(t, focused.State().Has(dom.FocusVisible), "and ringed after a key")
+	require.True(t, dom.StateOf(focused).Has(dom.Focus), "focused, it looks it")
+	require.True(t, dom.StateOf(focused).Has(dom.FocusVisible), "and ringed after a key")
 
 	o.top.ShowModal(o.dlg)
 	o.frames(2)
 	assert.Same(t, focused, o.page.focused(), "under the modal the page keeps its focus")
 	assert.True(t, o.page.Focused(focused))
-	assert.False(t, focused.State().Has(dom.Focus), "but its element no longer matches :focus")
-	assert.False(t, focused.State().Has(dom.FocusVisible), "nor :focus-visible")
-	assert.True(t, o.top.focused() != nil && o.top.focused().State().Has(dom.Focus),
+	assert.False(t, dom.StateOf(focused).Has(dom.Focus), "but its element no longer matches :focus")
+	assert.False(t, dom.StateOf(focused).Has(dom.FocusVisible), "nor :focus-visible")
+	assert.True(t, o.top.focused() != nil && dom.StateOf(o.top.focused()).Has(dom.Focus),
 		"the modal's own focused element looks focused")
 
 	o.top.Close(o.dlg, "")
 	o.frames(2)
 	assert.Same(t, focused, o.page.focused())
-	assert.True(t, focused.State().Has(dom.Focus), "closed, the look comes back")
-	assert.True(t, focused.State().Has(dom.FocusVisible), "its ring too")
+	assert.True(t, dom.StateOf(focused).Has(dom.Focus), "closed, the look comes back")
+	assert.True(t, dom.StateOf(focused).Has(dom.FocusVisible), "its ring too")
 }
 
 func TestAHiddenModalsDocumentLeavesTheFocusLookToThePage(t *testing.T) {
@@ -247,8 +247,12 @@ func TestAHiddenModalsDocumentLeavesTheFocusLookToThePage(t *testing.T) {
 	o.frames(1)
 	o.top.ShowModal(o.dlg)
 	o.frames(2)
-	require.False(t, o.behind.State().Has(dom.Focus))
+	require.False(t, dom.StateOf(o.behind).Has(dom.Focus))
 	o.top.SetHidden(true)
 	o.frames(2)
-	assert.True(t, o.behind.State().Has(dom.Focus), "its owner hidden, the page takes the input and looks focused again")
+	assert.True(
+		t,
+		dom.StateOf(o.behind).Has(dom.Focus),
+		"its owner hidden, the page takes the input and looks focused again",
+	)
 }

@@ -6,10 +6,10 @@ import (
 	"github.com/rivo/uniseg"
 
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/emojinames"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // A text field with a data-shortcodes attribute, an ember extension as
@@ -22,7 +22,8 @@ import (
 // field, Up and Down or the pad walk the options, Tab, Enter, the pad's
 // south button or a click choose one, and Escape or east close the list
 // until the name changes. While the list is open, Tab and the arrows
-// don't move the focus.
+// don't move the focus. In a Document read as a browser's the attribute does
+// nothing (gives).
 
 // maxSuggestions is how many emoji the list offers.
 const maxSuggestions = 6
@@ -36,7 +37,7 @@ type suggestions struct {
 	closed  string
 }
 
-func isShortcodeField(n *Node) bool { return n != nil && !n.IsText() && has(n, "data-shortcodes") }
+func isShortcodeField(n *Node) bool { return n != nil && !n.IsText() && gives(n, "data-shortcodes") }
 
 // suggestionList is the listbox the shortcode field n offers its matches
 // in, nil for none.
@@ -122,15 +123,15 @@ func (d *Document) suggest(n *Node, t *control.Text) {
 		k--
 	}
 	starts := k > 0 && runes[k-1] == ':' && (k == 1 || !emojinames.NameRune(runes[k-2]) && runes[k-2] != ':')
+	st := dom.Data(n).Style
 	switch name := string(runes[k:caret]); {
-	case !starts || caret-k < 2:
+	case !starts || caret-k < 2 || st == nil:
 		sg.matches, sg.closed = nil, ""
 	case name == sg.closed:
 		sg.matches = nil
 	default:
 		sg.closed = ""
-		font := dom.Data(n).Style.Font
-		draws := func(e emojinames.Entry) bool { return d.fonts.Draws(font, e.Emoji) }
+		draws := func(e emojinames.Entry) bool { return d.fonts.Draws(st.Font, e.Emoji) }
 		matches := emojinames.Matching(name, maxSuggestions, draws)
 		if sg.start != k-1 || len(sg.matches) == 0 {
 			sg.picked = 0
@@ -163,12 +164,19 @@ func (d *Document) showSuggestions(n *Node, sg *suggestions) {
 	}
 	if !same {
 		for _, o := range slices.Clone(opts) {
-			list.Remove(o)
+			o.Remove()
 		}
 		for _, m := range sg.matches {
-			list.Append(Div(Class("ember-suggestion"), Attr("role", roleOption),
-				Span(Class("ember-suggestion-emoji"), Text(m.Emoji)), Text(" "),
-				Span(Class("ember-suggestion-name"), Text(":"+m.Name+":"))))
+			emoji := element(dom.Span, Class("ember-suggestion-emoji"), Text(m.Emoji))
+			name := element(dom.Span, Class("ember-suggestion-name"), Text(":"+m.Name+":"))
+			list.Append(element(
+				dom.Div,
+				Class("ember-suggestion"),
+				Attr("role", roleOption),
+				emoji,
+				Text(" "),
+				name,
+			))
 		}
 	}
 	for i, o := range list.Children() {

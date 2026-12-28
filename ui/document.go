@@ -10,19 +10,23 @@ import (
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Document is one window's tree, from its html element down. Added to a
@@ -45,6 +49,8 @@ type Document struct {
 	// changed or was submitted: SetValue leaves it be while it has the
 	// focus, and sets it again once its text is committed.
 	typing *Node
+	// endedComposing is set until the window hears that the Document ended a composition.
+	endedComposing bool
 	// answering is the element whose callbacks are running, whose value a
 	// SetValue sets though it is typed in.
 	answering  *Node
@@ -55,6 +61,9 @@ type Document struct {
 	// remembered are the elements a rendering gave a last remembered size.
 	remembered map[*dom.Node]struct{}
 	fonts      *fonts.Set
+	// faceCount is the number of the set of faces d measures its text fields in now
+	// (remeasureFields).
+	faceCount uint64
 	// cacheList lists the Document's caches (Caches).
 	cacheList *caches.Registry
 	faces     map[faceKey]*twod.Face
@@ -64,10 +73,14 @@ type Document struct {
 	// cascade reads of those not disabled, and resheet is set once one
 	// changed: the next frame takes them again (take).
 	authored []*Sheet
-	sheets   []*css.Sheet
+	sheets   []*rules.Sheet
 	resheet  bool
 	warns    []error
-	warned   map[string]bool
+	// warnsSaid is how many of them the running program printed.
+	warnsSaid int
+	// listed are the names automation listed elements by in the last frame.
+	listed map[*Node]string
+	warned map[string]bool
 	// files are the stylesheets' file systems, where their images are;
 	// images the textures decoded from them.
 	files  []fs.FS
@@ -112,9 +125,16 @@ type Document struct {
 	pageFonts pageFonts
 	// pageSheets are the sheets its @import rules name (FetchSheets).
 	pageSheets pageSheets
-	trans      *css.Transitions
-	// registered are the custom properties RegisterProperty registered.
-	registered []css.PropertyDefinition
+	trans      *cascade.Transitions
+	// look are the sets Defaults gave; lookGiven is set by Defaults, of no set too.
+	look      []style.Stylesheet
+	lookGiven bool
+	// measuring is set during a Measure, which takes in nothing that arrived.
+	measuring bool
+	// tookHeld is set once a font the program holds was taken (FontFetcher).
+	tookHeld bool
+	// registered are the definitions RegisterProperty registered, the language's.
+	registered []any
 	emoji      *twod.EmojiSet
 	// clock is the World's real time at the last Draw, -1 before it.
 	clock float32
@@ -202,6 +222,11 @@ type Document struct {
 	initialFont computed.Font
 	// instant is whether the user's scrolls move at once (scrollmotion.go).
 	instant bool
+	// picturePlay is how the Document plays its animated pictures, and
+	// playedAs how the window's had them play at the last frame
+	// (pictureplay.go).
+	picturePlay PicturePlay
+	playedAs    PicturePlay
 }
 
 // DocumentOption configures a Document.
@@ -211,19 +236,21 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d := &Document{
 		Item:        twod.Base(),
 		html:        dom.NewElement(dom.HTML),
+		faceCount:   faceCounts.Add(1),
 		body:        dom.NewElement(dom.Body),
 		fonts:       fonts.Builtin(),
 		cacheList:   &caches.Registry{},
-		trans:       css.NewTransitions(),
+		trans:       cascade.NewTransitions(),
 		clock:       -1,
 		wheel:       1,
 		initialFont: initialFont,
 	}
 	d.html.Append(d.body)
-	dom.Data(d.html).Root = true
+	dom.Data(d.html).SetRoot(true)
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
+	d.trans.StartFrom(ownBoxes())
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
 	d.trans.ShowText(d.shown)
@@ -235,6 +262,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.checkLook()
 	d.trans.Tell(d.changes.restyled)
 
 	return d
@@ -254,24 +282,25 @@ func NewDocument(opts ...DocumentOption) *Document {
 // own sheet says what it gets wrong, and a width is the border box's.
 // It reads every sheet of the Document, wherever it stands among the
 // options.
+//
+// A role then gives an element no behaviour and no look: a role="menu" is
+// shown and no key moves in it, as in a browser, where the page's scripts
+// work it. What an element does by its tag stays, and automation still
+// says the role. Nor do the data- attributes ui knows (data-window-bar,
+// data-window-action, data-resizable, data-shortcodes) do anything: in a
+// page, such a name is the page's own.
 func BrowserSheets() DocumentOption {
 	return func(d *Document) {
 		d.browserSheets = true
 		d.trans.BrowserSheets()
+		d.trans.StartFrom(browserBoxes())
+		dom.Data(d.html).SetSilentNames(true)
 	}
 }
 
 // BrowserSheets reports whether the Document reads its sheets as a
 // browser does.
 func (d *Document) BrowserSheets() bool { return d.browserSheets }
-
-// parsing are the css options the Document reads a sheet with.
-func (d *Document) parsing(opts ...css.ParseOption) []css.ParseOption {
-	if d.browserSheets {
-		opts = append(opts, css.Browser())
-	}
-	return opts
-}
 
 // OverlayScrollbars draws every scrollbar of the Document over the
 // content it scrolls, in no room of its own, as macOS and phones draw
@@ -313,22 +342,29 @@ func ScrollingViewport() DocumentOption {
 // ScrollingViewport reports whether the Document's viewport scrolls.
 func (d *Document) ScrollingViewport() bool { return d.scrollingViewport }
 
-// Stylesheet adds the CSS file name in fsys, after those added before.
+// sheetFile adds the CSS file name in fsys, after those added before.
 // Its @font-face files are read from fsys too. What it gets wrong is in
 // Warnings.
-func Stylesheet(fsys fs.FS, name string) DocumentOption {
+func sheetFile(fsys fs.FS, name string) DocumentOption {
 	return later(func(d *Document) {
-		s, warns, err := css.Load(fsys, name, d.parsing()...)
-		if err != nil {
-			d.warns = append(d.warns, err)
+		if fsys == nil {
+			d.warns = append(d.warns, fmt.Errorf("css: %s: the file system given is nil", name))
 			return
 		}
+
+		data, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			d.warns = append(d.warns, fmt.Errorf("css: %w", err))
+			return
+		}
+
+		reader := rules.CurrentReader()
+		text, encoding := reader.Decoded(data, "")
+		s, warns := reader.Sheet(name, text, rules.Reading{Browser: d.browserSheets})
 		for _, w := range warns {
 			d.warns = append(d.warns, w)
 		}
 		d.addFontFaces(s.FontFaces(), fsys)
-		data, _ := fs.ReadFile(fsys, name)
-		text, encoding := css.Decode(data, "")
 		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: name, fsys: fsys,
 			encoding: encoding})
 		d.resheet = true
@@ -373,21 +409,18 @@ func Images(fsys fs.FS) DocumentOption {
 	return later(func(d *Document) { d.files = append(d.files, fsys) })
 }
 
-// CSS adds a stylesheet written in the code, as a <style> element does,
+// sheetText adds a stylesheet written in the code, as a <style> element does,
 // after the sheets before it. Its @font-face rules have no files to read:
 // they are fetched with FetchFonts, and warnings without it. A sheet
 // fetched from elsewhere says where with From.
-func CSS(text string, opts ...SheetOption) DocumentOption {
+func sheetText(text string, opts ...SheetOption) DocumentOption {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)
 	}
 	return later(func(d *Document) {
-		var parse []css.ParseOption
-		if src.from != "" {
-			parse = append(parse, css.From(src.from))
-		}
-		s, warns := css.Parse(sheetName, text, d.parsing(parse...)...)
+		how := rules.Reading{From: src.from, Browser: d.browserSheets}
+		s, warns := rules.CurrentReader().Sheet(sheetName, text, how)
 		for _, w := range warns {
 			d.warns = append(d.warns, w)
 		}
@@ -401,26 +434,25 @@ func CSS(text string, opts ...SheetOption) DocumentOption {
 // ByID is the element whose id is id, as getElementById: the first in tree
 // order, or nil.
 func (d *Document) ByID(id string) *Node {
-	var found *Node
-	d.html.Walk(func(n *Node) bool {
-		if found == nil && n.ID() == id {
-			found = n
-		}
-		return found == nil
-	})
-	return found
+	if id != "" && d.html.ID() == id {
+		return d.html
+	}
+
+	return d.html.ByID(id)
 }
 
 // Sheets are the document's stylesheets as the cascade reads them, in
 // order, after css.Default: those not disabled, one changed since the
 // Document was made as it now stands.
-func (d *Document) Sheets() []*css.Sheet {
+func (d *Document) Sheets() []*rules.Sheet {
 	d.take()
 	return d.sheets
 }
 
-// Warnings is what the stylesheets and style attributes got wrong, and
-// files that could not be read.
+// Warnings is what the stylesheets and style attributes got wrong, files
+// that could not be read, and calls that could do nothing. A program that
+// runs prints them too, the first twenty, unless the Document reads its
+// sheets as a browser does (BrowserSheets).
 func (d *Document) Warnings() []error { return d.warns }
 
 // HTML is the root element.
@@ -438,15 +470,54 @@ func (d *Document) Body() *Node { return d.body }
 // and sticky boxes are redone. Controls
 // show their state before styling, so their pseudo-classes restyle them
 // the same frame.
-func (d *Document) Layout(size geom.Vec2) {
+func (d *Document) Layout(size geom.Vec2) { d.layOut(size) }
+
+// Measure lays the tree out as Layout does, for a program that reads sizes between two
+// frames, and takes in no font, picture or imported sheet that has arrived since the
+// last Layout: they wait for the next one, the frame's. So all it measures between two
+// frames is measured with the same fonts and the same pictures, whenever they arrive
+// (decision 0306). What the program changed is restyled, and what the tree needs is
+// asked for.
+func (d *Document) Measure(size geom.Vec2) {
+	d.measuring = true
+	defer func() { d.measuring = false }()
+
+	d.layOut(size)
+}
+
+// land takes in what has arrived since the last frame's layout, unless this one is a
+// measure's.
+func (d *Document) land() {
+	if d.measuring {
+		return
+	}
+
+	d.landImages()
+	d.landFonts()
+	d.landSheets()
+}
+
+func (d *Document) layOut(size geom.Vec2) {
 	defer d.laidOut(d.begin("layout", ""), d.costs.now.Style)
 	d.fetching.mu.Lock()
 	d.fetching.holding = true
 	d.fetching.mu.Unlock()
 	defer d.fetchQueued()
-	d.landImages()
-	d.landFonts()
-	d.landSheets()
+	d.land()
+
+	// a font the program holds is used by the layout that asked for it: each round
+	// takes one more at least, asked for once
+	for {
+		d.tookHeld = false
+		d.layOutOnce(size)
+		if !d.tookHeld {
+			return
+		}
+	}
+}
+
+// layOutOnce is layOut with the fonts the Document has.
+func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.relayout && d.trans.FontsChanged() {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
@@ -460,6 +531,9 @@ func (d *Document) Layout(size geom.Vec2) {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
 	if d.trans.SetTitleBarArea(d.titleBarArea(size)) {
+		dom.Data(d.html).Dirty |= dom.DirtyStyle
+	}
+	if d.trans.SetSafeArea(d.safeArea()) {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
 	d.style()
@@ -496,11 +570,16 @@ func (d *Document) lay(size geom.Vec2) {
 	d.tree = layout.Layout(d.html, size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
 		layout.ImplicitAnchors(d.implicitAnchor), layout.Timed(d.layoutRun))
 	d.costs.now.LaidOut += len(d.tree.Written)
-	d.landFonts()
+	if d.measuring {
+		d.fetchFonts()
+	} else {
+		d.landFonts()
+	}
 	for _, n := range d.tree.Dropped {
-		if d.inDocument(n) {
+		if d.inDocument(n) || detached(n) {
 			dom.Data(n).Placed = nil
-		} else if d.PopoverOpen(n) {
+		}
+		if !d.inDocument(n) && d.PopoverOpen(n) {
 			d.HidePopover(n)
 		}
 		d.tips, d.followers = dropNode(d.tips, n), dropNode(d.followers, n)
@@ -520,7 +599,7 @@ func (d *Document) lay(size geom.Vec2) {
 				d.tips = dropNode(d.tips, n)
 			}
 		}
-		if dom.Data(n).Follow != nil && !slices.Contains(d.followers, n) {
+		if dom.Data(n).Follow() != nil && !slices.Contains(d.followers, n) {
 			d.followers = append(d.followers, n)
 		}
 	}
@@ -611,18 +690,13 @@ func (d *Document) style() {
 	defer d.styled(d.begin("style", ""))
 	d.take()
 	d.pin()
-	if dom.Data(d.html).Dirty == 0 {
-		// Nothing was added or changed: only the controls' own state can
-		// have moved, so sync those and leave the rest of the tree.
-		d.syncControls()
+	if restructured(d.html) {
+		d.collectAll()
 	} else {
-		d.controls, d.forms = d.controls[:0], d.forms[:0]
-		d.choices.imgs, d.choices.stale = d.choices.imgs[:0], true
-		d.prioritized = d.prioritized[:0]
-		d.html.Walk(func(n *Node) bool {
-			d.collect(n)
-			return !n.IsText()
-		})
+		d.syncControls()
+	}
+	if dom.Data(d.html).Dirty != 0 {
+		d.choices.stale = true
 	}
 	d.validate()
 	if dom.Data(d.html).Dirty == 0 {
@@ -633,14 +707,14 @@ func (d *Document) style() {
 		d.warn(w)
 	}
 	for _, n := range d.controls {
-		if sh := dom.Data(n).Shadow; sh != nil {
+		if sh := dom.Data(n).Shadow(); sh != nil {
 			dom.Data(sh).Style = dom.Data(n).Style
 		}
 		if !dom.ListBox(n) {
 			continue
 		}
-		for _, g := range n.Children() {
-			if sh := dom.Data(g).Shadow; sh != nil && g.Tag() == dom.Optgroup {
+		for g := range dom.ChildrenOf(n) {
+			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}
 		}
@@ -669,6 +743,35 @@ func (d *Document) noteImg(n *Node) {
 	}
 }
 
+// restructured reports whether n, or a node below, changed its children, an attribute or
+// its behaviour since css last ran: nothing else changes what collect lists. It looks
+// where the marks lead alone.
+func restructured(n *Node) bool {
+	dirty := dom.Data(n).Dirty
+	if dirty&dom.DirtyTree != 0 {
+		return true
+	}
+	return dirty&dom.DirtyDescendant != 0 && slices.ContainsFunc(n.Children(), restructured)
+}
+
+// collectAll lists the controls, forms and pictures of the tree anew.
+func (d *Document) collectAll() {
+	d.controls, d.forms = d.controls[:0], d.forms[:0]
+	d.choices.imgs = d.choices.imgs[:0]
+	d.prioritized = d.prioritized[:0]
+
+	d.html.Walk(func(n *Node) bool {
+		d.collect(n)
+		return !n.IsText()
+	})
+
+	forgetPast(d.controls)
+	forgetPast(d.forms)
+	forgetPast(d.choices.imgs)
+	forgetPast(d.prioritized)
+	d.forgetGone()
+}
+
 // collect notes what the walk of a changed tree finds n to be, a control,
 // a form or a picture, and shows the state it is in.
 func (d *Document) collect(n *Node) {
@@ -683,7 +786,7 @@ func (d *Document) collect(n *Node) {
 	}
 
 	if progresses(n) {
-		n.SetState(dom.Indeterminate, !has(n, "value"))
+		dom.SetState(n, dom.Indeterminate, !has(n, "value"))
 	}
 
 	if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
@@ -696,7 +799,7 @@ func (d *Document) collect(n *Node) {
 // syncControls syncs the controls the last walk of the tree found in it.
 func (d *Document) syncControls() {
 	for _, n := range d.controls {
-		m := d.machines[n]
+		m := dom.Data(n).Control()
 		d.followOpen(n, m)
 		d.sync(n, m)
 	}
@@ -716,6 +819,7 @@ func docOf(d any) *Document {
 func init() {
 	assets.Of = func(d any, url string) ([]byte, bool) { return docOf(d).imageBytes(url) }
 	assets.MediaType = mediaType
+	cascade.ReadsPictureType = readsType
 	fonts.Of = func(d any) *fonts.Set { return docOf(d).fonts }
 	assets.Styled = func(d any) { docOf(d).style() }
 	assets.Modal = func(doc any, n *dom.Node) (uint64, bool) {
@@ -724,7 +828,10 @@ func init() {
 	}
 	assets.Tree = func(d any) *box.Tree { return docOf(d).tree }
 	assets.Viewport = func(d any) geom.Vec2 { return docOf(d).laidAt }
-	assets.Medium = func(d any) css.Media { return docOf(d).medium() }
+	assets.Medium = func(d any) conditions.Media { return docOf(d).medium() }
+	uitest.Medium = assets.Medium
+	uitest.Scale = func(d any, pixels float32) { docOf(d).fonts.SetScale(pixels) }
+	uitest.Parts = func(_ any, n *dom.Node) []geom.Rect { return cutParts(n) }
 	assets.Path = func(doc any, n *dom.Node) string {
 		leaf := docOf(doc).leaf(n)
 		if leaf == "" {
@@ -739,6 +846,24 @@ func init() {
 		}
 		d.pinned[n] |= s
 	}
+	uitest.Pin = assets.Pin
+}
+
+// cutParts are the parts columns cut n's box into, in the box's own space:
+// what Chrome's getClientRects gives for a block cut between columns, where
+// its getBoundingClientRect is their union. None for a box that is whole.
+func cutParts(n *dom.Node) []geom.Rect {
+	b, ok := dom.Data(n).Placed.(*box.Box)
+	if !ok || !b.Broken {
+		return nil
+	}
+
+	parts := make([]geom.Rect, len(b.Fragments))
+	for i, f := range b.Fragments {
+		parts[i] = geom.Rect{X: f.X, Y: f.Y, W: f.W, H: f.H}
+	}
+
+	return parts
 }
 
 // Draw advances the transitions by the real time since the last frame,
@@ -746,16 +871,19 @@ func init() {
 // it: at the window's size, or at c.Size() when an element hosting the
 // document draws it in its own space.
 func (d *Document) Draw(c *twod.Canvas) {
-	d.scaled(c, func() {
-		d.draw(c)
-		if d.framed == nil {
-			d.drawLists(c)
-		} else {
-			d.showLists()
-		}
+	d.slid(c, func() {
+		d.scaled(c, func() {
+			d.draw(c)
+			if d.framed == nil {
+				d.drawLists(c)
+			} else {
+				d.showLists()
+			}
+		})
 	})
 	d.fitPictures()
 	d.remember()
+	d.sayWarnings()
 	if d.drewKept {
 		d.keptWhole(c)
 	}
@@ -778,10 +906,12 @@ func (d *Document) window(c *twod.Canvas) {
 
 func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
+	d.replay.dragged = false
 	d.window(c)
+	gliding := d.replay.glided
 	animating := d.tick(c)
-	if (animating || d.replay.animating) && d.tree != nil {
-		d.tree.Inked = false
+	if animating || d.replay.animating {
+		d.reink(gliding || d.replay.glided)
 	}
 	size := d.drawSize(c)
 	d.viewport = geom.Rect{W: size.X, H: size.Y}
@@ -797,6 +927,7 @@ func (d *Document) draw(c *twod.Canvas) {
 		d.Layout(size)
 	}
 	d.followCaret(size)
+	d.tellCaret(c)
 	defer d.frameDrawn(d.begin("paint", ""))
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
@@ -827,7 +958,7 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Translating: d.translating,
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.moves, Translating: d.translating,
 		Ahead: k.ahead, Composed: true}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m)
@@ -1055,18 +1186,22 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 // refresh is Layout for a frame in which no node is dirty and the
 // viewport is the same: the scroll offsets are brought up to date, and
 // what moved decides the frame's drawing. A frame in which the viewport
-// alone scrolled places the chunk again (decision 0286); any other move
-// paints again, and one that brings new pictures or a scroll-driven
-// query into view lays the page out again.
-func (d *Document) refresh(size geom.Vec2, media css.Media) {
+// alone scrolled places the chunk again (decision 0286), unless a select
+// shows its list, a live part a placed frame would draw where it was, or
+// a scroller of the page scrolled too, whose content moved inside a box
+// a placement leaves as it was; any other move paints again, and one
+// that brings new pictures or a scroll-driven query into view lays the
+// page out again.
+func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	moved, _ := layout.Refresh(d.tree, d.html)
-	viewportScrolled, shifted := layout.Settle(d.tree)
+	viewportScrolled, scrollerMoved, shifted := layout.Settle(d.tree)
 	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0
 	d.scrolled = false
 	if !moved || d.reanchored(size) {
 		return
 	}
-	if viewportScrolled && d.chunked() && d.replay.live.PlacesAll(shifted) {
+	places := viewportScrolled && !scrollerMoved && !d.listOpen()
+	if places && d.chunked() && d.replay.live.PlacesAll(shifted) {
 		d.replay.scrolled = true
 	} else {
 		d.replay.repaint = true

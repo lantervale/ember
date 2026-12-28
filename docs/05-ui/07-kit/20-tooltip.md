@@ -17,6 +17,8 @@ save := kit.Button("Save", kit.Tooltip(kit.Label("Saves the tileset")))
 
 The tip becomes the element's child, so it goes on a container or a button, never on an input or an img.
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. It is drawn from `kit.PanelColor`, `kit.BorderColor` and `kit.LightTextColor`.
+
 | CSS | |
 |---|---|
 | `.kit-has-tooltip` | the element holding a tip |

@@ -3,10 +3,10 @@
 ![A quit dialog: Quit to the title screen? over Stay and Quit buttons, in a black frame](dialog.png "ember · dialog")
 
 ```go
-quit := ui.Dialog(ui.ID("quit"),
-	ui.P(ui.Text("Quit to the title screen?")),
-	ui.Button(ui.Text("Stay"), ui.Attr("formmethod", "dialog"), ui.Value("stay")),
-	ui.Button(ui.Text("Quit"), ui.Attr("formmethod", "dialog"), ui.Value("quit")),
+quit := html.Dialog(ui.ID("quit"),
+	html.P(ui.Text("Quit to the title screen?")),
+	html.Button(ui.Text("Stay"), ui.Attr("formmethod", "dialog"), ui.Value("stay")),
+	html.Button(ui.Text("Quit"), ui.Attr("formmethod", "dialog"), ui.Value("quit")),
 )
 doc.Show(quit)      // the page stays live round it
 doc.ShowModal(quit) // above a backdrop; the page takes neither pointer nor focus

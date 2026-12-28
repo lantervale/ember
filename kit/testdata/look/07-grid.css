@@ -1,0 +1,1 @@
+:where(.kit-grid:not([hidden])) { display: grid; }

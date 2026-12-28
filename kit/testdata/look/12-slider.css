@@ -1,0 +1,2 @@
+/* A slider in its line, a hidden one left alone. The rest is its own style. */
+*:where(kit-range:not([hidden])) { display: inline-block; }

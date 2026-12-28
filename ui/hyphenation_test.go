@@ -5,18 +5,20 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 func computedHyphenation(t *testing.T, sheet, property string) string {
 	t.Helper()
-	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	box := html.Div()
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, property)
+	value, _ := css.ComputedValue(d, box, property)
 
 	return value
 }
@@ -53,6 +55,29 @@ func TestHyphenationLimitsInterpolateAsIntegers(t *testing.T) {
 	assert.Equal(t, "8 2 4", computedHyphenation(t, chars, "hyphenate-limit-chars"))
 	assert.Equal(t, "8", computedHyphenation(t, single, "hyphenate-limit-chars"))
 	assert.Equal(t, "13", computedHyphenation(t, lines, "hyphenate-limit-lines"))
+}
+
+func TestAFlippedHyphenationIsWrittenAsItShows(t *testing.T) {
+	for _, c := range []struct{ property, to, before, after string }{
+		{"hyphens", "auto", "manual", "auto"},
+		{"hyphenate-character", `"e"`, "auto", `"e"`},
+		{"hyphenate-limit-chars", "10", "auto", "10"},
+		{"hyphenate-limit-lines", "4", "no-limit", "4"},
+	} {
+		keyframes := "@keyframes flips { from { " + c.property + ": initial } to { " + c.property + ": " + c.to + " } }\n"
+		early := keyframes + "div { animation: flips 100s linear -30s }"
+		late := keyframes + "div { animation: flips 100s linear -60s }"
+
+		assert.Equal(t, c.before, computedHyphenation(t, early, c.property), c.property)
+		assert.Equal(t, c.after, computedHyphenation(t, late, c.property), c.property)
+	}
+}
+
+func TestHyphenationIsTheInitialOneWhereNothingIsDeclared(t *testing.T) {
+	assert.Equal(t, "manual", computedHyphenation(t, "", "hyphens"))
+	assert.Equal(t, "auto", computedHyphenation(t, "", "hyphenate-character"))
+	assert.Equal(t, "auto", computedHyphenation(t, "", "hyphenate-limit-chars"))
+	assert.Equal(t, "no-limit", computedHyphenation(t, "", "hyphenate-limit-lines"))
 }
 
 func TestHyphenateLimitLinesIsInherited(t *testing.T) {

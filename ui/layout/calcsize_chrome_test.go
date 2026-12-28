@@ -8,16 +8,20 @@ import (
 	"strings"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/layout"
 )
 
 func TestCalcSizeHeightsLayOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(embercss.CSS(`
 div { margin: 2px 0; background: #ddd; }
 .pad { padding: 5px; border: 2px solid; }
 .bb { box-sizing: border-box; }
@@ -28,16 +32,18 @@ div { margin: 2px 0; background: #ddd; }
 		"calc-size(min-content, size - 4px)", "calc-size(calc-size(auto, size + 10px), size * 0.5)",
 		"calc-size(auto, size * 0.5 + 10%)"} {
 		d.Body().Append(
-			ui.Div(ui.Style("height: "+h), ui.Text(sentence)),
-			ui.Div(ui.Class("pad"), ui.Style("height: "+h+"; width: 200px; overflow: hidden"), ui.Text(sentence)),
-			ui.Div(ui.Class("pad", "bb"), ui.Style("height: "+h+"; width: 200px"), ui.Text(sentence)),
+			html.Div(embercss.Style("height: "+h), ui.Text(sentence)),
+			html.Div(ui.Class("pad"), embercss.Style("height: "+h+"; width: 200px; overflow: hidden"), ui.Text(sentence)),
+			html.Div(ui.Class("pad", "bb"), embercss.Style("height: "+h+"; width: 200px"), ui.Text(sentence)),
 		)
 	}
-	wrap := ui.NewDocument()
-	wrap.Body().Append(ui.Div(ui.Style("height: 300px"), ui.Div(ui.Style("height: calc-size(auto, size + 10%)"),
-		ui.Text(sentence))))
+	wrap := usual.Document()
+	wrap.Body().Append(html.Div(
+		embercss.Style("height: 300px"),
+		html.Div(embercss.Style("height: calc-size(auto, size + 10%)"), ui.Text(sentence)),
+	))
 	for _, doc := range []*ui.Document{d, wrap} {
-		r := chrome.Match(t, doc, geom.V2(800, 600))
+		r := uichrome.Match(t, doc, geom.V2(800, 600))
 		t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	}
 }
@@ -60,14 +66,14 @@ func TestHeightsTransitionToAndFromAutoAsChrome(t *testing.T) {
 		"half", "fixed"}
 	for _, at := range []float32{0.25, 0.5, 0.8} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
-			d := ui.NewDocument(ui.CSS(sheet))
+			d := usual.Document(embercss.CSS(sheet))
 			var nodes []*ui.Node
 			for _, c := range classes {
-				n := ui.Div(ui.Class(append([]string{"t"}, strings.Fields(c)...)...), ui.Text(sentence+" "+sentence))
+				n := html.Div(ui.Class(append([]string{"t"}, strings.Fields(c)...)...), ui.Text(sentence+" "+sentence))
 				nodes = append(nodes, n)
 				d.Body().Append(n)
 			}
-			raw, err := chrome.Eval(d, geom.V2(400, 600), fmt.Sprintf(`
+			raw, err := uichrome.Eval(d, geom.V2(400, 600), fmt.Sprintf(`
 const els = Array.from(document.querySelectorAll(".t"));
 els.forEach(e => getComputedStyle(e).height);
 els.forEach(e => e.classList.add("on"));
@@ -82,7 +88,9 @@ return els.map(e => e.getBoundingClientRect().height);`, at*1000))
 				t.Fatal(err)
 			}
 			d.Layout(geom.V2(400, 600))
-			tr := css.NewTransitions()
+			tr := cascade.NewTransitions()
+			tr.AddDefault(html.Defaults())
+			tr.AddDefault(kit.Base())
 			tr.Compute(d.HTML(), d.Sheets())
 			for _, n := range nodes {
 				n.AddClass("on")

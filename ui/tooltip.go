@@ -2,17 +2,17 @@ package ui
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // A tooltip (role tooltip) is placed once each time it shows: when it
 // would cross the window's edge on its side, it moves to the other side
 // (data-side left, right, above or below), and when it crosses there too
-// it is held inside the window, 4 points from its edges (data-clamp with
-// --tip-x and --tip-y, its offset in its anchor's padding box). It keeps
-// its place until it hides, which takes the attributes off. Its anchor is
+// it is held inside the window, 4 points from its edges (data-clamp, and its
+// left and top typed on it, its offset in its anchor's padding box). It keeps
+// its place until it hides, which takes them off. Its anchor is
 // its parent, the containing block kit's .has-tooltip gives it; kit's
 // stylesheet reads the attributes.
 
@@ -23,10 +23,7 @@ const (
 	tipMargin = 4
 )
 
-func isTip(n *Node) bool {
-	r, _ := n.Attr("role")
-	return r == "tooltip"
-}
+func isTip(n *Node) bool { return roleOf(n) == "tooltip" }
 
 // placeTips places the tips that showed since the last layout and frees
 // those that hid, and reports whether a tip moved, which needs a layout.
@@ -91,8 +88,7 @@ func (d *Document) placeTip(t *Node) bool {
 	y := min(max(r.Y, view.Y), view.Y+view.H-r.H)
 	origin := geom.V2(a.X+ab.Border.Left, a.Y+ab.Border.Top)
 	t.SetAttr("data-clamp", "")
-	setStyleVar(t, "--tip-x", px(x-origin.X))
-	setStyleVar(t, "--tip-y", px(y-origin.Y))
+	styleAt(t, x-origin.X, y-origin.Y)
 	return true
 }
 
@@ -100,27 +96,10 @@ func (d *Document) placeTip(t *Node) bool {
 func unplace(t *Node) {
 	t.RemoveAttr("data-side")
 	t.RemoveAttr("data-clamp")
-	setStyleVar(t, "--tip-x", "")
-	setStyleVar(t, "--tip-y", "")
+	rules.Unstyle(t, "left")
+	rules.Unstyle(t, "top")
 }
 
 func inside(r, view geom.Rect) bool {
 	return r.X >= view.X-0.5 && r.Y >= view.Y-0.5 && r.X+r.W <= view.X+view.W+0.5 && r.Y+r.H <= view.Y+view.H+0.5
-}
-
-// setStyleVar sets the declaration name: value in n's style attribute,
-// keeping its others; an empty value takes it out.
-func setStyleVar(n *Node, name, value string) {
-	var kept []string
-	for _, d := range strings.Split(n.Style(), ";") {
-		if d = strings.TrimSpace(d); d != "" && !strings.HasPrefix(d, name+":") {
-			kept = append(kept, d)
-		}
-	}
-	if value != "" {
-		kept = append(kept, name+": "+value)
-	}
-	if s := strings.Join(kept, "; "); s != n.Style() {
-		n.SetStyle(s)
-	}
 }

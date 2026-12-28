@@ -5,9 +5,9 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // ImplicitAnchors gives layout each element's implicit anchor, the
@@ -59,7 +59,7 @@ func (a *anchorsOf) equal(o *anchorsOf) bool {
 func anchorUser(st *computed.Computed) bool {
 	a := &st.Anchoring
 	if a.Area.Set || len(a.Tries) > 0 || a.Anchor == computed.AnchorNamed || a.Anchor == computed.AnchorAuto ||
-		st.AlignSelf == computed.AlignAnchorCenter || st.JustifySelf == computed.AlignAnchorCenter {
+		st.AlignSelf.Position() == computed.AlignAnchorCenter || st.JustifySelf.Position() == computed.AlignAnchorCenter {
 		return true
 	}
 	return slices.ContainsFunc(anchoredLengths(st), computed.Length.Anchored)
@@ -105,6 +105,10 @@ func (t *tree) anchorsFor(out *box.Tree, b *box.Box, idx *anchorIndex) *anchorsO
 	st := b.Style
 	cb := containingBox(b)
 	origin := cbOrigin(cb, st.Position)
+	if e := placingInline(b, cb); e != nil {
+		cb = out.Of[e]
+		origin = cbOrigin(blockRound(cb), st.Position)
+	}
 	implicit := t.implicitAnchor(out, b, cb, idx)
 	def := defaultAnchor(b, cb, implicit, idx)
 	at := func(a *box.Box) rect {
@@ -138,7 +142,7 @@ func (t *tree) anchorsFor(out *box.Tree, b *box.Box, idx *anchorIndex) *anchorsO
 // it under cb by the sticky offsets of it and its ancestors below cb.
 func anchorShift(def, cb *box.Box) geom.Vec2 {
 	var stuck geom.Vec2
-	for x := def; x != nil && x != cb; x = x.Parent {
+	for x := def; x != nil && x != cb; x = above(x, cb) {
 		if isSticky(x) {
 			stuck = stuck.Add(x.Sticky)
 		}
@@ -207,7 +211,7 @@ func scrollBack(a, def, cb *box.Box, p computed.Position) geom.Vec2 {
 // scrollerBelow is the nearest box above a and below cb that scrolls
 // along the axis overflow reads, nil when none does.
 func scrollerBelow(a, cb *box.Box, overflow func(*computed.Computed) computed.Overflow) *box.Box {
-	for x := a.Parent; x != nil && x != cb; x = x.Parent {
+	for x := above(a, cb); x != nil && x != cb; x = above(x, cb) {
 		if x.Style != nil && scrollContainer(overflow(x.Style)) {
 			return x
 		}
@@ -220,7 +224,7 @@ func scrollerBelow(a, cb *box.Box, overflow func(*computed.Computed) computed.Ov
 // in place.
 func scrolledBetween(a, cb *box.Box, p computed.Position) geom.Vec2 {
 	var by geom.Vec2
-	for x := a.Parent; x != nil && x != cb; x = x.Parent {
+	for x := above(a, cb); x != nil && x != cb; x = above(x, cb) {
 		if x.Style != nil && isScrollContainer(x.Style) {
 			by = by.Add(x.Scroll)
 		}
@@ -279,14 +283,14 @@ func acceptable(b, cb, a *box.Box, order map[*box.Box]int) bool {
 	if a == b || a.Style == nil || a.Style.Display == computed.DisplayNone {
 		return false
 	}
-	for x := a; x != nil; x = x.Parent {
+	for x := a; x != nil; x = above(x, cb) {
 		if x == b {
 			return false
 		}
 		if x == cb {
 			return true
 		}
-		if x.Kind == box.Element && x.Style != nil && outOfFlow(x.Style.Position) && containingBox(x) == cb &&
+		if x.Kind == box.Element && x.Style != nil && outOfFlow(x.Style.Position) && placedIn(x, cb) &&
 			order[x] > order[b] {
 			return false
 		}
@@ -314,9 +318,123 @@ func inScope(a, b *box.Box, name string) bool {
 	return true
 }
 
+// above is the box over x on the way up to cb. It is cb itself where cb is an inline element
+// that places boxes and x is in it, or stands in the lines that hold cb: Chrome takes an
+// anchor from all of those lines.
+func above(x, cb *box.Box) *box.Box {
+	if cb == nil || cb.Node == nil || cb.Style == nil || cb.Style.Display != computed.Inline {
+		return x.Parent
+	}
+	// a block in cb cuts it into parts, each a box of its own
+	inPart := x.Parent != nil && x.Parent.Node == cb.Node
+	if inPart || x.HeldBetween(cb.Node) || sharesLines(x, cb) {
+		return cb
+	}
+
+	return x.Parent
+}
+
+// sharesLines reports whether x stands in the lines that hold inline, or floats among them:
+// no block stands between the two in their container.
+func sharesLines(x, inline *box.Box) bool {
+	container := elementRound(inline)
+	if x.Node == nil || container == nil || elementRound(x) != container {
+		return false
+	}
+	from, to := childOf(container.Node, x.Node), childOf(container.Node, inline.Node)
+	if from == nil || to == nil || outOfFlow(styleOf(from).Position) || breaksLines(from) {
+		return false
+	}
+
+	return noBlockBetween(from, to) || noBlockBetween(to, from)
+}
+
+// elementRound is the box of the nearest element that is no inline above b.
+func elementRound(b *box.Box) *box.Box {
+	round := b.Parent
+	for round != nil && (round.Node == nil || isInline(round.Node)) {
+		round = round.Parent
+	}
+
+	return round
+}
+
+// childOf is the child of container that is e or holds it, nil for none.
+func childOf(container, e *dom.Node) *dom.Node {
+	for e != nil && dom.DrawnIn(e) != container {
+		e = dom.DrawnIn(e)
+	}
+
+	return e
+}
+
+// noBlockBetween reports whether to comes after from, or is it, with no block between them.
+func noBlockBetween(from, to *dom.Node) bool {
+	for n := from; n != nil; n = dom.NextSibling(n) {
+		if n == to {
+			return true
+		}
+		if breaksLines(n) {
+			return false
+		}
+	}
+
+	return false
+}
+
+// breaksLines reports whether n is a block in the flow, which ends the lines before it.
+func breaksLines(n *dom.Node) bool {
+	if n.IsText() {
+		return false
+	}
+	st := styleOf(n)
+	if st.Display == computed.DisplayNone || st.Display == computed.Contents {
+		return false
+	}
+
+	return st.Float == computed.FloatNone && !outOfFlow(st.Position) && isBlockLevel(st)
+}
+
+// placedIn reports whether cb places x, an absolutely or fixed positioned box.
+func placedIn(x, cb *box.Box) bool {
+	claims := containingBox(x)
+	if inline := placingInline(x, claims); inline != nil {
+		return cb != nil && cb.Node == inline
+	}
+
+	return claims == cb
+}
+
+// placingInline is the positioned inline element that places b, a box no box nearer than
+// cb claims, nil where cb itself places b.
+func placingInline(b, cb *box.Box) *dom.Node {
+	if b.Style.Position != computed.Absolute {
+		return nil
+	}
+	for a := b; a != nil && a != cb; a = a.Parent {
+		if e := a.PositionedInline(); e != nil {
+			return e
+		}
+	}
+
+	return nil
+}
+
+// blockRound is the block an inline element's box hangs in, through the inline elements round
+// it, from which what the element places is measured: that of its lines, or the container of
+// the blocks that cut it.
+func blockRound(inline *box.Box) *box.Box {
+	block := inline.Parent
+	for block != nil && block.Kind == box.Element && block.Style.Display == computed.Inline {
+		block = block.Parent
+	}
+
+	return block
+}
+
 // containingBox is the box b, absolutely or fixed positioned, is laid
 // out in: the nearest that claims it, the Viewport, or nil for the
-// initial containing block.
+// initial containing block. Inline elements are passed by (placingInline).
 func containingBox(b *box.Box) *box.Box {
 	for a := b.Parent; a != nil; a = a.Parent {
 		if a.Kind == box.Viewport {
@@ -349,7 +467,7 @@ func cbOrigin(cb *box.Box, p computed.Position) geom.Vec2 {
 // cb that clips: what it scrolls or hides leaves none of a showing.
 func clippedAway(a, cb *box.Box) bool {
 	r := a.Rect()
-	for x := a.Parent; x != nil && x != cb; x = x.Parent {
+	for x := above(a, cb); x != nil && x != cb; x = above(x, cb) {
 		if x.Style == nil || x.Kind != box.Element && x.Kind != box.Viewport {
 			continue
 		}

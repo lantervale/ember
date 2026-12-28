@@ -5,7 +5,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -19,22 +19,22 @@ body { margin: 0; }
 .anchor:hover > .tip { display: block; }
 .tip[data-side="left"] { left: auto; right: 100%; margin-left: 0; margin-right: 8px; }
 .tip[data-side="above"] { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 8px; }
-.tip[data-clamp] { left: var(--tip-x); top: var(--tip-y); right: auto; bottom: auto; margin: 0; }
+.tip[data-clamp] { right: auto; bottom: auto; margin: 0; }
 `
 
 func tipView() geom.Vec2 { return geom.V2(400, 300) }
 
 func tipDoc(at string, tipClasses ...string) (*Document, *Node, *Node) {
 	tip := Div(Class(append([]string{"tip"}, tipClasses...)...), Attr("role", "tooltip"), Text("a tip"))
-	anchor := Div(Class("anchor"), Style(at), tip)
-	d := NewDocument(Stylesheet(fstest.MapFS{"t.css": {Data: []byte(tipSheet)}}, "t.css"))
+	anchor := Div(Class("anchor"), styleText(at), tip)
+	d := usualDocument(sheetFile(fstest.MapFS{"t.css": {Data: []byte(tipSheet)}}, "t.css"))
 	d.Body().Append(anchor)
 	d.Layout(tipView())
 	return d, anchor, tip
 }
 
 func hoverTip(d *Document, anchor *Node, on bool) {
-	anchor.SetState(dom.Hover, on)
+	dom.SetState(anchor, dom.Hover, on)
 	d.Layout(tipView())
 }
 

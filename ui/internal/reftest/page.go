@@ -17,7 +17,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/css"
 )
 
 // The namespaces html gives SVG and MathML elements.
@@ -184,6 +184,10 @@ func (p *Page) link(root string, n *html.Node) {
 		if printOnly(attr(n, "media")) {
 			return
 		}
+		if text, ok := dataSheet(href); ok {
+			p.Sheets = append(p.Sheets, Sheet{Text: media(text, attr(n, "media")), From: p.Address()})
+			return
+		}
 		at := Resolve(p.Address(), href)
 		if at == "" {
 			return
@@ -219,6 +223,19 @@ func (p *Page) meta(n *html.Node) {
 			p.Fuzzy = append(p.Fuzzy, f)
 		}
 	}
+}
+
+// dataSheet is the text of a sheet a link holds in its own address,
+// "data:text/css,…", percent-decoded; false for any other address.
+func dataSheet(href string) (string, bool) {
+	const scheme = "data:text/css,"
+	href = strings.TrimSpace(href)
+	if len(href) < len(scheme) || !strings.EqualFold(href[:len(scheme)], scheme) {
+		return "", false
+	}
+
+	text, err := url.PathUnescape(href[len(scheme):])
+	return text, err == nil
 }
 
 // printOnly reports whether a media attribute keeps a sheet from the

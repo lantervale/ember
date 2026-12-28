@@ -1,13 +1,14 @@
 package ui
 
 import (
+	"iter"
 	"math"
 	"slices"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
@@ -174,7 +175,7 @@ func snapLines(b *box.Box) snapGrid {
 	y := bars.Scroll.Y - port.Y
 	for _, a := range snapAreas(b) {
 		ast := a.Style.Snap
-		r := a.Rect()
+		r := turnedRect(a, b)
 		m := ast.Margin
 		alignX := ast.AlignX
 		if rtl {
@@ -189,6 +190,62 @@ func snapLines(b *box.Box) snapGrid {
 		}
 	}
 	return g
+}
+
+// turnedRect is the rectangle round a's border box as its own transform
+// and those of the boxes round it, up to its snap container b, turn it:
+// round each of its parts, turned on its own, where columns cut it.
+func turnedRect(a, b *box.Box) geom.Rect {
+	whole := a.Rect()
+	if !a.Broken || len(a.Fragments) == 0 {
+		return turnedWithin(whole, a, b)
+	}
+
+	var out geom.Rect
+	for i, part := range a.Fragments {
+		part.X += whole.X
+		part.Y += whole.Y
+		part = turnedWithin(part, a, b)
+		if i == 0 {
+			out = part
+			continue
+		}
+		out = around(out, part)
+	}
+
+	return out
+}
+
+// turnedWithin is the rectangle round r, a's box or a part of it, turned
+// by the transforms from a up to b.
+func turnedWithin(r geom.Rect, a, b *box.Box) geom.Rect {
+	var xf geom.Transform2D
+	turned := false
+	for p := a; p != nil && p != b; p = p.Parent {
+		own, ok := paint.TransformOver(p, r)
+		if !ok {
+			continue
+		}
+		if turned {
+			own = own.Mul(xf)
+		}
+		xf, turned = own, true
+	}
+	if !turned {
+		return r
+	}
+
+	return boundsUnder(xf, r)
+}
+
+// around is the rectangle round both a and b.
+func around(a, b geom.Rect) geom.Rect {
+	x := min(a.X, b.X)
+	y := min(a.Y, b.Y)
+	right := max(a.X+a.W, b.X+b.W)
+	bottom := max(a.Y+a.H, b.Y+b.H)
+
+	return geom.Rect{X: x, Y: y, W: right - x, H: bottom - y}
 }
 
 // seen is the scrolls along l at which an area from lo to hi meets its
@@ -293,21 +350,39 @@ type snapPick struct {
 	ok   bool
 }
 
-// pick is where a scroll on l sent from from to to lands: target's
-// position when it is one of l's areas, else an area covering the
-// snapport there, else by kind a snap position, which a proximity
-// container takes only within its share of the scrollport. Only areas
+// held is where l at from stays on target after a layout: where it
+// stands while target covers the snapport there, else at the nearest of
+// target's positions. It reports no pick once target is no area of l.
+func (l *snapLine) held(target *Node, from float32) snapPick {
+	for _, c := range l.covers {
+		if c.node == target && from >= c.lo && from <= c.hi {
+			return snapPick{from, target, c.seen, true}
+		}
+	}
+
+	var nearest snapPick
+	for _, p := range l.points {
+		if p.node != target {
+			continue
+		}
+		if !nearest.ok || abs32(p.at-from) < abs32(nearest.at-from) {
+			nearest = snapPick{p.at, target, p.seen, true}
+		}
+	}
+
+	return nearest
+}
+
+// pick is where a scroll on l sent from from to to lands: an area
+// covering the snapport there, else by kind a snap position, which a
+// proximity container takes only within its share of the scrollport. Only areas
 // that meet the snapport at cross on the other axis are candidates, and
 // with along only those whose position it holds, as Chrome's search in
 // the corridor of a two-axis container. It reports no pick where the
 // scroll doesn't snap.
-func (l *snapLine) pick(from, to float32, kind snapKind, target *Node, cross float32, along *span) snapPick {
+func (l *snapLine) pick(from, to float32, kind snapKind, cross float32, along *span) snapPick {
 	const eps = 0.5
 	valid := func(at float32, seen span) bool { return seen.has(cross) && (along == nil || along.has(at)) }
-	if i := slices.IndexFunc(l.points, func(p snapPoint) bool { return target != nil && p.node == target }); i >= 0 {
-		p := l.points[i]
-		return snapPick{p.at, p.node, p.seen, true}
-	}
 	ahead := func(at float32) bool {
 		return kind == snapEnd || to > from && at > from+eps || to < from && at < from-eps || to == from
 	}
@@ -337,7 +412,7 @@ func (l *snapLine) pick(from, to float32, kind snapKind, target *Node, cross flo
 	if best < 0 {
 		if kind != snapEnd && l.mandatory {
 			// none ahead: the nearest to where it began, as Chrome's relaxed search
-			return l.pick(from, from, snapEnd, nil, cross, along)
+			return l.pick(from, from, snapEnd, cross, along)
 		}
 		return snapPick{}
 	}
@@ -423,7 +498,7 @@ func (d *Document) snapFollowing(b *box.Box, from, to geom.Vec2, kind snapKind, 
 		if with != nil {
 			cross, along = with.at, &with.seen
 		}
-		return g.lines[axis].pick(axisOf(from, axis), axisOf(to, axis), kind, nil, cross, along)
+		return g.lines[axis].pick(axisOf(from, axis), axisOf(to, axis), kind, cross, along)
 	}
 	// a scroll that goes ahead snaps only the axes it moves on
 	var searched [2]bool
@@ -445,6 +520,7 @@ func (d *Document) snapFollowing(b *box.Box, from, to geom.Vec2, kind snapKind, 
 			setAxis(&out, axis, p.at)
 		}
 	}
+	d.prefer(g, &picks, out)
 	s := d.scrollerOf(b.Node)
 	for axis := range g.lines {
 		if searched[axis] {
@@ -475,7 +551,6 @@ func (g snapGrid) together(picks *[2]snapPick, base, to geom.Vec2, kind snapKind
 	case !x.ok && !y.ok && kind == snapEnd:
 		*picks = g.mutual(to)
 	}
-	g.preferBoth(picks)
 }
 
 // mutual is the snap of a two-axis container that found no area in
@@ -511,26 +586,70 @@ func outside(v, size float32) float32 {
 	return 0
 }
 
-// preferBoth has each axis snapped to an area aligned on both axes where
-// it is snapped on the other axis too, among the areas at its position:
-// of areas lined up alike, Chrome's alternative.
-func (g snapGrid) preferBoth(picks *[2]snapPick) {
-	if !picks[0].ok || !picks[1].ok || picks[0].node == picks[1].node {
-		return
-	}
-	for axis := range 2 {
-		p, q := &picks[axis], picks[1-axis]
-		at := func(a snapBoth, axis int) float32 { return axisOf(a.at, axis) }
-		if slices.ContainsFunc(g.both, func(a snapBoth) bool { return a.node == p.node && abs32(at(a, 1-axis)-q.at) <= 1 }) {
+// prefer has each axis snapped, of the areas lined up alike where the
+// scroll lands, off, to the one Chrome follows from there.
+func (d *Document) prefer(g snapGrid, picks *[2]snapPick, off geom.Vec2) {
+	for axis, l := range g.lines {
+		p := &picks[axis]
+		if l == nil || !p.ok {
 			continue
 		}
-		for _, a := range g.both {
-			if abs32(at(a, axis)-p.at) <= 0.5 && abs32(at(a, 1-axis)-q.at) <= 1 {
-				p.node = a.node
-				break
+
+		cross := axisOf(off, 1-axis)
+		var alike []*Node
+		for _, q := range l.points {
+			if abs32(q.at-p.at) <= 0.5 && q.seen.has(cross) && !slices.Contains(alike, q.node) {
+				alike = append(alike, q.node)
 			}
 		}
+		if len(alike) == 0 {
+			continue
+		}
+
+		both := func(n *Node) bool { return picks[1-axis].ok && g.alignedOnBoth(n, off) }
+		p.node = d.followed(alike, both)
 	}
+}
+
+// followed is the area of alike, in tree order, that Chrome follows: one
+// holding the focus before one holding the Document's target before the
+// others; of those left, the innermost inside the first, else the first
+// aligned on both axes, else the first.
+func (d *Document) followed(alike []*Node, both func(*Node) bool) *Node {
+	for _, wanted := range []*Node{d.focused(), d.fragment} {
+		var holding []*Node
+		for _, n := range alike {
+			if nodeInside(wanted, n) {
+				holding = append(holding, n)
+			}
+		}
+		if len(holding) > 0 {
+			alike = holding
+			break
+		}
+	}
+
+	inner := alike[0]
+	for _, n := range alike[1:] {
+		if nodeInside(n, inner) {
+			inner = n
+		}
+	}
+	if inner != alike[0] {
+		return inner
+	}
+	if i := slices.IndexFunc(alike, both); i >= 0 {
+		return alike[i]
+	}
+
+	return inner
+}
+
+// alignedOnBoth reports whether n is aligned on both axes at off.
+func (g snapGrid) alignedOnBoth(n *Node, off geom.Vec2) bool {
+	return slices.ContainsFunc(g.both, func(a snapBoth) bool {
+		return a.node == n && abs32(a.at.X-off.X) <= 1 && abs32(a.at.Y-off.Y) <= 1
+	})
 }
 
 // setTarget makes node the area s is snapped to on axis, and has the
@@ -661,16 +780,7 @@ func (d *Document) resnap() {
 		return
 	}
 	moved := false
-	for n, b := range d.tree.Of {
-		if b == nil || b.Kind != box.Element && b.Kind != box.Viewport {
-			continue
-		}
-		if n == d.html && d.tree.Root != nil && d.tree.Root.Kind == box.Viewport {
-			b = d.tree.Root
-		}
-		if st := snapStyle(b); st == nil || st.Snap.Type == 0 {
-			continue
-		}
+	for b := range d.snapContainers() {
 		g := snapLines(b)
 		var laid []float32
 		for _, l := range g.lines {
@@ -681,8 +791,8 @@ func (d *Document) resnap() {
 				laid = append(laid, math.MaxFloat32)
 			}
 		}
-		s := d.scrollerOf(n)
-		if slices.Equal(laid, s.laid) || s.wheeling || s.glide != nil || d.dragging == n {
+		s := d.scrollerOf(b.Node)
+		if slices.Equal(laid, s.laid) || s.wheeling || s.glide != nil || d.dragging == b.Node {
 			continue
 		}
 		s.laid = laid
@@ -697,43 +807,105 @@ func (d *Document) resnap() {
 	}
 }
 
-// relaid is where b, whose areas moved, snaps again: on each axis to
-// the area it was snapped to while that still is one of its areas, the
-// other axes as a scrollTo where it stands, except that areas found on
-// both axes not seen together keep the one on the axis b was snapped on
-// alone, else the block axis's, as Chrome's snap after a layout, its
-// first included.
+// snapContainers are the scroll containers that snap, among those the last layout listed.
+func (d *Document) snapContainers() iter.Seq[*box.Box] {
+	return func(yield func(*box.Box) bool) {
+		for _, b := range d.tree.Live {
+			if b.Kind != box.Element && b.Kind != box.Viewport || !scrollContainer(b.Style.Overflow) {
+				continue
+			}
+			if st := snapStyle(b); st != nil && st.Snap.Type != 0 && !yield(b) {
+				return
+			}
+		}
+	}
+}
+
+// relaid is where b, whose areas moved, snaps again: on each axis to the
+// area it was snapped to while that still is one of its areas. Areas no
+// longer seen together keep the one on the axis leading names, and an
+// axis whose area is gone is snapped again beside the one kept; with
+// neither left, b snaps as a scrollTo where it stands would, as Chrome's
+// snap after a layout, its first included.
 func (d *Document) relaid(b *box.Box, s *scrollerState, g snapGrid) geom.Vec2 {
 	off := b.Scroll
-	follow := 1
-	if s.targets[0] != nil && s.targets[1] == nil {
-		follow = 0
-	}
-	var held [2]*Node
+	var held [2]snapPick
 	for axis, l := range g.lines {
 		if l == nil || s.targets[axis] == nil {
 			continue
 		}
-		f := axisOf(off, axis)
-		if p := l.pick(f, f, snapEnd, s.targets[axis], 0, nil); p.ok && p.node == s.targets[axis] {
+		if p := l.held(s.targets[axis], axisOf(off, axis)); p.ok {
 			setAxis(&off, axis, p.at)
-			held[axis] = p.node
+			held[axis] = p
 		}
 	}
-	if (g.lines[0] == nil || held[0] != nil) && (g.lines[1] == nil || held[1] != nil) {
+
+	x, y := held[0], held[1]
+	switch {
+	case g.lines[0] == nil && y.ok, g.lines[1] == nil && x.ok:
 		return off
+	case x.ok && y.ok && x.seen.has(y.at) && y.seen.has(x.at):
+		return off
+	case x.ok && y.ok:
+		lead := d.leading(b, s)
+		return d.keepLead(b, s, g, held[lead], lead)
+	case x.ok:
+		return d.keepLead(b, s, g, x, 0)
+	case y.ok:
+		return d.keepLead(b, s, g, y, 1)
 	}
-	to := d.snapFollowing(b, off, off, snapEnd, follow)
-	for axis, l := range g.lines {
-		switch {
-		case l == nil:
-		case held[axis] != nil:
-			d.setTarget(s, axis, held[axis])
-		default:
-			setAxis(&off, axis, axisOf(to, axis))
+
+	return d.snapFollowing(b, off, off, snapEnd, d.leading(b, s))
+}
+
+// keepLead is where b lands on kept, its area on the axis lead, the
+// other axis snapped again from where it stands among the areas seen
+// with it.
+func (d *Document) keepLead(b *box.Box, s *scrollerState, g snapGrid, kept snapPick, lead int) geom.Vec2 {
+	other := 1 - lead
+	from := axisOf(b.Scroll, other)
+	var picks [2]snapPick
+	picks[lead] = kept
+	picks[other] = g.lines[other].pick(from, from, snapEnd, kept.at, &kept.seen)
+
+	off := b.Scroll
+	setAxis(&off, lead, kept.at)
+	if picks[other].ok {
+		setAxis(&off, other, picks[other].at)
+	}
+
+	d.prefer(g, &picks, off)
+	d.setTarget(s, other, picks[other].node)
+
+	return off
+}
+
+// leading is the axis whose area b keeps when a layout has those on its
+// two axes no longer seen together: the one whose area holds the focus,
+// else the Document's target, else the one b was snapped on alone, else
+// the block axis.
+func (d *Document) leading(b *box.Box, s *scrollerState) int {
+	for _, wanted := range []*Node{d.focused(), d.fragment} {
+		x := s.targets[0] != nil && nodeInside(wanted, s.targets[0])
+		y := s.targets[1] != nil && nodeInside(wanted, s.targets[1])
+		if x && !y {
+			return 0
+		}
+		if y && !x {
+			return 1
 		}
 	}
-	return off
+
+	switch x, y := s.targets[0] != nil, s.targets[1] != nil; {
+	case x && !y:
+		return 0
+	case y && !x:
+		return 1
+	case blocksOf(b).Vertical():
+		return 0
+	}
+
+	return 1
 }
 
 // snappedOf is the axes n is snapped to by its snap container, as

@@ -3,9 +3,9 @@
 ![The crypt's seal, the caption under the panel picture](figure.png "ember · figure")
 
 ```go
-ui.Figure(
-	ui.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel")),
-	ui.Figcaption(ui.Text("The crypt's seal")),
+html.Figure(
+	html.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel")),
+	html.Figcaption(ui.Text("The crypt's seal")),
 )
 ```
 

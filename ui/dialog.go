@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"fmt"
+
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
 
@@ -40,8 +43,15 @@ func CallerCloses() ModalOption { return ModalOption{callerCloses: true} }
 // east button with none, unless opts say CallerCloses.
 func (d *Document) ShowModal(n *Node, opts ...ModalOption) {
 	m, ok := d.machine(n).(*control.Dialog)
-	if !ok || m.Open && m.Modal {
+	if !ok {
+		d.warn(fmt.Errorf("ui: ShowModal of a %s: only an html.Dialog, or an element given ui.Modal(), opens", nameOf(n)))
 		return
+	}
+	if m.Open && m.Modal {
+		return
+	}
+	if !d.inDocument(n) {
+		d.warn(fmt.Errorf("ui: ShowModal of a %s that is in no page: append it first, to doc.Body() for one", nameOf(n)))
 	}
 	m.ShowModal()
 	m.CallerCloses = false
@@ -89,7 +99,7 @@ func (d *Document) SetOpen(n *Node, on bool) {
 func (d *Document) toggle(n *Node) {
 	p := n.Parent()
 	m, ok := d.machine(p).(*control.Details)
-	if !ok || firstDiscloser(p) != n {
+	if !ok || dom.FirstDiscloser(p) != n {
 		return
 	}
 
@@ -98,24 +108,14 @@ func (d *Document) toggle(n *Node) {
 	d.fire(p, toggled)
 }
 
-// firstDiscloser is the first child of the disclosure p that opens it.
-func firstDiscloser(p *Node) *Node {
-	for _, c := range p.Children() {
-		if !c.IsText() && toggles(c) {
-			return c
-		}
-	}
-
-	return nil
-}
-
 // followOpen follows a change a page's script made to the open attribute
 // of n since it was last synced: set, it opens the disclosure n, or the
-// dialog n, not modal; removed, it closes n. It sends no Toggled, nor a
-// Closed.
+// dialog n, not modal; removed, it closes n. A disclosure sends a Toggled,
+// as HTML has it; a dialog sends no Closed.
 func (d *Document) followOpen(n *Node, m any) {
 	if fold, ok := m.(*control.Details); ok {
-		fold.Open = has(n, "open")
+		toggled := fold.SetOpen(has(n, "open"))
+		d.fire(n, toggled)
 		return
 	}
 
@@ -148,6 +148,9 @@ func (d *Document) closed(n *Node, m *control.Dialog) {
 // scopeOf is the modal scope n is in: the place, from 1, of the innermost
 // open modal dialog holding it, 0 for the page.
 func (d *Document) scopeOf(n *Node) int {
+	if len(d.modals) == 0 {
+		return 0
+	}
 	for p := n; p != nil; p = p.Parent() {
 		if !opens(p) {
 			continue

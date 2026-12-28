@@ -5,10 +5,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -18,7 +20,7 @@ body { background-color: var(--window-color); padding: 16px; display: flex; flex
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	long := kit.PathPopUp("/Users/ada/Projects/Hearthstead/go/game-ui/engine/demo/crypt/tiled/" +
 		"rooms-of-the-long-forgotten-ossuary")
 	open := kit.PathPopUp("/Users/ada/assets/survivors/crypt")

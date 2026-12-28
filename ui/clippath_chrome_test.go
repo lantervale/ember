@@ -11,9 +11,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestAClipPathIsHitAsInChrome(t *testing.T) {
@@ -39,10 +42,10 @@ body { margin: 0; }
 	// paints it where ember does (the clip-path pixel page): these cells
 	// have neither.
 	classes := []string{"circle", "ellipse", "inset", "star", "path", "box", "margin", "turned", "xywh", "over", "empty"}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(sheet)}}, "c.css"))
-	page := ui.Div(ui.ID("page"), ui.Style("position: absolute; inset: 0"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(sheet)}}, "c.css"))
+	page := html.Div(ui.ID("page"), css.Style("position: absolute; inset: 0"))
 	for _, c := range classes {
-		page.Append(ui.Div(ui.ID(c), ui.Class("cell", c), ui.Div(ui.ID(c+"-in"))))
+		page.Append(html.Div(ui.ID(c), ui.Class("cell", c), html.Div(ui.ID(c+"-in"))))
 	}
 	d.Body().Append(page)
 	size := geom.V2(640, 440)
@@ -54,7 +57,7 @@ body { margin: 0; }
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size,
+	out, err := uichrome.Eval(d, size,
 		`return `+string(js)+`.map(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.id : ""; });`)
 	require.NoError(t, err)
 	var want []string

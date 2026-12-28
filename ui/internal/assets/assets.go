@@ -4,13 +4,13 @@ package assets
 
 import (
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
-// Of is a ui.Document's image by url, as css resolves it: a scheme url
-// such as ember:select-arrow, or a path in its stylesheets' file systems.
+// Of is a ui.Document's image by url, as css resolves it: a data: address,
+// or a path in its stylesheets' file systems.
 var Of func(doc any, url string) ([]byte, bool) //nolint:gochecknoglobals // a hook ui sets
 
 // MediaType is the media type of a picture's bytes, the file name's: a
@@ -45,4 +45,4 @@ var Path func(doc any, n *dom.Node) string //nolint:gochecknoglobals // a hook u
 // Medium is what a ui.Document answers the media features that aren't
 // its viewport's with: the colour scheme, reduced motion and the pointer,
 // for Chrome to answer them the same.
-var Medium func(doc any) css.Media //nolint:gochecknoglobals // a hook ui sets
+var Medium func(doc any) conditions.Media //nolint:gochecknoglobals // a hook ui sets

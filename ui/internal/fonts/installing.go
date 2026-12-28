@@ -52,7 +52,7 @@ func (s *Set) Land() bool {
 
 // landCoverage reports whether the coverage of every installed font a
 // character waited for has just been read: the text it is in was
-// measured without its face.
+// measured without its face, and is measured again.
 func (s *Set) landCoverage() bool {
 	if !s.fallback.waiting || s.installed == nil {
 		return false
@@ -61,6 +61,8 @@ func (s *Set) landCoverage() bool {
 		return false
 	}
 	s.fallback.waiting = false
+	s.forget()
+
 	return true
 }
 
@@ -86,7 +88,8 @@ func (s *Set) Warnings() []error {
 
 // installedFamily is the family name draws with, its faces added the
 // first time: a family the set already has in another case, else the
-// machine's.
+// machine's. What is measured stays: a text that names the family had it
+// looked up then. Fallback alone finds a family no text named.
 func (s *Set) installedFamily(name string) string {
 	if family, ok := s.named[name]; ok {
 		return family
@@ -97,6 +100,8 @@ func (s *Set) installedFamily(name string) string {
 		if !s.has(family) {
 			for _, f := range in.faces {
 				s.faces = append(s.faces, &Face{Family: family, Weight: f.weight, Italic: f.italic, file: f})
+			}
+			if family == goMono {
 				s.forget()
 			}
 		}

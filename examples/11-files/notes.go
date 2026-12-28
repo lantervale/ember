@@ -3,35 +3,46 @@ package main
 import (
 	"os"
 
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
 // page centres the notes panel and lets the note take its width.
-const page = `
-html,
-body {
-	height: 100%;
-}
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
 
-body {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.CenterChildren(),
+	)
 
-#notes {
-	width: 600px;
-	box-sizing: border-box;
-}
+	panel := style.Rule(
+		selector.ID("notes"),
+		style.Width(style.Px(600)),
+		style.BoxSizing(style.BorderBox),
+	)
 
-#note {
-	width: 100%;
-	box-sizing: border-box;
+	note := style.Rule(
+		selector.ID("note"),
+		style.Width(style.Percent(100)),
+		style.BoxSizing(style.BorderBox),
+	)
+
+	return style.Sheet(
+		"page",
+		whole,
+		centred,
+		panel,
+		note,
+	)
 }
-`
 
 // notes is the app: a note, Open… and Save… buttons that ask the system's
 // dialogs over its window, and a line that says what happened last.
@@ -46,9 +57,8 @@ type notes struct {
 
 func newNotes(win *platform.Window) *notes {
 	n := &notes{window: win}
-	n.doc = ui.NewDocument(
-		kit.Theme(),
-		ui.CSS(page),
+	n.doc = kit.NewDocument(
+		ui.Styles(page()),
 	)
 	n.note = kit.TextArea(
 		"",

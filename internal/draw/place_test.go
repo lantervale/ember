@@ -1,6 +1,7 @@
 package draw //nolint:testpackage // white-box: reaches draw's unexported state
 
 import (
+	"math"
 	"testing"
 
 	"github.com/lantervale/ember/color"
@@ -97,9 +98,62 @@ func TestAPlacementMovesTheMapsOfABatch(t *testing.T) {
 
 	placed := placement.Place(b)
 
-	assert.Equal(t, geom.Rect{X: 6, Y: -2, W: 8, H: 8}, placed.Round.Rect)
+	assert.Equal(t, geom.Rect{X: 1, Y: 2, W: 8, H: 8}, placed.Round.Rect, "the rect is in the clip's own space, unmoved")
 	assert.Equal(t, toLocal.Xform(at), placed.Round.ToLocal.Xform(at.Add(placement.Offset)),
 		"a moved point maps where the point did")
+}
+
+// inRound reports whether the surface point s is inside the rounded clip
+// r, pushed under a transform.
+func inRound(r Rounded, s geom.Vec2) bool {
+	l := r.ToLocal.Xform(s)
+
+	return l.X >= r.Rect.X && l.X <= r.Rect.X+r.Rect.W && l.Y >= r.Rect.Y && l.Y <= r.Rect.Y+r.Rect.H
+}
+
+func TestATurnedClipPlacedCutsWhereAFreshOneDoes(t *testing.T) {
+	sin, cos := float32(math.Sin(20*math.Pi/180)), float32(math.Cos(20*math.Pi/180))
+	turn := geom.Transform2D{X: geom.V2(cos, sin), Y: geom.V2(-sin, cos), Origin: geom.V2(50, 60)}
+	clip := geom.Rect{X: 0, Y: 80, W: 165, H: 100}
+	content := geom.Rect{X: 10, Y: 90, W: 50, H: 50}
+	d := geom.V2(0, 37)
+	roundOf := func(c *List) Rounded {
+		for _, b := range c.Batches {
+			if b.Round.Local() {
+				return b.Round
+			}
+		}
+		t.Fatal("no clip in its own space")
+		return Rounded{}
+	}
+
+	var rec List
+	rec.SetTransform(turn)
+	m := rec.Mark()
+	rec.PushClip(clip)
+	rec.Rect(content, color.White)
+	rec.PopClip()
+	kept := &Recording{}
+	require.True(t, rec.Record(m, kept))
+	var placed List
+	placed.SetTransform(turn)
+	require.True(t, placed.ReplayAt(kept, Placement{Offset: d}))
+
+	moved := turn
+	moved.Origin = moved.Origin.Add(d)
+	var fresh List
+	fresh.SetTransform(moved)
+	fresh.PushClip(clip)
+	fresh.Rect(content, color.White)
+	fresh.PopClip()
+
+	got, want := roundOf(placed.Flat()), roundOf(&fresh)
+	for y := float32(0); y < 400; y += 7 {
+		for x := float32(0); x < 400; x += 7 {
+			s := geom.V2(x, y)
+			assert.Equal(t, inRound(want, s), inRound(got, s), "the point %v is cut as a fresh clip at the place cuts it", s)
+		}
+	}
 }
 
 func TestCutSinceCutsWhatWasDrawnSinceAMarkAlone(t *testing.T) {

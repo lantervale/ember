@@ -221,6 +221,43 @@ func TestARichCopyReachesAClipboardThatTakesHTML(t *testing.T) {
 	}
 }
 
+func TestAWindowSaysWhatThePhoneCovers(t *testing.T) {
+	w := NewWindow()
+	if w.SafeArea() != (SafeArea{}) {
+		t.Fatal("nothing is covered by default")
+	}
+
+	area := SafeArea{Top: 59, Bottom: 34}
+	w.SyncSafeArea(area)
+	if w.SafeArea() != area {
+		t.Fatalf("covered: %v, want the platform's %v", w.SafeArea(), area)
+	}
+}
+
+func TestAWindowSaysTheScreenItIsOnAndAsksForAFrameWhenItChanges(t *testing.T) {
+	w := NewWindow()
+	if w.ScreenSize() != (geom.Vec2{}) {
+		t.Fatal("no screen is known by default")
+	}
+	asked := func(size geom.Vec2) bool {
+		w.SyncScreenSize(size)
+		now, _ := w.TakeFrameRequest()
+
+		return now
+	}
+	asked(geom.V2(1440, 900))
+
+	if asked(geom.V2(1440, 900)) {
+		t.Error("the same screen asks for a frame")
+	}
+	if !asked(geom.V2(1920, 1080)) {
+		t.Error("another screen asks for none")
+	}
+	if w.ScreenSize() != geom.V2(1920, 1080) {
+		t.Errorf("the screen is %v", w.ScreenSize())
+	}
+}
+
 func TestAWindowWithItsOwnTitleBarSaysWhatToKeepClear(t *testing.T) {
 	if w := NewWindow(); w.OwnTitleBar() || w.TitleBarArea() != (TitleBarArea{}) {
 		t.Fatal("the system's title bar, and nothing to keep clear, by default")

@@ -184,10 +184,10 @@ own-style.svg 200x120-ff 0.20
 own-style.svg 256x256-80 0.16
 own-style.svg 256x256-ff 0.21
 own-style.svg 48x48-ff 0.98
-own-text-path-length.svg 200x120-ff 3.45
-own-text-path-length.svg 256x256-80 3.44
-own-text-path-length.svg 256x256-ff 6.33
-own-text-path-length.svg 48x48-ff 3.06
+own-text-path-length.svg 200x120-ff 3.35
+own-text-path-length.svg 256x256-80 3.56
+own-text-path-length.svg 256x256-ff 6.43
+own-text-path-length.svg 48x48-ff 2.86
 own-text-spacing.svg 200x120-ff 4.56
 own-text-spacing.svg 256x256-80 8.18
 own-text-spacing.svg 256x256-ff 8.18

@@ -5,12 +5,12 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/caches"
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/rules"
 )
 
-// DefaultKeptSheets is how much stylesheet text the parsed sheets kept
-// for every Document hold until KeepParsedSheets says otherwise.
-const DefaultKeptSheets = 16 << 20
+// DefaultKeptSheets is how many bytes the parsed sheets kept for every Document take in
+// memory, at most, until KeepParsedSheets says otherwise: the sheets of a few large sites.
+const DefaultKeptSheets = 64 << 20
 
 // parsedSheets are the stylesheets read lately, by their text and how
 // they were read, shared by every Document: a sheet a page brings again,
@@ -27,17 +27,16 @@ func sharedSheetCache() *sheetCache {
 	return c
 }
 
-// KeepParsedSheets sets how much stylesheet text the parsed sheets kept
-// for every Document may hold, DefaultKeptSheets until it is called:
-// memory against the time a sheet seen before takes to parse again. 0
-// keeps none, and the sheets kept beyond a smaller limit leave at once,
-// the least recently read first.
+// KeepParsedSheets sets how many bytes the parsed sheets kept for every Document may take,
+// DefaultKeptSheets until it is called: memory against the time a sheet seen before takes to
+// parse again. A sheet takes many times its text (rules.Sheet.Weight). 0 keeps none, and the
+// sheets kept beyond a smaller limit leave at once, the least recently read first.
 func KeepParsedSheets(limit int) {
 	parsedSheets.setLimit(limit)
 }
 
-// KeptSheets is the limit KeepParsedSheets set, and how much text the
-// kept sheets hold now.
+// KeptSheets is the limit KeepParsedSheets set, and about how many bytes the kept sheets
+// take now.
 func KeptSheets() (int, int) {
 	_, held := parsedSheets.size()
 
@@ -55,11 +54,13 @@ type sheetKey struct {
 // told to each Document that takes it.
 type parsedSheet struct {
 	key   sheetKey
-	sheet *css.Sheet
-	warns []css.Warning
+	sheet *rules.Sheet
+	warns []rules.Warning
+	// weight is about how many bytes the sheet takes, worked out once.
+	weight int
 }
 
-// sheetCache keeps parsed sheets up to limit bytes of text, the least
+// sheetCache keeps parsed sheets up to limit bytes of memory, the least
 // recently read leaving first.
 type sheetCache struct {
 	mu      sync.Mutex
@@ -78,7 +79,7 @@ func newSheetCache(limit int) *sheetCache {
 
 // read is the sheet of key, parsed by parse when the cache holds it not;
 // a sheet larger than the whole cache is parsed and not kept.
-func (c *sheetCache) read(key sheetKey, parse func() (*css.Sheet, []css.Warning)) (*css.Sheet, []css.Warning) {
+func (c *sheetCache) read(key sheetKey, parse func() (*rules.Sheet, []rules.Warning)) (*rules.Sheet, []rules.Warning) {
 	if sheet, warns, ok := c.get(key); ok {
 		return sheet, warns
 	}
@@ -89,7 +90,7 @@ func (c *sheetCache) read(key sheetKey, parse func() (*css.Sheet, []css.Warning)
 }
 
 // get is the sheet kept for key, now the most recently read.
-func (c *sheetCache) get(key sheetKey) (*css.Sheet, []css.Warning, bool) {
+func (c *sheetCache) get(key sheetKey) (*rules.Sheet, []rules.Warning, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.entries[key]
@@ -104,16 +105,23 @@ func (c *sheetCache) get(key sheetKey) (*css.Sheet, []css.Warning, bool) {
 	return kept.sheet, kept.warns, true
 }
 
-// put keeps sheet for key, the least recently read leaving while the
-// text held is over the limit; a key kept meanwhile keeps its own.
-func (c *sheetCache) put(key sheetKey, sheet *css.Sheet, warns []css.Warning) {
+// put keeps sheet for key, the least recently read leaving while those
+// held are over the limit; a key kept meanwhile keeps its own.
+func (c *sheetCache) put(key sheetKey, sheet *rules.Sheet, warns []rules.Warning) {
+	kept := &parsedSheet{
+		key:    key,
+		sheet:  sheet,
+		warns:  warns,
+		weight: sheet.Weight(),
+	}
+
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if _, ok := c.entries[key]; ok || len(key.text) > c.limit {
+	if _, ok := c.entries[key]; ok || kept.weight > c.limit {
 		return
 	}
-	c.entries[key] = c.order.PushFront(&parsedSheet{key: key, sheet: sheet, warns: warns})
-	c.held += len(key.text)
+	c.entries[key] = c.order.PushFront(kept)
+	c.held += kept.weight
 	c.evict()
 }
 
@@ -133,7 +141,7 @@ func (c *sheetCache) limitNow() int {
 	return c.limit
 }
 
-// evict has the least recently read sheets leave while the text held is
+// evict has the least recently read sheets leave while those held are
 // over the limit; the caller holds the lock.
 func (c *sheetCache) evict() {
 	for c.held > c.limit {
@@ -141,12 +149,12 @@ func (c *sheetCache) evict() {
 		kept, _ := last.Value.(*parsedSheet)
 		c.order.Remove(last)
 		delete(c.entries, kept.key)
-		c.held -= len(kept.key.text)
+		c.held -= kept.weight
 		c.drops++
 	}
 }
 
-// Stats is what the cache holds and did (caches.Cache): the limit is bytes of text.
+// Stats is what the cache holds and did (caches.Cache): the limit is bytes of memory.
 func (c *sheetCache) Stats() caches.Stats {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -164,7 +172,7 @@ func (c *sheetCache) Empty() {
 	c.hits, c.misses, c.drops = 0, 0, 0
 }
 
-// size is how many sheets the cache holds, and how much text.
+// size is how many sheets the cache holds, and about how many bytes they take.
 func (c *sheetCache) size() (int, int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

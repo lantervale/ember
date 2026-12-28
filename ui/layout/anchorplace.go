@@ -3,7 +3,8 @@ package layout
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // placedStyle is one position option of an element its anchors placed:
@@ -18,6 +19,9 @@ type placedStyle struct {
 	// outer is the containing block in area's space, when a position-area
 	// cut area from it.
 	outer rect
+	// centre is the middle of the anchor that anchor-center puts the box on, along each axis
+	// it is asked for and none along any other.
+	centre size
 }
 
 // lengthKind is the property a length is of, for an anchor function in
@@ -41,6 +45,7 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	containerOverflow computed.Size[computed.Overflow], gridOwner *node) oofBoxLayout {
 	n := c.node
 	e := n.box.Node
+	n.option = nil
 	if t.anchors == nil || e == nil || !anchorUser(n.st) {
 		lb, _ := t.placeOOFBox(c, area, offset, containerOverflow, gridOwner, nil)
 		return lb
@@ -75,6 +80,7 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	try := func(i int) (oofBoxLayout, bool) {
 		p := placed[i]
 		n.st = p.st
+		n.option = optionTaken(options[i], p.st, i, frame)
 		n.cache.clear()
 		return t.placeOOFBox(c, p.area, p.offset, containerOverflow, gridOwner, &p)
 	}
@@ -91,6 +97,20 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	vis := base.Anchoring.Visibility
 	n.discarded = vis&computed.NoOverflow != 0 && !fits || vis&computed.AnchorsVisible != 0 && env != nil && env.hidden
 	return lb
+}
+
+// optionTaken is the position option number i, given as a style and placed as another; nil
+// in a frame turned from the page's, whose sides are not the page's.
+func optionTaken(given, placed *computed.Computed, i int, frame computed.WritingMode) *box.PositionOption {
+	if frame.Vertical() {
+		return nil
+	}
+
+	return &box.PositionOption{
+		Given:    given,
+		Placed:   placed,
+		Fallback: i > 0,
+	}
 }
 
 func cmpDesc(a, b float32) int {
@@ -129,8 +149,8 @@ func (a *anchorsOf) defaultFor(st *computed.Computed) (rect, bool) {
 // border box, with a's anchors: its position-area's cell of the grid the
 // default anchor cuts the containing block into, its anchor functions
 // worked out against that, a length whose anchor is missing and has no
-// fallback its property's initial value, and anchor-center the largest
-// span centred on the anchor.
+// fallback its property's initial value, and where anchor-center puts its
+// middle.
 func (a *anchorsOf) place(st *computed.Computed, area size, offset point, frame computed.WritingMode) placedStyle {
 	s := st.Clone()
 	def, hasDef := a.defaultFor(st)
@@ -184,21 +204,17 @@ func (a *anchorsOf) place(st *computed.Computed, area size, offset point, frame 
 	work(&s.Margin.Top, alongY, area.w, computed.Px(0))
 	work(&s.Margin.Bottom, alongY, area.w, computed.Px(0))
 	imcb := insetBox(s, area)
-	if hasDef {
-		if s.JustifySelf == computed.AlignAnchorCenter {
-			s.Inset.Left, s.Inset.Right, s.JustifySelf = anchorCenter(imcb.l, imcb.r, (rel.l+rel.r)/2, area.w)
-		}
-		if s.AlignSelf == computed.AlignAnchorCenter {
-			s.Inset.Top, s.Inset.Bottom, s.AlignSelf = anchorCenter(imcb.t, imcb.b, (rel.t+rel.b)/2, area.h)
-		}
+	centre := size{none, none}
+	if hasDef && s.JustifySelf.Position() == computed.AlignAnchorCenter {
+		centre.w = (rel.l + rel.r) / 2
+		zeroAuto(&s.Inset.Left, &s.Inset.Right, &s.Margin.Left, &s.Margin.Right)
 	}
-	if s.JustifySelf == computed.AlignAnchorCenter {
-		s.JustifySelf = computed.AlignCenter
+	if hasDef && s.AlignSelf.Position() == computed.AlignAnchorCenter {
+		centre.h = (rel.t + rel.b) / 2
+		zeroAuto(&s.Inset.Top, &s.Inset.Bottom, &s.Margin.Top, &s.Margin.Bottom)
 	}
-	if s.AlignSelf == computed.AlignAnchorCenter {
-		s.AlignSelf = computed.AlignCenter
-	}
-	return placedStyle{st: s, area: area, offset: offset, imcb: imcb, outer: outer}
+
+	return placedStyle{st: s, area: area, offset: offset, imcb: imcb, outer: outer, centre: centre}
 }
 
 // cutArea is the cell of s's position-area in the grid an anchor at def
@@ -225,12 +241,9 @@ func cutArea(s *computed.Computed, def rect, area size, offset point) (size, poi
 	if normal(s.AlignSelf) && (s.Inset.Top.Kind == computed.Auto) == (s.Inset.Bottom.Kind == computed.Auto) {
 		s.AlignSelf = areaAlign(ar.Y)
 	}
-	for _, l := range []*computed.Length{&s.Inset.Top, &s.Inset.Right, &s.Inset.Bottom, &s.Inset.Left,
-		&s.Margin.Top, &s.Margin.Right, &s.Margin.Bottom, &s.Margin.Left} {
-		if l.Kind == computed.Auto {
-			*l = computed.Px(0)
-		}
-	}
+	zeroAuto(&s.Inset.Top, &s.Inset.Right, &s.Inset.Bottom, &s.Inset.Left,
+		&s.Margin.Top, &s.Margin.Right, &s.Margin.Bottom, &s.Margin.Left)
+
 	return size{max(x1-x0, 0), max(y1-y0, 0)}, point{offset.x + x0, offset.y + y0}, outer
 }
 
@@ -249,12 +262,22 @@ func areaAlign(sp computed.AreaSpan) computed.Align {
 	return computed.AlignStart
 }
 
-// anchorCenter is the insets of the largest span within [start, end]
-// centred on c, the anchor's centre, in a containing block length long,
-// and the alignment that centres the box in it.
-func anchorCenter(start, end, c, length float32) (computed.Length, computed.Length, computed.Align) {
-	half := max(min(c-start, end-c), 0)
-	return computed.Px(c - half), computed.Px(length - c - half), computed.AlignCenter
+// centredOn is p's centre, none on both axes without p.
+func (p *placedStyle) centredOn() size {
+	if p == nil {
+		return size{none, none}
+	}
+
+	return p.centre
+}
+
+// zeroAuto makes 0 of each auto length.
+func zeroAuto(lengths ...*computed.Length) {
+	for _, l := range lengths {
+		if l.Kind == computed.Auto {
+			*l = computed.Px(0)
+		}
+	}
 }
 
 // anchorValue is what the anchor function fn makes of an anchor at r, in

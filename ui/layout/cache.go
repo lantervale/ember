@@ -2,9 +2,14 @@ package layout
 
 import "math"
 
-// cache is Taffy's per-node layout cache: one final layout, and nine measured sizes reused
-// second-chance style.
-const cacheSize = 9
+// cache is Taffy's per-node layout cache: one final layout, and nine measured sizes at most,
+// reused second-chance style.
+const (
+	cacheSize = 9
+	// firstMeasures is the room made for a node's measured sizes with the first of them: a
+	// block is measured never or once, a flex item two or three times, a table's cell more.
+	firstMeasures = 3
+)
 
 const (
 	infinityBits    = uint32(0x7f800000)
@@ -93,13 +98,46 @@ func modeOf(in input) cacheMode {
 	if in.collapsible[1] {
 		m |= 4
 	}
+	if in.trimEnd {
+		m |= 8
+	}
 	return m
 }
 
 type cacheEntry struct {
-	ok   bool
 	key  cacheKey
 	size size
+	// seen is the floats the size was measured among, nil for none, from reach below
+	// the block's top (reachOf).
+	seen  *floatsSeen
+	reach float32
+	// moved is how far the layout moved its context's place (output.moved): a size
+	// from the cache moves it as far.
+	moved float32
+}
+
+// floatsView is the floats a block's layout can see from its place in its formatting
+// context as it enters it, none when among is unset: at gives those its content
+// reaches, from reach below its top. The context is copied, since the layout moves it.
+type floatsView struct {
+	ctx   blockContext
+	among bool
+}
+
+func (v floatsView) at(reach float32) *floatsSeen {
+	if !v.among {
+		return nil
+	}
+
+	return v.ctx.seenFrom(reach)
+}
+
+// reachOf is how far below its top a block's layout out reaches, from where it reads
+// its formatting context's floats: above it, negative, when its children's margins
+// place one above it, its own margins collapse through its top, or its content
+// overflows there.
+func reachOf(out output) float32 {
+	return min(0, out.reach, out.moved+min(0, out.overflow.rect.t))
 }
 
 // cache keeps entries of every sizing and margin-collapsing mode side by side, keyed by
@@ -113,56 +151,61 @@ type cache struct {
 	// finalSeen is what final was laid out among of its formatting
 	// context's floats, nil for none.
 	finalSeen *floatsSeen
-	// probe is the last baseline probe's layout. A probe that runs again
+	// probe is the last baseline probe's layout, nil for none. A probe that runs again
 	// rewrites the node's descendants, so it drops final, which then runs
 	// after it and writes them back.
-	probe    output
-	hasProbe bool
-	probeKey cacheKey
-	measures [cacheSize]cacheEntry
+	probe    *probed
+	measures []cacheEntry
 	recent   uint16
 	next     uint8
 	empty    bool
 }
 
-// get is the layout kept for in among the floats seen, nil for none: the
-// final layout kept holds among the same floats alone.
-func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
+// probed is a baseline probe's layout. Few nodes are probed.
+type probed struct {
+	out output
+	key cacheKey
+}
+
+// get is the layout kept for in among the floats in view: the final layout kept holds
+// among the same floats alone, seen from where its content reached.
+func (c *cache) get(in input, floats floatsView) (output, bool) {
 	key := keyOf(in)
 	switch {
 	case in.run == performLayout && in.probe:
-		if c.hasProbe && c.probeKey == key {
-			return c.probe, true
+		if c.probe != nil && c.probe.key == key {
+			return c.probe.out, true
 		}
 	case in.run == performLayout:
-		if c.hasFinal && c.finalKey == key && c.finalSeen.same(seen) {
+		if c.hasFinal && c.finalKey == key && c.finalSeen.same(floats.at(reachOf(c.final))) {
 			return c.final, true
 		}
 	case in.run == computeSize:
-		for i, e := range c.measures {
-			if !e.ok {
-				continue
-			}
+		for i := range c.measures {
+			e := &c.measures[i]
 			if e.key.knownAvail == key.knownAvail && e.key.knownIsDefinite == key.knownIsDefinite && e.key.mode == key.mode &&
-				e.key.clamp == key.clamp && e.key.parentSize() == key.parentSize() && e.key.sizeValidFor(key) {
+				e.key.clamp == key.clamp && e.key.parentSize() == key.parentSize() && e.key.sizeValidFor(key) &&
+				e.seen.same(floats.at(e.reach)) {
 				c.recent |= 1 << i
-				return sizeOutput(e.size), true
+				out := sizeOutput(e.size)
+				out.moved = e.moved
+
+				return out, true
 			}
 		}
 	}
 	return output{}, false
 }
 
-// store keeps out as in's layout, among the floats seen, nil for none.
-func (c *cache) store(in input, out output, seen *floatsSeen) {
-	if in.run == performHiddenLayout {
-		return
-	}
+// store keeps out as in's layout, among the floats in view that its content reached.
+func (c *cache) store(in input, out output, floats floatsView) {
 	key := keyOf(in)
+	reach := reachOf(out)
+	seen := floats.at(reach)
 	switch {
 	case in.run == performLayout && in.probe:
 		c.empty = false
-		c.probe, c.probeKey, c.hasProbe = out, key, true
+		c.probe = &probed{out: out, key: key}
 		c.hasFinal = false
 	case in.run == performLayout:
 		c.empty = false
@@ -174,20 +217,42 @@ func (c *cache) store(in input, out output, seen *floatsSeen) {
 		}
 		c.empty = false
 		for i := range c.measures {
-			if c.measures[i].ok && c.measures[i].key == key {
+			if c.measures[i].key == key && c.measures[i].reach == reach && c.measures[i].seen.same(seen) {
 				c.measures[i].size = out.size
+				c.measures[i].moved = out.moved
 				c.recent |= 1 << i
 				return
 			}
 		}
-		for c.recent&(1<<c.next) != 0 {
-			c.recent &^= 1 << c.next
-			c.next = (c.next + 1) % cacheSize
-		}
-		c.measures[c.next] = cacheEntry{ok: true, key: key, size: out.size}
-		c.recent |= 1 << c.next
-		c.next = (c.next + 1) % cacheSize
+		c.keep(cacheEntry{key: key, size: out.size, seen: seen, reach: reach, moved: out.moved})
 	}
 }
 
-func (c *cache) clear() { *c = cache{empty: true} }
+// keep puts e among the measured sizes: beside them while there are fewer than cacheSize,
+// then in the place of one not asked for since the last round.
+func (c *cache) keep(e cacheEntry) {
+	if len(c.measures) < cacheSize {
+		if c.measures == nil {
+			c.measures = make([]cacheEntry, 0, firstMeasures)
+		}
+		c.recent |= 1 << len(c.measures)
+		c.measures = append(c.measures, e)
+
+		return
+	}
+
+	for c.recent&(1<<c.next) != 0 {
+		c.recent &^= 1 << c.next
+		c.next = (c.next + 1) % cacheSize
+	}
+	c.measures[c.next] = e
+	c.recent |= 1 << c.next
+	c.next = (c.next + 1) % cacheSize
+}
+
+// clear drops all that is kept. The room for the measured sizes stays, as a node measured
+// once is measured again.
+func (c *cache) clear() {
+	clear(c.measures)
+	*c = cache{empty: true, measures: c.measures[:0]}
+}

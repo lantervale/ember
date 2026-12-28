@@ -33,6 +33,8 @@ While it's focused, a field keeps what the player is typing; once it has changed
 | `ui.Changed{Node}` | Enter, or the focus leaving, after an edit |
 | `ui.Submitted{Node}` | Enter |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. Its background is drawn from `kit.FieldColor`, its text from `kit.LightTextColor`, its placeholder from `kit.MutedColor`; `style.Placeholder` in a style of the program's changes the placeholder alone.
+
 | CSS | |
 |---|---|
 | `.kit-text-input` | its look, with `::placeholder`, `:focus` and `:focus-visible` |
@@ -73,7 +75,9 @@ Matches Chrome within 0.49% of its pixels (threshold 0.64%).
 <!-- /chrome -->
 
 ```go
-d := ui.NewDocument(kit.Theme(), ui.Emoji(set))
+d := kit.NewDocument(
+	ui.Emoji(set),
+)
 chat := kit.ShortcodeField(kit.TextInput("", ui.Placeholder("Say something")))
 ```
 

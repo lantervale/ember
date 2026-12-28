@@ -4,10 +4,6 @@ import (
 	"slices"
 	"unicode"
 	"unicode/utf8"
-
-	"golang.org/x/image/font"
-	"golang.org/x/image/font/sfnt"
-	"golang.org/x/image/math/fixed"
 )
 
 // Glyph is a glyph of a shaped run, in the font's units.
@@ -122,10 +118,14 @@ func (p *Plan) RightToLeft() bool { return p.rtl }
 func (p *Plan) fallbackMarks() bool { return !p.positions && p.shaper.fallbackPosition() }
 
 // Shape substitutes and positions run, glyphs of p's font with their
-// clusters in the order of the text, and gives each its advance; run's
-// slice may be reused. A glyph 0 of a known character is one the font
+// clusters in the order of the text, and gives each its advance; run is
+// left as it was. A glyph 0 of a known character is one the font
 // lacks, which it may draw from the characters it decomposes to.
-func (p *Plan) Shape(run []Glyph) []Glyph { return p.ShapeIn(run, "", "") }
+func (p *Plan) Shape(run []Glyph) []Glyph {
+	shaped := slices.Clone(run)
+
+	return p.ShapeIn(shaped, "", "")
+}
 
 // contextLength is how many characters of the text on either side of a
 // run its shaping reads, as HarfBuzz's buffer keeps them.
@@ -133,14 +133,25 @@ const contextLength = 5
 
 // ShapeIn is Shape for a run between the text before it and the text
 // after it, which shapes it as HarfBuzz's buffer context does Chrome's
-// runs: a letter that joins does so with the text round it.
+// runs: a letter that joins does so with the text round it. It shapes run
+// in place: what it returns takes run's array where it fits.
 //
 //nolint:funlen // HarfBuzz's steps, in their order
 func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 	f := p.font
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	b := buffer{f: f, plan: p, glyphs: run, limit: maxGrowth*len(run) + 64}
+	b := &f.shaping
+	*b = buffer{
+		f:      f,
+		plan:   p,
+		glyphs: run,
+		limit:  maxGrowth*len(run) + 64,
+		before: b.before[:0],
+		after:  b.after[:0],
+	}
+	defer func() { b.glyphs = nil }()
+
 	for len(before) > 0 && len(b.before) < contextLength {
 		r, n := utf8.DecodeLastRuneInString(before)
 		b.before, before = append(b.before, r), before[:len(before)-n]
@@ -184,7 +195,6 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 	}
 	b.substitute()
 	b.hideIgnorables()
-	ppem := fixed.I(int(f.upem))
 	for i := range b.glyphs {
 		g := &b.glyphs[i]
 		if a, ok := b.advance(g.ID); ok {
@@ -201,13 +211,7 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 		b.run(l)
 	}
 	if p.KernTable() {
-		for i := 1; i < len(b.glyphs); i++ {
-			k, err := f.src.Kern(&f.buf, sfnt.GlyphIndex(b.glyphs[i-1].ID), sfnt.GlyphIndex(b.glyphs[i].ID), ppem,
-				font.HintingNone)
-			if err == nil {
-				b.glyphs[i-1].Advance += int32(k >> 6)
-			}
-		}
+		b.kernByTable()
 	}
 	switch p.shaper { //nolint:exhaustive // the shapers that zero marks late
 	case defaultShaper, arabicShaper, thaiShaper, hebrewShaper:

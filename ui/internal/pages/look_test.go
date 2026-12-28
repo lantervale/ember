@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/internal/shard"
+	"github.com/lantervale/ember/internal/shard"
 )
 
 // inShard is the pages of mains t's shard runs (shard.Env), all of them

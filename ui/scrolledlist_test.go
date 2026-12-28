@@ -22,7 +22,7 @@ func TestADocumentListsWhatScrolledInTheOrderItFirstDid(t *testing.T) {
 	s.w.RunFrames(1)
 	assert.Equal(t, []*ui.Node{s.list, s.outer}, s.doc.Scrolled(), "each once, one back at its start too")
 
-	s.list.Parent().Remove(s.list)
+	s.list.Remove()
 	s.w.RunFrames(1)
 	assert.Equal(t, []*ui.Node{s.outer}, s.doc.Scrolled(), "one that left the Document is forgotten")
 }

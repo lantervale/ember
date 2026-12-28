@@ -5,8 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 // A laid out box's percentage margins and paddings read in px, resolved
@@ -28,15 +30,15 @@ func TestAPercentageMarginOrPaddingReadsAsLaidOut(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			parent, item := ui.Div(), ui.Div()
-			parent.SetStyle(c.parent)
-			item.SetStyle(c.item)
+			parent, item := html.Div(), html.Div()
+			css.SetStyle(parent, c.parent)
+			css.SetStyle(item, c.item)
 			parent.Append(item)
-			d := ui.NewDocument()
+			d := usual.Document()
 			d.Body().Append(parent)
 			d.Layout(geom.V2(800, 600))
 
-			got, _ := d.ComputedValue(item, c.prop)
+			got, _ := css.ComputedValue(d, item, c.prop)
 
 			assert.Equal(t, c.want, got)
 		})
@@ -46,13 +48,13 @@ func TestAPercentageMarginOrPaddingReadsAsLaidOut(t *testing.T) {
 // A display: none element has no box: its percentage padding reads as
 // computed.
 func TestAPercentagePaddingOfNoBoxStays(t *testing.T) {
-	item := ui.Div()
-	item.SetStyle("display: none; padding-left: 10%")
-	d := ui.NewDocument()
+	item := html.Div()
+	css.SetStyle(item, "display: none; padding-left: 10%")
+	d := usual.Document()
 	d.Body().Append(item)
 	d.Layout(geom.V2(800, 600))
 
-	got, _ := d.ComputedValue(item, "padding-left")
+	got, _ := css.ComputedValue(d, item, "padding-left")
 
 	assert.Equal(t, "10%", got)
 }

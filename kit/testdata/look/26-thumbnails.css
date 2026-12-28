@@ -1,0 +1,2 @@
+:where(.kit-thumbnails:not([hidden])) { display: grid; }
+:where(.kit-thumbnail:not([hidden])) { display: flex; }

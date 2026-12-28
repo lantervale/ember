@@ -5,7 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -14,7 +17,7 @@ import (
 // shrinks to the room left, as far as what its width says apart from the
 // percentage. Chrome's numbers, from WPT's flex-item-compressible-001.
 func TestACompressibleControlShrinksPastItsPercentageWidth(t *testing.T) {
-	sheet := ui.CSS(`.row {
+	sheet := css.CSS(`.row {
 	display: flex;
 	width: 300px;
 	height: 40px;
@@ -43,7 +46,7 @@ input {
 .mixed {
 	width: calc(140px + 100%);
 }`)
-	doc := ui.NewDocument(sheet)
+	doc := usual.Document(sheet)
 
 	cases := []struct {
 		kind, width string
@@ -58,13 +61,13 @@ input {
 	}
 	inputs := make([]*ui.Node, len(cases))
 	for i, c := range cases {
-		inputs[i] = ui.Input(
+		inputs[i] = html.Input(
 			ui.Type(c.kind),
 			ui.Class(c.width),
 		)
-		row := ui.Div(
+		row := html.Div(
 			ui.Class("row"),
-			ui.Div(ui.Class("spacer")),
+			html.Div(ui.Class("spacer")),
 			inputs[i],
 		)
 		doc.Body().Append(row)

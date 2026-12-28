@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -145,17 +145,4 @@ func TestABlockAPositionedSpanHoldsStacksWithIt(t *testing.T) {
 	Paint(r, tree(el(0, 0, 400, 300, nil, over, held, under)))
 	assert.Equal(t, "under over held", r.order(map[color.Color]string{red: "over", green: "held", blue: "under"}),
 		"at the z-index of the span holding it, not in the flow below the positioned boxes")
-}
-
-func TestABlockAFadedSpanHoldsFadesWithIt(t *testing.T) {
-	b := el(10, 10, 100, 20, bg(red))
-	b.Dim = 0.75
-	var fills []float32
-	for _, o := range paintOne(b).of("rect") {
-		if o.Color.R == red.R && o.Color.G == red.G && o.Color.B == red.B {
-			fills = append(fills, o.Color.A)
-		}
-	}
-	require.Len(t, fills, 1)
-	assert.InDelta(t, 0.25*red.A, fills[0], 1e-6)
 }

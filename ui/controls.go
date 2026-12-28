@@ -4,27 +4,25 @@ import (
 	"math"
 	"strconv"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 )
 
 // machine is n's control, made from its attributes the first time it is
-// needed; nil for an element without behaviour.
+// needed and kept on the node; nil for an element without behaviour.
 func (d *Document) machine(n *Node) any {
 	if n == nil || n.IsText() {
 		return nil
 	}
-	if m, ok := d.machines[n]; ok {
+	data := dom.Data(n)
+	if m := data.Control(); m != nil {
 		return m
 	}
+
 	m := newMachine(n)
-	if m != nil {
-		if d.machines == nil {
-			d.machines = map[*Node]any{}
-		}
-		d.machines[n] = m
-	}
+	data.SetControl(m)
+
 	return m
 }
 
@@ -59,14 +57,16 @@ func newMachine(n *Node) any {
 		return &control.Details{Open: has(n, "open")}
 	case dom.OpensModal:
 		return &control.Dialog{Open: has(n, "open")}
-	case dom.Labels, dom.Discloser, dom.ShowsProgress, dom.ShowsPicture:
+	case dom.Labels, dom.Offered, dom.Discloser, dom.ShowsProgress, dom.ShowsPicture:
 		return nil
 	case dom.NoBehaviour:
 		// its tag may still have a control
 	}
 	switch n.Tag() { //nolint:exhaustive // the others have no control of their own
-	case dom.Canvas, dom.Iframe:
-		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
+	case dom.Iframe:
+		return &control.Canvas{Draw: frameDraw(n), Live: true}
+	case dom.Canvas:
+		if m, ok := dom.Data(n).Canvas().(*control.Canvas); ok {
 			return m
 		}
 		return &control.Canvas{}
@@ -233,12 +233,12 @@ func textOf(m any) *control.Text {
 // sync shows n's machine in its state, attributes and shadow text.
 func (d *Document) sync(n *Node, m any) {
 	disabled := disabledField(n)
-	n.SetState(dom.Disabled, disabled)
+	dom.SetState(n, dom.Disabled, disabled)
 	switch m := m.(type) {
 	case *control.Button:
 		m.Disabled = disabled
 		if n.Tag() == dom.Input {
-			n.SetShadow(buttonLabel(n), false)
+			dom.SetShadow(n, buttonLabel(n), false)
 		}
 	case *control.Range:
 		m.Disabled = disabled
@@ -246,20 +246,20 @@ func (d *Document) sync(n *Node, m any) {
 	switch m := m.(type) {
 	case *control.Checkbox:
 		m.Disabled = disabled
-		n.SetState(dom.Checked, m.Checked)
+		dom.SetState(n, dom.Checked, m.Checked)
 	case *control.Radio:
 		m.Disabled = disabled
 		radioState(n, m.Checked)
 	case *control.Dialog:
-		n.SetState(dom.Open, m.Open)
-		n.SetState(dom.Modal, m.Open && m.Modal)
+		dom.SetState(n, dom.Open, m.Open)
+		dom.SetState(n, dom.Modal, m.Open && m.Modal)
 		if m.Open {
 			n.SetAttr("open", "")
 		} else {
 			n.RemoveAttr("open")
 		}
 	case *control.Details:
-		n.SetState(dom.Open, m.Open)
+		dom.SetState(n, dom.Open, m.Open)
 		if m.Open {
 			n.SetAttr("open", "")
 		} else {
@@ -268,16 +268,16 @@ func (d *Document) sync(n *Node, m any) {
 	case *control.Select:
 		m.Disabled = disabled
 		m.SetListBox(dom.ListBox(n), has(n, "multiple"), dom.ListBoxRows(n))
-		n.SetState(dom.Open, m.Open)
+		dom.SetState(n, dom.Open, m.Open)
 		d.showOptions(n, m)
 		if m.ListBox {
 			break
 		}
 		if m.Selected >= 0 && m.Selected < len(m.Options) {
-			n.SetShadow(m.Options[m.Selected].Label, false)
+			dom.SetShadow(n, m.Options[m.Selected].Label, false)
 		} else {
 			p, _ := n.Attr("placeholder")
-			n.SetShadow(p, true)
+			dom.SetShadow(n, p, true)
 		}
 	}
 	if t := textOf(m); t != nil {
@@ -285,20 +285,22 @@ func (d *Document) sync(n *Node, m any) {
 		if _, num := m.(*control.Number); !num {
 			t.SetMaxLength(max(int(number(n, "maxlength", 0)), 0))
 		}
-		if t.Empty() {
+		if t.Blank() {
 			p, _ := n.Attr("placeholder")
-			n.SetShadow(p, true)
+			dom.SetShadow(n, p, true)
 		} else {
 			shown, _ := d.shownText(n, t)
-			n.SetShadow(shown, false)
+			dom.SetShadow(n, shown, false)
 		}
 	}
 }
 
 // Value is a control's value now: a text field's or textarea's text, the
 // selected option's value, a range's number, "on" for a checked checkbox,
-// a button's value attribute.
+// a button's value attribute. An element that holds one such control, as
+// a kit.Field, has its value.
 func (d *Document) Value(n *Node) string {
+	n = d.controlOf(n, d.holdsValue)
 	switch m := d.machine(n).(type) {
 	case *control.Button:
 		v, _ := n.Attr("value")
@@ -334,6 +336,7 @@ func (d *Document) Value(n *Node) string {
 // sets it at once, its caret at the end, as a console walking its history
 // on Up (decision 0142).
 func (d *Document) SetValue(n *Node, v string) {
+	n = d.controlOf(n, d.holdsValue)
 	switch m := d.machine(n).(type) {
 	case *control.Select:
 		var found []int
@@ -358,9 +361,9 @@ func (d *Document) SetValue(n *Node, v string) {
 			if d.typing == n {
 				d.typing = nil
 			}
+			d.dropComposed(t)
 			t.SetValue(v)
-			d.used(n, set)
-			d.uses[n] &^= edited
+			use(n, set, edited)
 		}
 	}
 	d.sync(n, d.machine(n))
@@ -382,12 +385,15 @@ func (d *Document) SelectionRange(n *Node) (int, int) {
 // at to. It moves no focus and emits no event.
 func (d *Document) SetSelectionRange(n *Node, from, to int) {
 	if t := textOf(d.machine(n)); t != nil {
+		d.keepComposed(n, t)
 		t.Editor.Select(from, to)
 	}
 }
 
-// Checked reports whether a checkbox or a radio is checked.
+// Checked reports whether a checkbox or a radio is checked, or the one
+// that n holds, as a kit.Switch does.
 func (d *Document) Checked(n *Node) bool {
+	n = d.controlOf(n, d.checks)
 	if isMenuItem(n) {
 		v, _ := n.Attr("aria-checked")
 		return v == attrTrue
@@ -400,8 +406,10 @@ func (d *Document) Checked(n *Node) bool {
 }
 
 // SetChecked checks or unchecks a checkbox, or a radio (checking one
-// unchecks the rest of its group), without events.
+// unchecks the rest of its group), without events: n, or the one it
+// holds.
 func (d *Document) SetChecked(n *Node, on bool) {
+	n = d.controlOf(n, d.checks)
 	if roleOf(n) == roleMenuItemRadio && on {
 		for _, o := range menuGroup(n) {
 			o.SetAttr("aria-checked", strconv.FormatBool(o == n))
@@ -429,8 +437,10 @@ func (d *Document) SetChecked(n *Node, on bool) {
 }
 
 // Selected is a select's chosen option, a tablist's selected tab, a
-// grid's selected row or a listbox's selected option, -1 for none.
+// grid's selected row or a listbox's selected option, -1 for none: n's,
+// or those of the one it holds, as a kit.Table its grid.
 func (d *Document) Selected(n *Node) int {
+	n = d.controlOf(n, d.selectsOne)
 	if s, ok := d.machine(n).(*control.Select); ok {
 		return s.Selected
 	}
@@ -448,8 +458,9 @@ func (d *Document) Selected(n *Node) int {
 
 // SetSelected chooses a select's option i, -1 for none, or selects a
 // tablist's tab i, a grid's row i (-1 for none) or a listbox's option
-// i, without events.
+// i, without events: n's, or those of the one it holds, as a kit.Table.
 func (d *Document) SetSelected(n *Node, i int) {
+	n = d.controlOf(n, d.selectsOne)
 	if s, ok := d.machine(n).(*control.Select); ok {
 		s.SetPicked(i)
 		d.sync(n, s)
@@ -536,9 +547,9 @@ func (d *Document) showOptions(n *Node, m *control.Select) {
 			m.Options[option].Shown = say(c, d.shown)
 		}
 		groupOff := g != nil && has(g, "disabled")
-		c.SetState(dom.Checked, m.Picked(option))
-		c.SetState(dom.Default, has(c, "selected"))
-		c.SetState(dom.Disabled, has(c, "disabled") || groupOff)
+		dom.SetState(c, dom.Checked, m.Picked(option))
+		dom.SetState(c, dom.Default, has(c, "selected"))
+		dom.SetState(c, dom.Disabled, has(c, "disabled") || groupOff)
 		option++
 	})
 }
@@ -554,8 +565,8 @@ func (d *Document) showGroup(g *Node, m *control.Select, i int) {
 	if d.translator != nil {
 		m.Groups[i].Shown = layout.TranslatedAt(g, label, d.tr())
 	}
-	g.SetState(dom.Disabled, has(g, "disabled"))
+	dom.SetState(g, dom.Disabled, has(g, "disabled"))
 	if m.ListBox {
-		g.SetShadow(label, false)
+		dom.SetShadow(g, label, false)
 	}
 }

@@ -1,0 +1,5 @@
+/* Sidebar: its layout, and the file dialog's shade. The rest is its own style. */
+:where(.kit-sidebar:not([hidden])),
+:where(.kit-sidebar-section:not([hidden])),
+:where(.kit-sidebar-item:not([hidden])) { display: flex; }
+:where(.kit-sidebar.kit-places) { background-color: var(--window-color); background-image: linear-gradient(rgba(0, 0, 0, 0.115), rgba(0, 0, 0, 0.115)); }

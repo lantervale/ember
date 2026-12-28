@@ -3,14 +3,14 @@
 ![Use, Drop and Inspect buttons, one a line, a disc before each](menu.png "ember · menu")
 
 ```go
-ui.Menu(
-	ui.Li(ui.Button(ui.Text("Use"))),
-	ui.Li(ui.Button(ui.Text("Drop"))),
-	ui.Li(ui.Button(ui.Text("Inspect"))),
+html.Menu(
+	html.Li(html.Button(ui.Text("Use"))),
+	html.Li(html.Button(ui.Text("Drop"))),
+	html.Li(html.Button(ui.Text("Inspect"))),
 )
 ```
 
-A list of commands, laid out as a [`ul`](43-ul.md): discs, circles in another list, squares two lists deep. It is not a menu that opens: that is `role="menu"`, or kit's menu.
+A list of commands, laid out as a [`ul`](43-ul.md): discs, circles in another list, squares two lists deep. It is not a menu that opens: that is `role="menu"`, or kit's menu. In a page read with [`ui.BrowserSheets()`](../01-document.md#browser-sheets) a role does nothing by itself, so a `role="menu"` is shown.
 
 | Default CSS | |
 |---|---|

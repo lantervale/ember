@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/exif"
 )
 
@@ -181,7 +181,7 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 func relay(e *dom.Node) {
 	dom.Data(e).Dirty |= dom.DirtyLayout
 	p := e.Parent()
-	for ; p != nil && e.Generated(); e, p = p, p.Parent() {
+	for ; p != nil && dom.Generated(e); e, p = p, p.Parent() {
 		dom.Data(p).Dirty |= dom.DirtyLayout
 	}
 	for ; p != nil; p = p.Parent() {
@@ -335,6 +335,16 @@ func replacedSize(natural size, ratio float32, minSize, maxSize size) size {
 		}
 	}
 	return size{w, h}
+}
+
+// replacedCalcHeight is the height a calc-size() of a keyword gives a replaced box,
+// padding and border pb included: its calculation worked on the natural height, or on the
+// one its own width gives it through its proportions, none for no width.
+func (n *node) replacedCalcHeight(width float32, pb, adj size, parent float32) float32 {
+	set := size{width, none}.mSub(pb)
+	content := measureReplaced(n, set, maxContentSpace)
+
+	return sizedLength(n.st.Size.Height, content.h+pb.h, adj.h, parent)
 }
 
 // measureReplaced is a replaced box's content size: its natural size, or the side it is

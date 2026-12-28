@@ -3,7 +3,9 @@
 ![Gold: 1,250, the number in a span coloured gold](span.png "ember · span")
 
 ```go
-ui.P(ui.Text("Gold: "), ui.Span(ui.Style("color: #b8860b"), ui.Text("1,250")))
+gold := ui.Styled(style.Color(style.Hex("#b8860b")))
+
+html.P(ui.Text("Gold: "), html.Span(gold, ui.Text("1,250")))
 ```
 
 | Attribute | |
@@ -12,7 +14,7 @@ ui.P(ui.Text("Gold: "), ui.Span(ui.Style("color: #b8860b"), ui.Text("1,250")))
 
 | Default CSS | |
 |---|---|
-| `span` | none: inline; it shows only what its own `Style` or a sheet gives it |
+| `span` | none: inline; it shows only what its own `ui.Styled` or a sheet gives it |
 
 Automation: recorded, as a label, only when it has an `id`.
 

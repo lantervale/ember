@@ -1,11 +1,16 @@
 package ui_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -26,7 +31,7 @@ func newOnDemand(t *testing.T, opts []ui.DocumentOption, nodes ...*ui.Node) *onD
 	t.Helper()
 	o := &onDemand{
 		win: platform.NewWindow(platform.Size(320, 200), platform.FramesOnDemand()),
-		doc: ui.NewDocument(opts...),
+		doc: usual.Document(opts...),
 	}
 	o.doc.Body().Append(nodes...)
 	o.win.Add(o.doc)
@@ -46,7 +51,7 @@ func (o *onDemand) frame() (bool, time.Time) {
 }
 
 func TestAStillPageAsksForNoFrame(t *testing.T) {
-	o := newOnDemand(t, nil, ui.P(ui.Text("Nothing moves here.")))
+	o := newOnDemand(t, nil, html.P(ui.Text("Nothing moves here.")))
 
 	now, at := o.frame()
 
@@ -55,8 +60,8 @@ func TestAStillPageAsksForNoFrame(t *testing.T) {
 }
 
 func TestARunningTransitionAsksForTheNextFrame(t *testing.T) {
-	card := ui.Div(ui.Class("card"))
-	sheet := ui.CSS(".card { width: 10px; transition: width 1s linear } .card.wide { width: 110px }")
+	card := html.Div(ui.Class("card"))
+	sheet := css.CSS(".card { width: 10px; transition: width 1s linear } .card.wide { width: 110px }")
 	o := newOnDemand(t, []ui.DocumentOption{sheet}, card)
 
 	card.AddClass("wide")
@@ -72,7 +77,7 @@ func TestARunningTransitionAsksForTheNextFrame(t *testing.T) {
 }
 
 func TestAFocusedFieldAsksForItsNextBlink(t *testing.T) {
-	field := ui.Input(ui.Attr("type", "text"))
+	field := html.Input(ui.Attr("type", "text"))
 	o := newOnDemand(t, nil, field)
 
 	o.doc.Focus(field)
@@ -86,7 +91,7 @@ func TestAFocusedFieldAsksForItsNextBlink(t *testing.T) {
 }
 
 func TestACanvasInvalidatedAsksForAFrame(t *testing.T) {
-	canvas := ui.Canvas(func(*twod.Canvas) {})
+	canvas := html.Canvas(func(*twod.Canvas) {})
 	o := newOnDemand(t, nil, canvas)
 
 	o.doc.Invalidate(canvas)
@@ -96,7 +101,7 @@ func TestACanvasInvalidatedAsksForAFrame(t *testing.T) {
 }
 
 func TestAWheelGestureAsksForFramesUntilItSettles(t *testing.T) {
-	list := ui.Div(ui.Style("overflow: auto; width: 200px; height: 100px"), ui.Div(ui.Style("height: 1000px")))
+	list := html.Div(css.Style("overflow: auto; width: 200px; height: 100px"), html.Div(css.Style("height: 1000px")))
 	o := newOnDemand(t, nil, list)
 	in := o.win.Input()
 	in.SetMouse(list.Box().Center())
@@ -121,7 +126,7 @@ func TestAWheelGestureAsksForFramesUntilItSettles(t *testing.T) {
 }
 
 func TestAScrolledPageWithItsBarsAsksForNoFrame(t *testing.T) {
-	o := newOnDemand(t, nil, ui.Div(ui.Style("height: 2000px")))
+	o := newOnDemand(t, nil, html.Div(css.Style("height: 2000px")))
 	o.doc.SetScroll(o.doc.HTML(), geom.V2(0, 300))
 	o.frame()
 
@@ -129,4 +134,109 @@ func TestAScrolledPageWithItsBarsAsksForNoFrame(t *testing.T) {
 
 	assert.False(t, now, "the bars over a placed replay move only with the scroll")
 	assert.True(t, at.IsZero())
+}
+
+func TestADragHeldPastAnEdgeAsksForFramesWhileItScrolls(t *testing.T) {
+	const look = "display: block; margin: 0; width: 200px; height: 100px; " +
+		"white-space: pre; overflow: auto; user-select: text"
+	lines := strings.Repeat("a line of text\n", 60)
+	boxes := map[string]*ui.Node{
+		"a box":       html.Div(css.Style(look), ui.Text(lines)),
+		"a text area": html.Textarea(css.Style(look), ui.Text(lines)),
+	}
+	for name, box := range boxes {
+		t.Run(name, func(t *testing.T) {
+			o := newOnDemand(t, nil, box)
+			in := o.win.Input()
+			shown := box.Box()
+			in.SetMouse(shown.Center())
+			o.frame()
+			in.SetMouseButton(input.MouseLeft, true)
+			now, _ := o.frame()
+			assert.False(t, now, "a press alone scrolls nothing")
+
+			in.SetMouse(geom.V2(shown.Center().X, shown.Y+shown.H+10))
+			for range 10 {
+				now, _ = o.frame()
+				require.True(t, now, "it scrolls on under a still pointer")
+			}
+
+			o.doc.SetScroll(box, geom.V2(0, 1e6))
+			o.w.RunFrames(3)
+			o.win.TakeFrameRequest()
+			now, _ = o.frame()
+			assert.False(t, now, "at its end")
+
+			o.doc.SetScroll(box, geom.Vec2{})
+			now, _ = o.frame()
+			require.True(t, now)
+			in.SetMouseButton(input.MouseLeft, false)
+			o.w.RunFrames(2)
+			o.win.TakeFrameRequest()
+			now, _ = o.frame()
+			assert.False(t, now, "let go")
+		})
+	}
+}
+
+func TestADragHeldPastAListBoxAsksForFramesWhileItScrolls(t *testing.T) {
+	args := []ui.Arg{ui.Attr("multiple", ""), ui.Attr("size", "4")}
+	for range 60 {
+		args = append(args, html.Option(ui.Text("an option")))
+	}
+	list := html.Select(args...)
+	o := newOnDemand(t, nil, list)
+	in := o.win.Input()
+	shown := list.Box()
+	in.SetMouse(shown.Center())
+	o.frame()
+	in.SetMouseButton(input.MouseLeft, true)
+	o.w.RunFrames(2)
+	in.SetMouse(shown.Center().Add(geom.V2(0, 5)))
+	o.w.RunFrames(2)
+
+	in.SetMouse(geom.V2(shown.Center().X, shown.Y+shown.H+10))
+	for range 10 {
+		now, _ := o.frame()
+		require.True(t, now, "it scrolls on under a still pointer")
+	}
+
+	o.doc.SetScroll(list, geom.V2(0, 1e6))
+	o.w.RunFrames(3)
+	o.win.TakeFrameRequest()
+	now, _ := o.frame()
+	assert.False(t, now, "at its end")
+
+	o.doc.SetScroll(list, geom.Vec2{})
+	now, _ = o.frame()
+	require.True(t, now)
+	in.SetMouseButton(input.MouseLeft, false)
+	o.w.RunFrames(2)
+	o.win.TakeFrameRequest()
+	now, _ = o.frame()
+	assert.False(t, now, "let go")
+}
+
+func TestADragWhoseBoxGoesAsksForNoFrame(t *testing.T) {
+	box := html.Div(
+		css.Style("width: 200px; height: 100px; white-space: pre; overflow: auto; user-select: text"),
+		ui.Text(strings.Repeat("a line of text\n", 60)),
+	)
+	o := newOnDemand(t, nil, box)
+	in := o.win.Input()
+	shown := box.Box()
+	in.SetMouse(shown.Center())
+	o.frame()
+	in.SetMouseButton(input.MouseLeft, true)
+	o.frame()
+	in.SetMouse(geom.V2(shown.Center().X, shown.Y+shown.H+10))
+	now, _ := o.frame()
+	require.True(t, now)
+
+	box.Remove()
+	o.w.RunFrames(3)
+	o.win.TakeFrameRequest()
+	now, _ = o.frame()
+
+	assert.False(t, now, "the button still down")
 }

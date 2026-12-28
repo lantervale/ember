@@ -6,7 +6,7 @@ import (
 
 	textwidth "golang.org/x/text/width"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // fullSizeKana are the small kana and the full-size kana text-transform:

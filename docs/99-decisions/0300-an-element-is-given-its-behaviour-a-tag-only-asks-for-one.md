@@ -16,13 +16,15 @@ What a control does hangs on its tag: `ui`, `ui/layout` and `ui/paint` test for 
 - The engine asks `n.Behaviour()` wherever it tests a tag to know what an element does: its control, focus, keys, clicks, forms, labels, automation, the parts paint draws for it, the size layout gives them. The control behind it (`ui/control`) is the same whatever the tag.
 - What a tag looks like stays the tag's: its default rules, a button's label in the middle of its height, the margins a resize writes, what a copy writes. A neutral element is given none of it, and says it by its style (`align-content: center`).
 - A behaviour's settings stay the attributes it reads today (`disabled`, `value`, `open`…) with the arguments that set them. Only a default that HTML gives a tag stays with the tag: a `button` with no `type` submits its form, an element given `ui.Press()` does when its `type` is `submit`.
+- **A closed modal is hidden by the engine**, whatever its style says, as what a closed disclosure holds is (28 December 2026, #937): a program never means to show one, and forgetting the rule left a question lying on the page. A `dialog` of HTML stays its sheet's to hide, as a page may show it closed.
+- **An `img` given another behaviour shows no picture**: it has one behaviour, the last one given, like any element (28 December 2026, #937).
 - Each behaviour is one pull request, in new files, with a test on a neutral element that does everything the tag's own tests do.
 
 | Behaviour | Argument | Tags that ask for it |
 | --- | --- | --- |
 | press | `ui.Press()` | `button`; `input` of type `button`, `submit`, `reset` |
 | text editing | `ui.EditLine()`, `ui.EditText()` | `input` of a text type, `number` one of them; `textarea` |
-| choice | `ui.Choose()` | `select` |
+| choice | `ui.Choose()`, and `ui.Option()` on each thing it offers | `select`, `option` |
 | modal | `ui.Modal()` | `dialog` |
 | disclosure | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
 | picture | `ui.ShowPicture()` | `img` |

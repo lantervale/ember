@@ -3,12 +3,20 @@ package audio
 import (
 	"bufio"
 	"errors"
+	"fmt"
 	"io"
 	"sync"
 )
 
-// ErrFormat is returned for data no registered format recognises.
+// ErrFormat is returned, wrapped, for data no registered format recognises.
 var ErrFormat = errors.New("audio: unknown format")
+
+// What the files ember has decoders for start with, as RegisterFormat
+// takes it.
+const (
+	wavMagic    = "RIFF????WAVE"
+	vorbisMagic = "OggS"
+)
 
 // A Decoder yields a sound's samples, interleaved, at its own rate.
 type Decoder interface {
@@ -74,5 +82,21 @@ func NewDecoder(r io.ReadSeeker) (Decoder, string, error) {
 		d, err = f.decode(r)
 		return d, f.name, err
 	}
-	return nil, "", ErrFormat
+	return nil, "", noDecoder(peek)
+}
+
+// noDecoder is ErrFormat for the data of r, naming the import that reads
+// it when ember has one.
+func noDecoder(r *bufio.Reader) error {
+	for _, known := range []format{
+		{name: "wav", magic: wavMagic},
+		{name: "vorbis", magic: vorbisMagic},
+	} {
+		start, err := r.Peek(len(known.magic))
+		if err == nil && match(known.magic, start) {
+			return fmt.Errorf(`%w: import its decoder, _ "github.com/lantervale/ember/audio/%s"`, ErrFormat, known.name)
+		}
+	}
+
+	return fmt.Errorf("%w: ember reads WAV and Ogg Vorbis", ErrFormat)
 }

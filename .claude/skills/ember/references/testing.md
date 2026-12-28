@@ -14,6 +14,7 @@ The rules are plain Go, so their tests are plain Go: no window, no World.
 | advance time | `w.RunFrames(n)`: one frame each, a fixed DT; input set before shows from the next frame |
 | hold or release a key | `win.Input().SetKey(input.KeyLeft, true)` / `false` |
 | type text | `in.AddText(r)` per rune |
+| compose text (input method) | `in.SetComposition(input.Composition{Text: "にほん", From: 3, To: 3})`; the zero one ends it |
 | move and click the mouse | `in.SetMouse(geom.Vec2)` (window points), `in.SetMouseButton(input.MouseLeft, true)` |
 | wheel, drop, gamepad, touch | `AddWheel`, `AddDrop`, `SetGamepadButton(id, b, down)`, `SetGamepadStick`, `AddTouch` |
 
@@ -44,12 +45,13 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 func TestTheRulesStayOnTheBoard(t *testing.T) {
@@ -64,7 +66,9 @@ func TestTheRulesStayOnTheBoard(t *testing.T) {
 func TestTheArrowsMoveAndTheHUDCounts(t *testing.T) {
 	win := platform.NewWindow(platform.Size(640, 360))
 	game := &Game{}
-	hud := ui.NewDocument(kit.Theme(), ui.CSS(page))
+	hud := kit.NewDocument(
+		ui.Styles(page()),
+	)
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
 	hud.Body().Append(kit.Panel(play.moves))
 	win.Add(twod.Build(&Board{Item: twod.Base(), game: game}, "board"), hud)

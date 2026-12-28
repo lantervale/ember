@@ -18,6 +18,7 @@ import (
 	"github.com/lantervale/ember/games/internal/save"
 	"github.com/lantervale/ember/games/internal/sound"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -94,7 +95,7 @@ func newPlay(win *platform.Window, seed func() uint64, data *save.Data) *Play {
 	lengthCard, length := look.Stat("Length", "length")
 	p.score, p.length = score, length
 	p.over = look.GameOver(p.restart)
-	p.start = ui.P(ui.Class("over-message"), ui.ID("start"), ui.Text("Press an arrow to start"))
+	p.start = html.P(ui.Class("over-message"), ui.ID("start"), ui.Text("Press an arrow to start"))
 	p.hud.Body().Append(look.Side("Snake",
 		look.Stats(scoreCard, lengthCard),
 		p.start,

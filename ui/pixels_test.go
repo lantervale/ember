@@ -5,7 +5,7 @@ package ui_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 // TestPagesLookLikeChrome compares pages drawn by ember with Chrome's
@@ -61,9 +61,9 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/bevels", 480, 120, 0.0001},
 		{"./internal/pages/mitres", 560, 90, 0.0002},
 		{"./internal/pages/disabled", 480, 110, 0.0024},
-		{"./internal/pages/gradients", 520, 240, 0.0009},
+		{"./internal/pages/gradients", 520, 376, 0.0009},
 		{"./internal/pages/conic", 360, 180, 0.0009},
-		{"./internal/pages/radial", 440, 160, 0.0007},
+		{"./internal/pages/radial", 440, 216, 0.0007},
 		{"./internal/pages/pixel-crisp", 160, 104, 0.0013},
 		{"./internal/pages/field-case", 420, 200, 0.0035},
 		{"./internal/pages/broken-image", 420, 280, 0.008},
@@ -101,7 +101,8 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/column-cuts", 560, 420, 0.0025},
 		{"./internal/pages/column-cuts-more", 560, 420, 0.0035},
 		{"./internal/pages/column-lanes-more", 560, 420, 0.0035},
-		{"./internal/pages/inline-opacity", 420, 240, 0.002},
+		{"./internal/pages/inline-opacity", 420, 290, 0.002},
+		{"./internal/pages/held-blend", 320, 220, 0.0005},
 		{"./internal/pages/table-collapse", 520, 240, 0.0022},
 		{"./internal/pages/generated", 640, 440, 0.0025},
 		{"./internal/pages/optgroups", 520, 100, 0.016},
@@ -134,6 +135,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/marker-properties", 420, 360, 0.0025},
 		{"./internal/pages/opentype", 440, 360, 0.0095},
 		{"./internal/pages/background-text", 640, 300, 0.0031},
+		{"./internal/pages/border-image-gradient", 420, 176, 0.001},
 		{"./internal/pages/text-sizes", 420, 240, 0.008},
 		{"./internal/pages/text-baselines", 300, 440, 0.012},
 		{"./internal/pages/font-variations", 520, 320, 0.0065},
@@ -156,15 +158,15 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/vertical-root", 400, 240, 0.004},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
-			chrome.Shard(t)
+			uichrome.Shard(t)
 			if why := unlikePinned(c.pkg); why != "" {
-				chrome.UnlikePinned(t, why)
+				uichrome.UnlikePinned(t, why)
 			}
 			if c.pkg == "./internal/pages/img-crisp-animated" {
-				chrome.WithinAnimated(t, c.pkg, c.w, c.h, c.mean)
+				uichrome.WithinAnimated(t, c.pkg, c.w, c.h, c.mean)
 				return
 			}
-			chrome.Within(t, c.pkg, c.w, c.h, c.mean)
+			uichrome.Within(t, c.pkg, c.w, c.h, c.mean)
 		})
 	}
 }
@@ -196,7 +198,7 @@ func TestFlaggedPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/line-clamp-past", 420, 360, 0.003, "CSSLineClamp"},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
-			chrome.WithinWith(t, c.pkg, c.w, c.h, c.mean, c.feature)
+			uichrome.WithinWith(t, c.pkg, c.w, c.h, c.mean, c.feature)
 		})
 	}
 }
@@ -214,7 +216,7 @@ func TestZoomedPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/glyphs", 300, 240, 0.75, 0.0035},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
-			chrome.WithinZoomed(t, c.pkg, c.w, c.h, c.zoom, c.mean)
+			uichrome.WithinZoomed(t, c.pkg, c.w, c.h, c.zoom, c.mean)
 		})
 	}
 }
@@ -224,9 +226,9 @@ func TestZoomedPagesLookLikeChrome(t *testing.T) {
 // and to the parts a page of them asks every Chrome to draw alike.
 func TestClassicBarsLookLikeChromes(t *testing.T) {
 	t.Run("own", func(t *testing.T) {
-		chrome.WithinClassicBars(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
+		uichrome.WithinClassicBars(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
 	})
 	t.Run("parts", func(t *testing.T) {
-		chrome.Within(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
+		uichrome.Within(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
 	})
 }

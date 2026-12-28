@@ -35,15 +35,15 @@ tasks:
       - hugo --gc --minify --panicOnWarning
 
   wgpu:
-    desc: Fetch the wgpu-native library the renderer loads (into internal/wgpu/lib, ignored by git); GOOS/GOARCH pick another platform's
+    desc: Fetch the wgpu-native library the renderer loads (into internal/wgpu/lib, ignored by git); GOOS/GOARCH pick another platform's, GOOS=iossimulator the iOS simulator's
     cmds: ['sh internal/wgpu/scripts/fetch.sh {{.GOOS}} {{.GOARCH}}']
     vars:
       GOOS: {sh: 'echo ${GOOS:-$(go env GOOS)}'}
       GOARCH: {sh: 'echo ${GOARCH:-$(go env GOARCH)}'}
 
   chrome:
-    desc: 'Fetch the Chrome for Testing build CI checks ui against (ui/internal/chrome/VERSION) into ui/internal/chrome/lib, ignored by git; the ui Chrome tests then run against it rather than the system''s Chrome (EMBER_CHROME still wins). DRY_RUN=1 says what it would fetch; GOOS/GOARCH pick another platform''s'
-    cmds: ['sh ui/internal/chrome/scripts/fetch.sh {{.GOOS}} {{.GOARCH}}']
+    desc: 'Fetch the Chrome for Testing build CI checks ui against (internal/chrome/VERSION) into internal/chrome/lib, ignored by git; every Chrome test then runs against it rather than the system''s Chrome (EMBER_CHROME still wins). DRY_RUN=1 says what it would fetch; GOOS/GOARCH pick another platform''s'
+    cmds: ['sh internal/chrome/scripts/fetch.sh {{.GOOS}} {{.GOARCH}}']
     vars:
       GOOS: {sh: 'echo ${GOOS:-$(go env GOOS)}'}
       GOARCH: {sh: 'echo ${GOARCH:-$(go env GOARCH)}'}
@@ -57,6 +57,12 @@ tasks:
       GOOS: {sh: 'echo ${GOOS:-$(go env GOOS)}'}
       GOARCH: {sh: 'echo ${GOARCH:-$(go env GOARCH)}'}
 
+  package:ios:
+    desc: 'Build a game as an iOS app into dist (needs a Mac with Xcode); PKG=<package> NAME=<name>, DEVICE=phone for a phone in place of the simulator'
+    cmds: ['sh internal/wgpu/scripts/package-ios.sh {{.PKG}} {{.NAME}} {{.DEVICE | default "simulator"}}']
+    requires:
+      vars: [PKG, NAME]
+
   golden:
     desc: Capture a few examples and the 3D ones, and compare them with their reference pictures (needs task wgpu and a GPU)
     cmds: [go test -tags gpu ./gpu -run Golden -count=1]
@@ -68,8 +74,8 @@ tasks:
       - go test -p 2 ./...
 
   test:gpu:
-    desc: 'The GPU tests: the golden pictures and the wgpu binding (needs task wgpu; EMBER_WGPU_FALLBACK, EMBER_GPU_OPTIONAL and EMBER_GOLDEN_SHARE tune them for CI); 30 minutes at most, as a software adapter (WARP) draws the goldens slowly'
-    cmds: [go test -tags gpu -count=1 -timeout 30m ./gpu ./golden ./internal/wgpu]
+    desc: 'The GPU tests: the golden pictures, the wgpu binding and, on a Mac, an app packaged and opened (needs task wgpu; EMBER_WGPU_FALLBACK, EMBER_GPU_OPTIONAL and EMBER_GOLDEN_SHARE tune them for CI); 30 minutes at most, as a software adapter (WARP) draws the goldens slowly'
+    cmds: [go test -tags gpu -count=1 -timeout 30m ./gpu ./golden ./internal/wgpu ./tools/package]
 
   test:ember-diff:
     desc: "Capture every kit page, every UI kit example page and the tileset tool's start card in ember at BASE (default wip) and in the working tree, and list each picture that changed (needs task wgpu and a GPU). Chrome can't see a change both engines share, such as a class a rename missed; run it after a refactor meant to change nothing"
@@ -79,8 +85,14 @@ tasks:
       - go run ./ui/internal/emberdiff -base '{{.BASE}}'
 
   reftest:
-    desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about 25 seconds for its 2,400 tests on an M-series Mac"
-    cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m ./ui/internal/reftest]
+    desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about two and a half minutes for its 14,287 tests on an M-series Mac, four on CI"
+    cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m -v ./ui/internal/reftest]
+
+  reftest:wpt:
+    desc: "The part of web-platform-tests the reftests need, at the commit the gate's list names, checked out into DIR (default the temp folder's ember-wpt), its manifest written: then EMBER_WPT=DIR task reftest. For a machine without light's checkout, as CI's; needs git and Python"
+    vars:
+      DIR: '{{.DIR | default (print (coalesce (env "TMPDIR") (env "TEMP") "/tmp") "/ember-wpt")}}'
+    cmds: ["sh ui/internal/reftest/scripts/wpt.sh '{{.DIR}}'"]
 
   reftest:chrome:
     desc: "The WPT reftests marked chrome in the same list, ember's picture of each held to headless Chrome's (needs Chrome too); 1 to 2 seconds a test, about two hours for the whole list as Chrome starts once a page. Chrome's pictures are kept in .chrome/shots at ember's root, wherever the test runs from (EMBER_REFTEST_SHOTS names another folder), under a key of the Chrome version, the WPT commit and the fonts and scripts served with the pages: a run with them there redraws only ember's side, in minutes"
@@ -97,7 +109,7 @@ tasks:
     cmds: ["go run ./ui/internal/reftest/run -out '{{.OUT}}'"]
 
   test:chrome:
-    desc: 'Every ui Chrome suite, pixel page and kit card against its threshold (needs Chrome: EMBER_CHROME, else task chrome''s, else the system''s on macOS; task wgpu and a GPU). The suites run in SHARDS shards at once (default: the Chrome slots, EMBER_CHROME_SLOTS or half the CPUs), each a go test per package, JOBS of them at once (default SHARDS); ONLY=i runs shard i alone, as CI''s jobs do; SPLIT names the tests whose subtests spread over the shards (chrome.Shard). Reports, report.json and summary.md go to EMBER_CHROME_REPORTS (a temp folder otherwise); the table is printed last; DOCS=1 also fills docs/05-ui'
+    desc: 'Every ui Chrome suite, pixel page and kit card against its threshold (needs the pinned Chrome: EMBER_CHROME, else task chrome''s, else the system''s on macOS; another version ends the run at once unless EMBER_CHROME_OTHER names its major version; task wgpu and a GPU). The suites run in SHARDS shards at once (default: the Chrome slots, EMBER_CHROME_SLOTS or half the CPUs), each a go test per package, JOBS of them at once (default SHARDS); ONLY=i runs shard i alone, as CI''s jobs do; PACKAGES names the packages in place of them all; SPLIT names the tests whose subtests spread over the shards (chrome.Shard). Reports, report.json and summary.md go to EMBER_CHROME_REPORTS (a temp folder otherwise); the table is printed last; DOCS=1 also fills docs/05-ui'
     vars:
       REPORT: '{{.EMBER_CHROME_REPORTS | default (print (coalesce (env "TMPDIR") (env "TEMP") "/tmp") "/ember-ui-report")}}'
       SPLIT: '{{.SPLIT | default "TestPagesLookLikeChrome,TestPagesDrawAndHitTheSameCulled"}}'
@@ -105,7 +117,9 @@ tasks:
       - go run ./ui/internal/parity -dir '{{.REPORT}}' -reset
       - |
         tests=0; table=0
-        EMBER_UI_RESULTS='{{.REPORT}}' EMBER_UI_REPORTS='{{.REPORT}}' go run ./ui/internal/shard/run -tags 'chrome gpu' -timeout 40m -split '{{.SPLIT}}' {{if .SHARDS}}-shards {{.SHARDS}}{{end}} {{if .ONLY}}-only {{.ONLY}}{{end}} {{if .JOBS}}-p {{.JOBS}}{{end}} -json '{{.REPORT}}/tests.jsonl' ./ui/... || tests=1
+        EMBER_UI_RESULTS='{{.REPORT}}' EMBER_UI_REPORTS='{{.REPORT}}' go run ./internal/shard/run -tags 'chrome gpu' -timeout 40m -split '{{.SPLIT}}' {{if .SHARDS}}-shards {{.SHARDS}}{{end}} {{if .ONLY}}-only {{.ONLY}}{{end}} {{if .JOBS}}-p {{.JOBS}}{{end}} -json '{{.REPORT}}/tests.jsonl' {{.PACKAGES | default "./ui/... ./css ./kit"}} || tests=1
+        # the packages named may draw no page: there is then no table to print
+        if [ -n '{{.PACKAGES}}' ] && [ ! -f '{{.REPORT}}/results.jsonl' ]; then exit $tests; fi
         go run ./ui/internal/parity -dir '{{.REPORT}}' -json '{{.REPORT}}/report.json' -summary '{{.REPORT}}/summary.md' {{if .DOCS}}-docs docs/05-ui{{end}} || table=1
         exit $(( tests || table ))
 

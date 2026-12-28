@@ -3,7 +3,7 @@
 ![A quest log's notes in a textarea of four rows, wrapped](textarea.png "ember · textarea")
 
 ```go
-ui.Textarea(ui.ID("notes"), ui.Attr("rows", "4"), ui.Attr("cols", "30"),
+html.Textarea(ui.ID("notes"), ui.Attr("rows", "4"), ui.Attr("cols", "30"),
 	ui.Text("Find the old well north of the village."))
 ```
 

@@ -9,6 +9,9 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -25,7 +28,7 @@ div { white-space: nowrap; margin-bottom: 4px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"page.css": {Data: []byte(sheet)},
 		"deva.ttf": {Data: devanagari},
 	}, "page.css"))
@@ -39,7 +42,7 @@ func main() {
 		{"", "नमस्ते। उद्ध्व द्य ह्म"},
 		{"nohalf", "क्षत्रिय स्त्री"},
 	} {
-		d.Body().Append(ui.Div(ui.Class(line[0]), ui.Text(line[1])))
+		d.Body().Append(html.Div(ui.Class(line[0]), ui.Text(line[1])))
 	}
 	pages.Run(d, 420, 400)
 }

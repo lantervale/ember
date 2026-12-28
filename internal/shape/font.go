@@ -52,19 +52,27 @@ type Font struct {
 	varStore *varfont.ItemStore
 	// uvs is cmap's subtable of variation sequences, nil for none.
 	uvs data
-	// kernTable is whether src has a kern table and GPOS no kern
+	// kernTable is whether the file has a kern table and GPOS no kern
 	// feature, so kerning comes from the old table, as HarfBuzz falls
-	// back to it.
+	// back to it; kerns are its pairs.
 	kernTable bool
+	kerns     kernPairs
 	// arabic are the lookups of HarfBuzz's Arabic fallback, made of the
 	// presentation forms of cmap when first asked.
 	arabic *[7]*lookup
 
-	// mu guards the plans and the lookups read, and the buffer.
+	// mu guards the plans and the lookups read, and all below.
 	mu    sync.Mutex
 	plans map[planKey]*Plan
 	buf   sfnt.Buffer
+	// shaping is the run being shaped, and normalized the glyphs normalize makes of it:
+	// both used again for the next run, so nothing outside ShapeIn may hold them.
+	shaping    buffer
+	normalized []Glyph
 }
+
+// maxNormalized is the longest list of glyphs kept for the next run.
+const maxNormalized = 1024
 
 // layout is a GSUB or GPOS table.
 type layout struct {
@@ -143,7 +151,8 @@ func ParseFont(src *sfnt.Font, file []byte, index int) *Font {
 	f.uvs = variationSequences(tables[MakeTag("cmap")])
 	f.gsub = newLayout(tables[MakeTag("GSUB")], false)
 	f.gpos = newLayout(tables[MakeTag("GPOS")], true)
-	f.kernTable = tables[MakeTag("kern")] != nil && !f.gpos.lists(kern)
+	f.kerns = readKern(tables[MakeTag("kern")])
+	f.kernTable = len(f.kerns) > 0 && !f.gpos.lists(kern)
 	return f
 }
 

@@ -8,10 +8,10 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func TestAnInactiveWindowGreysTheDefaultHighlightOnly(t *testing.T) {
@@ -94,7 +94,7 @@ func TestAFieldsSelectedTextTakesItsSelectionColour(t *testing.T) {
 	m := control.NewText("hello")
 	m.Layout = line{5}
 	m.Editor.Select(1, 3)
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	texts := paintOne(b, Controls(func(*dom.Node) any { return m })).of("text")
 	require.Len(t, texts, 3, "before, inside and after the selection")
 	assert.Equal(t, []color.Color{black, red, black}, []color.Color{texts[0].Color, texts[1].Color, texts[2].Color})

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ var sheets embed.FS
 // parts in it, which presses as a button does.
 func press(*ui.Document) *ui.Node {
 	owned := 0
-	count := ui.Span(
+	count := html.Span(
 		ui.Class("count"),
 		ui.Text("none yet"),
 	)
@@ -32,11 +33,11 @@ func press(*ui.Document) *ui.Node {
 		ui.Class("card"),
 		ui.Press(),
 		ui.OnClick(buy),
-		ui.Span(
+		html.Span(
 			ui.Class("name"),
 			ui.Text("Lantern"),
 		),
-		ui.Span(
+		html.Span(
 			ui.Class("price"),
 			ui.Text("12 embers"),
 		),

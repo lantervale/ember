@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestARunsTextOnALineIsRoundedUpToTheLayoutUnit(t *testing.T) {
@@ -48,3 +48,23 @@ type scaledFonts struct{ s float32 }
 func (f scaledFonts) Scale() float32                      { return f.s }
 func (scaledFonts) Metrics(computed.Font) box.Metrics     { return box.Metrics{} }
 func (scaledFonts) Advance(computed.Font, string) float32 { return 0 }
+
+func TestALineTakesALayoutUnitMoreThanItsWidth(t *testing.T) {
+	assert.InDelta(t, 10+1.0/64, roomToFit(10, 64), 0)
+	assert.InDelta(t, 18+4.0/64, roomToFit(18.0615, 64), 0, "cut to the unit first")
+	assert.InDelta(t, 10+1.0/128, roomToFit(10, 128), 0, "a unit of the device's pixels")
+	assert.InDelta(t, unbounded, roomToFit(unbounded, 64), 0)
+}
+
+func TestHalfOfAWholeRoomLosesNothingToFloatNoise(t *testing.T) {
+	const unit = 64
+
+	outer, inner := float32(130.4), float32(10.4)
+	assert.Equal(t, float32(60), halfOf(outer-inner, unit), "10.4 in 130.4")
+	assert.Equal(t, float32(-60), halfOf(inner-outer, unit), "and the other way round")
+
+	outer, inner = 2000.7, 0.7
+	assert.Equal(t, float32(1000), halfOf(outer-inner, unit), "0.7 in 2000.7")
+
+	assert.Equal(t, float32(1)/unit, halfOf(float32(3)/unit, unit), "half a unit is still cut")
+}

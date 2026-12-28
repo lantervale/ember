@@ -3,15 +3,17 @@ package ui
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/css"
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/rules"
 )
 
 func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	text := `.box { width: 200px; }`
-	first := PrepareSheet(text, AsBrowser())
-	second := PrepareSheet(text, AsBrowser())
-	d := NewDocument(BrowserSheets())
-	s := d.AddSheet(text)
+	first := prepareSheet(text, AsBrowser())
+	second := prepareSheet(text, AsBrowser())
+	d := usualDocument(BrowserSheets())
+	s := addSheet(d, text)
 
 	if first.whole != second.whole {
 		t.Error("two sheets prepared from one text are two parses")
@@ -19,67 +21,75 @@ func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	if s.whole != first.whole {
 		t.Error("a Document adding the text parses it again")
 	}
-	plain := PrepareSheet(text)
-	elsewhere := PrepareSheet(text, AsBrowser(), From("https://a.test/x.css"))
+	plain := prepareSheet(text)
+	elsewhere := prepareSheet(text, AsBrowser(), From("https://a.test/x.css"))
 	if plain.whole == first.whole || elsewhere.whole == first.whole {
 		t.Error("a sheet read another way, or from another address, is another parse")
 	}
 }
 
 func TestTheSheetsKeptAreBoundedTheLeastRecentlyReadLeavingFirst(t *testing.T) {
-	c := newSheetCache(30)
-	parsed := 0
-	parse := func(text string) func() (*css.Sheet, []css.Warning) {
-		return func() (*css.Sheet, []css.Warning) {
-			parsed++
-			return css.Parse("t", text)
-		}
-	}
 	a, b, big := "a{color:red}", "b{color:red}", "c{color:red;margin:0}"
+	one, two := readForCache(a).Weight(), readForCache(big).Weight()
+	c := newSheetCache(one + two)
+	parsed := map[string]int{}
+	read := func(text string) {
+		c.read(sheetKey{text: text}, func() (*rules.Sheet, []rules.Warning) {
+			parsed[text]++
 
-	c.read(sheetKey{text: a}, parse(a))
-	c.read(sheetKey{text: b}, parse(b))
-	c.read(sheetKey{text: a}, parse(a))
-	c.read(sheetKey{text: big}, parse(big))
-	n, held := c.size()
-	c.read(sheetKey{text: b}, parse(b))
+			return readForCache(text), nil
+		})
+	}
 
-	if n != 1 || held != len(big) {
-		t.Errorf("%d sheets of %d bytes kept: the big one alone fits a cache of 30 beside the two", n, held)
-	}
-	if parsed != 4 {
-		t.Errorf("%d parses: a, b, the big one, then b again once it left", parsed)
-	}
-	c.read(sheetKey{text: "d{color:red;margin:0;padding:0}"}, parse("d{color:red;margin:0;padding:0}"))
-	if kept, _ := c.size(); kept != 1 {
-		t.Errorf("a sheet larger than the cache is not kept: %d kept", kept)
-	}
+	read(a)
+	read(b)
+	read(a)
+	read(big)
+	kept, held := c.size()
+	read(a)
+	read(b)
+
+	assert.Equal(t, 2, kept, "the big one takes the place of one of the two")
+	assert.Equal(t, one+two, held)
+	assert.Equal(t, map[string]int{a: 1, b: 2, big: 1}, parsed, "b, read longest ago, left first")
+}
+
+func TestASheetHeavierThanTheCacheIsNotKept(t *testing.T) {
+	text := "d{color:red;margin:0;padding:0}"
+	c := newSheetCache(readForCache(text).Weight() - 1)
+
+	c.read(sheetKey{text: text}, func() (*rules.Sheet, []rules.Warning) { return readForCache(text), nil })
+
+	kept, held := c.size()
+	assert.Zero(t, kept)
+	assert.Zero(t, held)
 }
 
 func TestTheLimitOfTheKeptSheetsIsSetAndZeroKeepsNone(t *testing.T) {
-	c := newSheetCache(100)
-	parse := func(text string) func() (*css.Sheet, []css.Warning) {
-		return func() (*css.Sheet, []css.Warning) { return css.Parse("t", text) }
+	texts := []string{"a{color:red}", "b{color:red}"}
+	one := readForCache(texts[0]).Weight()
+	c := newSheetCache(10 * one)
+	for _, text := range texts {
+		c.read(sheetKey{text: text}, func() (*rules.Sheet, []rules.Warning) { return readForCache(text), nil })
 	}
-	c.read(sheetKey{text: "a{color:red}"}, parse("a{color:red}"))
-	c.read(sheetKey{text: "b{color:red}"}, parse("b{color:red}"))
 
-	c.setLimit(12)
+	c.setLimit(one)
 	kept, held := c.size()
-	limit := c.limitNow()
 	c.setLimit(0)
 	none, _ := c.size()
-	c.read(sheetKey{text: "a{color:red}"}, parse("a{color:red}"))
+	c.read(sheetKey{text: texts[0]}, func() (*rules.Sheet, []rules.Warning) { return readForCache(texts[0]), nil })
 	still, _ := c.size()
-
-	if kept != 1 || held != 12 || limit != 12 {
-		t.Errorf("a smaller limit lets the least recently read leave: %d kept, %d bytes", kept, held)
-	}
-	if none != 0 || still != 0 {
-		t.Errorf("a limit of 0 keeps none: %d then %d kept", none, still)
-	}
 	shared, _ := KeptSheets()
-	if shared != DefaultKeptSheets {
-		t.Errorf("every Document's kept sheets hold %d by default, %d found", DefaultKeptSheets, shared)
-	}
+
+	assert.Equal(t, 1, kept, "a smaller limit lets the least recently read leave")
+	assert.Equal(t, one, held)
+	assert.Zero(t, none, "a limit of 0 keeps none")
+	assert.Zero(t, still)
+	assert.Equal(t, DefaultKeptSheets, shared, "what every Document's kept sheets may take by default")
+}
+
+func readForCache(text string) *rules.Sheet {
+	sheet, _ := rules.CurrentReader().Sheet("t", text, rules.Reading{})
+
+	return sheet
 }

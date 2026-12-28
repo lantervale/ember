@@ -1,0 +1,10 @@
+/* Window: its layout, and what its two classes change in its parts. The rest is their own style. */
+:where(.kit-window:not([hidden])), :where(.kit-window-bar:not([hidden])) { display: flex; }
+:where(.kit-window:modal) { max-width: 100%; }
+:where(.kit-window.kit-compact > .kit-window-bar) { padding: 6px 58px; }
+:where(.kit-window.kit-compact .kit-window-title) { font-size: 12px; }
+:where(.kit-window.kit-compact .kit-window-lights) { left: 6px; gap: 6px; }
+:where(.kit-window.kit-compact .kit-light) { width: 10px; height: 10px; }
+:where(.kit-window.kit-unified > .kit-toolbar) { padding: 10px 12px; background-color: var(--window-bar); border-radius: 9px 9px 0 0; }
+:where(.kit-window.kit-unified .kit-window-lights) { position: static; margin-right: 16px; }
+.kit-window[data-minimised]:not([data-zoomed]) > :not(.kit-window-bar) { display: none; }

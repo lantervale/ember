@@ -3,8 +3,10 @@ package main
 import (
 	"fmt"
 
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
@@ -28,7 +30,7 @@ func newLate() *late {
 }
 
 // fetch runs off the frame, so it can wait as long as its picture takes.
-func (l *late) fetch(url string) ([]byte, error) {
+func (l *late) fetch(url string, _ ui.RequestModifiers) ([]byte, error) {
 	ready, ok := l.after[url]
 	if !ok {
 		return nil, fmt.Errorf("no picture %q", url)
@@ -51,15 +53,39 @@ func (l *late) Update(world.Frame) {
 // fetcher gets them: an img, sized once its picture lands, and a tiled
 // background. Each stands on a plain colour until then.
 func fetchedImages(*gallery) *ui.Node {
-	const waiting = "background-color: #3a3f4b; image-rendering: pixelated"
-	return kit.Panel(ui.Style("width: 380px; padding: 20px 24px"),
-		ui.H2(ui.Text("Fetched pictures"), ui.Style("margin: 0 0 12px")),
-		kit.Column(kit.Gap(12),
-			kit.Row(kit.Gap(16),
-				ui.Div(ui.Style("width: 72px; height: 72px; "+waiting),
-					ui.Img(ui.ID("portrait"), ui.Attr("src", "portrait.png"), ui.Attr("alt", ""),
-						ui.Style("display: block; width: 72px; image-rendering: pixelated"))),
-				ui.Div(ui.ID("wall"), ui.Style("flex: 1; height: 72px; background-image: url(wall.png); "+waiting)),
+	waiting := style.Group{
+		style.BackgroundColor(style.Hex("#3a3f4b")),
+		style.ImageRendering(style.ImageRenderingPixelated),
+	}
+	portrait := html.Img(
+		ui.ID("portrait"),
+		ui.Attr("src", "portrait.png"),
+		ui.Attr("alt", ""),
+		ui.Styled(
+			style.Display(style.DisplayBlock),
+			style.Width(style.Px(72)),
+			style.ImageRendering(style.ImageRenderingPixelated),
+		),
+	)
+	wall := html.Div(
+		ui.ID("wall"),
+		ui.Styled(
+			waiting,
+			style.Flex(1, 1, style.Percent(0)),
+			style.Height(style.Px(72)),
+			style.BackgroundImage(style.Picture("wall.png")),
+		),
+	)
+
+	return kit.Panel(
+		screen(),
+		html.H2(ui.Text("Fetched pictures"), ui.Styled(margins(0, 0, 12, 0))),
+		kit.Column(
+			kit.Gap(12),
+			kit.Row(
+				kit.Gap(16),
+				html.Div(sized(72, 72, waiting), portrait),
+				wall,
 			),
 			kit.Label("An img after a second, a background after two."),
 		),

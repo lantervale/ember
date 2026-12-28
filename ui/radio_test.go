@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -19,14 +20,14 @@ func changedIn(l *live, f func()) []*ui.Node {
 }
 
 func radio(name, value string, args ...ui.Arg) *ui.Node {
-	return ui.Input(append([]ui.Arg{ui.Type("radio"), ui.Attr("name", name), ui.Value(value)}, args...)...)
+	return html.Input(append([]ui.Arg{ui.Type("radio"), ui.Attr("name", name), ui.Value(value)}, args...)...)
 }
 
 func TestARadioGroupIsItsNameInItsForm(t *testing.T) {
 	a, b := radio("size", "s", ui.Checked(true)), radio("size", "m")
 	c, loose := radio("size", "l", ui.Checked(true)), radio("size", "xl", ui.Checked(true))
 	owned := radio("size", "xxl", ui.Attr("form", "first"))
-	l := liveDoc(t, ui.Form(ui.ID("first"), a, b), ui.Form(c), loose, owned)
+	l := liveDoc(t, html.Form(ui.ID("first"), a, b), html.Form(c), loose, owned)
 
 	l.clickAt(b)
 	assert.False(t, l.doc.Checked(a), "the form's other radio unchecks")
@@ -40,7 +41,7 @@ func TestARadioGroupKeepsOneCheckedAndTheArrowsMoveIt(t *testing.T) {
 	a, b := radio("size", "s"), radio("size", "m", ui.Attr("checked", ""))
 	off, c := radio("size", "l", ui.Disabled()), radio("size", "xl")
 	other := radio("shape", "round", ui.Attr("checked", ""))
-	before := ui.Button(ui.Text("Before"))
+	before := html.Button(ui.Text("Before"))
 	l := liveDoc(t, before, a, b, off, c, other)
 	require.True(t, l.doc.Checked(b))
 
@@ -69,10 +70,10 @@ func TestARadioGroupKeepsOneCheckedAndTheArrowsMoveIt(t *testing.T) {
 }
 
 func TestAnAriaRadioGroupWorksTheSame(t *testing.T) {
-	x := ui.Button(ui.Attr("role", "radio"), ui.Attr("aria-checked", "true"), ui.Text("Tiles"))
-	y := ui.Button(ui.Attr("role", "radio"), ui.Attr("aria-checked", "false"), ui.Text("Objects"))
-	z := ui.Button(ui.Attr("role", "radio"), ui.Attr("aria-checked", "false"), ui.Text("Lights"))
-	group := ui.Div(ui.Attr("role", "radiogroup"), x, y, z)
+	x := html.Button(ui.Attr("role", "radio"), ui.Attr("aria-checked", "true"), ui.Text("Tiles"))
+	y := html.Button(ui.Attr("role", "radio"), ui.Attr("aria-checked", "false"), ui.Text("Objects"))
+	z := html.Button(ui.Attr("role", "radio"), ui.Attr("aria-checked", "false"), ui.Text("Lights"))
+	group := html.Div(ui.Attr("role", "radiogroup"), x, y, z)
 	l := liveDoc(t, group)
 
 	changed := changedIn(l, func() { l.clickAt(z) })

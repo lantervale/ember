@@ -3,8 +3,9 @@ package ui
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -46,14 +47,12 @@ func (d *Document) SelectionHTML() string {
 		s.highest = (&serializer{d: d, start: start, end: end, dry: true}).traverse(first, pastEnd)
 	}
 	if s.highest != nil && s.highest.Parent() != nil {
-		s.wrapping = d.editingStyle(s.highest.Parent())
+		s.wrapping = d.wrappingStyle(s.highest.Parent())
 	}
 	last := s.traverse(first, pastEnd)
 	if s.highest != nil && last != nil && last != s.highest && nodeInside(last, s.highest) {
 		for a := last.Parent(); a != nil; a = a.Parent() {
-			st := s.style(a)
-			st.remove("float")
-			s.wrap(a, st)
+			s.wrap(a, s.style(a, false))
 			if a == s.highest {
 				break
 			}
@@ -72,9 +71,10 @@ type serializer struct {
 	// dry walks without writing, to find the highest node written.
 	dry bool
 	// highest is the highest node written, its siblings written with
-	// wrapping, the text styles of its parent.
+	// wrapping, the text styles of its parent as the language holds them
+	// (styletext.Language.WrappingStyle), nil for none.
 	highest  *Node
-	wrapping block
+	wrapping any
 	out      strings.Builder
 }
 
@@ -101,7 +101,7 @@ func (s *serializer) traverse(first, pastEnd *Node) *Node {
 			}
 		default:
 			s.startTag(n)
-			if !n.IsText() && len(n.Children()) > 0 {
+			if !n.IsText() && dom.FirstChild(n) != nil {
 				open = append(open, n)
 				n = next
 				continue
@@ -109,7 +109,7 @@ func (s *serializer) traverse(first, pastEnd *Node) *Node {
 			s.endTag(n)
 			last = n
 		}
-		if sibling(n) != nil && next != pastEnd {
+		if dom.NextSibling(n) != nil && next != pastEnd {
 			n = next
 			continue
 		}
@@ -138,7 +138,7 @@ func (s *serializer) traverse(first, pastEnd *Node) *Node {
 			if !s.shown(p) {
 				continue
 			}
-			s.wrap(p, s.style(p))
+			s.wrap(p, s.style(p, true))
 			last = p
 		}
 		n = next
@@ -167,7 +167,7 @@ func (s *serializer) startTag(n *Node) {
 		s.text(n)
 		return
 	}
-	s.openTag(&s.out, n, s.style(n))
+	s.openTag(&s.out, n, s.style(n, true))
 }
 
 func (s *serializer) endTag(n *Node) {
@@ -177,8 +177,14 @@ func (s *serializer) endTag(n *Node) {
 	s.out.WriteString("</" + n.TagName() + ">")
 }
 
+// style is what a copy writes in e's style attribute, as the language
+// writes it, e's float kept or not.
+func (s *serializer) style(e *Node, keepFloat bool) string {
+	return styletext.Current().CopiedStyle(s.d.copied(e, s.wrapping, s.wraps(e), keepFloat))
+}
+
 // wrap puts e's tags round what is written so far.
-func (s *serializer) wrap(e *Node, st block) {
+func (s *serializer) wrap(e *Node, st string) {
 	if s.dry {
 		return
 	}
@@ -192,7 +198,7 @@ func (s *serializer) wrap(e *Node, st block) {
 	}
 }
 
-func (s *serializer) openTag(out *strings.Builder, e *Node, st block) {
+func (s *serializer) openTag(out *strings.Builder, e *Node, st string) {
 	out.WriteByte('<')
 	out.WriteString(e.TagName())
 	write := func(name, value string) {
@@ -207,8 +213,8 @@ func (s *serializer) openTag(out *strings.Builder, e *Node, st block) {
 	for _, a := range e.Attrs() {
 		write(a.Name, a.Value)
 	}
-	if len(st) > 0 {
-		write(styleAttr, st.text())
+	if st != "" {
+		write(styleAttr, st)
 	}
 	out.WriteByte('>')
 }
@@ -225,12 +231,13 @@ func (s *serializer) text(n *Node) {
 		to = s.end.Offset
 	}
 	shown := s.d.renderedText(n, from, to)
-	wrapped := s.wraps(n)
+	st := ""
+	if s.wraps(n) {
+		st = styletext.Current().WrappedTextStyle(s.wrapping)
+	}
+	wrapped := st != ""
 	if wrapped {
-		st := s.wrapping.clone()
-		st.set(decl{name: "display", value: "inline", important: true})
-		st.set(decl{name: "float", value: cssNone})
-		s.out.WriteString(`<span style="` + escapeHTML(st.text(), true) + `">`)
+		s.out.WriteString(`<span style="` + escapeHTML(st, true) + `">`)
 	}
 	text := escapeHTML(shown, false)
 	if b := s.d.tree.Of[n]; b == nil || b.Style == nil || !b.Style.WhiteSpace.KeepsSpaces() {
@@ -425,7 +432,7 @@ func (d *Document) pastEnd(end Position) *Node {
 		return nextSkipping(end.Node)
 	}
 	n := end.Node
-	for n.Parent() != nil && n.Index() == 0 && !d.isBlock(n.Parent()) {
+	for dom.IsChild(n) && dom.PreviousSibling(n) == nil && !d.isBlock(n.Parent()) {
 		n = n.Parent()
 	}
 	return n
@@ -455,8 +462,8 @@ func (d *Document) prevRun(n *Node) (*Node, bool) {
 // nextNode is the node after n in tree order: its first child, else the
 // next of nextSkipping.
 func nextNode(n *Node) *Node {
-	if k := n.Children(); len(k) > 0 && !n.IsText() {
-		return k[0]
+	if first := dom.FirstChild(n); first != nil {
+		return first
 	}
 	return nextSkipping(n)
 }
@@ -464,22 +471,9 @@ func nextNode(n *Node) *Node {
 // nextSkipping is the node after n and its descendants.
 func nextSkipping(n *Node) *Node {
 	for ; n != nil; n = n.Parent() {
-		if s := sibling(n); s != nil {
+		if s := dom.NextSibling(n); s != nil {
 			return s
 		}
-	}
-	return nil
-}
-
-// sibling is the node after n under its parent.
-func sibling(n *Node) *Node {
-	p := n.Parent()
-	if p == nil {
-		return nil
-	}
-	k := p.Children()
-	if i := n.Index(); i >= 0 && i+1 < len(k) {
-		return k[i+1]
 	}
 	return nil
 }

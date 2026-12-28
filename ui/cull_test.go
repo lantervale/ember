@@ -8,8 +8,11 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -87,48 +90,55 @@ type cullPage struct {
 
 func newCullPage(t *testing.T, zoom float32) *cullPage {
 	t.Helper()
-	p := &cullPage{doc: ui.NewDocument(ui.ScrollingViewport(), ui.Zoom(zoom), ui.CSS(cullSheet))}
-	fill := func() *ui.Node { return ui.Div(ui.Class("fill"), ui.Text("filler")) }
+	p := &cullPage{doc: usual.Document(ui.ScrollingViewport(), ui.Zoom(zoom), embercss.CSS(cullSheet))}
+	fill := func() *ui.Node { return html.Div(ui.Class("fill"), ui.Text("filler")) }
 	words := strings.Repeat("words that wrap over several lines ", 12)
-	p.inner = ui.Div(ui.Class("scroll"), ui.Div(ui.Text(words),
-		ui.Div(ui.Class("scroll"), ui.Div(ui.Text(words))), ui.Div(ui.Class("abs"), ui.Text("abs in a scroller"))))
-	p.choice = ui.Select(ui.Option(ui.Text("one")), ui.Option(ui.Text("two")), ui.Option(ui.Text("three")))
-	p.note = ui.Input(ui.Value("typed"))
-	p.dialog = ui.Dialog(ui.Text("a modal dialog"), ui.Button(ui.Text("Close")))
-	p.late = ui.Div(ui.Class("late"), ui.Text("late"))
-	orb := ui.Canvas(func(c *twod.Canvas) {
+	p.inner = html.Div(ui.Class("scroll"), html.Div(ui.Text(words),
+		html.Div(ui.Class("scroll"), html.Div(ui.Text(words))), html.Div(ui.Class("abs"), ui.Text("abs in a scroller"))))
+	p.choice = html.Select(html.Option(ui.Text("one")), html.Option(ui.Text("two")), html.Option(ui.Text("three")))
+	p.note = html.Input(ui.Value("typed"))
+	p.dialog = html.Dialog(ui.Text("a modal dialog"), html.Button(ui.Text("Close")))
+	p.late = html.Div(ui.Class("late"), ui.Text("late"))
+	orb := html.Canvas(func(c *twod.Canvas) {
 		c.Circle(geom.V2(30, -150), 40, color.Hex("#ff8800"))
 		c.Rect(geom.Rect{X: -20, Y: 10, W: 400, H: 300}, color.Hex("#0088ff"))
-	}, ui.Style("display: block; width: 60px; height: 40px"))
+	}, embercss.Style("display: block; width: 60px; height: 40px"))
 	rows := []*ui.Node{
-		ui.Div(ui.Class("ring"), ui.Text("outline")),
-		ui.Div(ui.Class("shadow"), ui.Text("box shadows")),
-		ui.Div(ui.Class("glow"), ui.Text("text shadows and a wavy line")),
-		ui.Div(ui.Class("long"), ui.Text("text that does not wrap and runs out of its box to the right")),
-		ui.Ul(ui.Li(ui.Text("one")), ui.Li(ui.Text("two"), ui.Ol(ui.Li(ui.Text("nested"))))),
-		ui.Details(ui.Summary(ui.Text("summary")), ui.Text("details")),
-		ui.Div(ui.Class("before"), ui.Text("generated before")),
-		ui.Div(ui.Class("after"), ui.Text("generated after, placed")),
-		ui.Div(ui.Class("shift"), ui.Text("translated up")),
-		ui.Div(ui.Class("turn"), ui.Text("turned"), ui.Div()),
-		ui.Div(ui.Class("clipped-turn"), ui.Div(ui.Style("height: 400px"), ui.Text("translated and clipped"))),
-		ui.Div(ui.Class("held"), ui.Div(ui.Class("rel"), ui.Text("relative")), ui.Div(ui.Class("abs"), ui.Text("absolute"))),
-		ui.Div(ui.Class("free"), ui.Text("free")),
-		ui.Div(ui.Class("fixed"), ui.Text("fixed")),
-		ui.Div(ui.Class("float"), ui.Div(ui.Text("a float taller than its parent"))),
-		ui.Div(ui.Class("neg"), ui.Text("negative margins")),
-		ui.Div(ui.Class("spill"), ui.Div(ui.Text("a child overflowing a visible box"))),
-		ui.Div(ui.Class("sticky"), ui.Text("sticky")),
-		ui.Div(ui.Class("clip"), ui.Div(ui.Text("clipped"), ui.Div(ui.Class("abs"), ui.Text("abs under a clip")))),
+		html.Div(ui.Class("ring"), ui.Text("outline")),
+		html.Div(ui.Class("shadow"), ui.Text("box shadows")),
+		html.Div(ui.Class("glow"), ui.Text("text shadows and a wavy line")),
+		html.Div(ui.Class("long"), ui.Text("text that does not wrap and runs out of its box to the right")),
+		html.Ul(html.Li(ui.Text("one")), html.Li(ui.Text("two"), html.Ol(html.Li(ui.Text("nested"))))),
+		html.Details(html.Summary(ui.Text("summary")), ui.Text("details")),
+		html.Div(ui.Class("before"), ui.Text("generated before")),
+		html.Div(ui.Class("after"), ui.Text("generated after, placed")),
+		html.Div(ui.Class("shift"), ui.Text("translated up")),
+		html.Div(ui.Class("turn"), ui.Text("turned"), html.Div()),
+		html.Div(ui.Class("clipped-turn"), html.Div(embercss.Style("height: 400px"), ui.Text("translated and clipped"))),
+		html.Div(
+			ui.Class("held"),
+			html.Div(ui.Class("rel"), ui.Text("relative")),
+			html.Div(ui.Class("abs"), ui.Text("absolute")),
+		),
+		html.Div(ui.Class("free"), ui.Text("free")),
+		html.Div(ui.Class("fixed"), ui.Text("fixed")),
+		html.Div(ui.Class("float"), html.Div(ui.Text("a float taller than its parent"))),
+		html.Div(ui.Class("neg"), ui.Text("negative margins")),
+		html.Div(ui.Class("spill"), html.Div(ui.Text("a child overflowing a visible box"))),
+		html.Div(ui.Class("sticky"), ui.Text("sticky")),
+		html.Div(ui.Class("clip"), html.Div(ui.Text("clipped"), html.Div(ui.Class("abs"), ui.Text("abs under a clip")))),
 		p.inner,
-		ui.Div(ui.Class("across"), ui.Div(ui.Text("cut across only"))),
-		ui.Div(ui.Class("cols"), ui.P(ui.Text(words)), ui.P(ui.Text(words))),
-		ui.Div(ui.Class("faint"), ui.Text("half opaque")),
-		ui.Div(ui.Class("under"), ui.Text("under the flow")),
-		ui.Div(ui.Class("over"), ui.Text("over the flow")),
-		ui.P(ui.Text("a paragraph with "), ui.Span(ui.Class("split"), ui.Text(words)), ui.Text(" a split inline")),
-		ui.Table(ui.Tr(ui.Td(ui.Text("a")), ui.Td(ui.Text("b"))), ui.Tr(ui.Td(ui.Text("c")), ui.Td(ui.Text("d")))),
-		ui.Div(p.choice, p.note, ui.Progress(), ui.Input(ui.Type("checkbox"), ui.Checked(true))),
+		html.Div(ui.Class("across"), html.Div(ui.Text("cut across only"))),
+		html.Div(ui.Class("cols"), html.P(ui.Text(words)), html.P(ui.Text(words))),
+		html.Div(ui.Class("faint"), ui.Text("half opaque")),
+		html.Div(ui.Class("under"), ui.Text("under the flow")),
+		html.Div(ui.Class("over"), ui.Text("over the flow")),
+		html.P(ui.Text("a paragraph with "), html.Span(ui.Class("split"), ui.Text(words)), ui.Text(" a split inline")),
+		html.Table(
+			html.Tr(html.Td(ui.Text("a")), html.Td(ui.Text("b"))),
+			html.Tr(html.Td(ui.Text("c")), html.Td(ui.Text("d"))),
+		),
+		html.Div(p.choice, p.note, html.Progress(), html.Input(ui.Type("checkbox"), ui.Checked(true))),
 		orb,
 	}
 	for _, r := range rows {
@@ -201,7 +211,7 @@ func TestCullingChangesNothingAPageDrawsOrHits(t *testing.T) {
 // bars, are drawn as boxes of their own but hit as the control.
 func TestAControlsPartsAreHitAsTheControl(t *testing.T) {
 	bothWays(t)
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(embercss.CSS(`
 body { margin: 0; }
 input, progress { appearance: none; display: block; width: 120px; }
 input::-webkit-slider-runnable-track { background: #99cc66; }
@@ -210,8 +220,8 @@ progress { height: 14px; }
 progress::-webkit-progress-bar { background: #dddddd; padding: 2px; }
 progress::-webkit-progress-value { background: #22aa77; }
 `))
-	slider := ui.Input(ui.Type("range"), ui.Value("100"))
-	bar := ui.Progress(ui.Value("0.6"))
+	slider := html.Input(ui.Type("range"), ui.Value("100"))
+	bar := html.Progress(ui.Value("0.6"))
 	d.Body().Append(slider, bar)
 	d.Layout(geom.V2(400, 300))
 	for _, n := range []*ui.Node{slider, bar} {
@@ -290,7 +300,7 @@ func randomTree(r *rand.Rand, depth int, scrollers *[]*ui.Node) *ui.Node {
 	add(0.05, "column-count: 2")
 	add(0.05, "visibility: hidden")
 	add(0.05, "pointer-events: none")
-	args := []ui.Arg{ui.Style(strings.Join(css, "; "))}
+	args := []ui.Arg{embercss.Style(strings.Join(css, "; "))}
 	if r.Float64() < 0.5 {
 		args = append(args, ui.Text(pick("text", "a longer line of text that may wrap where its box is narrow", "x")))
 	}
@@ -299,7 +309,7 @@ func randomTree(r *rand.Rand, depth int, scrollers *[]*ui.Node) *ui.Node {
 			args = append(args, randomTree(r, depth-1, scrollers))
 		}
 	}
-	n := ui.Div(args...)
+	n := html.Div(args...)
 	if scrolls {
 		*scrollers = append(*scrollers, n)
 	}
@@ -310,8 +320,8 @@ func TestCullingChangesNothingRandomPagesDrawOrHit(t *testing.T) {
 	bothWays(t)
 	for seed := range uint64(40) {
 		r := rand.New(rand.NewPCG(seed, 7))
-		doc := ui.NewDocument(ui.ScrollingViewport(), ui.Zoom([]float32{1, 1.25, 2}[seed%3]),
-			ui.CSS("body { margin: 0; color: #ffffff; }"))
+		doc := usual.Document(ui.ScrollingViewport(), ui.Zoom([]float32{1, 1.25, 2}[seed%3]),
+			embercss.CSS("body { margin: 0; color: #ffffff; }"))
 		var scrollers []*ui.Node
 		for range 12 {
 			doc.Body().Append(randomTree(r, 4, &scrollers))

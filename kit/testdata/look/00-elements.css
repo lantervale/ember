@@ -1,0 +1,57 @@
+/* What the kit's own elements are before their classes say more: no weight, and a hidden one left alone. */
+:where(kit-box:not([hidden])),
+:where(kit-fold:not([hidden])),
+:where(kit-fold-bar:not([hidden])),
+:where(kit-option:not([hidden])),
+:where(kit-dialog:not([hidden])) {
+  display: block;
+}
+
+:where(kit-press:not([hidden])),
+:where(kit-line:not([hidden])),
+:where(kit-area:not([hidden])),
+:where(kit-tick:not([hidden])),
+:where(kit-choice:not([hidden])) {
+  display: inline-block;
+}
+
+:where(kit-dialog:modal) {
+  max-height: 100%;
+  overflow: auto;
+}
+
+:where(kit-dialog)::backdrop {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+:where(kit-table-grid:not([hidden])) {
+  display: table;
+}
+
+:where(kit-table-titles:not([hidden])) {
+  display: table-header-group;
+}
+
+:where(kit-table-rows:not([hidden])) {
+  display: table-row-group;
+}
+
+:where(kit-table-row:not([hidden])) {
+  display: table-row;
+}
+
+:where(kit-table-cell:not([hidden])),
+:where(kit-table-title:not([hidden])) {
+  display: table-cell;
+}
+
+:where(kit-table-rows),
+:where(kit-table-titles) {
+  vertical-align: middle;
+}
+
+:where(kit-table-row),
+:where(kit-table-cell),
+:where(kit-table-title) {
+  vertical-align: inherit;
+}

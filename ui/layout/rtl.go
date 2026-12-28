@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // mirrored lays n out by lay, a left-to-right algorithm (flex, grid), and, when n is
 // right to left, has it lay out n's mirror image instead: n's own left and right padding

@@ -12,9 +12,12 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
 
@@ -52,16 +55,16 @@ func checks() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "checks.png": {Data: checks()}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "checks.png": {Data: checks()}},
 		"page.css"))
-	panel := ui.Div(ui.Class("panel"))
+	panel := html.Div(ui.Class("panel"))
 	for i := range 40 {
-		panel.Append(ui.Div(ui.Class("row"), ui.Text(fmt.Sprintf("row %d · rounded", i))))
+		panel.Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprintf("row %d · rounded", i))))
 	}
 	d.Body().Append(panel,
-		ui.Div(ui.Class("frame"), ui.Div(ui.Class("picture"))),
-		ui.Div(ui.Class("outer"), ui.Div(ui.Class("inner"), ui.Div(ui.Class("fill")))),
-		ui.Div(ui.Class("gradient")))
-	dom.Data(panel).Scroll = geom.V2(0, 101)
+		html.Div(ui.Class("frame"), html.Div(ui.Class("picture"))),
+		html.Div(ui.Class("outer"), html.Div(ui.Class("inner"), html.Div(ui.Class("fill")))),
+		html.Div(ui.Class("gradient")))
+	dom.Data(panel).SetScroll(geom.V2(0, 101))
 	pages.Run(d, 560, 330)
 }

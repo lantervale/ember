@@ -21,10 +21,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	_ "github.com/lantervale/ember/ui/web" // reads animated GIFs
 	"github.com/lantervale/ember/world"
@@ -104,11 +107,11 @@ func runTo(w *world.World, s float64) {
 func TestAnAnimationOutOfViewStandsAndComesBackAsChromes(t *testing.T) {
 	files := map[string][]byte{"top.gif": flagGIF(t, 40), "below.gif": flagGIF(t, 40)}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), ui.CSS(`
+		d := usual.Document(append(opts, ui.ScrollingViewport(), css.CSS(`
 			body { margin: 0; height: 10000px; position: relative; }
 			img { position: absolute; left: 0; width: 40px; height: 40px; }`))...)
-		d.Body().Append(ui.Img(ui.Attr("src", "top.gif"), ui.Style("top: 0")),
-			ui.Img(ui.Attr("src", "below.gif"), ui.Style("top: 3000px")))
+		d.Body().Append(html.Img(ui.Attr("src", "top.gif"), css.Style("top: 0")),
+			html.Img(ui.Attr("src", "below.gif"), css.Style("top: 3000px")))
 		return d
 	}
 	// Each step scrolls to its offset s seconds after the page loaded,
@@ -126,8 +129,8 @@ func TestAnAnimationOutOfViewStandsAndComesBackAsChromes(t *testing.T) {
 		scroll float32
 		url    string
 	}{{1.0, 3000, "below.gif"}, {2.4, 0, "top.gif"}, {2.7, 3000, ""}, {3.4, 0, "top.gif"}}
-	srv, _ := chrome.Serve(t, build(), files, 0)
-	s := chrome.Open(t, srv.URL, geom.V2(400, 300), 1)
+	srv, _ := uichrome.Serve(t, build(), files, 0)
+	s := uichrome.Open(t, srv.URL, geom.V2(400, 300), 1)
 	var want []int
 	var scrolled, shotFrom, shotTo []float64
 	play := func() {
@@ -218,11 +221,11 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 	files := map[string][]byte{}
 	lazyImg := func(name string, x, y int) *ui.Node {
 		files[name] = b.Bytes()
-		return ui.Img(ui.Attr("src", name), ui.Attr("loading", "lazy"),
-			ui.Style(fmt.Sprintf("left: %dpx; top: %dpx", x, y)))
+		return html.Img(ui.Attr("src", name), ui.Attr("loading", "lazy"),
+			css.Style(fmt.Sprintf("left: %dpx; top: %dpx", x, y)))
 	}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), ui.CSS(`
+		d := usual.Document(append(opts, ui.ScrollingViewport(), css.CSS(`
 			body { margin: 0; height: 10000px; position: relative; }
 			img { position: absolute; width: 10px; height: 10px; }
 			.list { position: absolute; left: 100px; top: 100px; width: 200px; height: 100px; overflow: auto; }
@@ -232,14 +235,19 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 			top = append(top, lazyImg(fmt.Sprintf("y%d.png", y), 0, y))
 		}
 		d.Body().Append(top...)
-		d.Body().Append(ui.Div(ui.Class("list"), ui.Div(ui.Class("room")),
+		d.Body().Append(html.Div(ui.Class("list"), html.Div(ui.Class("room")),
 			lazyImg("in-1340.png", 0, 1340), lazyImg("in-1360.png", 0, 1360),
 			lazyImg("in-x800.png", 800, 0), lazyImg("in-x830.png", 830, 0)))
 		return d
 	}
 	size := geom.V2(400, 300)
-	srv, requests := chrome.Serve(t, build(), files, 0)
-	s := chrome.Open(t, srv.URL, size, 1)
+	srv, requests := uichrome.Serve(t, build(), files, 0)
+	s := uichrome.Open(t, "about:blank", size, 1)
+	s.FastConnection()
+	s.Navigate(srv.URL)
+	var connection string
+	s.Eval(`navigator.connection.effectiveType`, &connection)
+	require.Equal(t, "4g", connection, "on a slower one Chrome loads from further away")
 	settle := func() []string {
 		s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 300))))`, nil)
 		got := slices.Clone(requests())
@@ -257,7 +265,7 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 
 	var mu sync.Mutex
 	var asked []string
-	d := build(ui.FetchImages(func(url string) ([]byte, error) {
+	d := build(ui.FetchImages(func(url string, _ ui.RequestModifiers) ([]byte, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		asked = append(asked, url)
@@ -286,16 +294,16 @@ func TestAnImgChoosesAgainWhenChromesDoes(t *testing.T) {
 		return name
 	}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(opts...)
+		d := usual.Document(opts...)
 		d.Body().Append(
-			ui.Img(ui.ID("x"), ui.Attr("srcset", pic("x1.png", 100)+" 1x, "+pic("x2.png", 200)+" 2x, "+
+			html.Img(ui.ID("x"), ui.Attr("srcset", pic("x1.png", 100)+" 1x, "+pic("x2.png", 200)+" 2x, "+
 				pic("x4.png", 400)+" 4x")),
-			ui.Img(ui.ID("w"), ui.Attr("sizes", "25vw"), ui.Attr("srcset", pic("w100.png", 100)+" 100w, "+
+			html.Img(ui.ID("w"), ui.Attr("sizes", "25vw"), ui.Attr("srcset", pic("w100.png", 100)+" 100w, "+
 				pic("w200.png", 200)+" 200w, "+pic("w400.png", 400)+" 400w")),
-			ui.Picture(ui.Source(ui.Attr("media", "(min-resolution: 2dppx)"), ui.Attr("srcset", pic("m2.png", 200))),
-				ui.Img(ui.ID("m"), ui.Attr("src", pic("m1.png", 100)))),
-			ui.Picture(ui.Source(ui.Attr("media", "(prefers-color-scheme: dark)"), ui.Attr("srcset", pic("dark.png", 100))),
-				ui.Img(ui.ID("d"), ui.Attr("src", pic("light.png", 100)))),
+			html.Picture(html.Source(ui.Attr("media", "(min-resolution: 2dppx)"), ui.Attr("srcset", pic("m2.png", 200))),
+				html.Img(ui.ID("m"), ui.Attr("src", pic("m1.png", 100)))),
+			html.Picture(html.Source(ui.Attr("media", "(prefers-color-scheme: dark)"), ui.Attr("srcset", pic("dark.png", 100))),
+				html.Img(ui.ID("d"), ui.Attr("src", pic("light.png", 100)))),
 		)
 		return d
 	}
@@ -310,8 +318,8 @@ func TestAnImgChoosesAgainWhenChromesDoes(t *testing.T) {
 		{"dark", geom.V2(400, 300), 2, true},
 		{"wider", geom.V2(800, 300), 2, true},
 	}
-	srv, _ := chrome.Serve(t, build(), files, 0)
-	s := chrome.Open(t, srv.URL, steps[0].size, steps[0].scale)
+	srv, _ := uichrome.Serve(t, build(), files, 0)
+	s := uichrome.Open(t, srv.URL, steps[0].size, steps[0].scale)
 	want := make([]map[string]string, len(steps))
 	for i, step := range steps {
 		s.Resize(step.size, step.scale)
@@ -327,7 +335,7 @@ func TestAnImgChoosesAgainWhenChromesDoes(t *testing.T) {
 	assert.Equal(t, "x1.png", want[1]["x"], "Chrome keeps its choice when the density alone changes")
 	assert.Equal(t, "x2.png", want[3]["x"], "and chooses again when the viewport resizes")
 
-	d := build(ui.FetchImages(func(url string) ([]byte, error) { return files[url], nil }))
+	d := build(ui.FetchImages(func(url string, _ ui.RequestModifiers) ([]byte, error) { return files[url], nil }))
 	for i, step := range steps {
 		fonts.Of(d).SetScale(step.scale)
 		d.SetColorScheme(platform.AppearanceLight)
@@ -351,11 +359,16 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 	require.NoError(t, png.Encode(&b, image.NewNRGBA(image.Rect(0, 0, 10, 10))))
 	files := map[string][]byte{}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(opts...)
+		d := usual.Document(opts...)
+		// Chrome raises every picture it finds in view, and the order is then its own:
+		// these stay below it
+		below := html.Div(ui.Attr("style", "height: 20000px"))
+		d.Body().Append(below)
+
 		for i := range 22 {
 			name := fmt.Sprintf("p%d.png", i)
 			files[name] = b.Bytes()
-			img := ui.Img(ui.Attr("src", name))
+			img := html.Img(ui.Attr("src", name))
 			if i >= 20 {
 				img.SetAttr("fetchpriority", "high")
 			}
@@ -363,8 +376,8 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 		}
 		return d
 	}
-	srv, requests := chrome.Serve(t, build(), files, 300*time.Millisecond)
-	chrome.Open(t, srv.URL, geom.V2(400, 300), 1)
+	srv, requests := uichrome.Serve(t, build(), files, 300*time.Millisecond)
+	uichrome.Open(t, srv.URL, geom.V2(400, 300), 1)
 	asked := requests()
 	require.Len(t, asked, 22)
 	first := asked[:12]
@@ -374,7 +387,7 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 	release := make(chan struct{})
 	var mu sync.Mutex
 	var got []string
-	d := build(ui.FetchImages(func(url string) ([]byte, error) {
+	d := build(ui.FetchImages(func(url string, _ ui.RequestModifiers) ([]byte, error) {
 		mu.Lock()
 		got = append(got, url)
 		mu.Unlock()

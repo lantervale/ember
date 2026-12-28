@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Settings is what the game keeps once the player saves.
@@ -16,8 +18,36 @@ type Settings struct {
 }
 
 // page centres the form and sizes its fields and button.
-const page = `html, body { height: 100%; } body { display: flex; align-items: center; justify-content: center; }
-#name, #volume { width: 240px; } #save { width: 120px; height: 34px; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.CenterChildren(),
+	)
+
+	fields := style.Rule(
+		selector.ID("name"),
+		style.Width(style.Px(240)),
+	).Also(selector.ID("volume"))
+
+	button := style.Rule(
+		selector.ID("save"),
+		style.Width(style.Px(120)),
+		style.Height(style.Px(34)),
+	)
+
+	return style.Sheet(
+		"page",
+		whole,
+		centred,
+		fields,
+		button,
+	)
+}
 
 // form is the settings form and the controls the game reads.
 type form struct {
@@ -31,7 +61,14 @@ type form struct {
 // automation IDs, such as "settings/name", don't change with their text.
 // Save copies the form into settings when it is clicked.
 func newForm(settings *Settings) *form {
-	f := &form{doc: ui.NewDocument(kit.Theme(), ui.CSS(page)), settings: settings}
+	doc := kit.NewDocument(
+		ui.Styles(page()),
+	)
+
+	f := &form{
+		doc:      doc,
+		settings: settings,
+	}
 	f.name = kit.TextInput("", ui.ID("name"), ui.Placeholder("Your name"))
 	f.volume = kit.Slider(0.7, ui.ID("volume"), kit.Range(0, 1), kit.Step(0.05))
 	f.music = kit.Check("Music", ui.ID("music"), ui.Checked(true))

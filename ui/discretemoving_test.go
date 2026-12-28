@@ -5,8 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 // flippedAt is the longhand name at progress at through an animation from
@@ -15,12 +17,12 @@ func flippedAt(t *testing.T, name, value, delay string) string {
 	t.Helper()
 	sheet := "@keyframes flip { from { " + name + ": initial } to { " + name + ": " + value + " } }\n" +
 		"div { animation: flip 100s linear " + delay + " }"
-	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	box := html.Div()
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	got, _ := d.ComputedValue(box, name)
+	got, _ := css.ComputedValue(d, box, name)
 	return got
 }
 

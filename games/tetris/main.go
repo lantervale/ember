@@ -18,10 +18,12 @@ import (
 	"github.com/lantervale/ember/games/internal/save"
 	"github.com/lantervale/ember/games/internal/sound"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
@@ -119,7 +121,15 @@ func newPlay(win *platform.Window, seed func() uint64, data *save.Data) *Play {
 	p := &Play{game: New(seed()), in: in, controls: newControls(), hud: look.HUD(), seed: seed,
 		clearing: clearTime, data: data,
 		sounds: newSounds(), player: sound.NewPlayer(music(), data.Music, data.Effects, !data.MusicOff)}
-	p.next = ui.Canvas(p.drawNext, ui.ID("next"), ui.Style("width: 64px; height: 32px"))
+	nextSize := ui.Styled(
+		style.Width(style.Px(64)),
+		style.Height(style.Px(32)),
+	)
+	p.next = html.Canvas(
+		p.drawNext,
+		ui.ID("next"),
+		nextSize,
+	)
 	scoreCard, score := look.Stat("Score", "score")
 	linesCard, lines := look.Stat("Lines", "lines")
 	levelCard, level := look.Stat("Level", "level")

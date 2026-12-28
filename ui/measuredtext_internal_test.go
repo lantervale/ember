@@ -9,12 +9,12 @@ import (
 func TestADocumentKeepsTheMeasuredTextTheProgramSays(t *testing.T) {
 	KeepMeasuredText(0)
 	defer KeepMeasuredText(DefaultKeptMeasuredText)
-	none := NewDocument()
+	none := usualDocument()
 	none.Body().Append(P(Text("a word measured")))
 	none.Layout(geom.V2(300, 200))
 
 	KeepMeasuredText(DefaultKeptMeasuredText)
-	some := NewDocument()
+	some := usualDocument()
 	some.Body().Append(P(Text("a word measured")))
 	some.Layout(geom.V2(300, 200))
 

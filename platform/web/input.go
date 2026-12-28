@@ -129,6 +129,8 @@ func listen(ls *listeners, canvas js.Value, in *input.State) {
 		return geom.V2(float32(e.Get("offsetX").Float()), float32(e.Get("offsetY").Float()))
 	}
 	on(canvas, "pointermove", func(e js.Value) { in.SetMouse(point(e)) })
+	on(canvas, "pointerenter", func(e js.Value) { in.SetMouse(point(e)) })
+	on(canvas, "pointerleave", func(js.Value) { in.SetPointerInside(false) })
 	on(canvas, "pointerdown", func(e js.Value) {
 		canvas.Call("focus")
 		canvas.Call("setPointerCapture", e.Get("pointerId"))
@@ -144,6 +146,7 @@ func listen(ls *listeners, canvas js.Value, in *input.State) {
 			in.SetMouseButton(b, false)
 		}
 	})
+	on(canvas, "pointercancel", func(js.Value) { inputfeed.Of(in).CancelPress() })
 	on(canvas, "contextmenu", func(e js.Value) { e.Call("preventDefault") })
 	on(canvas, "wheel", func(e js.Value) {
 		delta := geom.V2(float32(e.Get("deltaX").Float()), float32(e.Get("deltaY").Float()))

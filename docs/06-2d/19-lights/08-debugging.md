@@ -67,6 +67,8 @@ Fades run on the World's scaled time, so a paused game holds them, and a fading 
 
 ## Limits
 
+A graphics card that binds only small buffers draws fewer lights than 256: 128 in Apple's iPhone simulator. The program then draws the first ones, and prints once that the rest are left out. What a real phone takes has not been tried.
+
 | A window takes | |
 |---|---|
 | lights | 256 |

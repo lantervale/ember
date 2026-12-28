@@ -47,7 +47,7 @@ A click places the caret, and dragging selects. A double click takes a word and 
 
 ## What isn't supported
 
-- **Composing Japanese, Chinese or Korean.** Characters the system types still arrive, but not the underlined text shown while a word is being composed.
+- **Composing Japanese, Chinese or Korean, on Windows, Linux and the browser.** Characters the system types still arrive, but not the underlined text shown while a word is being composed. macOS tells it, and the field shows it.
 
 ## Try it
 

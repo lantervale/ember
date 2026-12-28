@@ -6,10 +6,11 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/srcset"
 )
 
@@ -21,7 +22,7 @@ type choices struct {
 	// media is what they chose for, and waiting whether one keeps its
 	// picture until the one chosen in its place lands.
 	stale   bool
-	media   css.Media
+	media   conditions.Media
 	waiting bool
 	// dppx is the density each img last chose for: Chrome's keeps it
 	// until something has it choose again.
@@ -48,7 +49,7 @@ func choosesPicture(n *Node) bool {
 // none until it nears the viewport (nearing).
 // It reports whether one chose by another source than before, which
 // restyles it, or neared the viewport.
-func (d *Document) choosePictures(m css.Media, laid bool) bool {
+func (d *Document) choosePictures(m conditions.Media, laid bool) bool {
 	c := &d.choices
 	restyle, resized, other := false, false, false
 	if !laid {
@@ -69,7 +70,7 @@ func (d *Document) choosePictures(m css.Media, laid bool) bool {
 			at.Resolution = dppx
 		}
 		c.dppx[n] = at.Resolution
-		if lazy(n) && !dom.Data(n).Near {
+		if lazy(n) && !dom.Data(n).Near() {
 			if !laid {
 				dom.Choose(n, "", 0, nil)
 			}
@@ -107,14 +108,14 @@ const nearAcross, nearAlong = 625, 1250
 func (d *Document) nearing(size geom.Vec2) bool {
 	near := false
 	for _, n := range d.choices.imgs {
-		if !lazy(n) || dom.Data(n).Near {
+		if !lazy(n) || dom.Data(n).Near() {
 			continue
 		}
 		b, _ := dom.Data(n).Placed.(*box.Box)
 		if b == nil || !reaches(b, size) {
 			continue
 		}
-		dom.Data(n).Near = true
+		dom.Data(n).SetNear(true)
 		dom.Choose(n, "", 0, nil)
 		dom.Data(n).Dirty |= dom.DirtyLayout
 		d.choices.stale, near = true, true
@@ -159,7 +160,7 @@ func scrollContainer(o computed.Size[computed.Overflow]) bool {
 
 // viewportMoves reports whether the viewport resized from was to now,
 // which has every img choose again, as Chrome's do.
-func viewportMoves(was, now css.Media) bool {
+func viewportMoves(was, now conditions.Media) bool {
 	return was.Width != now.Width || was.Height != now.Height
 }
 
@@ -168,7 +169,7 @@ func viewportMoves(was, now css.Media) bool {
 // picture with a source of media choose again, as Chrome's do. Chrome
 // for Testing 156 keeps the pictures it chose when the density alone
 // changes.
-func featuresMove(was, now css.Media) bool {
+func featuresMove(was, now conditions.Media) bool {
 	was.Width, was.Height, was.Resolution, was.Inactive = now.Width, now.Height, now.Resolution, now.Inactive
 	return was != now
 }
@@ -180,7 +181,7 @@ func mediaSources(n *Node) bool {
 	if p == nil || p.Tag() != dom.PictureElement {
 		return false
 	}
-	for _, s := range p.Children() {
+	for s := range dom.ChildrenOf(p) {
 		if _, ok := s.Attr("media"); ok && s.Tag() == dom.Source {
 			return true
 		}
@@ -199,7 +200,7 @@ func lazy(n *Node) bool {
 // it was laid out at, when its sizes may say auto: once landed when it
 // shows another, which it keeps meanwhile. It reports whether n chose
 // by another source than before.
-func (d *Document) choosePicture(n *Node, m css.Media, auto float32) bool {
+func (d *Document) choosePicture(n *Node, m conditions.Media, auto float32) bool {
 	url, density, source := d.choice(n, m, auto)
 	shown, chose := dom.Chosen(n)
 	if chose && url != shown && d.hasPicture(shown) && d.landing(url) {
@@ -214,13 +215,13 @@ func (d *Document) choosePicture(n *Node, m css.Media, auto float32) bool {
 // whose srcset offers one, whose media holds and whose type ui reads,
 // else none, the img's own srcset with its src, else its src. A denser
 // candidate d has cached wins.
-func (d *Document) choice(n *Node, m css.Media, auto float32) (string, float64, *Node) {
+func (d *Document) choice(n *Node, m conditions.Media, auto float32) (string, float64, *Node) {
 	dppx := 1.0
 	if m.Resolution > 0 {
 		dppx = float64(m.Resolution)
 	}
 	if p := n.Parent(); p != nil && p.Tag() == dom.PictureElement {
-		for _, s := range p.Children() {
+		for s := range dom.ChildrenOf(p) {
 			if s == n {
 				break
 			}
@@ -231,7 +232,7 @@ func (d *Document) choice(n *Node, m css.Media, auto float32) (string, float64, 
 			set := srcset.Parse(text)
 			media, hasMedia := s.Attr("media")
 			typ, hasType := s.Attr("type")
-			if len(set) == 0 || hasMedia && !css.ParseMediaQueries(media).Hold(m) || hasType && !readsType(typ) {
+			if len(set) == 0 || hasMedia && !styletext.Current().MediaHolds(media, m) || hasType && !readsType(typ) {
 				continue
 			}
 			url, density := srcset.Choose(set, "", slotWidth(s, m, auto), dppx, d.cached)
@@ -248,10 +249,10 @@ func (d *Document) choice(n *Node, m css.Media, auto float32) (string, float64, 
 }
 
 // slotWidth is the width the sizes of n, an img or a source, give its
-// picture in m.
-func slotWidth(n *Node, m css.Media, auto float32) float64 {
+// picture in m, as the language reads them.
+func slotWidth(n *Node, m conditions.Media, auto float32) float64 {
 	sizes, _ := n.Attr("sizes")
-	return float64(css.ParseSizes(sizes).Width(m, auto))
+	return float64(styletext.Current().SlotWidth(sizes, m, auto))
 }
 
 // cached reports whether d needs not fetch url's picture, as Chrome

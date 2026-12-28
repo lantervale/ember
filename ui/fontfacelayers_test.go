@@ -10,7 +10,10 @@ import (
 	"golang.org/x/image/font/gofont/gomono"
 	"golang.org/x/image/font/gofont/goregular"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -21,13 +24,17 @@ func widthIn(t *testing.T, sheet, appended string) float32 {
 	t.Helper()
 	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
 	fetch := func(url, _ string) ([]byte, error) { return files[url], nil }
-	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), ui.CSS(`span { font: 20px custom; }`+sheet))
-	line := ui.Span(ui.Text("iiiiiiiiii"))
-	d.Body().Append(ui.Div(line))
+	d := usual.Document(
+		ui.BrowserSheets(),
+		ui.FetchFonts(usual.NoneHeld(fetch)),
+		css.CSS(`span { font: 20px custom; }`+sheet),
+	)
+	line := html.Span(ui.Text("iiiiiiiiii"))
+	d.Body().Append(html.Div(line))
 	size := geom.V2(600, 200)
 	if appended != "" {
 		d.Layout(size)
-		d.AddSheet(appended)
+		css.AddSheet(d, appended)
 	}
 	require.Eventually(t, func() bool {
 		d.Layout(size)
@@ -73,11 +80,11 @@ func TestLoadingFontsAsksForTheFaceOfTheStrongestLayerOfASheetJustAdded(t *testi
 
 		return files[url], nil
 	}
-	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), ui.CSS(`span { font: 20px custom; }`))
-	d.Body().Append(ui.Div(ui.Span(ui.Text("iiii"))))
+	d := usual.Document(ui.BrowserSheets(), ui.FetchFonts(usual.NoneHeld(fetch)), css.CSS(`span { font: 20px custom; }`))
+	d.Body().Append(html.Div(html.Span(ui.Text("iiii"))))
 	d.Layout(geom.V2(600, 200))
 
-	d.AddSheet(`@font-face { font-family: custom; src: url(mono.ttf); }
+	css.AddSheet(d, `@font-face { font-family: custom; src: url(mono.ttf); }
 @layer { @font-face { font-family: custom; src: url(wide.ttf); } }`)
 	d.LoadFonts([]string{"custom"}, 400, false, "i")
 
@@ -87,4 +94,36 @@ func TestLoadingFontsAsksForTheFaceOfTheStrongestLayerOfASheetJustAdded(t *testi
 
 		return asked["mono.ttf"]
 	}, time.Second, 5*time.Millisecond, "the face of no layer, as a page's fonts.load asks before any layout")
+}
+
+func TestTextIsMeasuredAgainInAFaceASheetAddsLast(t *testing.T) {
+	const mono = `@font-face { font-family: custom; src: url(mono.ttf); }`
+	const wide = `@font-face { font-family: custom; src: url(wide.ttf); }`
+	const both = wide + mono
+	size := geom.V2(600, 200)
+
+	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
+	held := func(url, _ string, _ ui.RequestModifiers) ([]byte, func() ([]byte, error)) { return files[url], nil }
+
+	for _, c := range []struct{ name, before string }{
+		{"a face the Document had before", mono},
+		{"a new face", ""},
+	} {
+		d := usual.Document(ui.BrowserSheets(), ui.FetchFonts(held), css.CSS(`span { font: 20px custom; }`))
+		line := html.Span(ui.Text("iiiiiiiiii"))
+		d.Body().Append(html.Div(line))
+		if c.before != "" {
+			first := css.AddSheet(d, c.before)
+			d.Layout(size)
+			first.Remove()
+		}
+		css.AddSheet(d, wide)
+		d.Layout(size)
+
+		css.AddSheet(d, mono)
+		d.LoadFonts([]string{"custom"}, 400, false, "i")
+		d.Layout(size)
+
+		assert.InDelta(t, widthIn(t, both, ""), line.Box().W, 0.01, c.name)
+	}
 }

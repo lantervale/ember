@@ -2,7 +2,6 @@ package fonts
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -12,9 +11,9 @@ import (
 	"golang.org/x/image/math/fixed"
 
 	"github.com/lantervale/ember/caches"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // maxShaped bounds the widths of shaped runs a set keeps.
@@ -48,9 +47,9 @@ func (h *shapedRuns) Empty() {
 	h.hits, h.misses, h.drops = 0, 0, 0
 }
 
-// keep holds r, shaped by plan p for the glyphs ids: when the runs
-// are full they are dropped whole first.
-func (h *shapedRuns) keep(p *shape.Plan, ids string, r shapedRun) {
+// keep holds r, shaped by plan p for the run of key (shape.AppendKey):
+// when the runs are full they are dropped whole first.
+func (h *shapedRuns) keep(p *shape.Plan, key string, r shapedRun) {
 	if h.runs == nil || h.count >= maxShaped {
 		h.drops += uint64(h.count) //nolint:gosec // a count of what is held
 		h.runs, h.count, h.bytes = map[*shape.Plan]map[string]shapedRun{}, 0, 0
@@ -58,9 +57,9 @@ func (h *shapedRuns) keep(p *shape.Plan, ids string, r shapedRun) {
 	if h.runs[p] == nil {
 		h.runs[p] = map[string]shapedRun{}
 	}
-	h.runs[p][ids] = r
+	h.runs[p][key] = r
 	h.count++
-	h.bytes += shapedCost + len(ids) + 4*(len(r.advances)+len(r.starts))
+	h.bytes += shapedCost + len(key) + 4*(len(r.advances)+len(r.starts))
 }
 
 // smallCapitals are the features of small capitals drawn from both cases.
@@ -137,11 +136,14 @@ func (p part) covers(run []shape.Glyph) bool {
 
 // shaped is the advance of the glyphs own has of run, glyphs of c, in
 // c's units at instance at of a variable font (nil for its default):
-// shaped with the features, in script, when its layout does anything to
+// shaped with f's features, in script, when its layout does anything to
 // them, else the sum of their advances.
-func (s *Set) shaped(c *Face, script shape.Tag, features string, run []shape.Glyph, at varfont.Coords,
+func (s *Set) shaped(c *Face, script shape.Tag, f computed.Font, run []shape.Glyph, at varfont.Coords,
 	ctx context, own part) float32 {
-	p := c.plan(script, features, at)
+	p := c.plan(script, f.Features, at)
+	if f.Backwards {
+		p = p.Backwards()
+	}
 	if !p.Touches(run) {
 		return s.unshaped(c, run, at, own)
 	}
@@ -161,12 +163,13 @@ func (s *Set) shaped(c *Face, script shape.Tag, features string, run []shape.Gly
 }
 
 // unshaped is the sum of the advances of the glyphs own has of run, in
-// c's units at instance at.
+// c's units at instance at. A default ignorable character takes no room, as in HarfBuzz,
+// even where the face has a glyph for it, as Menlo has for U+FEFF.
 func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) float32 {
 	if at != nil {
 		var w float32
 		for _, g := range run {
-			if own.has(int(g.Cluster)) {
+			if own.has(int(g.Cluster)) && !shape.DefaultIgnorable(g.Char) {
 				a := c.web.vf.Advance(g.ID, at)
 				w += a
 				s.tally(int(g.Cluster), a)
@@ -177,7 +180,7 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 	ppem := fixed.I(int(c.upem))
 	var w int64
 	for _, g := range run {
-		if !own.has(int(g.Cluster)) {
+		if !own.has(int(g.Cluster)) || shape.DefaultIgnorable(g.Char) {
 			continue
 		}
 		a, err := c.font.GlyphAdvance(&s.buf, sfnt.GlyphIndex(g.ID), ppem, font.HintingNone)
@@ -191,25 +194,25 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 }
 
 // shapedRun is run shaped by p between ctx, kept for the next time the
-// same glyphs are.
+// same characters and glyphs are.
 func (s *Set) shapedRun(p *shape.Plan, run []shape.Glyph, ctx context) shapedRun {
-	ids := s.ids[:0]
-	for _, g := range run {
-		ids = append(ids, byte(g.ID>>8), byte(g.ID&0xff))
-	}
 	if !p.Joins() {
 		ctx = context{}
 	}
-	ids = append(append(append(append(ids, 0xff), ctx.before...), 0xff), ctx.after...)
-	s.ids = ids
-	r, ok := s.shapedRuns.runs[p][string(ids)]
+	key := shape.AppendKey(s.key[:0], run, ctx.before, ctx.after)
+	s.key = key
+
+	r, ok := s.shapedRuns.runs[p][string(key)]
 	if ok {
 		s.shapedRuns.hits++
 		return r
 	}
 	s.shapedRuns.misses++
 	k := 0
-	for _, g := range p.ShapeIn(slices.Clone(run), ctx.before, ctx.after) {
+	s.scratch = append(s.scratch[:0], run...)
+	r.advances = make([]int32, 0, len(run))
+	r.starts = make([]int32, 0, len(run))
+	for _, g := range p.ShapeIn(s.scratch, ctx.before, ctx.after) {
 		r.width += g.Advance
 		r.advances = append(r.advances, g.Advance)
 		for k > 0 && run[k].Cluster > g.Cluster {
@@ -220,7 +223,7 @@ func (s *Set) shapedRun(p *shape.Plan, run []shape.Glyph, ctx context) shapedRun
 		}
 		r.starts = append(r.starts, int32(k))
 	}
-	s.shapedRuns.keep(p, string(ids), r)
+	s.shapedRuns.keep(p, string(key), r)
 	return r
 }
 

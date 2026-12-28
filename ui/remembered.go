@@ -2,9 +2,9 @@ package ui
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // remember keeps, once a rendering ends, the last remembered size of
@@ -19,12 +19,12 @@ func (d *Document) remember() {
 	}
 	for n := range d.remembered {
 		data := dom.Data(n)
-		if !data.Remembers {
+		if !data.Remembers() {
 			delete(d.remembered, n)
 			continue
 		}
 		if !d.holds(n) {
-			n.Forget()
+			dom.Forget(n)
 			delete(d.remembered, n)
 		}
 	}
@@ -46,8 +46,8 @@ func (d *Document) rememberBox(b *box.Box) {
 	}
 
 	data := dom.Data(b.Node)
-	data.Remembered = content
-	data.Remembers = true
+	data.SetRemembered(content)
+	data.SetRemembers(true)
 	if d.remembered == nil {
 		d.remembered = map[*dom.Node]struct{}{}
 	}

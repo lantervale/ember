@@ -16,9 +16,9 @@ func calling(doc *ui.Document) *ui.Node {
 		ui.Attr("aria-label", "Class"),
 		ui.Choose(),
 		ui.Placeholder("Pick a class"),
-		ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
-		ui.Option(ui.Value("mage"), ui.Text("Mage")),
-		ui.Option(ui.Value("thief"), ui.Text("Thief")),
+		offered("warrior", "Warrior"),
+		offered("mage", "Mage"),
+		offered("thief", "Thief"),
 	)
 
 	say := func() {
@@ -27,4 +27,14 @@ func calling(doc *ui.Document) *ui.Node {
 	ui.OnChange(say).Apply(class)
 
 	return class
+}
+
+// offered is one class of the list.
+func offered(value, name string) *ui.Node {
+	return ui.Element(
+		"class-name",
+		ui.Option(),
+		ui.Value(value),
+		ui.Text(name),
+	)
 }

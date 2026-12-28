@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -100,7 +101,7 @@ func TestTheArrowsWalkOutOfAnIframeAndIntoIt(t *testing.T) {
 
 func TestAModalDialogInAnIframeHoldsOnlyItsDocument(t *testing.T) {
 	p := newFramePage(t)
-	dialog := ui.Dialog(ui.Button(ui.ID("ok"), ui.Text("ok")))
+	dialog := html.Dialog(html.Button(ui.ID("ok"), ui.Text("ok")))
 	p.child.Body().Append(dialog)
 	p.frames(1)
 	p.child.ShowModal(dialog)

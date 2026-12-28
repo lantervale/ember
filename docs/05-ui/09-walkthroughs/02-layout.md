@@ -16,11 +16,11 @@ Layout is CSS flex and grid, through kit's helpers ([Row and Column](../07-kit/0
 | `kit.Fill()` | a child stretches across |
 | `kit.AlignCenter()`, `kit.JustifyBetween()` and the rest | place the children across, and along |
 
-A height in percent needs its parents' heights. So the page's sheet, written in the code with `ui.CSS`, gives `html`, `body` and the menu `height: 100%`, and styles the title by its `id`.
+A height in percent needs its parents' heights. So the page's sheet, its rules written in Go and given with `ui.Styles`, gives `html`, `body` and the menu `height: 100%`, and styles the title by its `id`.
 
 ## The menu
 
-One padded column holds the title, the grid and the footer. Two empty `ui.Div(kit.Expand())` share the height between them, so the grid stays in the middle; `kit.Grid(4, …)` lays the levels out in rows of four. The footer fills the width, and its label expands, pushing the buttons to the ends.
+One padded column holds the title, the grid and the footer. Two empty `html.Div(kit.Expand())` share the height between them, so the grid stays in the middle; `kit.Grid(4, …)` lays the levels out in rows of four. The footer fills the width, and its label expands, pushing the buttons to the ends.
 
 [main.go](../../../examples/16-layout/main.go)
 

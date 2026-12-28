@@ -1,0 +1,6 @@
+/* Menu: what the menu's own style does not say. A menu and its items lie in a column and a row, a hidden one left alone. */
+:where(.kit-menu:not([hidden])), :where(.kit-menu-item:not([hidden])) { display: flex; }
+/* A closed menu stays closed whatever display a program's class gives it. */
+.kit-menu:not([open]) { display: none; }
+.kit-menu > .kit-separator { margin: 4px 2px; }
+.kit-menu-button { position: relative; }

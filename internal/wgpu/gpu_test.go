@@ -227,3 +227,36 @@ func TestAReadbackHandsACopyBackAFewFramesLaterWithoutWaiting(t *testing.T) {
 		}
 	}
 }
+
+// The first read never polls the device, so no answer reaches it, however quick the GPU: a
+// software one has answered by the first look.
+func TestAReadBackThatGivesUpLeavesTheDeviceWhole(t *testing.T) {
+	d := device(t)
+	tex := d.CreateTexture(2048, 2048, RGBA8Unorm, UsageRenderAttachment|UsageCopySrc)
+	defer tex.Release()
+
+	t.Setenv(readTimeoutEnv, "1ns")
+	unanswered := func() bool { return false }
+	_, err := d.readBy(tex, unanswered)
+	if err == nil || !strings.Contains(err.Error(), "the GPU gave no answer in 1ns") {
+		t.Fatalf("a read bounded by 1ns: %v, want the GPU gave no answer", err)
+	}
+
+	t.Setenv(readTimeoutEnv, "")
+	img, err := d.Read(tex)
+	if err != nil {
+		t.Fatalf("the read after one that gave up: %v", err)
+	}
+	if img.Bounds().Dx() != 2048 {
+		t.Fatalf("the picture is %d wide, want 2048", img.Bounds().Dx())
+	}
+}
+
+func TestADeviceSaysHowLongAUniformBufferItBinds(t *testing.T) {
+	limit := device(t).UniformLimit()
+
+	t.Log(limit, "bytes")
+	if limit < 16<<10 {
+		t.Fatalf("WebGPU's smallest devices bind 16 KB: %d", limit)
+	}
+}

@@ -6,6 +6,9 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -23,21 +26,21 @@ textarea { width: 214px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"field-case.css": {Data: []byte(sheet)}}, "field-case.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"field-case.css": {Data: []byte(sheet)}}, "field-case.css"))
 	field := func(class, value string) *ui.Node {
-		return ui.Input(ui.Type("text"), ui.Class(class), ui.Value(value))
+		return html.Input(ui.Type("text"), ui.Class(class), ui.Value(value))
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			field("up", "Straße & café"),
 			field("cap", "hello wide world"),
 		),
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			field("low", "MIXED Case Text"),
 			field("up", "rune ﬁx and ŝ"),
 		),
-		ui.Div(ui.Class("row"),
-			ui.Textarea(ui.Class("cap"), ui.Attr("rows", "3"), ui.Attr("cols", "24"),
+		html.Div(ui.Class("row"),
+			html.Textarea(ui.Class("cap"), ui.Attr("rows", "3"), ui.Attr("cols", "24"),
 				ui.Text("the first line\nanother one here")),
 		),
 	)

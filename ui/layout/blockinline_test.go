@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func TestABlockCutsTheInlineHoldingIt(t *testing.T) {
@@ -161,7 +161,7 @@ func TestAKeptLayoutOfACutInlineMatchesAFreshOne(t *testing.T) {
 	tr := layKept(&r, root, 60)
 	assert.Equal(t, boxes(lay(root, 60)), boxes(tr))
 	assert.Equal(t, geom.Rect{W: 100, H: 40}, tr.Of[span].Rect())
-	root.Remove(span)
+	span.Remove()
 	tr = layKept(&r, root, 60)
 	assert.Nil(t, tr.Of[span], "an inline gone leaves no box")
 	assert.Nil(t, tr.Of[inner])

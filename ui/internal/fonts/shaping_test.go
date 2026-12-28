@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAVariableFaceIsShapedAtItsInstance(t *testing.T) {
@@ -171,5 +171,48 @@ func TestLayoutAndDrawingShapeAlike(t *testing.T) {
 		f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400, Features: c.features}
 		assert.InDelta(t, s.Advance(f, c.text), draw.Style{Face: face, Size: 20, Features: c.features}.Measure(c.text).X,
 			1e-3, "%q with %q", c.text, c.features)
+	}
+}
+
+func TestATextMeasuredAmidItsNeighboursAgainJoinsNothing(t *testing.T) {
+	s, _ := featured(t)
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	first := s.AdvanceAmid(f, "ffi", "o", "ce", "", "")
+
+	allocs := testing.AllocsPerRun(20, func() { s.AdvanceAmid(f, "ffi", "o", "ce", "", "") })
+
+	assert.Zero(t, allocs, "the measure kept is found by its parts, the three not joined")
+	assert.InDelta(t, first, s.AdvanceAmid(f, "ffi", "o", "ce", "", ""), 1e-3)
+	kerned, alone := s.AdvanceAmid(f, "A", "", "V", "", ""), s.AdvanceAmid(f, "A", "", "", "", "")
+	assert.Less(t, kerned, alone, "another trail is another measure: the pair's kerning is A's")
+}
+
+func TestARunShapedAgainIsReadFromItsKeptGlyphsUntouched(t *testing.T) {
+	s, _ := featured(t)
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	before := s.Advance(f, "office")
+	s.Advance(f, "offices")
+
+	assert.InDelta(t, before, s.Advance(f, "office"), 1e-3, "the scratch of a later shaping leaves the kept run alone")
+	assert.NotEmpty(t, s.scratch, "the shaper worked on the set's own copy of the run")
+}
+
+// Signs a face lacks are all its glyph 0: a run of them was taken for one shaped before it.
+func TestRunsOfMissingSignsAreToldApart(t *testing.T) {
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	const first, second = "漢字仮\u2069", "\u2069漢字仮"
+	carets := func(s *Set, text string) []float32 {
+		xs, _ := s.Carets(f, text, "", "", "", "")
+
+		return xs
+	}
+
+	for _, text := range []string{second, "漢字仮名"} {
+		fresh, _ := featured(t)
+		used, _ := featured(t)
+		carets(used, first)
+
+		assert.Equal(t, carets(fresh, text), carets(used, text), "the places in %q", text)
+		assert.InDelta(t, fresh.Advance(f, text), used.Advance(f, text), 0, "the width of %q", text)
 	}
 }

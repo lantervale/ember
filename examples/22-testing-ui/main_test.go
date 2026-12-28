@@ -7,25 +7,26 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/world"
 )
 
-// game is the form in a window that is never shown, and a frame function
-// that runs one frame of it with whatever input the test set.
-func game(t *testing.T, auto *automation.Automation) (*form, *Settings, *platform.Window, func()) {
+// game is the form in a window that is never shown, and the World that
+// runs it frame by frame, with whatever input the test set.
+func game(t *testing.T, auto *automation.Automation) (*form, *Settings, *platform.Window, *world.World) {
 	t.Helper()
 	win := platform.NewWindow(platform.Size(520, 320))
 	settings := &Settings{}
 	f := newForm(settings)
 	win.Add(f.doc)
 	w := ember.New(ember.Automation(auto)).AddEntities(win)
-	frame := func() { w.RunFrames(1) }
-	frame()
-	return f, settings, win, frame
+	w.RunFrames(1)
+	return f, settings, win, w
 }
 
 func TestAPlayerTypesTheirNameAndSaves(t *testing.T) {
-	f, settings, win, frame := game(t, automation.New())
+	f, settings, win, w := game(t, automation.New())
 	in := win.Input()
+	frame := func() { w.RunFrames(1) }
 	click := func(id string) {
 		r, _ := f.doc.BoxOf(f.doc.ByID(id))
 		in.SetMouse(r.Center())
@@ -55,16 +56,18 @@ func TestAPlayerTypesTheirNameAndSaves(t *testing.T) {
 
 func TestAutomationFillsTheFormByID(t *testing.T) {
 	auto := automation.New(automation.Recording())
-	_, settings, _, frame := game(t, auto)
-
-	auto.Queue("settings/name", automation.ActType, "Rowan")
-	auto.Queue("settings/volume", automation.ActSet, 0.3)
-	auto.Queue("settings/music", automation.ActSet, false)
-	frame()
-	auto.Queue("settings/save", automation.ActPress, nil)
-	for range 3 {
-		frame()
+	_, settings, _, w := game(t, auto)
+	do := func(id, act string, value any) {
+		t.Helper()
+		if _, err := auto.Do(w, id, act, value); err != nil {
+			t.Fatal(err)
+		}
 	}
+
+	do("settings/name", automation.ActType, "Rowan")
+	do("settings/volume", automation.ActSet, 0.3)
+	do("settings/music", automation.ActSet, false)
+	do("settings/save", automation.ActPress, nil)
 
 	if *settings != (Settings{Name: "Rowan", Volume: 0.3, Music: false}) {
 		t.Fatalf("saved %+v", *settings)

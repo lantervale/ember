@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // barSize is the room a bar takes along its edge and barWidth how wide it
@@ -95,8 +95,9 @@ func barsOf(b *box.Box, at geom.Vec2) Bars {
 	l := Bars{View: view, Port: geom.V2(view.W-b.Scrollbar.X, view.H-b.Scrollbar.Y), Content: b.Content, Scroll: b.Scroll,
 		Start: b.ScrollStart, Overlay: st.ScrollbarOverlay}
 	o := st.Overflow
-	l.V = !st.ScrollbarNone && (o.Height == computed.Scroll || o.Height == computed.OverflowAuto && b.Content.Y > view.H)
-	l.H = !st.ScrollbarNone && (o.Width == computed.Scroll || o.Width == computed.OverflowAuto && b.Content.X > view.W)
+	longer, wider := box.Overflows(b.Content.Y, view.H), box.Overflows(b.Content.X, view.W)
+	l.V = !st.ScrollbarNone && (o.Height == computed.Scroll || o.Height == computed.OverflowAuto && longer)
+	l.H = !st.ScrollbarNone && (o.Width == computed.Scroll || o.Width == computed.OverflowAuto && wider)
 	if st.Scrollbar != nil && !l.Overlay {
 		return l.styled(b, st)
 	}
@@ -126,7 +127,7 @@ func barsOf(b *box.Box, at geom.Vec2) Bars {
 		if rtl {
 			l.VTrack.X = view.X + barSize - 2 - barWidth
 		}
-		if b.Content.Y > view.H {
+		if longer {
 			bar := view.H - corner(l.H)
 			h := max(bar*view.H/b.Content.Y, minThumb)
 			y := view.Y + (bar-h)*(b.Scroll.Y-b.ScrollStart.Y)/(b.Content.Y-l.Port.Y)
@@ -138,7 +139,7 @@ func barsOf(b *box.Box, at geom.Vec2) Bars {
 		if rtl {
 			l.HTrack.X += corner(l.V)
 		}
-		if b.Content.X > view.W {
+		if wider {
 			bar := view.W - corner(l.V)
 			w := max(bar*view.W/b.Content.X, minThumb)
 			x := l.HTrack.X - 4 + (bar-w)*(b.Scroll.X-b.ScrollStart.X)/(b.Content.X-l.Port.X)
@@ -323,7 +324,7 @@ func minThumbOf(t *computed.Computed, set bool, get func(*computed.Computed) com
 // length track, and its length, in whole points as Chrome's, no
 // longer than the track; not ok when the content fits the port.
 func thumbAlong(start, track, port, content, scroll, least float32) (float32, float32, bool) {
-	if content <= port || track <= 0 {
+	if !box.Overflows(content, port) || track <= 0 {
 		return 0, 0, false
 	}
 	n := min(max(round(track*port/content), least), track)
@@ -541,7 +542,7 @@ func (s *Scrolling) Input(l Bars, p Pointer, step float32) (geom.Vec2, bool) {
 	}
 	switch {
 	case !p.Down:
-		s.dragV, s.dragH = false, false
+		s.LetGo()
 	case s.dragV:
 		if travel := l.VTrack.H - l.VThumb.H; travel > 0 {
 			offset.Y = l.Start.Y + (p.At.Y-s.grab-l.VTrack.Y)/travel*(l.Content.Y-l.View.H)
@@ -555,6 +556,9 @@ func (s *Scrolling) Input(l Bars, p Pointer, step float32) (geom.Vec2, bool) {
 	}
 	return l.Clamp(offset), took
 }
+
+// LetGo has the pointer let go of the thumb it drags.
+func (s *Scrolling) LetGo() { s.dragV, s.dragH = false, false }
 
 // press is offset after p presses l's bars, and whether they took the
 // press: on a thumb to drag it, on a track to page it, on a styled button

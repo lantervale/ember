@@ -1,0 +1,130 @@
+package css
+
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
+
+// The readers of the font and text longhands that set several fields: their
+// checked value with nothing of the element. A value of no component reads as
+// nothing.
+
+// readFontStyle reads font-style's value.
+func readFontStyle(v []Component) (values.FontStyle, bool) {
+	given := items(v)
+	switch {
+	case len(given) == 0:
+		return values.FontStyle{}, false
+	case isWord(given[0], kwNormal):
+		return values.FontStyle{}, true
+	case isWord(given[0], kwItalic):
+		return values.FontStyle{Italic: true}, true
+	case len(given) == 1:
+		return values.FontStyle{Oblique: true}, true
+	}
+
+	angle := readAngle(given[1])
+
+	return values.FontStyle{Oblique: true, Angle: &angle}, true
+}
+
+// readSynthesis reads the longhand name of font-synthesis: the bits its word
+// sets.
+func readSynthesis(name string) func(c Component) (computed.FontSynthesis, bool) {
+	return func(c Component) (computed.FontSynthesis, bool) {
+		bits, ok := synthesisWords[name][strings.ToLower(c.Text)]
+
+		return bits, ok
+	}
+}
+
+// readFontSmoothing reads -webkit-font-smoothing's word.
+func readFontSmoothing(c Component) (values.Smoothing, bool) {
+	smoothing := values.Smoothing{
+		Pixel:    isWord(c, kwNone),
+		Exact:    isWord(c, "antialiased"),
+		Subpixel: isWord(c, "subpixel-antialiased"),
+	}
+
+	return smoothing, true
+}
+
+// readLineClamp reads line-clamp's value: none, a number of lines, auto, and
+// the words beside them.
+func readLineClamp(v []Component) (values.LineClamp, bool) {
+	if len(v) == 0 {
+		return values.LineClamp{}, false
+	}
+
+	var clamp values.LineClamp
+	for _, c := range v {
+		switch {
+		case c.Kind == Number:
+			clamp.Lines = int(c.Num)
+		case isWord(c, "no-ellipsis"):
+			clamp.NoEllipsis = true
+		case isWord(c, "-webkit-legacy"):
+			clamp.Legacy = true
+		}
+	}
+	clamp.Auto = clamp.Lines == 0 && !isWord(v[0], kwNone)
+
+	return clamp, true
+}
+
+// readOverflowWrap reads overflow-wrap's word.
+func readOverflowWrap(c Component) (values.OverflowWrap, bool) {
+	wrap := values.OverflowWrap{
+		BreakWord: !isWord(c, kwNormal),
+		Anywhere:  isWord(c, "anywhere"),
+	}
+
+	return wrap, true
+}
+
+// readTextBoxEdge reads text-box-edge's value: auto, one edge's name, or the
+// edge over the text and the one under it.
+func readTextBoxEdge(v []Component) computed.TextBoxEdge {
+	edges := items(v)
+	if isWord(edges[0], kwAuto) {
+		return computed.TextBoxEdge{}
+	}
+	if len(edges) == 1 {
+		return computed.TextBoxEdge{Named: true}
+	}
+
+	return computed.TextBoxEdge{
+		Over:  overEdges[strings.ToLower(edges[0].Text)],
+		Under: underEdges[strings.ToLower(edges[1].Text)],
+		Named: true,
+	}
+}
+
+// readIndent reads text-indent's value.
+func readIndent(v []Component) (values.Indent, bool) {
+	written, err := readTextIndent(v)
+	if err != nil {
+		return values.Indent{}, false
+	}
+	length, ok := readLength(written.length)
+
+	return values.Indent{
+		Length:   length,
+		Hanging:  written.hanging,
+		EachLine: written.eachLine,
+	}, ok
+}
+
+// readVerticalAlign reads vertical-align's value.
+func readVerticalAlign(c Component) (values.Vertical, bool) {
+	if c.Kind == Ident {
+		align, ok := verticalAligns[strings.ToLower(c.Text)]
+
+		return values.Vertical{Align: align}, ok
+	}
+	shift, ok := readLength(c)
+
+	return values.Vertical{Align: computed.AlignLength, Shift: shift}, ok
+}

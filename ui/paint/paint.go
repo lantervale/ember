@@ -16,11 +16,11 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/cull"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fx"
 )
 
@@ -174,6 +174,27 @@ func TransformOf(b *box.Box) (geom.Transform2D, bool) {
 	return st.TransformAt(geom.V2(r.X, r.Y), b.Size), true
 }
 
+// TransformOver is TransformOf for r, a rectangle b holds, or b itself, in
+// the root's space: of a box columns cut, about the part r lies in, as
+// Chrome turns each part on itself.
+func TransformOver(b *box.Box, r geom.Rect) (geom.Transform2D, bool) {
+	whole, ok := TransformOf(b)
+	if !ok || !b.Broken {
+		return whole, ok
+	}
+
+	at := b.Rect()
+	for _, f := range b.Fragments {
+		f.X += at.X
+		f.Y += at.Y
+		if f.Contains(r.Center()) {
+			return shown(b).TransformAt(geom.V2(f.X, f.Y), geom.V2(f.W, f.H)), true
+		}
+	}
+
+	return whole, true
+}
+
 // Each has every paint take f as it stands when the paint starts, as
 // Time, Live and Keep would.
 func Each(f *Frame) Option {
@@ -303,6 +324,8 @@ type painter struct {
 	clip  *clip
 	held  int
 	floor *clip
+	// barOrder orders the scrollbars of the stacking context painted now.
+	barOrder *barOrder
 	// pictures is how many pictures paint has begun and not ended, paged
 	// whether one of them is the whole page's.
 	pictures int
@@ -677,13 +700,19 @@ type entry struct {
 	// an inline table, flex or grid: in the flow, painted whole with its
 	// line's text, as if it made a stacking context.
 	atomic bool
+	// bars is the order of the scrollbars of the context a box painted in
+	// its place belongs to, kept for when it is drawn again alone.
+	bars *barOrder
 }
 
 // layers are a stacking context's descendants in paint order.
 type layers struct {
 	negative, flow, floats, positioned, positive []entry
-	// scrollers have their bars drawn once everything else is.
+	// scrollers have their bars drawn over the flow, the root's over everything.
 	scrollers []entry
+	// barred are the boxes in the context whose bars or resizer lie over
+	// what they scroll, wherever their own pass draws them.
+	barred []*box.Box
 }
 
 // spareLayers keeps layers between frames, so a frame's are made once.
@@ -707,6 +736,8 @@ func (l *layers) free() {
 		clear(*s)
 		*s = (*s)[:0]
 	}
+	clear(l.barred)
+	l.barred = l.barred[:0]
 	spareLayers.Put(l)
 }
 
@@ -846,9 +877,15 @@ func (p *painter) shaped(e entry, st *computed.Computed) (entry, bool) {
 
 func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	b, st := e.b, shown(e.b)
+	if pseudo && e.bars == nil {
+		e.bars = p.barOrder
+	}
 	whole, in := e, alpha
 	if b.Kind == box.Element {
-		alpha *= st.Opacity * (1 - b.Dim)
+		alpha *= st.Opacity
+		if b.Held && !p.topLayer(b) {
+			alpha *= heldOpacity(b)
+		}
 	}
 	gap := p.stackGap(whole, p.s.Transform(), in, pseudo)
 	if alpha <= 0 && !p.probing {
@@ -873,6 +910,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	group := p.beginGroup(e, st, &alpha)
 	var mask *masking
 	var filters *filtering
+	endHeld := p.beginHeldMasks(e, around, group, &alpha)
 	if b.Kind == box.Element {
 		mask = p.beginMask(e, st, around, group, &alpha)
 		p.showBackdrop(group, e, st)
@@ -888,23 +926,52 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	} else {
 		p.collect(e, l, l)
 	}
-	for _, c := range sortZ(l.negative) {
-		p.context(c, alpha)
-	}
-	p.inFlow(e, l, alpha, pseudo)
-	for _, c := range l.positioned {
-		p.stack(c, alpha, c.pseudo)
-	}
-	for _, c := range sortZ(l.positive) {
-		p.context(c, alpha)
-	}
-	p.scrollbars(l.scrollers, alpha)
+	sortZ(l.negative)
+	sortZ(l.positive)
+	p.content(e, l, alpha, pseudo)
 	p.endFilters(filters, e.clip)
 	p.endMask(mask, e, st)
+	endHeld()
 	p.endGroup(group, e.clip)
 	p.use(around)
 	p.s.SetTransform(saved)
 	p.endStackGap(gap)
+}
+
+// content draws what e holds, collected in l, and the bars over it.
+func (p *painter) content(e entry, l *layers, alpha float32, pseudo bool) {
+	order := p.barOrder
+	p.barOrder = e.bars
+	if !pseudo {
+		p.barOrder = p.barOrderOf(e.b, l)
+	}
+	inFlow, last := barsApart(p.takeBars(l.scrollers, alpha), e.b)
+
+	for _, c := range l.negative {
+		p.context(c, alpha)
+	}
+	p.inFlow(e, l, alpha, pseudo)
+
+	p.scrollbars(inFlow, alpha)
+	if !pseudo {
+		p.barsAfter(beforeAll)
+	}
+
+	for i, c := range l.positioned {
+		p.stack(c, alpha, c.pseudo)
+		p.barsAfter(i)
+	}
+	for i, c := range l.positive {
+		p.context(c, alpha)
+		p.barsAfter(len(l.positioned) + i)
+	}
+
+	p.scrollbars(last, alpha)
+
+	if !pseudo && p.barOrder != nil {
+		p.barOrder.drawn = true
+	}
+	p.barOrder = order
 }
 
 // scrollbars paints the bars of the scrollers in view.
@@ -944,8 +1011,11 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		}
 		round, rr := clipRound(b, e.at)
 		inner = p.newClip(clip{rect: r, round: round, radii: rr, xf: p.s.Transform(), parent: e.clip, by: b})
-		if st := shown(b); scrolls(st) || st.Resizable() {
+		if barred(b) {
 			own.scrollers = append(own.scrollers, e)
+			if coversContent(b) {
+				outer.barred = append(outer.barred, b)
+			}
 		}
 	}
 	if skipsContents(b) {
@@ -957,7 +1027,11 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = append(run[:len(run):len(run)], extra)
 	}
 	see := p.sight(inner)
+	from := outer.marks()
 	items := b.Kind == box.Element && holdsItems(shown(b))
+	if items && b.Shuffled {
+		run = byOrder(run)
+	}
 	for _, c := range run {
 		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
 		if see.misses(c, at) {
@@ -975,6 +1049,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		}
 		p.sortChild(ce, st, b, items, own, outer)
 	}
+	if b.Shuffled {
+		outer.inDocumentOrder(b, from)
+	}
 }
 
 // skipsContents reports an element whose contents are never drawn nor
@@ -988,43 +1065,100 @@ func skipsContents(b *box.Box) bool {
 	return st != nil && st.ContentVisibility == computed.ContentHidden && st.Display != computed.Inline
 }
 
+// placing is how a box paints among those of the context it stands in.
+type placing uint8
+
+const (
+	// standsNowhere is a box of the top layer or a backdrop, painted by page.
+	standsNowhere placing = iota
+	// standsThrough is a box of no element: its own drawing in the flow,
+	// what it holds as if its parent held it.
+	standsThrough
+	// standsWhole is a stacking context, or a box painted as one: with all it
+	// holds, at its z-index.
+	standsWhole
+	// standsInPlace is a positioned box of z-index auto: its flow in its place,
+	// the positioned boxes and contexts it holds in the context round it.
+	standsInPlace
+	standsFloating
+	standsInFlow
+)
+
+// placingOf is how c, a box under b with style st, paints, and the
+// z-index it stacks at.
+func (p *painter) placingOf(c *box.Box, st *computed.Computed, b *box.Box) (placing, int) {
+	switch {
+	case isBackdrop(c), p.topLayer(c):
+		return standsNowhere, 0
+	case b.Kind == box.Viewport && c.Kind == box.Element:
+		// the root element makes the root stacking context, under its viewport
+		return standsWhole, 0
+	}
+
+	return placedAlone(c, st)
+}
+
+// placedAlone is placingOf by c and its style alone, whatever the top layer
+// and the box over it.
+func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
+	switch {
+	case c.Kind != box.Element:
+		return standsThrough, 0
+	case heldApart(c):
+		// it stacks inside the faint or masked element, a stacking context
+		return standsWhole, zOf(c)
+	case startsContext(st):
+		if st.ZAuto {
+			return standsWhole, 0
+		}
+		return standsWhole, st.ZIndex
+	case c.Stacked:
+		// A block a positioned inline element holds stacks with it, as that element does.
+		return standsWhole, c.StackZ
+	case st.Position != computed.Static:
+		return standsInPlace, 0
+	case st.Float != computed.FloatNone:
+		return standsFloating, 0
+	}
+
+	return standsInFlow, 0
+}
+
+// heldOpacity is the opacity b takes from the inline elements that hold it: 1 for a box
+// that is not Held.
+func heldOpacity(b *box.Box) float32 {
+	opacity := float32(1)
+	if !b.Held {
+		return opacity
+	}
+	for n := range b.HeldIn() {
+		opacity *= dom.Data(n).Shown.Opacity
+	}
+
+	return opacity
+}
+
 // sortChild puts ce, a box under b with style st, into the layer of own or
 // outer it paints in, then collects what it holds; items says b lays out
 // flex or grid items.
 func (p *painter) sortChild(ce entry, st *computed.Computed, b *box.Box, items bool, own, outer *layers) {
-	c := ce.b
-	switch {
-	case isBackdrop(c), p.topLayer(c):
-		// painted in the top layer, by page
-	case b.Kind == box.Viewport && c.Kind == box.Element:
-		// the root element makes the root stacking context, under its viewport
-		outer.positioned = append(outer.positioned, ce)
-	case c.Kind != box.Element:
+	how, z := p.placingOf(ce.b, st, b)
+	switch how {
+	case standsNowhere:
+	case standsThrough:
 		own.flow = append(own.flow, ce)
 		p.collect(ce, own, outer)
-	case c.Stacked && !startsContext(st) && c.StackZ < 0:
-		outer.negative = append(outer.negative, ce)
-	case c.Stacked && !startsContext(st) && c.StackZ > 0:
-		outer.positive = append(outer.positive, ce)
-	case (c.Dim > 0 || c.Stacked) && !startsContext(st):
-		// A block a faded or positioned inline element holds stacks with it, as that
-		// element does.
-		outer.positioned = append(outer.positioned, ce)
-	case startsContext(st) && st.ZIndex < 0 && !st.ZAuto:
-		outer.negative = append(outer.negative, ce)
-	case startsContext(st) && st.ZIndex > 0 && !st.ZAuto:
-		outer.positive = append(outer.positive, ce)
-	case startsContext(st):
-		outer.positioned = append(outer.positioned, ce)
-	case st.Position != computed.Static:
+	case standsWhole:
+		outer.stackAt(ce, z)
+	case standsInPlace:
 		ce.pseudo = true
 		outer.positioned = append(outer.positioned, ce)
 		p.hoist(ce, outer)
-	case st.Float != computed.FloatNone:
+	case standsFloating:
 		ce.pseudo = true
 		own.floats = append(own.floats, ce)
 		p.hoist(ce, outer)
-	default:
+	case standsInFlow:
 		ce.atomic = items || atomicInline(st)
 		own.flow = append(own.flow, ce)
 		if ce.atomic {
@@ -1032,6 +1166,18 @@ func (p *painter) sortChild(ce entry, st *computed.Computed, b *box.Box, items b
 		} else {
 			p.collect(ce, own, outer)
 		}
+	}
+}
+
+// stackAt puts e in the layer of its z-index.
+func (l *layers) stackAt(e entry, z int) {
+	switch {
+	case z < 0:
+		l.negative = append(l.negative, e)
+	case z > 0:
+		l.positive = append(l.positive, e)
+	default:
+		l.positioned = append(l.positioned, e)
 	}
 }
 
@@ -1075,6 +1221,7 @@ func (p *painter) collectPositioned(e entry, outer *layers) {
 	keep(&outer.negative, held.negative)
 	keep(&outer.positioned, held.positioned)
 	keep(&outer.positive, held.positive)
+	outer.barred = append(outer.barred, held.barred...)
 }
 
 // placedClip is the clip of c, a child of the box inner is the clip in: inner, less,
@@ -1085,9 +1232,13 @@ func (p *painter) placedClip(c *box.Box, st *computed.Computed, inner *clip) *cl
 	if c.Kind != box.Element || st.Position != computed.Absolute && st.Position != computed.FixedPosition {
 		return inner
 	}
+	absolute := st.Position == computed.Absolute
 	var kept []*clip
-	for a := c.Parent; inner != nil && a != nil && a.Parent != nil; a = a.Parent {
-		if as := shown(a); as.HoldsFixed() || st.Position == computed.Absolute && as.Position != computed.Static {
+	for below, a := c, c.Parent; inner != nil && a != nil && a.Parent != nil; below, a = a, a.Parent {
+		if absolute && below.InPositionedInline() {
+			break
+		}
+		if as := shown(a); as.HoldsFixed() || absolute && as.HoldsAbsolute() {
 			break
 		}
 		for inner != nil && inner.by == a {
@@ -1108,7 +1259,7 @@ func (p *painter) placedClip(c *box.Box, st *computed.Computed, inner *clip) *cl
 // cutByClip is inner cut to c's clip property, for an absolutely or fixed
 // positioned box with one, in the space of its own transform (decision 0246).
 func (p *painter) cutByClip(c *box.Box, st *computed.Computed, at geom.Vec2, inner *clip) *clip {
-	if c.Kind != box.Element || !st.Clip.Set || st.Position != computed.Absolute && st.Position != computed.FixedPosition {
+	if !clipCuts(c, st) {
 		return inner
 	}
 	r := st.Clip.In(c.Size.X, c.Size.Y)
@@ -1118,6 +1269,14 @@ func (p *painter) cutByClip(c *box.Box, st *computed.Computed, at geom.Vec2, inn
 		xf = xf.Mul(st.TransformAt(at, c.Size))
 	}
 	return p.newClip(clip{rect: r, xf: xf, parent: inner, by: c, cssClip: true})
+}
+
+// clipCuts reports a box of style st its clip property cuts: an absolutely
+// or fixed positioned element with one.
+func clipCuts(b *box.Box, st *computed.Computed) bool {
+	positioned := st.Position == computed.Absolute || st.Position == computed.FixedPosition
+
+	return b.Kind == box.Element && st.Clip.Set && positioned
 }
 
 // reachable is what of b's children, placed from origin, can show inside
@@ -1177,25 +1336,66 @@ func inkReach(st *computed.Computed) float32 {
 // startsContext reports whether a box paints as a stacking context: a
 // positioned one with a z-index, a fixed or sticky one whatever its
 // z-index, as Chrome's, or one less than opaque, transformed, clipped by
-// a clip-path, filtered, masked, mixed or isolated.
+// a clip-path, filtered, masked, mixed or isolated, or one whose will-change names one of these.
 func startsContext(st *computed.Computed) bool {
 	return st.Position != computed.Static && !st.ZAuto || st.Position == computed.FixedPosition ||
 		st.Position == computed.Sticky || st.Opacity < 1 || st.Transformed() ||
 		!st.ClipPath.None() || len(st.Filters) > 0 || len(st.BackdropFilters) > 0 || st.Masked() ||
-		st.BlendMode != computed.BlendNormal || st.Isolate
+		st.BlendMode != computed.BlendNormal || st.Isolate || st.StacksByWillChange()
 }
 
-// zOf is b's z-index, that of the inline element stacking it for a block one holds.
+// zOf is b's z-index, that of the inline element stacking it for a box one holds.
 func zOf(b *box.Box) int {
-	if b.Stacked && !startsContext(shown(b)) {
+	switch {
+	case b.Stacked && !startsContext(shown(b)):
 		return b.StackZ
+	case heldApart(b):
+		return heldZ(b)
 	}
+
 	return shown(b).ZIndex
 }
 
-func sortZ(es []entry) []entry {
+// setsApart reports whether an inline element of style st is shown as one with the blocks it
+// holds: a faint or a masked one.
+func setsApart(st *computed.Computed) bool { return st.Opacity < 1 || st.Masked() }
+
+// heldApart reports whether an inline element that sets apart what it holds holds b.
+func heldApart(b *box.Box) bool {
+	for n := range b.HeldIn() {
+		if setsApart(dom.Data(n).Shown) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// heldZ is the z-index of the outermost inline element holding b that sets it apart: b
+// stacks inside it, whatever its own.
+func heldZ(b *box.Box) int {
+	z := 0
+	for n := range b.HeldIn() {
+		if st := dom.Data(n).Shown; setsApart(st) {
+			z = stackedAt(st)
+		}
+	}
+
+	return z
+}
+
+// stackedAt is the z-index an element of style st stacks at, zero for auto and for one
+// that is not positioned.
+func stackedAt(st *computed.Computed) int {
+	if st.Position == computed.Static || st.ZAuto {
+		return 0
+	}
+
+	return st.ZIndex
+}
+
+func sortZ(es []entry) {
 	slices.SortStableFunc(es, func(a, b entry) int { return zOf(a.b) - zOf(b.b) })
-	return es
 }
 
 // use puts c's chain on the surface, popping what is not in it.
@@ -1262,7 +1462,7 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 	// A stable gutter no bar stands in clips nothing: the content shows
 	// under it, as in Chrome.
 	if oy := shown(b).Overflow.Height; b.Kind == box.Element && oy != computed.Scroll &&
-		(oy != computed.OverflowAuto || b.Content.Y <= r.H-bar.Y) {
+		(oy != computed.OverflowAuto || !box.Overflows(b.Content.Y, r.H-bar.Y)) {
 		bar.X = 0
 	}
 	r.W, r.H = max(r.W-bar.X, 0), max(r.H-bar.Y, 0)
@@ -1423,10 +1623,15 @@ func (p *painter) onPixel(v, origin float32) float32 {
 }
 
 // snapScale is how many device pixels a point of what is drawn takes, 0
-// where snap leaves things as they are.
+// where snap leaves things as they are: under a transform past the base,
+// the base moved by the shift of a part drawn again in a placed frame
+// excepted, a move of whole device pixels, on which snapping lands as a
+// whole paint's does.
 func (p *painter) snapScale() float32 {
 	xf := p.s.Transform()
-	if p.scale <= 0 || xf != p.base || xf.X.Y != 0 || xf.Y.X != 0 || xf.X.X <= 0 || xf.X.X != xf.Y.Y {
+	base := p.base
+	base.Origin = base.Origin.Add(p.shift)
+	if p.scale <= 0 || xf != base || xf.X.Y != 0 || xf.Y.X != 0 || xf.X.X <= 0 || xf.X.X != xf.Y.Y {
 		return 0
 	}
 	return p.scale
@@ -1436,7 +1641,7 @@ func fade(c color.Color, alpha float32) color.Color { c.A *= alpha; return c }
 
 // isBackdrop reports whether b is the box of an element's ::backdrop.
 func isBackdrop(b *box.Box) bool {
-	return b.Node != nil && b.Node.Pseudo() == dom.Backdrop
+	return b.Node != nil && dom.PseudoOf(b.Node) == dom.Backdrop
 }
 
 // backdropOf is the entry of the ::backdrop box of e, an element of the
@@ -1452,8 +1657,13 @@ func backdropOf(e entry, scale float32) (entry, bool) {
 }
 
 // gatherTop puts every box of the top layer under e into p.top, placed as
-// collect places children, whatever its ancestors paint.
+// collect places children, whatever its ancestors paint, but none under an
+// element that skips its contents.
 func (p *painter) gatherTop(e entry) {
+	if skipsContents(e.b) {
+		return
+	}
+
 	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
 		ce := entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, p.scale))}

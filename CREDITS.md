@@ -9,7 +9,7 @@ Drawn for ember in this repository, with no outside source, and given to the pub
 - the examples' sprites, tiles and panels: every `walker.png`, `tiles.png`, `objects.png`, `crate.png` and `panel.png` under `examples/` (outside `examples/internal/crypt`), `examples/19-themes/wood.png`, `examples/28-many-sprites/bunny.png`, `disc.png`, `orb.png` and `stone.png` in `examples/47-recolours-and-masks`, `examples/49-bitmap-font/arcade.png`, and `examples/52-mouse/move.png` and `move@2x.png`;
 - the svg reader's own samples: every `own-*.svg` in `svg/testdata`, their copies and `bare.svg` in `ui/internal/pages/svg-pictures`;
 - the ui pages' pictures: `panel.png` in `ui/internal/pages/kit-04-image`, `kit-26-thumbnails`, `nine-patch` and `pixelated`, and `beach.png` in the four `ui/internal/pages/kit-32*` pages;
-- the ui kit's pictures and test icons: `ui/kit/images/*.png`, `ui/css/images/select-arrow.png`, `ui/kit/testdata/icons/icons.ttf` and `ui/internal/pages/kit-03-icons/icons.ttf`;
+- the ui kit's pictures and test icons: `kit/images/*.png`, the select's arrow (a data: address in `internal/agent/selectarrow.go`), `kit/testdata/icons/icons.ttf` and `ui/internal/pages/kit-03-icons/icons.ttf`;
 - the site's brand: the favicons, `site.webmanifest` and `images/logo.svg` in `.hugo/static`;
 - the sounds synthesised by the `sounds_gen.go` programs in `examples/58-play-a-sound`, `examples/60-audio-effects` and `examples/internal/crypt`, and `audio/vorbis/testdata/tone.ogg`;
 - the guide's and the golden tests' pictures, captures of ember drawing the above.
@@ -25,6 +25,7 @@ Each beside the files it covers:
 - [examples/internal/crypt/CREDITS.md](examples/internal/crypt/CREDITS.md): 0x72's 16x16 DungeonTileset II (CC0) and HydroGene's music (CC0); `tools/tileset/testdata` holds a copy of the same tilesets.
 - [examples/59-music-and-positional/CREDITS.md](examples/59-music-and-positional/CREDITS.md): four Freesound recordings (CC0), cut into loops.
 - [examples/50-emoji/CREDITS.md](examples/50-emoji/CREDITS.md): Twemoji pictures (CC-BY 4.0) and Noto Emoji (SIL OFL 1.1); [ui/internal/pages/kit-14b-shortcodes/CREDITS.md](ui/internal/pages/kit-14b-shortcodes/CREDITS.md) for four of the same pictures.
+- [examples/66-font-in-go/CREDITS.md](examples/66-font-in-go/CREDITS.md): Silkscreen (SIL OFL 1.1).
 - [games/internal/look/adventure/CREDITS.md](games/internal/look/adventure/CREDITS.md): the games' HUD, four tiles of Kenney's UI Pack - Pixel Adventure (CC0), and Silkscreen (SIL OFL 1.1).
 - [games/tetris/art/CREDITS.md](games/tetris/art/CREDITS.md): a block of Kenney's Pixel Platformer Blocks (CC0).
 - [games/flap/art/CREDITS.md](games/flap/art/CREDITS.md): Megacrash's Flappy Bird Assets v1.6 (CC0): the bird, pipes, ground, sky and clouds.

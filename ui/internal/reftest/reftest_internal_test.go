@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/net/html/atom"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 )
 
@@ -28,10 +29,10 @@ func TestDocumentBuildsThePageWithItsSheets(t *testing.T) {
 	if !ok || box != (geom.Rect{X: 8, Y: 8, W: 100, H: 100}) {
 		t.Errorf("the div's box %v (%v)", box, ok)
 	}
-	if v, _ := d.ComputedValue(d.ByID("t"), "background-color"); v != "#008000" {
+	if v, _ := css.ComputedValue(d, d.ByID("t"), "background-color"); v != "#008000" {
 		t.Errorf("background-color %q", v)
 	}
-	if v, _ := d.ComputedValue(d.ByID("t"), "-webkit-font-smoothing"); v != "antialiased" {
+	if v, _ := css.ComputedValue(d, d.ByID("t"), "-webkit-font-smoothing"); v != "antialiased" {
 		t.Errorf("-webkit-font-smoothing %q: glyphs at their exact coverage, as the references draw boxes", v)
 	}
 	for name, want := range map[string]string{"href": "#top", "tabindex": "5"} {

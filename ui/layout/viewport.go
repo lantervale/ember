@@ -4,9 +4,9 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // viewportOf is the style of the viewport root is laid out in when it
@@ -17,7 +17,7 @@ import (
 func (t *tree) viewportOf(root *dom.Node) *computed.Computed {
 	st := styleOf(root)
 	view, bars := st.Viewport, st.ViewportBars
-	for _, c := range root.Children() {
+	for c := range dom.ChildrenOf(root) {
 		if c.IsText() || c.Tag() != dom.Body {
 			continue
 		}
@@ -142,7 +142,6 @@ func fitViewport(st *computed.Computed, auto *size, content, port size) bool {
 	if st.ScrollbarWidth == 0 {
 		return false
 	}
-	const slack = 0.01
 	changed := false
 	fit := func(is bool, room *float32, bar float32, overflows bool) {
 		if want := overflows && is; want != (*room != 0) {
@@ -153,8 +152,8 @@ func fitViewport(st *computed.Computed, auto *size, content, port size) bool {
 			changed = true
 		}
 	}
-	fit(st.Overflow.Height == computed.OverflowAuto, &auto.w, st.ScrollbarWidth, content.h > port.h+slack)
-	fit(st.Overflow.Width == computed.OverflowAuto, &auto.h, st.ScrollbarHeight, content.w > port.w+slack)
+	fit(st.Overflow.Height == computed.OverflowAuto, &auto.w, st.ScrollbarWidth, box.Overflows(content.h, port.h))
+	fit(st.Overflow.Width == computed.OverflowAuto, &auto.h, st.ScrollbarHeight, box.Overflows(content.w, port.w))
 	return changed
 }
 

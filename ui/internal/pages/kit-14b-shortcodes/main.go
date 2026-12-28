@@ -7,11 +7,14 @@ import (
 
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/emojinames"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 //go:embed emoji
@@ -24,7 +27,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	d := ui.NewDocument(kit.Theme(), ui.Emoji(set), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
+	d := usual.Document(kit.Theme(), ui.Emoji(set), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
 		"page.css"))
 	field := kit.ShortcodeField(kit.TextInput("Nice one :th"))
 	list := kit.SuggestionList(field)
@@ -33,9 +36,9 @@ func main() {
 		if i == 1 {
 			selected = "true"
 		}
-		list.Append(ui.Div(ui.Class("ember-suggestion"), ui.Attr("role", "option"), ui.Attr("aria-selected", selected),
-			ui.Span(ui.Class("ember-suggestion-emoji"),
-				ui.Text(m.Emoji)), ui.Text(" "), ui.Span(ui.Class("ember-suggestion-name"), ui.Text(":"+m.Name+":"))))
+		list.Append(html.Div(ui.Class("ember-suggestion"), ui.Attr("role", "option"), ui.Attr("aria-selected", selected),
+			html.Span(ui.Class("ember-suggestion-emoji"),
+				ui.Text(m.Emoji)), ui.Text(" "), html.Span(ui.Class("ember-suggestion-name"), ui.Text(":"+m.Name+":"))))
 	}
 	list.RemoveAttr("hidden")
 	field.Children()[0].SetAttr("aria-expanded", "true")

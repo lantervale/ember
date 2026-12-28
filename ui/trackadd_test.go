@@ -5,8 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 // addedTracks is grid-template-columns of underlying with an animation
@@ -17,12 +19,12 @@ func addedTracks(t *testing.T, underlying, added string) string {
 		"to { grid-template-columns: " + added + " } }\n" +
 		"div { grid-template-columns: " + underlying + "; animation: more 100s linear -50s; " +
 		"animation-composition: add }"
-	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	box := html.Div()
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "grid-template-columns")
+	value, _ := css.ComputedValue(d, box, "grid-template-columns")
 	return value
 }
 

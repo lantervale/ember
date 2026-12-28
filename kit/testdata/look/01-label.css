@@ -1,0 +1,20 @@
+:where(.kit-label.kit-wrap:not([hidden])),
+:where(.kit-label.kit-truncate:not([hidden])),
+:where(.kit-label.kit-center:not([hidden])),
+:where(.kit-label.kit-right:not([hidden])) { display: block; }
+:where(.kit-label.kit-wrap) { white-space: normal; overflow-wrap: anywhere; }
+:where(.kit-label.kit-truncate) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:where(.kit-label.kit-center) { text-align: center; }
+:where(.kit-label.kit-right) { text-align: right; }
+
+:where(.kit-bold) { font-weight: bold; }
+:where(.kit-italic) { font-style: italic; }
+:where(.kit-caps) { font-size: 11px; text-transform: uppercase; }
+:where(.kit-form-label) { font-size: 13px; }
+:where(.kit-alert-title) { font-size: 16px; font-weight: bold; }
+:where(.kit-alert-message) { font-size: 13px; }
+/* A control has a colour for each of its states, which these looks leave it. */
+:where(.kit-caps:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)),
+:where(.kit-form-label:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)),
+:where(.kit-alert-message:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)) { color: var(--muted-color); }
+:where(.kit-alert-title:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)) { color: var(--light-text); }

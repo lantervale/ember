@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // page is a column of rows, each a label and a padded button, as a list in a game menu.
@@ -76,7 +76,7 @@ func TestAKeptLayoutMatchesAFreshOneAfterEachChange(t *testing.T) {
 			restyle(rows[3].Children()[1], func(st *computed.Computed) { st.Padding = computed.All(computed.Px(9)) })
 		},
 		"a row added":   func(_ *dom.Node, rows []*dom.Node) { rows[0].Parent().Append(el(dom.Div, block, text("new row"))) },
-		"a row removed": func(_ *dom.Node, rows []*dom.Node) { rows[5].Parent().Remove(rows[5]) },
+		"a row removed": func(_ *dom.Node, rows []*dom.Node) { rows[5].Remove() },
 		"a row moved":   func(_ *dom.Node, rows []*dom.Node) { rows[0].Parent().Append(rows[2]) },
 		"the paragraph": func(root *dom.Node, _ []*dom.Node) { root.Children()[0].Children()[0].SetText("HHHHHHHH HH") },
 	}
@@ -164,7 +164,7 @@ func TestAKeptScrollerDropsItsBarOnceItFits(t *testing.T) {
 	var r Retained
 	layKept(&r, root, 300)
 	for _, row := range rows[2:] {
-		row.Parent().Remove(row)
+		row.Remove()
 	}
 	kept := layKept(&r, root, 300)
 	assert.Zero(t, kept.Of[sc].Scrollbar)
@@ -215,7 +215,7 @@ func TestAKeptLayoutWritesItsListsInTheRoomOfTheLast(t *testing.T) {
 	assert.Less(t, len(second.Written), len(first.Written), "the path to the change alone")
 
 	col := rows[4].Parent()
-	col.Remove(rows[4])
+	rows[4].Remove()
 	dom.Data(col).Dirty |= dom.DirtyLayout
 	for p := col.Parent(); p != nil; p = p.Parent() {
 		dom.Data(p).Dirty |= dom.DirtyDescendant

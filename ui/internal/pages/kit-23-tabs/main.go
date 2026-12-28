@@ -5,10 +5,13 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -17,7 +20,7 @@ body { background-color: var(--window-color); padding: 16px; display: flex; flex
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	tabs := kit.Tabs(
 		kit.Tab("Video", kit.Label("Resolution, VSync and scale")),
 		kit.Tab("Audio", kit.Label("Master, music and effects volumes")),
@@ -25,7 +28,7 @@ func main() {
 		kit.Tab("Game", kit.Label("Difficulty and language")),
 	)
 	toggle := kit.Choice(0, []*ui.Node{kit.Label("List"), kit.Label("Grid")}, ui.Class("kit-segmented", "kit-view-toggle"))
-	d.Body().Append(tabs, ui.Div(toggle))
+	d.Body().Append(tabs, html.Div(toggle))
 	kit.SetSelectedTab(d, tabs, 1)
 	pages.Pin(d, kit.TabOf(tabs, 2), dom.Hover)
 	pages.Run(d, 440, 200)

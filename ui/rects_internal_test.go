@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -33,10 +33,10 @@ func scrollingList(rows int) (*Document, *Node, []*Node, *Node) {
 		items = append(items, r)
 		list.Append(r)
 	}
-	outside := Div(Text("outside"), Div(Style("display: none"), Span(Text("hidden"))),
-		Div(Style("display: contents"), Span(Text("contents"))))
-	d := NewDocument(Stylesheet(sheet, "a.css"))
-	d.Body().Append(outside, Div(Style("position: relative"), list))
+	outside := Div(Text("outside"), Div(styleText("display: none"), Span(Text("hidden"))),
+		Div(styleText("display: contents"), Span(Text("contents"))))
+	d := usualDocument(sheetFile(sheet, "a.css"))
+	d.Body().Append(outside, Div(styleText("position: relative"), list))
 	return d, list, items, outside
 }
 
@@ -51,7 +51,7 @@ func TestAScrollMovesTheBoxesAndTouchesNoNode(t *testing.T) {
 	d.Layout(geom.V2(300, 200))
 	top, placed := items[0].Box().Y, d.placed
 
-	dom.Data(list).Scroll = geom.V2(0, 60)
+	dom.Data(list).SetScroll(geom.V2(0, 60))
 	d.Layout(geom.V2(300, 200))
 
 	assert.Equal(t, placed, d.placed)
@@ -74,18 +74,18 @@ func TestAHiddenNodeLosesItsRect(t *testing.T) {
 	d.Layout(geom.V2(300, 200))
 	require.Positive(t, shown.Box().W)
 
-	shown.SetStyle("display: none")
+	shown.SetAttr("style", "display: none")
 	d.Layout(geom.V2(300, 200))
 	assert.Equal(t, geom.Rect{}, shown.Box())
 	placedRight(t, d)
 }
 
 func TestARemovedNodeLosesItsBox(t *testing.T) {
-	d, list, items, outside := scrollingList(3)
+	d, _, items, outside := scrollingList(3)
 	d.Layout(geom.V2(300, 200))
 	require.Positive(t, items[1].Box().W)
 
-	list.Remove(items[1])
+	items[1].Remove()
 	outside.SetText("replaced")
 	d.Layout(geom.V2(300, 200))
 
@@ -97,14 +97,14 @@ func TestWhatAHiddenElementHoldsLosesItsBox(t *testing.T) {
 	inner := Span(Text("inner"))
 	inline := Span(Text("inline"))
 	wrap := Div(inner)
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(wrap, P(Text("a "), inline))
 	d.Layout(geom.V2(300, 200))
 	require.Positive(t, inner.Box().W)
 	require.Positive(t, inline.Box().W)
 
-	wrap.SetStyle("display: none")
-	inline.SetStyle("display: none")
+	wrap.SetAttr("style", "display: none")
+	inline.SetAttr("style", "display: none")
 	d.Layout(geom.V2(300, 200))
 	assert.Equal(t, geom.Rect{}, inner.Box(), "under a hidden block")
 	assert.Equal(t, geom.Rect{}, inline.Box(), "a hidden inline element")
@@ -113,7 +113,7 @@ func TestWhatAHiddenElementHoldsLosesItsBox(t *testing.T) {
 func TestAnotherDeviceLaysNothingOutAgainUnlessAStyleReadsIt(t *testing.T) {
 	run := func(css string) (*Document, *Node, func()) {
 		p := P(Text("a paragraph"))
-		d := NewDocument(CSS(css))
+		d := usualDocument(sheetText(css))
 		d.Body().Append(p)
 		for range 50 {
 			d.Body().Append(P(Text("another")))

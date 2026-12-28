@@ -6,8 +6,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -168,4 +168,21 @@ func TestATiledEdgeDrawnThickerTilesLongerCopies(t *testing.T) {
 	}
 	assert.Equal(t, []float32{24, 40, 56, 72}, starts,
 		"the top edge's 8-texel copies drawn 16 long, twice its slice, centred on it")
+}
+
+func TestABorderImageOfTwoPixelsAPointIsCutInItsOwnPoints(t *testing.T) {
+	tex := twod.NewTexture(image.NewRGBA(image.Rect(0, 0, 24, 24)))
+	p := &painter{
+		s:     newRecorder(),
+		image: func(string) *twod.Texture { return tex },
+	}
+	img := computed.Image{
+		Source:  "frame.png",
+		Density: 2,
+	}
+
+	found, pixels := p.borderImage(img, computed.Bare(), geom.Rect{W: 100, H: 100})
+
+	assert.Equal(t, tex, found)
+	assert.InDelta(t, 2, pixels, 0, "a slice of 4 is 8 pixels of an image-set()'s 2x picture")
 }

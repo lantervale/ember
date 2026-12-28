@@ -1,12 +1,12 @@
 package ui
 
 import (
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // PreparedSheet is a stylesheet read ahead of the Document that takes it:
-// PrepareSheet parses on any goroutine, where the text arrives, and
-// AddPrepared, InsertPrepared and the CSSPrepared option take it at the
+// css.PrepareSheet parses on any goroutine, where the text arrives, and
+// css.AddPrepared, css.InsertPrepared and css.CSSPrepared take it at the
 // frame, parsing nothing there. A page's sheets are parsed as they are
 // fetched, beside one another, instead of one after the other once the
 // page is built; a text read lately, by any Document, is not parsed
@@ -14,23 +14,23 @@ import (
 type PreparedSheet struct {
 	text  string
 	src   sheetSource
-	whole *css.Sheet
-	warns []css.Warning
+	whole *rules.Sheet
+	warns []rules.Warning
 }
 
-// PrepareSheet reads a stylesheet as AddSheet would, on the caller's
-// goroutine. Its options are AddSheet's; AsBrowser reads it as a
+// prepareSheet reads a stylesheet as insertSheet would, on the caller's
+// goroutine. Its options are insertSheet's; AsBrowser reads it as a
 // Document under BrowserSheets does, and a Document whose setting
 // differs reads the text again when it takes the sheet.
-func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
+func prepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)
 	}
 	p := &PreparedSheet{text: text, src: src}
 	key := sheetKey{text: text, from: src.from, browser: src.browser}
-	p.whole, p.warns = parsedSheets.read(key, func() (*css.Sheet, []css.Warning) {
-		return css.Parse(sheetName, text, p.parsing()...)
+	p.whole, p.warns = parsedSheets.read(key, func() (*rules.Sheet, []rules.Warning) {
+		return rules.CurrentReader().Sheet(sheetName, text, p.reading())
 	})
 
 	return p
@@ -41,17 +41,9 @@ func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 // browser's.
 func AsBrowser() SheetOption { return func(s *sheetSource) { s.browser = true } }
 
-// parsing are the css options the prepared sheet is read with.
-func (p *PreparedSheet) parsing() []css.ParseOption {
-	var opts []css.ParseOption
-	if p.src.from != "" {
-		opts = append(opts, css.From(p.src.from))
-	}
-	if p.src.browser {
-		opts = append(opts, css.Browser())
-	}
-
-	return opts
+// reading is how the prepared sheet's text is read.
+func (p *PreparedSheet) reading() rules.Reading {
+	return rules.Reading{From: p.src.from, Browser: p.src.browser}
 }
 
 // Text is the text the sheet was read from.
@@ -62,32 +54,26 @@ func (p *PreparedSheet) fits(d *Document) bool {
 	return p.src.browser == d.browserSheets
 }
 
-// AddPrepared adds a prepared stylesheet to the Document after those it
-// has, as AddSheet adds a text.
-func (d *Document) AddPrepared(p *PreparedSheet) *Sheet {
-	return d.InsertPrepared(nil, p)
-}
-
-// InsertPrepared adds a prepared stylesheet before the Document's sheet
-// before, as InsertSheet adds a text: nothing is parsed, unless the
+// insertPrepared adds a prepared stylesheet before the Document's sheet
+// before, as insertSheet adds a text: nothing is parsed, unless the
 // sheet was prepared for another setting of BrowserSheets than the
 // Document's.
-func (d *Document) InsertPrepared(before *Sheet, p *PreparedSheet) *Sheet {
+func (d *Document) insertPrepared(before *Sheet, p *PreparedSheet) *Sheet {
 	s := &Sheet{doc: d, name: sheetName, from: p.src.from, media: p.src.media, encoding: p.src.encoding}
 	if p.fits(d) {
 		s.take(p.whole, p.warns, p.text)
 	} else {
-		s.Replace(p.text)
+		s.replace(p.text)
 	}
 	d.insert(before, s)
 
 	return s
 }
 
-// CSSPrepared gives the Document a prepared stylesheet as CSS gives it
+// sheetPrepared gives the Document a prepared stylesheet as sheetText gives it
 // a text: parsed already, where the text arrived.
-func CSSPrepared(p *PreparedSheet) DocumentOption {
+func sheetPrepared(p *PreparedSheet) DocumentOption {
 	return later(func(d *Document) {
-		d.AddPrepared(p)
+		d.insertPrepared(nil, p)
 	})
 }

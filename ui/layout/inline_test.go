@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // el is an element with a computed style: Initial, 10px Ahem with a line height of 1, then
@@ -126,10 +126,14 @@ func TestEllipsisCutsTheOverflowingLine(t *testing.T) {
 	}, text("HHHHHHHH"))
 	tr := lay(el(dom.Div, block, p), 200)
 	frags := tr.Of[p].Children[0].Lines
-	require.Len(t, frags, 1)
-	assert.True(t, frags[0].Ellipsis)
-	assert.Equal(t, "HHH…", frags[0].Text, "three glyphs and the ellipsis fit in 45")
-	assert.LessOrEqual(t, frags[0].Rect.W, float32(45))
+	require.Len(t, frags, 2)
+	assert.Equal(t, "HHH", frags[0].Text, "three glyphs and the ellipsis fit in 45")
+	assert.False(t, frags[0].Ellipsis)
+	assert.Equal(t, "…", frags[1].Text)
+	assert.True(t, frags[1].Ellipsis)
+	assert.Equal(t, int32(3), frags[1].Start, "where the text is cut")
+	assert.Equal(t, frags[0].Rect.X+frags[0].Rect.W, frags[1].Rect.X)
+	assert.LessOrEqual(t, frags[0].Rect.W+frags[1].Rect.W, float32(45))
 }
 
 func TestEllipsisStartCutsTheLinesStart(t *testing.T) {
@@ -142,9 +146,11 @@ func TestEllipsisStartCutsTheLinesStart(t *testing.T) {
 	p := el(dom.P, cut, text("ABCDEFGH"))
 	tr := lay(el(dom.Div, block, p), 200)
 	frags := tr.Of[p].Children[0].Lines
-	require.Len(t, frags, 1)
+	require.Len(t, frags, 2)
+	assert.Equal(t, "…", frags[0].Text)
 	assert.True(t, frags[0].Ellipsis)
-	assert.Equal(t, "…FGH", frags[0].Text, "the ellipsis and the last three glyphs fit in 45")
+	assert.Equal(t, "FGH", frags[1].Text, "the ellipsis and the last three glyphs fit in 45")
+	assert.Equal(t, int32(5), frags[1].Start, "their place in the text")
 	assert.Equal(t, float32(5), tr.Of[p].Children[0].Pos.X+frags[0].Rect.X,
 		"flush with the box's end, as Chrome's right-to-left cut, the room left before it")
 
@@ -153,8 +159,9 @@ func TestEllipsisStartCutsTheLinesStart(t *testing.T) {
 	tr = lay(el(dom.Div, block, q), 200)
 	assert.Empty(t, tr.Of[q].Children[0].Lines, "a run cut away whole")
 	lines := tr.Of[span].Children[0].Lines
-	require.Len(t, lines, 1)
-	assert.Equal(t, "…XYZ", lines[0].Text)
+	require.Len(t, lines, 2)
+	assert.Equal(t, "…", lines[0].Text)
+	assert.Equal(t, "XYZ", lines[1].Text)
 	assert.Equal(t, float32(5), tr.Of[span].Children[0].Rect().X-tr.Of[q].Rect().X+lines[0].Rect.X)
 
 	fits := el(dom.P, cut, text("ABC"))
@@ -174,6 +181,18 @@ func TestTextAlign(t *testing.T) {
 		tr := lay(el(dom.Div, block, p), 200)
 		assert.Equal(t, c.x, tr.Of[p].Children[0].Pos.X, "align %v", c.align)
 	}
+}
+
+func TestACentredLineStartsOnAWholeLayoutUnit(t *testing.T) {
+	const unit = float32(1) / 64
+
+	p := el(dom.P, func(st *computed.Computed) {
+		width(50 + 3*unit)(st)
+		st.TextAlign = computed.Center
+	}, text("HH"))
+	tr := lay(el(dom.Div, block, p), 200)
+
+	assert.InDelta(t, 15+unit, tr.Of[p].Children[0].Pos.X, 0, "half of 30 and 3 units, cut to the unit")
 }
 
 func TestSpanCoversItsText(t *testing.T) {
@@ -498,8 +517,7 @@ func TestTextUnderDisplayNoneHasNoBoxes(t *testing.T) {
 		nested))
 	tr := lay(el(dom.Div, block, hidden), 200)
 	for _, n := range []*dom.Node{span, nested} {
-		assert.Zero(t, tr.Of[n].Size, "a span under display: none")
-		assert.Empty(t, tr.Of[n].Fragments)
+		assert.Nil(t, tr.Of[n], "a span under display: none")
 	}
 }
 

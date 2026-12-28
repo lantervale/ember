@@ -6,7 +6,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -26,9 +28,9 @@ func TestABoxCutByColumnsIsOneBoxClickedByItsParts(t *testing.T) {
 	var got string
 	clicked := func(name string) ui.Arg { return ui.OnClick(func() { got += name }) }
 	tab := ui.Attr("tabindex", "0")
-	first, second := ui.P(tab, lines(6), clicked("first")), ui.P(tab, lines(2), clicked("second"))
-	cols := ui.Div(ui.Style("width: 400px; column-count: 2; column-gap: 40px"), tab, first, second, clicked("cols"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(
+	first, second := html.P(tab, lines(6), clicked("first")), html.P(tab, lines(2), clicked("second"))
+	cols := html.Div(css.Style("width: 400px; column-count: 2; column-gap: 40px"), tab, first, second, clicked("cols"))
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(
 		`body { margin: 0; } p { margin: 0; white-space: pre; font-size: 10px; line-height: 20px; }`)}, cols)
 
 	at := func(x, y float32) string {

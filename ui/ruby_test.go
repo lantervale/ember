@@ -6,28 +6,32 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestRubyElementsTakeChromesDefaultStyle(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 body {
   font-size: 20px;
 }
 `))
-	rt := ui.Rt(ui.Text("an"))
-	rp := ui.Rp(ui.Text("("))
-	inner := ui.Rt(ui.Text("in"))
-	rtc := ui.Rtc(inner)
-	rb := ui.Rb(ui.Text("base"))
-	ruby := ui.Ruby(
+	rt := html.Rt(ui.Text("an"))
+	rp := html.Rp(ui.Text("("))
+	inner := html.Rt(ui.Text("in"))
+	rtc := html.Rtc(inner)
+	rb := html.Rb(ui.Text("base"))
+	ruby := html.Ruby(
 		rb,
 		rp,
 		rt,
 		rtc,
 	)
-	d.Body().Append(ruby)
+	loose := html.Rt(ui.Text("alone"))
+	d.Body().Append(ruby, loose)
 	d.Layout(geom.V2(300, 200))
 
 	for _, c := range []struct {
@@ -53,12 +57,32 @@ body {
 		{
 			n:    rtc,
 			name: "display",
-			want: "ruby-text",
+			want: "inline",
+		},
+		{
+			n:    rtc,
+			name: "font-size",
+			want: "20px",
+		},
+		{
+			n:    inner,
+			name: "display",
+			want: "inline",
 		},
 		{
 			n:    inner,
 			name: "font-size",
-			want: "10px",
+			want: "20px",
+		},
+		{
+			n:    loose,
+			name: "display",
+			want: "inline",
+		},
+		{
+			n:    rt,
+			name: "text-emphasis-style",
+			want: "none",
 		},
 		{
 			n:    rp,
@@ -71,7 +95,7 @@ body {
 			want: "over",
 		},
 	} {
-		got, ok := d.ComputedValue(c.n, c.name)
+		got, ok := css.ComputedValue(d, c.n, c.name)
 		require.True(t, ok)
 		assert.Equal(t, c.want, got, "%s of %s", c.name, c.n.Tag())
 	}
@@ -80,7 +104,7 @@ body {
 }
 
 func TestALineBreaksBeforeARubyOrBetweenItsColumnsNeverInsideOne(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 div {
   width: 60px;
   font-size: 20px;
@@ -91,26 +115,26 @@ rt {
 }
 `))
 	ruby := func(base string) *ui.Node {
-		return ui.Ruby(
+		return html.Ruby(
 			ui.Text(base),
-			ui.Rt(ui.Text("x")),
+			html.Rt(ui.Text("x")),
 		)
 	}
 	first := ruby("aaaa")
 	second := ruby("bbbb")
-	pairs := ui.Ruby(
+	pairs := html.Ruby(
 		ui.Text("ccc"),
-		ui.Rt(ui.Text("1")),
+		html.Rt(ui.Text("1")),
 		ui.Text("ddd"),
-		ui.Rt(ui.Text("2")),
+		html.Rt(ui.Text("2")),
 	)
 	d.Body().Append(
-		ui.Div(
+		html.Div(
 			first,
 			ui.Text(" "),
 			second,
 		),
-		ui.Div(pairs),
+		html.Div(pairs),
 	)
 	d.Layout(geom.V2(300, 300))
 
@@ -123,7 +147,7 @@ rt {
 }
 
 func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 .flex {
   display: flex;
 }
@@ -132,15 +156,15 @@ func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
   display: table;
 }
 `))
-	inAnnotation := ui.Div()
-	inRuby := ui.Div()
-	flex := ui.Div(ui.Class("flex"))
-	table := ui.Div(ui.Class("table"))
-	outside := ui.Div()
-	ruby := ui.Ruby(
+	inAnnotation := html.Div()
+	inRuby := html.Div()
+	flex := html.Div(ui.Class("flex"))
+	table := html.Div(ui.Class("table"))
+	outside := html.Div()
+	ruby := html.Ruby(
 		ui.Text("base"),
 		inRuby,
-		ui.Rt(inAnnotation, flex, table),
+		html.Rt(inAnnotation, flex, table),
 	)
 	d.Body().Append(
 		ruby,
@@ -179,43 +203,43 @@ func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
 			why:  "a block outside any ruby",
 		},
 	} {
-		got, ok := d.ComputedValue(c.n, "display")
+		got, ok := css.ComputedValue(d, c.n, "display")
 		require.True(t, ok)
 		assert.Equal(t, c.want, got, c.why)
 	}
 }
 
 func TestATabInARubysBaseStopsAtItsLinesTabStops(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 div {
   font-size: 20px;
   white-space: pre;
   tab-size: 100px;
 }
 `))
-	after := ui.Span(ui.Text("Y"))
-	nested := ui.Span(ui.Text("N"))
-	annotation := ui.Rt(ui.Text("z"))
-	tabbed := ui.Ruby(
+	after := html.Span(ui.Text("Y"))
+	nested := html.Span(ui.Text("N"))
+	annotation := html.Rt(ui.Text("z"))
+	tabbed := html.Ruby(
 		ui.Text("\t"),
 		after,
 		annotation,
 	)
-	line := ui.Div(
+	line := html.Div(
 		ui.Text("X"),
 		tabbed,
 	)
-	inner := ui.Ruby(
+	inner := html.Ruby(
 		ui.Text("\t"),
 		nested,
-		ui.Rt(ui.Text("y")),
+		html.Rt(ui.Text("y")),
 	)
-	outer := ui.Div(
+	outer := html.Div(
 		ui.Text("A"),
-		ui.Ruby(
+		html.Ruby(
 			ui.Text("B"),
 			inner,
-			ui.Rt(ui.Text("z")),
+			html.Rt(ui.Text("z")),
 		),
 	)
 	d.Body().Append(
@@ -234,4 +258,42 @@ div {
 	start, _ = d.BoxOf(outer)
 	n, _ := d.BoxOf(nested)
 	assert.InDelta(t, 100, n.X-start.X, 0.5, "a ruby in a ruby's base too")
+}
+
+// What Chrome 158 makes of an rt, asked on a page without ember's sheet: some of its style
+// belongs to every rt, the rest to a child of a ruby alone.
+func TestAnRtTakesTheStyleOfWhereItStands(t *testing.T) {
+	const sheet = `
+		.box {
+			font-size: 20px;
+			line-height: 50px;
+			text-indent: 7px;
+			text-align: right;
+			text-emphasis: "x" red;
+		}
+	`
+	names := []string{"line-height", "text-indent", "text-emphasis-style", "font-size", "text-align", "display"}
+	inRuby, inRtc, inSpan, outside := html.Rt(), html.Rt(), html.Rt(), html.Rt()
+	d := usual.Document(css.CSS(sheet))
+	d.Body().Append(html.Div(
+		ui.Class("box"),
+		html.Ruby(inRuby, html.Rtc(inRtc), html.Span(inSpan)),
+		outside,
+	))
+	d.Layout(geom.V2(300, 200))
+
+	valuesOf := func(n *ui.Node) []string {
+		values := make([]string, len(names))
+		for i, name := range names {
+			values[i], _ = css.ComputedValue(d, n, name)
+		}
+
+		return values
+	}
+	plain := []string{"normal", "0px", "none", "20px", "right", "inline"}
+
+	assert.Equal(t, []string{"normal", "0px", "none", "10px", "start", "ruby-text"}, valuesOf(inRuby))
+	assert.Equal(t, plain, valuesOf(inRtc), "in an rtc")
+	assert.Equal(t, plain, valuesOf(inSpan), "in a span")
+	assert.Equal(t, plain, valuesOf(outside), "outside a ruby")
 }

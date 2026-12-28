@@ -3,6 +3,8 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -24,13 +26,13 @@ func (l *live) submitted() []*ui.Node {
 }
 
 func TestASubmitButtonMarksItsFormsFieldsAndStopsOnTheFirstInvalid(t *testing.T) {
-	name := ui.Input(ui.Attr("required", ""))
-	code := ui.Input(ui.Attr("pattern", "[a-z]+"), ui.Value("9"))
-	note := ui.Input(ui.Value("ok"))
-	send := ui.Button(ui.Text("Send"))
-	form := ui.Form(name, code, note, send)
-	outside := ui.Input(ui.Attr("required", ""))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(userValiditySheet)}, form, outside)
+	name := html.Input(ui.Attr("required", ""))
+	code := html.Input(ui.Attr("pattern", "[a-z]+"), ui.Value("9"))
+	note := html.Input(ui.Value("ok"))
+	send := html.Button(ui.Text("Send"))
+	form := html.Form(name, code, note, send)
+	outside := html.Input(ui.Attr("required", ""))
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(userValiditySheet)}, form, outside)
 	assert.Equal(t, paintedBlue, l.colorOf(t, name), "nothing before the submission")
 
 	l.clickAt(send)
@@ -48,11 +50,11 @@ func TestASubmitButtonMarksItsFormsFieldsAndStopsOnTheFirstInvalid(t *testing.T)
 }
 
 func TestEnterInAFieldClicksItsFormsSubmitButton(t *testing.T) {
-	name := ui.Input()
-	other := ui.Input(ui.Attr("required", ""))
-	send := ui.Button(ui.Text("Send"))
-	form := ui.Form(name, other, send)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(userValiditySheet)}, form)
+	name := html.Input()
+	other := html.Input(ui.Attr("required", ""))
+	send := html.Button(ui.Text("Send"))
+	form := html.Form(name, other, send)
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(userValiditySheet)}, form)
 	l.clickAt(name)
 	l.typed("a")
 	l.key(input.KeyEnter)
@@ -69,14 +71,14 @@ func TestEnterSubmitsAFormWithoutAButtonOnlyWhenItHasOneField(t *testing.T) {
 	}{{"one field", 1, true}, {"two fields", 2, false}} {
 		var fields []*ui.Node
 		for range c.fields {
-			fields = append(fields, ui.Input())
+			fields = append(fields, html.Input())
 		}
 		args := make([]ui.Arg, 0, len(fields)+1)
 		for _, f := range fields {
 			args = append(args, f)
 		}
-		args = append(args, ui.Input(ui.Type("checkbox")))
-		form := ui.Form(args...)
+		args = append(args, html.Input(ui.Type("checkbox")))
+		form := html.Form(args...)
 		l := liveDoc(t, form)
 		l.clickAt(fields[0])
 		l.typed("a")
@@ -86,8 +88,8 @@ func TestEnterSubmitsAFormWithoutAButtonOnlyWhenItHasOneField(t *testing.T) {
 }
 
 func TestADisabledDefaultButtonBlocksEnter(t *testing.T) {
-	name := ui.Input()
-	form := ui.Form(name, ui.Button(ui.Disabled(), ui.Text("Send")), ui.Button(ui.Text("Other")))
+	name := html.Input()
+	form := html.Form(name, html.Button(ui.Disabled(), ui.Text("Send")), html.Button(ui.Text("Other")))
 	l := liveDoc(t, form)
 	l.clickAt(name)
 	l.typed("a")
@@ -96,12 +98,12 @@ func TestADisabledDefaultButtonBlocksEnter(t *testing.T) {
 }
 
 func TestNovalidateSubmitsAnInvalidFormButMarksItsFields(t *testing.T) {
-	name := ui.Input(ui.Attr("required", ""))
-	form := ui.Form(ui.Attr("novalidate", ""), name)
-	plain := ui.Input(ui.Attr("required", ""))
-	skip := ui.Button(ui.Attr("formnovalidate", ""), ui.Text("Skip"))
-	other := ui.Form(plain, skip)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(userValiditySheet)}, form, other)
+	name := html.Input(ui.Attr("required", ""))
+	form := html.Form(ui.Attr("novalidate", ""), name)
+	plain := html.Input(ui.Attr("required", ""))
+	skip := html.Button(ui.Attr("formnovalidate", ""), ui.Text("Skip"))
+	other := html.Form(plain, skip)
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(userValiditySheet)}, form, other)
 	l.doc.RequestSubmit(form)
 	l.frames(1)
 	assert.Equal(t, paintedRed, l.colorOf(t, name))
@@ -111,11 +113,11 @@ func TestNovalidateSubmitsAnInvalidFormButMarksItsFields(t *testing.T) {
 }
 
 func TestAnEmailsDomainIsReadInPunycodeUnlessTheProgramSetIt(t *testing.T) {
-	typed := ui.Input(ui.Type("email"))
-	given := ui.Input(ui.Type("email"), ui.Value("x@bücher.de"))
-	set := ui.Input(ui.Type("email"))
-	many := ui.Input(ui.Type("email"), ui.Attr("multiple", ""), ui.Value("x@bücher.de, y@é.fr"))
-	local := ui.Input(ui.Type("email"), ui.Value("ü@a.de"))
+	typed := html.Input(ui.Type("email"))
+	given := html.Input(ui.Type("email"), ui.Value("x@bücher.de"))
+	set := html.Input(ui.Type("email"))
+	many := html.Input(ui.Type("email"), ui.Attr("multiple", ""), ui.Value("x@bücher.de, y@é.fr"))
+	local := html.Input(ui.Type("email"), ui.Value("ü@a.de"))
 	l := liveDoc(t, typed, given, set, many, local)
 	l.doc.SetValue(set, "x@bücher.de")
 	l.clickAt(typed)

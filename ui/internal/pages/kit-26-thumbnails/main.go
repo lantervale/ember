@@ -7,10 +7,12 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 //go:embed panel.png
@@ -24,7 +26,7 @@ body { background-color: var(--window-color); padding: 16px; display: flex; flex
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "panel.png": {Data: panel}}
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(files, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(files, "page.css"))
 	cells := []*ui.Node{
 		kit.Thumbnail("walls.tsj", "panel.png"),
 		kit.Thumbnail("floor.tsj", "panel.png"),

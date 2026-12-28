@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -14,9 +15,9 @@ import (
 // A page's script setting a dialog's open attribute opens it, not modal,
 // as dialog.show() does: it is drawn and takes presses.
 func TestTheOpenAttributeSetByThePageOpensADialog(t *testing.T) {
-	inside := ui.Button(ui.Text("Inside"))
-	dlg := ui.Dialog(inside)
-	outside := ui.Button(ui.Text("Outside"))
+	inside := html.Button(ui.Text("Inside"))
+	dlg := html.Dialog(inside)
+	outside := html.Button(ui.Text("Outside"))
 	l := liveDoc(t, outside, dlg)
 	require.False(t, l.doc.Open(dlg))
 
@@ -36,8 +37,8 @@ func TestTheOpenAttributeSetByThePageOpensADialog(t *testing.T) {
 // Removing the attribute closes the dialog, modal or not, without Closed,
 // and the page behind a modal one is live again.
 func TestTheOpenAttributeRemovedByThePageClosesADialog(t *testing.T) {
-	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
-	outside := ui.Button(ui.Text("Outside"))
+	dlg := html.Dialog(html.Button(ui.Text("OK")))
+	outside := html.Button(ui.Text("Outside"))
 	l := liveDoc(t, outside, dlg)
 	l.doc.ShowModal(dlg)
 	l.frames(2)
@@ -57,9 +58,9 @@ func TestTheOpenAttributeRemovedByThePageClosesADialog(t *testing.T) {
 // the focus trap, but Escape reaches the page, as BackPressed on the
 // focused element, and closes nothing.
 func TestAModalTheCallerClosesHearsEscapeAsBack(t *testing.T) {
-	ok := ui.Button(ui.Text("OK"))
-	dlg := ui.Dialog(ok)
-	outside := ui.Button(ui.Text("Outside"))
+	ok := html.Button(ui.Text("OK"))
+	dlg := html.Dialog(ok)
+	outside := html.Button(ui.Text("Outside"))
 	l := liveDoc(t, outside, dlg)
 	var backs world.Reader[ui.BackPressed]
 	backs.Read(l.w)
@@ -94,7 +95,7 @@ func TestAModalTheCallerClosesHearsEscapeAsBack(t *testing.T) {
 // CallerCloses holds for that showing only: shown again without it, the
 // dialog closes on Escape.
 func TestCallerClosesHoldsForOneShowing(t *testing.T) {
-	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
+	dlg := html.Dialog(html.Button(ui.Text("OK")))
 	l := liveDoc(t, dlg)
 	l.doc.ShowModal(dlg, ui.CallerCloses())
 	l.frames(2)
@@ -112,7 +113,7 @@ func TestCallerClosesHoldsForOneShowing(t *testing.T) {
 // which reads them to hand them to the page's scripts; a modal of ui's
 // own captures them.
 func TestAModalTheCallerClosesLeavesTheKeysToTheProgram(t *testing.T) {
-	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
+	dlg := html.Dialog(html.Button(ui.Text("OK")))
 	l := liveDoc(t, dlg)
 	in := l.win.Input()
 	l.doc.ShowModal(dlg, ui.CallerCloses())

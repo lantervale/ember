@@ -13,6 +13,9 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -59,7 +62,7 @@ func sky() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"t.css":   {Data: []byte(sheet)},
 		"sky.png": {Data: sky()},
 	}, "t.css"))
@@ -68,20 +71,20 @@ func main() {
 	for _, turn := range turns {
 		for _, k := range kinds {
 			if k == "img" {
-				d.Body().Append(ui.Img(ui.Attr("src", "sky.png"), ui.Class("b", turn)))
+				d.Body().Append(html.Img(ui.Attr("src", "sky.png"), ui.Class("b", turn)))
 				continue
 			}
-			d.Body().Append(ui.Div(ui.Class("b", k, turn)))
+			d.Body().Append(html.Div(ui.Class("b", k, turn)))
 		}
 	}
 	for _, k := range []string{"stop", "stops"} {
-		d.Body().Append(ui.Div(ui.Class("b", k)))
+		d.Body().Append(html.Div(ui.Class("b", k)))
 	}
 	for _, turn := range turns {
-		d.Body().Append(ui.Div(ui.Class("b", "stops", turn)))
+		d.Body().Append(html.Div(ui.Class("b", "stops", turn)))
 	}
 	for _, turn := range turns {
-		d.Body().Append(ui.Div(ui.Class("b", "framed", turn)))
+		d.Body().Append(html.Div(ui.Class("b", "framed", turn)))
 	}
 	pages.Run(d, 660, 380)
 }

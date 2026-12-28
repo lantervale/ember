@@ -9,11 +9,12 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 // The palette, for color.Hex: the UI pack's wood and parchment on a dark
@@ -33,35 +34,6 @@ const (
 	width, height = 640, 440
 	HUDLeft       = 410
 )
-
-// css lays the HUD out; adventure/adventure.css gives it its look.
-const css = `html, body { height: 100%; }
-body { display: flex; align-items: center; justify-content: center; background: transparent; }
-#stage { width: 640px; height: 440px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end;
-  padding-right: 16px; pointer-events: none; }
-#side { width: 214px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
-.title { height: 64px; display: flex; align-items: center; justify-content: center; }
-.stats { display: flex; gap: 8px; }
-.stat { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
-.key { display: flex; align-items: center; gap: 6px; }
-.key.wide { grid-column: 1 / -1; }
-.prompts { display: flex; }
-.prompts img { width: 32px; height: 32px; }
-.pad { display: none; }
-body.gamepad .pad { display: flex; }
-body.gamepad .kb { display: none; }
-dialog.over { width: 300px; padding: 0; }
-.over-body { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.over-title, .over-message { text-align: center; }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.setting-name { width: 60px; }
-input.volume { flex: 1; height: 18px; }
-.level { width: 40px; text-align: right; }
-.ranks { display: flex; flex-direction: column; gap: 4px; }
-.rank { display: flex; gap: 12px; }
-.place { width: 20px; }
-.points { flex: 1; }`
 
 // Window is a game's window: the same size, title style and background.
 func Window(title string) *platform.Window {
@@ -89,40 +61,45 @@ var skin embed.FS
 // HUD is a game's document for the column beside the board, in Kenney's UI
 // Pack - Pixel Adventure (adventure/CREDITS.md) over the layout.
 func HUD() *ui.Document {
-	adventure, err := fs.Sub(skin, "adventure")
+	pack, err := fs.Sub(skin, "adventure")
 	if err != nil {
 		panic(err) // an embedded folder that is always there
 	}
-	return ui.NewDocument(kit.Theme(), ui.CSS(css), ui.Stylesheet(adventure, "adventure.css"), ui.Images(adventure))
+	return kit.NewDocument(
+		ui.Styles(layout()),
+		ui.Styles(adventure()),
+		ui.FontFace(silkscreen, pack, "silkscreen.ttf"),
+		ui.Images(pack),
+	)
 }
 
 // Side is the HUD's column: the game's name, then its parts, on a stage the
 // window's size that Fit scales with the board.
 func Side(name string, parts ...*ui.Node) *ui.Node {
-	title := ui.Div(ui.Class("title"),
-		ui.Span(ui.Class("banner-left")), ui.Span(ui.Class("banner-right")), ui.Span(ui.Class("name"), ui.Text(name)))
-	side := ui.Div(ui.ID("side"), title)
+	title := html.Div(ui.Class("title"),
+		html.Span(ui.Class("banner-left")), html.Span(ui.Class("banner-right")), html.Span(ui.Class("name"), ui.Text(name)))
+	side := html.Div(ui.ID("side"), title)
 	side.Append(parts...)
-	return ui.Div(ui.ID("stage"), side)
+	return html.Div(ui.ID("stage"), side)
 }
 
 // Stat is a small card with a name and a number; set the value's text to
 // change it.
 func Stat(name, id string) (*ui.Node, *ui.Node) {
-	value := ui.Span(ui.Class("value"), ui.ID(id), ui.Text("0"))
-	return ui.Div(ui.Class("stat"), ui.Span(ui.Class("label"), ui.Text(name)), value), value
+	value := html.Span(ui.Class("value"), ui.ID(id), ui.Text("0"))
+	return html.Div(ui.Class("stat"), html.Span(ui.Class("label"), ui.Text(name)), value), value
 }
 
 // Stats lines cards up side by side.
 func Stats(cards ...*ui.Node) *ui.Node {
-	row := ui.Div(ui.Class("stats"))
+	row := html.Div(ui.Class("stats"))
 	row.Append(cards...)
 	return row
 }
 
 // Card is a named card holding other content, as a Stat holds a number.
 func Card(name string, content *ui.Node) *ui.Node {
-	return ui.Div(ui.Class("stat"), ui.Span(ui.Class("label"), ui.Text(name)), content)
+	return html.Div(ui.Class("stat"), html.Span(ui.Class("label"), ui.Text(name)), content)
 }
 
 // AgainButtons start a new game in every game: N or the pad's View button.
@@ -154,10 +131,10 @@ type Control struct {
 // takes a whole line), with the keyboard's prompts or,
 // once a gamepad was used, the pad's (Fit switches them).
 func Controls(controls ...Control) *ui.Node {
-	list := ui.Div(ui.Class("keys"))
+	list := html.Div(ui.Class("keys"))
 	for _, c := range controls {
-		line := ui.Div(ui.Class("key"), prompts("kb", "key-", c.Keys), prompts("pad", "pad-", c.Pad),
-			ui.Span(ui.Text(c.Does)))
+		line := html.Div(ui.Class("key"), prompts("kb", "key-", c.Keys), prompts("pad", "pad-", c.Pad),
+			html.Span(ui.Text(c.Does)))
 		if max(len(c.Keys), len(c.Pad)) > 2 {
 			line.AddClass("wide")
 		}
@@ -167,9 +144,9 @@ func Controls(controls ...Control) *ui.Node {
 }
 
 func prompts(class, prefix string, names []string) *ui.Node {
-	row := ui.Span(ui.Class("prompts", class))
+	row := html.Span(ui.Class("prompts", class))
 	for _, n := range names {
-		row.Append(ui.Img(ui.Attr("src", "prompts/"+prefix+n+".png"), ui.Attr("alt", n)))
+		row.Append(html.Img(ui.Attr("src", "prompts/"+prefix+n+".png"), ui.Attr("alt", n)))
 	}
 	return row
 }
@@ -177,7 +154,7 @@ func prompts(class, prefix string, names []string) *ui.Node {
 // NewGame is the button that starts again. It gives the focus back, so the
 // arrows go to the game rather than move between buttons.
 func NewGame(doc *ui.Document, again func()) *ui.Node {
-	return ui.Button(ui.Class("new"), ui.ID("new-game"), ui.Text("New game"), ui.OnClick(func() {
+	return html.Button(ui.Class("new"), ui.ID("new-game"), ui.Text("New game"), ui.OnClick(func() {
 		again()
 		doc.Focus(nil)
 	}))
@@ -187,12 +164,12 @@ func NewGame(doc *ui.Document, again func()) *ui.Node {
 // runs when the player asks for a new game. Append it to the body, set its
 // message with SetGameOver and show it with ShowModal.
 func GameOver(again func()) *ui.Node {
-	button := ui.Button(ui.Class("new"), ui.Text("New game"), ui.Value("again"),
+	button := html.Button(ui.Class("new"), ui.Text("New game"), ui.Value("again"),
 		ui.Attr("formmethod", "dialog"), ui.Attr("autofocus", ""))
-	over := ui.Dialog(ui.Class("over"), ui.Attr("aria-label", "Game over"),
-		ui.Div(ui.Class("over-body"),
-			ui.Div(ui.Class("over-title"), ui.Text("Game over")),
-			ui.P(ui.Class("over-message"), ui.ID("over-message")),
+	over := html.Dialog(ui.Class("over"), ui.Attr("aria-label", "Game over"),
+		html.Div(ui.Class("over-body"),
+			html.Div(ui.Class("over-title"), ui.Text("Game over")),
+			html.P(ui.Class("over-message"), ui.ID("over-message")),
 			button))
 	ui.On(over, ui.EventClose, func(e ui.Event) {
 		if e.Value == "again" {

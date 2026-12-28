@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -29,8 +30,8 @@ type Render struct {
 
 // Renderer draws pages in worker processes: Binary run with Args is an
 // ember program reading "path\tpicture" lines on its standard input
-// (command run with -worker). A page that takes longer than Timeout, or
-// whose worker dies, fails, and a new worker takes the next.
+// (command run with -worker). A page whose worker dies fails, and so does
+// one that takes longer than Timeout twice; a new worker takes the next.
 type Renderer struct {
 	Binary  string
 	Args    []string
@@ -40,6 +41,11 @@ type Renderer struct {
 	Timeout time.Duration
 	// Progress, when set, is told of each page done.
 	Progress func(done, total int)
+	// Hung, when set, is told of each page that took longer than Timeout
+	// and is drawn once more: its path, and where its worker was.
+	Hung func(page, detail string)
+	// telling holds Hung to one page at a time.
+	telling sync.Mutex
 }
 
 // Picture is the file p's picture is drawn to.
@@ -120,59 +126,141 @@ func (w *worker) stop() {
 	_ = w.cmd.Wait()
 }
 
-// drain draws the pages of queue one at a time in worker n, starting a
-// new worker after one that died or hung.
-func (r *Renderer) drain(ctx context.Context, n int, queue <-chan string, record func(string, Render)) {
-	var w *worker
-	defer func() {
-		if w != nil {
-			w.stop()
-		}
-	}()
-	for p := range queue {
-		if ctx.Err() != nil {
-			record(p, Render{Kind: Failed, Detail: "cancelled"})
-			continue
-		}
-		if w == nil {
-			var err error
-			if w, err = r.start(ctx, n); err != nil {
-				record(p, Render{Kind: Failed, Detail: "worker: " + err.Error()})
-				continue
-			}
-		}
-		picture := r.Picture(p)
-		_ = os.Remove(picture)
-		if _, err := fmt.Fprintf(w.in, "%s\t%s\n", p, picture); err != nil {
-			record(p, Render{Kind: Failed, Detail: "worker: " + err.Error()})
-			w.stop()
-			w = nil
-			continue
-		}
+// traceWait is the longest a worker that hung is given to say where its goroutines are.
+const traceWait = 10 * time.Second
+
+// trace ends the worker and returns what it wrote last: where each of its goroutines was,
+// which the Go runtime writes for SIGQUIT, but on Windows, which has no such signal.
+func (w *worker) trace() string {
+	if err := w.cmd.Process.Signal(syscall.SIGQUIT); err != nil {
+		return w.stderr.String()
+	}
+
+	giveUp := time.After(traceWait)
+	for {
 		select {
-		case line, ok := <-w.replies:
-			if !ok {
-				w.stop()
-				record(p, Render{Kind: Failed, Detail: "crashed: " + lastLine(w.stderr.String())})
-				w = nil
-				continue
+		case _, open := <-w.replies:
+			if !open {
+				return w.finalWords()
 			}
-			kind, rest, _ := strings.Cut(line, "\t")
-			_, detail, _ := strings.Cut(rest, "\t")
-			rd := Render{Kind: kind, Detail: detail}
-			if kind == Drawn {
-				rd.Picture = picture
-			}
-			record(p, rd)
-		case <-time.After(r.Timeout):
-			record(p, Render{Kind: Failed, Detail: fmt.Sprintf("timed out after %s", r.Timeout)})
-			w.stop()
-			w = nil
+		case <-giveUp:
+			return w.stderr.String()
 		}
 	}
 }
 
-// tail keeps the last few kilobytes written to it.
+// finalWords is what a worker that closed its output wrote last, once it is gone.
+func (w *worker) finalWords() string {
+	_ = w.cmd.Wait()
+
+	return w.stderr.String()
+}
+
+// writeTrace keeps trace in the file it returns, beside where the picture of p would be.
+func (r *Renderer) writeTrace(p, trace string) (string, error) {
+	path := strings.TrimSuffix(r.Picture(p), ".png") + ".hung.txt"
+
+	return path, os.WriteFile(path, []byte(trace), 0o600)
+}
+
+// drain draws the pages of queue one at a time in worker n, starting a
+// new worker after one that died or hung. A page that hung is drawn once
+// more: a page seldom hangs for what is in it, and one that does hangs
+// again.
+func (r *Renderer) drain(ctx context.Context, n int, queue <-chan string, record func(string, Render)) {
+	h := &hand{r: r, n: n}
+	defer h.letGo()
+
+	for p := range queue {
+		drawn, hung := h.draw(ctx, p)
+		if hung {
+			r.tellHung(p, drawn.Detail)
+			drawn, _ = h.draw(ctx, p)
+		}
+		record(p, drawn)
+	}
+}
+
+// tellHung tells Hung, when it is set, of a page to draw again.
+func (r *Renderer) tellHung(p, detail string) {
+	if r.Hung == nil {
+		return
+	}
+
+	r.telling.Lock()
+	defer r.telling.Unlock()
+	r.Hung(p, detail)
+}
+
+// hand draws pages in one worker at a time, the nth.
+type hand struct {
+	r *Renderer
+	n int
+	w *worker
+}
+
+// letGo stops the worker, if there is one.
+func (h *hand) letGo() {
+	if h.w != nil {
+		h.w.stop()
+	}
+	h.w = nil
+}
+
+// draw draws page p, and reports whether its worker hung.
+func (h *hand) draw(ctx context.Context, p string) (Render, bool) {
+	if ctx.Err() != nil {
+		return Render{Kind: Failed, Detail: "cancelled"}, false
+	}
+	if h.w == nil {
+		w, err := h.r.start(ctx, h.n)
+		if err != nil {
+			return Render{Kind: Failed, Detail: "worker: " + err.Error()}, false
+		}
+		h.w = w
+	}
+
+	picture := h.r.Picture(p)
+	_ = os.Remove(picture)
+	if _, err := fmt.Fprintf(h.w.in, "%s\t%s\n", p, picture); err != nil {
+		h.letGo()
+		return Render{Kind: Failed, Detail: "worker: " + err.Error()}, false
+	}
+
+	select {
+	case line, open := <-h.w.replies:
+		if !open {
+			said := h.w.stderr
+			h.letGo()
+			return Render{Kind: Failed, Detail: "crashed: " + lastLine(said.String())}, false
+		}
+		return readReply(line, picture), false
+	case <-time.After(h.r.Timeout):
+		detail := fmt.Sprintf("timed out after %s", h.r.Timeout)
+		if trace, err := h.r.writeTrace(p, h.w.trace()); err == nil {
+			detail += ", its worker's goroutines in " + trace
+		}
+		h.letGo()
+		return Render{Kind: Failed, Detail: detail}, true
+	}
+}
+
+// readReply is what a worker's line says of the page drawn to picture.
+func readReply(line, picture string) Render {
+	kind, rest, _ := strings.Cut(line, "\t")
+	_, detail, _ := strings.Cut(rest, "\t")
+	drawn := Render{Kind: kind, Detail: detail}
+	if kind == Drawn {
+		drawn.Picture = picture
+	}
+
+	return drawn
+}
+
+// tailKept is how much a tail keeps: the trace of a worker's goroutines whole.
+const tailKept = 1 << 20
+
+// tail keeps the last tailKept bytes written to it.
 type tail struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -188,9 +276,9 @@ func (t *tail) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.buf.Write(p)
-	if t.buf.Len() > 8<<10 {
+	if t.buf.Len() > 2*tailKept {
 		b := t.buf.Bytes()
-		keep := append([]byte(nil), b[len(b)-4<<10:]...)
+		keep := append([]byte(nil), b[len(b)-tailKept:]...)
 		t.buf.Reset()
 		t.buf.Write(keep)
 	}

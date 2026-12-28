@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // insetSides are top, right, bottom and left by name, in the order of a
@@ -52,6 +52,20 @@ func (d *Document) resolvedInset(n *Node, name string) (string, bool) {
 	case computed.Static:
 	}
 	return "", false
+}
+
+// optionLength is the inset, size or margin name of the position option n's anchors
+// placed it by, false where its own declarations stand.
+func (d *Document) optionLength(n *Node, name string) (computed.Length, bool) {
+	if d.tree == nil {
+		return computed.Length{}, false
+	}
+	b := d.tree.Of[n]
+	if b == nil || b.Option == nil {
+		return computed.Length{}, false
+	}
+
+	return b.Option.Length(name)
 }
 
 func sidesOf(s computed.Sides[computed.Length]) [4]computed.Length {
@@ -105,13 +119,13 @@ func (d *Document) placedInset(n *Node, st *computed.Computed, side int, own, ac
 func (d *Document) containingBlock(n *Node, st *computed.Computed) *Node {
 	for p := n.Parent(); p != nil; p = p.Parent() {
 		ps := dom.Data(p).Style
-		if ps == nil || d.tree.Of[p] == nil {
-			continue
+		if ps == nil || ps.Display == computed.Contents || d.tree.Of[p] == nil {
+			continue // one of display: contents has no box to hold another in
 		}
 		if ps.HoldsFixed() {
 			return p
 		}
-		if st.Position == computed.Absolute && ps.Position != computed.Static {
+		if st.Position == computed.Absolute && ps.HoldsAbsolute() {
 			return p
 		}
 	}

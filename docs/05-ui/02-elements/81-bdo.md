@@ -3,7 +3,7 @@
 ![The rune reads NEPO, drawn left to right as written](bdo.png "ember · bdo")
 
 ```go
-ui.P(ui.Text("The rune reads "), ui.Bdo(ui.Attr("dir", "rtl"), ui.Text("NEPO")), ui.Text("."))
+html.P(ui.Text("The rune reads "), html.Bdo(ui.Attr("dir", "rtl"), ui.Text("NEPO")), ui.Text("."))
 ```
 
 | Attribute | |

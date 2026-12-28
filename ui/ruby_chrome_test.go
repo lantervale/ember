@@ -5,9 +5,12 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestARubyStandsItsAnnotationsOverItsBasesAsChromes lays rubies out of
@@ -21,7 +24,7 @@ import (
 // annotation reach into the margin above its line and into the leading
 // of the line before (docs/05-ui/10-missing.md).
 func TestARubyStandsItsAnnotationsOverItsBasesAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 body {
   margin: 0;
   padding: 8px;
@@ -55,24 +58,24 @@ div {
 `))
 	// pair is a ruby of one base and its annotation.
 	pair := func(base, annotation string) *ui.Node {
-		rt := ui.Span(
+		rt := html.Span(
 			ui.Class("t"),
 			ui.Text(annotation),
 		)
 
-		return ui.Span(
+		return html.Span(
 			ui.Class("r"),
 			ui.Text(base),
 			rt,
 		)
 	}
 	rt := func(text string) *ui.Node {
-		return ui.Span(
+		return html.Span(
 			ui.Class("t"),
 			ui.Text(text),
 		)
 	}
-	pairs := ui.Span(
+	pairs := html.Span(
 		ui.Class("r"),
 		ui.Text("one"),
 		rt("1"),
@@ -81,39 +84,39 @@ div {
 		ui.Text("three"),
 		rt("3"),
 	)
-	alone := ui.Span(
+	alone := html.Span(
 		ui.Class("r"),
 		ui.Text("alone"),
 	)
 
 	d.Body().Append(
-		ui.Div(
+		html.Div(
 			ui.Text("before "),
 			pair("base", "ann"),
 			ui.Text(" after"),
 		),
-		ui.Div(pair("wide base", "ann")),
-		ui.Div(
+		html.Div(pair("wide base", "ann")),
+		html.Div(
 			ui.Class("short"),
 			pair("base", "ann"),
 			ui.Text(" taller"),
 		),
-		ui.Div(pairs),
-		ui.Div(alone),
-		ui.Div(
+		html.Div(pairs),
+		html.Div(alone),
+		html.Div(
 			ui.Class("under"),
 			pair("base", "under"),
 			ui.Text(" after"),
 		),
-		ui.Div(
+		html.Div(
 			ui.Class("tall"),
 			pair("base", "ann"),
 			ui.Text(" held by the leading"),
 		),
-		ui.Div(ui.Text("plain line")),
+		html.Div(ui.Text("plain line")),
 	)
 	size := geom.V2(500, 400)
-	rep := chrome.MatchScaled(t, d, size, 1)
+	rep := uichrome.MatchScaled(t, d, size, 1)
 
 	t.Logf("%d boxes, max delta %.3f pt", rep.Boxes, rep.MaxDelta)
 }

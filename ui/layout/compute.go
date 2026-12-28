@@ -4,8 +4,8 @@ import (
 	"math"
 	"slices"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 type runMode uint8
@@ -13,7 +13,6 @@ type runMode uint8
 const (
 	performLayout runMode = iota
 	computeSize
-	performHiddenLayout
 )
 
 type sizingMode uint8
@@ -72,6 +71,9 @@ type input struct {
 	probe bool
 	// clamp is what a line clamp asks of a block in its flow.
 	clamp clampIn
+	// trimEnd is set where the block's end meets an edge that trims the margins ending
+	// there (margin-trim).
+	trimEnd bool
 }
 
 // clampIn is what a line clamp asks of a block in the flow of the box clamping its lines:
@@ -256,6 +258,12 @@ type output struct {
 	// clamp fell in it: its height then ends below the clamp's line.
 	lines   int
 	clamped bool
+	// moved is how far down the block's own layout moved its place in its formatting
+	// context, its blocks' margins collapsed through its top: what follows it reads the
+	// context from there, a layout from the cache as much as one performed. reach is
+	// the highest a child's margins alone placed it, from the block's top (blockResult).
+	moved float32
+	reach float32
 }
 
 func sizeOutput(s size) output {
@@ -333,9 +341,6 @@ func (t *tree) computeChild(n *node, in input) output { return t.computeChildIn(
 
 // computeChildIn is computeChild for a block laid out in its parent's formatting context.
 func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
-	if in.run == performHiddenLayout {
-		return t.hidden(n)
-	}
 	if n.inner != nil && !n.inside {
 		return t.turnedLayout(n, in)
 	}
@@ -348,22 +353,27 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	// Among floats a layout is the context's as much as the node's: a node that places
 	// floats for what follows is laid out each time, one that reads them alone holds
-	// among the same floats, seen from where it stands.
+	// among the same floats, seen from where its content reaches.
 	places := ctx != nil && (n.holdsFloats || n.inline.pendingFloats())
-	var seen *floatsSeen
+	var floats floatsView
 	if ctx != nil && !places && ctx.hasFloats() {
-		seen = ctx.seen()
+		floats = floatsView{ctx: *ctx, among: true}
 	}
 	if !places {
-		if out, ok := n.cache.get(key, seen); ok {
+		if out, ok := n.cache.get(key, floats); ok {
+			if ctx != nil {
+				ctx.y += out.moved
+			}
 			return out
 		}
 	}
-	placed := 0
+	placed, entered := 0, float32(0)
 	if ctx != nil {
-		placed = ctx.bfc.floats.placed
+		placed, entered = ctx.bfc.floats.placed, ctx.y
 	}
+	laidOut := t.laidOut
 	if in.run == performLayout {
+		t.laidOut++
 		n.performed = t.gen
 		t.touch(n)
 		if done := t.timing(n); done != nil {
@@ -381,9 +391,20 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout {
 		t.oofLayout(n, &out)
+	} else if t.laidOut != laidOut {
+		// measuring n has laid out boxes in it (an inline block, to know its baseline):
+		// they no longer stand as its last layout left them
+		n.cache.hasFinal = false
 	}
-	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
-		n.cache.store(key, out, seen)
+	if ctx != nil {
+		out.moved = ctx.y - entered
+	}
+	switch {
+	case !places && (ctx == nil || ctx.bfc.floats.placed == placed):
+		n.cache.store(key, out, floats)
+	case in.run == performLayout:
+		// what n holds stands as this layout left it, no longer as the one kept did
+		n.cache.hasFinal = false
 	}
 	return out
 }
@@ -459,7 +480,6 @@ func (n *node) fitGutter(out output) bool {
 	g := n.ownGutter()
 	port := out.size.sub(n.borders().sum()).sub(size{g.x, g.y})
 	r := out.overflow.rect
-	const slack = 0.01
 	changed := false
 	fit := func(auto bool, room *float32, bar float32, overflows bool) {
 		switch {
@@ -473,28 +493,23 @@ func (n *node) fitGutter(out output) bool {
 		}
 	}
 	auto := st.Overflow.Height == computed.OverflowAuto && !st.GutterStable
-	fit(auto, &n.gutter.w, st.ScrollbarWidth, r.b-r.t > port.h+slack)
-	fit(st.Overflow.Width == computed.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, r.r-r.l > port.w+slack)
+	fit(auto, &n.gutter.w, st.ScrollbarWidth, box.Overflows(r.b-r.t, port.h))
+	fit(st.Overflow.Width == computed.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, box.Overflows(r.r-r.l, port.w))
 	return changed
 }
 
+// hidden is the layout of an element of display: none, which has no size and, in this tree,
+// nothing under it (build).
 func (t *tree) hidden(n *node) output {
 	n.cache.clear()
 	n.unrounded = placed{}
 	n.hoisted = nil
+	if n.row != nil {
+		// its cells lose their places, and are placed again when it shows
+		n.row.placed = false
+	}
 	t.touch(n)
-	in := input{
-		run:             performHiddenLayout,
-		sizing:          inherentSize,
-		axis:            axisBoth,
-		known:           noSize,
-		knownIsDefinite: bools{true, true},
-		parent:          noSize,
-		avail:           maxContentSpaces,
-	}
-	for _, c := range n.kids {
-		t.computeChild(c, in)
-	}
+
 	return sizeOutput(size{})
 }
 
@@ -623,10 +638,9 @@ func (t *tree) touch(n *node) {
 // round lays every box on whole points, Taffy's round_layout: edges are rounded where they
 // fall in the root's space, so neighbours never gap or overlap; a still node's subtree
 // stands as the last rounding left it (keepLayout).
-func (t *tree) roundLayout(n *node) { t.roundIn(n, point{}, false) }
+func (t *tree) roundLayout(n *node) { t.roundIn(n, point{}) }
 
-// roundIn is roundLayout under a display: none ancestor when hidden, as keepIn.
-func (t *tree) roundIn(n *node, cumulative point, hidden bool) {
+func (t *tree) roundIn(n *node, cumulative point) {
 	u := n.laid()
 	x, y := cumulative.x+u.location.x, cumulative.y+u.location.y
 	if t.stillAt(n, point{x, y}, u) {
@@ -646,14 +660,13 @@ func (t *tree) roundIn(n *node, cumulative point, hidden bool) {
 	}
 	n.final = l
 	n.absolute = point{round(x), round(y)}
-	hidden = hidden || n.st.Display == computed.DisplayNone
 	for _, c := range n.kids {
-		if hidden || !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
-			t.roundIn(c, point{x, y}, hidden)
+		if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
+			t.roundIn(c, point{x, y})
 		}
 	}
 	for _, c := range n.hoisted {
-		t.roundIn(c, point{x, y}, hidden)
+		t.roundIn(c, point{x, y})
 	}
 }
 

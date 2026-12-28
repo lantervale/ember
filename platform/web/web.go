@@ -93,7 +93,9 @@ func (r *runner) run() error {
 		return err
 	}
 	view := fitTo(&fitter{canvas: canvas, win: win, surface: surface, dev: dev, scale: scale, own: win.Size()})
-	shared := wgpu.Share(r.world, dev, ad.Info())
+	info := ad.Info()
+	js.Global().Set("emberAdapter", info.Description+" ("+info.Vendor+", "+info.Architecture+")")
+	shared := wgpu.Share(r.world, dev, info)
 
 	capturing := os.Getenv("EMBER_CAPTURE") != ""
 	captureFrame := envInt("EMBER_CAPTURE_FRAME", 120)
@@ -135,12 +137,11 @@ func (r *runner) run() error {
 			// game has added its mixer.
 			go r.sound.Start()
 		}
-		t, presentErr := r.present(surface, shared, win)
-		if presentErr != nil {
-			return presentErr
-		}
 		if capturing && frame == captureFrame {
-			return captureTo(dev, t)
+			return r.capture(dev, surface, shared, win)
+		}
+		if presentErr := r.present(surface, shared, win); presentErr != nil {
+			return presentErr
 		}
 		shared.SetTarget(win, nil)
 	}
@@ -148,22 +149,46 @@ func (r *runner) run() error {
 }
 
 // present draws the World's frame into the surface's texture for win,
-// which it gives, still set as win's target.
-func (r *runner) present(surface *wgpu.Surface, shared *wgpu.Shared, win *platform.Window) (*wgpu.Texture, error) {
+// left set as win's target.
+func (r *runner) present(surface *wgpu.Surface, shared *wgpu.Shared, win *platform.Window) error {
 	t, err := surface.Current()
 	if err != nil {
-		return nil, err
+		return err
 	}
+
+	return r.draw(shared, win, t)
+}
+
+// capture draws the frame into a texture of the canvas's size and reads
+// that back, never the canvas's own texture: a read from the canvas texture
+// lost the device under Linux's swiftshader, on GitHub's runner (#1324).
+// The frame is the page's last, so the canvas keeps the one before.
+func (r *runner) capture(dev *wgpu.Device, surface *wgpu.Surface, shared *wgpu.Shared, win *platform.Window) error {
+	canvas, err := surface.Current()
+	if err != nil {
+		return err
+	}
+	target := dev.CreateTexture(canvas.Width, canvas.Height, canvas.Format, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
+	defer target.Release()
+
+	if err = r.draw(shared, win, target); err != nil {
+		return err
+	}
+
+	return captureTo(dev, target)
+}
+
+// draw draws the World's frame into t as win's target, and gives the error
+// no scope caught.
+func (r *runner) draw(shared *wgpu.Shared, win *platform.Window, t *wgpu.Texture) error {
 	shared.SetTarget(win, t)
 	wgpu.Framing(true)
 	wm.SetCurrent(r.world, win)
 	r.world.Present()
 	wm.SetCurrent(r.world, nil)
 	wgpu.Framing(false)
-	if err = wgpu.TakeError(); err != nil {
-		return nil, err
-	}
-	return t, nil
+
+	return wgpu.TakeError()
 }
 
 func openDevice() (*wgpu.Device, *wgpu.Adapter, error) {

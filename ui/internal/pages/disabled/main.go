@@ -6,6 +6,9 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -23,19 +26,19 @@ func controls(off bool) *ui.Node {
 		}
 		return args
 	}
-	return ui.Div(ui.Class("row"),
-		ui.Input(arg(ui.Type("checkbox"), ui.Attr("checked", ""))...),
-		ui.Input(arg(ui.Type("checkbox"))...),
-		ui.Input(arg(ui.Type("radio"), ui.Attr("checked", ""))...),
-		ui.Input(arg(ui.Type("radio"))...),
-		ui.Input(arg(ui.Type("range"), ui.Value("30"))...),
-		ui.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", ""))...),
-		ui.Select(arg(ui.Option(ui.Text("Walls")), ui.Option(ui.Text("Floor")))...),
+	return html.Div(ui.Class("row"),
+		html.Input(arg(ui.Type("checkbox"), ui.Attr("checked", ""))...),
+		html.Input(arg(ui.Type("checkbox"))...),
+		html.Input(arg(ui.Type("radio"), ui.Attr("checked", ""))...),
+		html.Input(arg(ui.Type("radio"))...),
+		html.Input(arg(ui.Type("range"), ui.Value("30"))...),
+		html.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", ""))...),
+		html.Select(arg(html.Option(ui.Text("Walls")), html.Option(ui.Text("Floor")))...),
 	)
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(controls(false), controls(true))
 	pages.Run(d, 480, 110)
 }

@@ -44,12 +44,16 @@ func drawn(t *testing.T, front *draw.List) (*image.RGBA, *webgpu2D) {
 	return img, r
 }
 
-// tooLong draws more vertices than the device's largest buffer holds, red
-// first.
+// tooLong draws more vertices than the device's largest buffer holds: the
+// window red first, then rects outside it, which cost a rasterizer their
+// vertices and no pixel (a software one took minutes, or never ended, on
+// as many full windows, #1337).
 func tooLong(c *draw.List) {
+	c.Rect(geom.Rect{W: 64, H: 64}, color.RGB(1, 0, 0))
+	outside := geom.Rect{X: -10, Y: -10, W: 1, H: 1}
 	for len(c.Vertices)*int(unsafe.Sizeof(draw.Vertex{})) <= maxBuffer {
-		c.Rect(geom.Rect{W: 64, H: 64}, color.RGB(1, 0, 0))
-		c.Rect(geom.Rect{X: -10, Y: -10, W: 1, H: 1}, color.White)
+		c.Rect(outside, color.RGB(1, 0, 0))
+		c.Rect(outside, color.White)
 	}
 }
 

@@ -5,7 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -51,9 +54,9 @@ const rememberedSheet = `body {
 // remembering is a Document holding an element of contain-intrinsic-size
 // classes around a box of 100 by 50.
 func remembering(classes ...string) (*ui.Document, *ui.Node, *ui.Node) {
-	doc := ui.NewDocument(ui.CSS(rememberedSheet))
-	contents := ui.Div(ui.Class("big"))
-	target := ui.Div(ui.Class(append([]string{"test"}, classes...)...), contents)
+	doc := usual.Document(css.CSS(rememberedSheet))
+	contents := html.Div(ui.Class("big"))
+	target := html.Div(ui.Class(append([]string{"test"}, classes...)...), contents)
 	doc.Body().Append(target)
 
 	return doc, target, contents
@@ -126,11 +129,11 @@ func TestARememberedSizeIsForgotten(t *testing.T) {
 	sizeOf(doc, target)
 	ui.Rendered(doc)
 	target.AddClass("skipped")
-	doc.Body().Remove(target)
+	target.Remove()
 	doc.Body().Append(target)
 	assert.Equal(t, geom.V2(100, 50), sizeOf(doc, target), "kept, put back before a rendering")
 
-	doc.Body().Remove(target)
+	target.Remove()
 	ui.Rendered(doc)
 	doc.Body().Append(target)
 	assert.Equal(t, geom.V2(1, 2), sizeOf(doc, target), "forgotten, out of the Document as a rendering ended")
@@ -142,12 +145,12 @@ func TestAnElementUnderDisplayNoneKeepsItsRememberedSize(t *testing.T) {
 	doc, target, _ := remembering("auto-both")
 	sizeOf(doc, target)
 	ui.Rendered(doc)
-	doc.Body().SetStyle("display: none")
+	css.SetStyle(doc.Body(), "display: none")
 	target.RemoveClass("auto-both")
 	sizeOf(doc, target)
 	ui.Rendered(doc)
 
-	doc.Body().SetStyle("")
+	css.SetStyle(doc.Body(), "")
 	target.AddClass("auto-both")
 	target.AddClass("skipped")
 

@@ -3,9 +3,9 @@
 ![The Crypt as a title with Floor 3, the flooded halls under it, in one dashed box](hgroup.png "ember · hgroup")
 
 ```go
-ui.Hgroup(
-	ui.H2(ui.Text("The Crypt")),
-	ui.P(ui.Text("Floor 3, the flooded halls")),
+html.Hgroup(
+	html.H2(ui.Text("The Crypt")),
+	html.P(ui.Text("Floor 3, the flooded halls")),
 )
 ```
 

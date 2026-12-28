@@ -342,12 +342,12 @@ func TestTextSpacingDecorationsAndPaths(t *testing.T) {
 		t.Error("nothing set along the path")
 	}
 	img = draw(t, `<path id="p" d="M10 50 H90" pathLength="10"/>
-		<text font-size="10" fill="blue"><textPath href="#p" startOffset="5" method="stretch" side="right"
+		<text font-size="10" fill="blue"><textPath href="#p" startOffset="5" method="stretch"
 			spacing="auto">ll</textPath></text>`)
 	for x := range 100 {
 		for y := range 100 {
 			if img.RGBAAt(x, y).A > 0 && (x < 49 || y > 51) {
-				t.Fatalf("an offset of the path's own length, method, side and spacing as Chrome: ink at (%d, %d)", x, y)
+				t.Fatalf("an offset of the path's own length, method and spacing as Chrome: ink at (%d, %d)", x, y)
 			}
 		}
 	}

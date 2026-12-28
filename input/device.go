@@ -27,7 +27,7 @@ func (s *State) noteDevice() {
 			s.lastDevice = KeyboardDevice
 		}
 	}
-	if len(s.text) > 0 {
+	if len(s.text) > 0 || s.compositionChanged() {
 		s.lastDevice = KeyboardDevice
 	}
 	for b := range s.buttons {

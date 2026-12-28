@@ -7,12 +7,13 @@ import (
 	"unicode/utf8"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/shape"
+	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/bidi"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -30,6 +31,8 @@ type line struct {
 	spacing spacing
 	tt      computed.TextTransform
 	cases   *caseMap
+	// faceCount is the Document's when xs was measured.
+	faceCount uint64
 }
 
 // spacing is the room a style adds after each character and after each
@@ -206,8 +209,8 @@ func abs(v float32) float32 {
 // layText gives each text field's machine the layout of what it shows,
 // for its caret, its selection and the clicks placing them.
 func (d *Document) layText() {
-	for n, m := range d.machines {
-		t := textOf(m)
+	for _, n := range d.controls {
+		t := textOf(dom.Data(n).Control())
 		if t == nil {
 			continue
 		}
@@ -215,21 +218,22 @@ func (d *Document) layText() {
 		if s == nil {
 			continue
 		}
-		src := t.Editor.Runes()
+		src := t.Drawn()
 		if t.Multiline() {
 			d.layArea(n, t, s)
 			continue
 		}
-		if l, ok := t.Layout.(*line); ok && slices.Equal(l.src, src) && sameFont(l.font, s.Font) &&
+		if l, ok := t.Layout.(*line); ok && l.faceCount == d.faceCount &&
+			slices.Equal(l.src, src) && sameFont(l.font, s.Font) &&
 			l.spacing == spacingOf(s) && l.tt == s.TextTransform {
 			continue
 		}
 		shown, cases := d.shownText(n, t)
-		if !t.Empty() {
-			n.SetShadow(shown, false)
+		if !t.Blank() {
+			dom.SetShadow(n, shown, false)
 		}
 		l := newLine([]rune(shown), s, d.fonts)
-		l.src, l.tt, l.cases = slices.Clone(src), s.TextTransform, cases
+		l.src, l.tt, l.cases, l.faceCount = slices.Clone(src), s.TextTransform, cases, d.faceCount
 		t.Layout = l
 	}
 }
@@ -246,10 +250,11 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 	if b == nil {
 		return
 	}
-	src := t.Editor.Runes()
+	src := t.Drawn()
 	width := b.ContentRect().W
 	tt := st.TextTransform
-	if a, ok := t.Layout.(*area); ok && a.width == width && slices.Equal(a.src, src) && sameFont(a.font, f) &&
+	if a, ok := t.Layout.(*area); ok && a.faceCount == d.faceCount && a.width == width &&
+		slices.Equal(a.src, src) && sameFont(a.font, f) &&
 		a.spacing == spacingOf(st) && a.tt == tt {
 		return
 	}
@@ -266,12 +271,12 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 		rows = int(b.ContentRect().H / max(run.Lines[0].Rect.H, 1))
 	}
 	shown, cases := d.shownText(n, t)
-	if sh := dom.Data(n).Shadow; !t.Empty() && sh != nil && sh.Text() != shown {
-		n.SetShadow(shown, false)
+	if sh := dom.Data(n).Shadow(); !t.Blank() && sh != nil && sh.Text() != shown {
+		dom.SetShadow(n, shown, false)
 		return
 	}
 	a := newArea([]rune(shown), run, st, d.fonts, rows)
-	a.src, a.width, a.tt, a.cases = slices.Clone(src), width, tt, cases
+	a.src, a.width, a.tt, a.cases, a.faceCount = slices.Clone(src), width, tt, cases, d.faceCount
 	t.Layout = a
 }
 
@@ -282,7 +287,7 @@ func (d *Document) shownText(n *Node, t *control.Text) (string, *caseMap) {
 	if t.Password() || st == nil {
 		return t.Shown(), nil
 	}
-	return fieldCase(t.Shown(), st.TextTransform)
+	return fieldCase(t.Shown(), st.Font.Lang, st.TextTransform)
 }
 
 func sameFont(a, b computed.Font) bool {
@@ -290,31 +295,62 @@ func sameFont(a, b computed.Font) bool {
 }
 
 // positionAt is the position in a text field nearest at, in the document's
-// space: on a textarea's line under it. A point past the field's edge
-// reaches the lines beyond.
+// space: on the line under it, or the start of the text above its first
+// line and the end below its last, but on Windows, as Chrome.
 func (d *Document) positionAt(n *Node, t *control.Text, at geom.Vec2) (int, bool) {
 	b := d.tree.Of[n]
 	if b == nil || t.Layout == nil {
 		return 0, false
 	}
-	c := b.ContentRect()
-	x := at.X - n.Box().X - c.X + b.Scroll.X
-	line := 0
-	if a, ok := t.Layout.(*area); ok {
-		var run geom.Vec2
-		for _, k := range b.Children {
-			if k.Kind == box.TextRun {
-				run = k.Pos
-				break
-			}
-		}
-		y := at.Y - n.Box().Y + b.Scroll.Y - run.Y
-		for line < a.Lines()-1 && y >= a.Row(line).Y+a.Row(line).H {
-			line++
-		}
-		x = at.X - n.Box().X + b.Scroll.X - run.X - a.Row(line).X
+
+	run := textRunOf(b)
+	if run == nil {
+		return t.Layout.At(0, at.X-n.Box().X-b.ContentRect().X+b.Scroll.X), true
 	}
-	return t.Layout.At(line, x), true
+
+	inRun := at.Sub(geom.V2(n.Box().X, n.Box().Y)).Add(b.Scroll).Sub(run.Pos)
+	first, last := lineRect(t, run, 0), lineRect(t, run, t.Layout.Lines()-1)
+	if d.platform != textedit.Windows {
+		_, end := t.Layout.Span(t.Layout.Lines() - 1)
+		switch {
+		case inRun.Y < first.Y:
+			return 0, true
+		case inRun.Y >= last.Y+last.H:
+			return end, true
+		}
+	}
+
+	line := 0
+	for line < t.Layout.Lines()-1 && inRun.Y >= lineRect(t, run, line).Y+lineRect(t, run, line).H {
+		line++
+	}
+
+	return t.Layout.At(line, inRun.X-lineRect(t, run, line).X), true
+}
+
+// textRunOf is the box of the text shown in field b, nil where it shows none.
+func textRunOf(b *box.Box) *box.Box {
+	for _, c := range b.Children {
+		if c.Kind == box.TextRun && len(c.Lines) > 0 {
+			return c
+		}
+	}
+
+	return nil
+}
+
+// lineRect is the room of a line of t in run, the box of its text.
+func lineRect(t *control.Text, run *box.Box, line int) geom.Rect {
+	if a, ok := t.Layout.(*area); ok {
+		return a.Row(line)
+	}
+
+	whole := run.Lines[0].Rect
+	for _, f := range run.Lines {
+		whole.X = min(whole.X, f.Rect.X)
+	}
+
+	return whole
 }
 
 // textClicks is the run of presses on a text field: a second one close in
@@ -337,6 +373,8 @@ const clickSlop = 4
 // keeping the selection's other end; the second press of a run selects
 // the word there instead and the third the line, as Chrome does.
 func (d *Document) pressText(n *Node, t *control.Text, at geom.Vec2, extend bool) {
+	d.keepComposed(n, t)
+	d.startDragScroll(at)
 	i, ok := d.positionAt(n, t, at)
 	if !ok {
 		return
@@ -358,10 +396,17 @@ func (d *Document) pressText(n *Node, t *control.Text, at geom.Vec2, extend bool
 
 // dragText takes a text field's selection to at while the press that
 // began it is held: by positions, or by words or lines after a double or
-// triple click, what that click selected staying selected. A drag past
-// the field's edge reaches the lines beyond, which followCaret then
-// scrolls in.
+// triple click, what that click selected staying selected. Near or past
+// an edge of the field, it scrolls it.
 func (d *Document) dragText(n *Node, t *control.Text, at geom.Vec2) {
+	if b := d.tree.Of[n]; b != nil {
+		boxes := scrollableRound(b)
+		if !t.Multiline() {
+			boxes = slices.Insert(boxes, 0, scrollableLine(b))
+		}
+		d.scrollDrag(boxes, at)
+	}
+
 	i, ok := d.positionAt(n, t, at)
 	if !ok {
 		return
@@ -417,6 +462,8 @@ type area struct {
 	width   float32
 	tt      computed.TextTransform
 	cases   *caseMap
+	// faceCount is the Document's when xs was measured.
+	faceCount uint64
 }
 
 func (a *area) Lines() int     { return len(a.starts) }
@@ -516,7 +563,7 @@ func rowsOf(frags []box.Fragment, text []rune) ([]row, bool) {
 func newArea(text []rune, run *box.Box, st *computed.Computed, fonts box.Fonts, rowsShown int) *area {
 	a := &area{font: st.Font, spacing: spacingOf(st), space: fonts.Advance(st.Font, " "), rtl: st.Dir == computed.RTL}
 	m := fonts.Metrics(st.Font)
-	lh := m.Ascent + m.Descent + m.LineGap
+	lh, _ := layout.LineHeight(m, st, layout.PixelsPerPoint(fonts))
 	var rows []row
 	if run != nil {
 		rows, _ = rowsOf(run.Lines, text)
@@ -525,6 +572,11 @@ func newArea(text []rune, run *box.Box, st *computed.Computed, fonts box.Fonts, 
 		}
 	}
 	next := float32(0)
+	if len(rows) > 0 {
+		// the run starts at its first line with text, under the blank ones before it
+		blank := strings.Count(string(text[:rows[0].start]), "\n")
+		next = rows[0].rect.Y - float32(blank)*lh
+	}
 	add := func(start, end int, r row) {
 		xs, cells := measureLine(text[start:end], st, fonts, rowSpacing(text, r, start))
 		if cells == nil && slices.Contains(text[start:end], '\t') {

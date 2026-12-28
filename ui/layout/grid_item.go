@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // gridItem is an in-flow grid item, Taffy's GridItem.
 type gridItem struct {

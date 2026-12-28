@@ -84,6 +84,37 @@ func TestASubpixelOriginRastersTheGlyphAtThatPhase(t *testing.T) {
 	assert.True(t, rq.X == r0.X || rq.X == r1.X, "the phase is in the raster, the quad stays on the grid")
 }
 
+// Chrome 158 draws a letter anew each time it passes the middle between two quarters of a
+// screen's pixel: moved by a 128th of a point at a time, a letter changes at these steps.
+func TestAGlyphStandsAtTheNearestQuarterOfAScreensPixelAsInChrome(t *testing.T) {
+	const steps = 128
+	drawn := func(step int, density float32) (geom.Rect, geom.Vec4) {
+		var c List
+		at := geom.V2(10+float32(step)/steps, 20)
+		c.Text(at, "l", Style{Size: 16, Baseline: true, Density: density})
+		rects, uvs := quads(&c)
+
+		return rects[0], uvs[0]
+	}
+
+	for density, want := range map[float32][]int{
+		1: {16, 48, 80, 112},
+		2: {8, 24, 40, 56, 72, 88, 104, 120},
+	} {
+		var changes []int
+		rect, uv := drawn(0, density)
+		for step := 1; step <= steps; step++ {
+			nextRect, nextUV := drawn(step, density)
+			if nextRect != rect || nextUV != uv {
+				changes = append(changes, step)
+			}
+			rect, uv = nextRect, nextUV
+		}
+
+		assert.Equal(t, want, changes, "%v pixels a point", density)
+	}
+}
+
 func TestABaselineStyleTakesTheOriginAsTheBaseline(t *testing.T) {
 	var c List
 	c.Text(geom.V2(0, 20), "x", Style{Size: 16, Baseline: true})
@@ -284,7 +315,7 @@ func TestAKeptTextPlacedByWholePixelsIsDrawnAsAFreshTextThere(t *testing.T) {
 	style := Style{Size: 13}
 	var measure List
 	measure.SetTransform(frame)
-	on := measure.lineGrid(oversample)
+	on := measure.lineGrid(oversample, geom.Vec2{})
 	top := (60.5+float32(on.across))/oversample - style.Font().ascent
 
 	var recording List
@@ -312,5 +343,28 @@ func TestAKeptTextPlacedByWholePixelsIsDrawnAsAFreshTextThere(t *testing.T) {
 			assert.InDelta(t, want[i].X, got[i].X, 1e-3, "scroll %d: glyph %d placed where a fresh one is", scroll, i)
 			assert.InDelta(t, want[i].Y, got[i].Y, 1e-3, "scroll %d: glyph %d placed on the fresh one's line", scroll, i)
 		}
+	}
+}
+
+func TestTextTurnedByLessThanAQuarterIsTheSameLineWhereverItLies(t *testing.T) {
+	// turned 20 degrees and scaled 1.4: a move of 37 points down the page
+	// is 103.6 cells of the glyphs' grid, no whole number of them
+	sin, cos := float32(math.Sin(20*math.Pi/180)), float32(math.Cos(20*math.Pi/180))
+	turn := geom.Transform2D{X: geom.V2(1.4*cos, 1.4*sin), Y: geom.V2(-1.4*sin, 1.4*cos), Origin: geom.V2(50, 60)}
+	at := func(y float32) ([]geom.Rect, []geom.Vec4) {
+		var c List
+		c.SetTransform(turn)
+		c.Text(geom.V2(10.3, y), "Handgloves", Style{Size: 13})
+		return quads(&c)
+	}
+	r0, uv0 := at(20.1)
+	r1, uv1 := at(20.1 - 37)
+	moved := turn.BasisXform(geom.V2(0, -37))
+
+	require.Len(t, r1, len(r0))
+	assert.Equal(t, uv0, uv1, "the same rasters")
+	for i := range r0 {
+		assert.InDelta(t, r0[i].X+moved.X, r1[i].X, 1e-3, "glyph %d moved with its line", i)
+		assert.InDelta(t, r0[i].Y+moved.Y, r1[i].Y, 1e-3, "glyph %d moved with its line", i)
 	}
 }

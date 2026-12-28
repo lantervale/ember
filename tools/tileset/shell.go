@@ -7,49 +7,12 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/twod/light"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
-
-// shellSheet lays the workspace out under the menu bar: the tiles, the
-// editor over the status line, and the inspector's sections. The boxes
-// the tile grid, the editor and the preview pane draw in only reserve
-// room: transparent, and the pointer passes through them to the widget.
-const shellSheet = `
-#workspace { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; padding: 12px; }
-#workspace.hidden { display: none; }
-.slot { pointer-events: none; }
-.tiles { width: 250px; flex: none; }
-.centre { flex: 1 1 0; min-width: 260px; display: flex; flex-direction: column; gap: 8px; }
-.editor { flex: 1 1 0; min-height: 300px; }
-.status { color: var(--muted-color); }
-.side { width: 440px; flex: none; }
-#inspector-window { inset: auto; top: 42px; right: 12px; bottom: 12px; margin: 0; width: 440px; height: auto;
-  background-color: transparent; }
-#inspector-window > .kit-body { flex: 1 1 0; min-height: 0; padding: 0; background-color: transparent; }
-.sections { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
-.sections > .kit-panel { flex: none; background-color: var(--window-color); border: 0;
-  border-bottom: 1px solid var(--window-edge); border-radius: 0; }
-.sections > .filler { flex: 1 0 auto; background-color: var(--window-color); }
-.sections > .kit-panel.see-through { background-color: transparent; }
-.sections > .kit-panel.see-through > .kit-panel-title,
-.see-through > .section-body > :not(.slot) { background-color: var(--window-color); }
-.see-through > .section-body { gap: 0; padding: 0; }
-.see-through > .section-body > :not(.slot) { padding: 8px 12px; }
-.sections > .kit-panel > .kit-panel-title { padding: 6px 12px; background-color: transparent;
-  color: var(--light-text); font-size: 13px; font-weight: bold; }
-.section-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 12px; }
-.preview { height: 230px; }
-.value { width: 48px; text-align: right; }
-.slider-row { display: flex; gap: 8px; align-items: center; }
-.slider-row > .kit-slider { flex: 1 1 0; min-width: 0; }
-#inspector-window > .kit-footer { justify-content: space-between; align-items: center; padding: 6px 12px;
-  border-radius: 0 0 9px 9px; background-color: var(--window-color); font-size: 11px; color: var(--muted-color); }
-.edited-dot { width: 8px; height: 8px; border-radius: 4px; background-color: var(--accent-color); }
-.edited-dot.clean { visibility: hidden; }
-`
 
 // inspectorLabels is the width of every inspector form's label column.
 const inspectorLabels = 120
@@ -126,13 +89,13 @@ func named(name string) ui.Arg { return ui.Attr("data-name", name) }
 // window, in the dialogs Document.
 func (t *Tool) workspaceNode() *ui.Node {
 	d := t.dialogs
-	t.gridSlot = ui.Div(ui.Class("slot", "tiles"), named("tiles"))
-	t.editorSlot = ui.Div(ui.Class("slot", "editor"), named("editor"))
-	t.paneSlot = ui.Div(ui.Class("slot", "preview"), named("preview"))
+	t.gridSlot = html.Div(ui.Class("slot", "tiles"), named("tiles"))
+	t.editorSlot = html.Div(ui.Class("slot", "editor"), named("editor"))
+	t.paneSlot = html.Div(ui.Class("slot", "preview"), named("preview"))
 	status := kit.Label("", ui.Class("status"), kit.Truncate(), named("status"))
 	t.status = part{d, status}
-	ws := ui.Div(ui.ID("workspace"), named("panel"), t.gridSlot,
-		ui.Div(ui.Class("centre"), t.editorSlot, status), ui.Div(ui.Class("side")))
+	ws := html.Div(ui.ID("workspace"), named("panel"), t.gridSlot,
+		html.Div(ui.Class("centre"), t.editorSlot, status), html.Div(ui.Class("side")))
 	t.workspace = part{d, ws}
 	return ws
 }
@@ -149,10 +112,10 @@ func (t *Tool) inspectorWindow() *ui.Node {
 		kit.Label("Click it, WASD walks; drag to move the lamp", kit.FormLabel()), t.lampForm())
 	preview.AddClass("see-through")
 	t.previewPanel = part{d, t.folding(preview)}
-	sections := kit.Scroll(ui.Class("sections"), named("sections"), tile, preview, ui.Div(ui.Class("filler")))
+	sections := kit.Scroll(ui.Class("sections"), named("sections"), tile, preview, html.Div(ui.Class("filler")))
 	t.inspector = part{d, sections}
 	t.fileStatus = kit.Label("", kit.Truncate(), named("file"))
-	t.editedDot = ui.Span(ui.Class("edited-dot", "clean"))
+	t.editedDot = html.Span(ui.Class("edited-dot", "clean"))
 	t.inspectorWin = t.closing(kit.Window("Inspector", kit.Compact(), ui.ID("inspector-window"), sections,
 		kit.Footer(t.fileStatus, t.editedDot)))
 	return t.inspectorWin
@@ -200,7 +163,7 @@ func (t *Tool) section(name, title string, children ...*ui.Node) *ui.Node {
 		title,
 		open,
 		named(name),
-		ui.Div(append([]ui.Arg{ui.Class("section-body")}, args(children)...)...),
+		html.Div(append([]ui.Arg{ui.Class("section-body")}, args(children)...)...),
 	)
 	p.Children()[0].SetAttr("data-name", "title")
 	return p
@@ -239,7 +202,7 @@ func (t *Tool) lampForm() *ui.Node {
 		)
 		l := kit.Label("", ui.Class("value"), named(name+"-label"))
 		t.sliders[name], t.labels[name] = part{d, s}, part{d, l}
-		return ui.Div(ui.Class("slider-row"), s, l)
+		return html.Div(ui.Class("slider-row"), s, l)
 	}
 	shadows := kit.Switch("", ui.Checked(true), ui.ID("shadows"))
 	t.checks["shadows"] = part{d, t.toggling(kit.SwitchTrack(shadows))}

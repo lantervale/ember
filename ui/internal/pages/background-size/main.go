@@ -10,6 +10,9 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -46,12 +49,12 @@ div { height: 70px; background-color: #3a332c; background-image: url(beach.png);
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "beach.png": {Data: beach}}
-	d := ui.NewDocument(ui.Stylesheet(files, "page.css"))
+	d := usual.Document(css.Stylesheet(files, "page.css"))
 	for _, class := range []string{
 		"half", "width", "height", "cover", "contain", "tiled-contain", "tiled", "across", "down", "round", "pixelated",
 		"tall", "calc", "short", "gradient part", "gradient stripes", "gradient band", "gradient whole", "gradient dots",
 	} {
-		d.Body().Append(ui.Div(ui.Class(strings.Fields(class)...)))
+		d.Body().Append(html.Div(ui.Class(strings.Fields(class)...)))
 	}
 	pages.Run(d, 660, 330)
 }

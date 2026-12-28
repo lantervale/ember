@@ -13,10 +13,10 @@ import (
 
 	"github.com/rivo/uniseg"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/gobolditalic"
@@ -89,11 +89,14 @@ type Set struct {
 	// change (forget).
 	picked map[chainKey]*Face
 	buf    sfnt.Buffer
-	// shapedRuns are the widths of runs shaped so far; run and ids are
+	// shapedRuns are the widths of runs shaped so far; run and key are
 	// the glyphs of the run being measured.
 	shapedRuns shapedRuns
 	run        []shape.Glyph
-	ids        []byte
+	key        []byte
+	// scratch is the copy of the run ShapeIn works on, which the shaped runs' glyphs
+	// read nothing of once measured.
+	scratch []shape.Glyph
 	// counted counts the glyphs measures count, each its own part's (Carets).
 	counted int
 	// tallies, set, take the advance of each cluster of the text measured.
@@ -426,10 +429,31 @@ func (s *Set) AdvanceAmid(f computed.Font, text, lead, trail, before, after stri
 	if lead == "" && trail == "" {
 		return s.AdvanceIn(f, text, before, after)
 	}
-	if s.Caps(f, lead+text+trail).SmallCaps(text) != nil {
+	if f.Caps != computed.NormalCaps && s.Caps(f, lead+text+trail).SmallCaps(text) != nil {
 		return s.AdvanceIn(f, text, before+lead, trail+after)
 	}
-	return s.advanceIn(f, lead+text+trail, before, after, part{len(lead), len(lead) + len(text)})
+	return s.advanceAmid(f, text, lead, trail, before, after)
+}
+
+// advanceAmid is advanceIn for text's own glyphs with lead and trail shaped round it,
+// keyed by the three apart, so that a text measured lately costs no joining of them.
+func (s *Set) advanceAmid(f computed.Font, text, lead, trail, before, after string) float32 {
+	if !shape.JoinsAcross(before, after) {
+		before, after = "", ""
+	}
+	key := s.advances.keyOf(f, text, before, after, all)
+	key.lead, key.trail = lead, trail
+	if m, ok := s.advances.get(key); ok {
+		s.counted += int(m.counted)
+		return m.width
+	}
+
+	counted := s.counted
+	w := s.measureIn(f, lead+text+trail, before, after, part{len(lead), len(lead) + len(text)})
+	glyphs := int32(s.counted - counted) //nolint:gosec // the glyphs of a text
+	s.advances.put(key, measured{width: w, counted: glyphs})
+
+	return w
 }
 
 // advanceIn is the advance of the glyphs own has of text between before
@@ -440,13 +464,14 @@ func (s *Set) advanceIn(f computed.Font, text, before, after string, own part) f
 	}
 	key := s.advances.keyOf(f, text, before, after, own)
 	if m, ok := s.advances.get(key); ok {
-		s.counted += m.counted
+		s.counted += int(m.counted)
 		return m.width
 	}
 
 	counted := s.counted
 	w := s.measureIn(f, text, before, after, own)
-	s.advances.put(key, measured{width: w, counted: s.counted - counted})
+	glyphs := int32(s.counted - counted) //nolint:gosec // the glyphs of a text
+	s.advances.put(key, measured{width: w, counted: glyphs})
 
 	return w
 }
@@ -571,10 +596,10 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	var sys *Face
 	flush := func() {
 		if sys == nil {
-			w += s.shaped(c, script, f.Features, run, nil, around(text, run, before, after), own)
+			w += s.shaped(c, script, f, run, nil, around(text, run, before, after), own)
 			s.tallyRun(f.Size, c.upem)
 		} else if len(run) > 0 {
-			other += s.shaped(sys, script, f.Features, run, nil, around(text, run, before, after), own) * f.Size / sys.upem
+			other += s.shaped(sys, script, f, run, nil, around(text, run, before, after), own) * f.Size / sys.upem
 			s.tallyRun(f.Size, sys.upem)
 		}
 		run, sys = run[:0], nil

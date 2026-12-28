@@ -8,7 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -17,7 +19,7 @@ import (
 func TestAClickRunsItsCallbackOnceBesideTheEvent(t *testing.T) {
 	plain, withEvent, withWorld := 0, 0, 0
 	var got ui.Event
-	b := ui.Button(ui.Text("Save"),
+	b := html.Button(ui.Text("Save"),
 		ui.OnClick(func() { plain++ }),
 		ui.OnClick(func(e ui.Event) { withEvent++; got = e }),
 		ui.OnClick(func(w *world.World, _ ui.Event) {
@@ -37,9 +39,9 @@ func TestAClickRunsItsCallbackOnceBesideTheEvent(t *testing.T) {
 }
 
 func TestACallbackChangesTheTreeForTheNextFrame(t *testing.T) {
-	label := ui.Span(ui.Text("0"))
+	label := html.Span(ui.Text("0"))
 	n := 0
-	b := ui.Button(ui.Text("Add"), ui.OnClick(func() { n++; label.SetText("1") }))
+	b := html.Button(ui.Text("Add"), ui.OnClick(func() { n++; label.SetText("1") }))
 	l := liveDoc(t, b, label)
 	l.clickAt(b)
 	assert.Equal(t, "1", label.Text())
@@ -48,7 +50,7 @@ func TestACallbackChangesTheTreeForTheNextFrame(t *testing.T) {
 
 func TestARemovedNodesCallbacksNeverRun(t *testing.T) {
 	ran := 0
-	b := ui.Button(ui.Text("Save"))
+	b := html.Button(ui.Text("Save"))
 	remove := ui.On(b, ui.EventClick, func() { ran++ })
 	l := liveDoc(t, b)
 	l.clickAt(b)
@@ -58,11 +60,11 @@ func TestARemovedNodesCallbacksNeverRun(t *testing.T) {
 	l.clickAt(b)
 	assert.Equal(t, 1, ran, "a removed callback")
 
-	other := ui.Button(ui.Text("Other"), ui.OnClick(func() { ran++ }))
+	other := html.Button(ui.Text("Other"), ui.OnClick(func() { ran++ }))
 	l.doc.Body().Append(other)
 	l.frames(2)
 	at := other.Box().Center()
-	l.doc.Body().Remove(other)
+	other.Remove()
 	in := l.win.Input()
 	in.SetMouse(at)
 	l.frames(1)
@@ -75,7 +77,7 @@ func TestARemovedNodesCallbacksNeverRun(t *testing.T) {
 
 func TestAutomationsPressRunsOnClick(t *testing.T) {
 	ran := 0
-	b := ui.Button(ui.ID("save"), ui.Text("Save"), ui.OnClick(func() { ran++ }))
+	b := html.Button(ui.ID("save"), ui.Text("Save"), ui.OnClick(func() { ran++ }))
 	l := liveDoc(t, b)
 	l.act(t, "save", automation.ActPress)
 	l.frames(2)
@@ -84,7 +86,7 @@ func TestAutomationsPressRunsOnClick(t *testing.T) {
 
 func TestADoubleClickCountsItsClicks(t *testing.T) {
 	var clicks []int
-	b := ui.Button(ui.Text("Open"), ui.OnClick(func(e ui.Event) { clicks = append(clicks, e.Clicks) }))
+	b := html.Button(ui.Text("Open"), ui.OnClick(func(e ui.Event) { clicks = append(clicks, e.Clicks) }))
 	l := liveDoc(t, b)
 	l.clickAt(b)
 	l.clickAt(b)
@@ -93,9 +95,9 @@ func TestADoubleClickCountsItsClicks(t *testing.T) {
 
 func TestPointerEnterAndLeaveRunOnTheElementsTheyCross(t *testing.T) {
 	var log []string
-	inner := ui.Button(ui.Text("In"), ui.OnPointerEnter(func() { log = append(log, "enter inner") }),
+	inner := html.Button(ui.Text("In"), ui.OnPointerEnter(func() { log = append(log, "enter inner") }),
 		ui.OnPointerLeave(func() { log = append(log, "leave inner") }))
-	outer := ui.Div(ui.Style("padding: 20px"), inner,
+	outer := html.Div(css.Style("padding: 20px"), inner,
 		ui.OnPointerEnter(func() { log = append(log, "enter outer") }), ui.OnPointerLeave(func() {
 			log = append(log,
 				"leave outer")
@@ -120,9 +122,9 @@ func TestPointerEnterAndLeaveRunOnTheElementsTheyCross(t *testing.T) {
 
 func TestAnEventACallbackRaisesReachesItsOwnCallbacks(t *testing.T) {
 	closed := 0
-	box := ui.Dialog(ui.Text("Settings"), ui.OnClose(func() { closed++ }))
+	box := html.Dialog(ui.Text("Settings"), ui.OnClose(func() { closed++ }))
 	var l *live
-	shut := ui.Button(ui.Text("Shut"), ui.OnClick(func() { l.doc.Close(box, "") }))
+	shut := html.Button(ui.Text("Shut"), ui.OnClick(func() { l.doc.Close(box, "") }))
 	box.Append(shut)
 	l = liveDoc(t, box)
 	l.doc.Show(box)
@@ -134,13 +136,13 @@ func TestAnEventACallbackRaisesReachesItsOwnCallbacks(t *testing.T) {
 
 func TestACallbacksEventChainsThroughTheCallbacksItRaises(t *testing.T) {
 	var order []string
-	b := ui.Dialog(ui.Text("B"), ui.Style("top: 150px"), ui.OnClose(func() { order = append(order, "B closed") }))
+	b := html.Dialog(ui.Text("B"), css.Style("top: 150px"), ui.OnClose(func() { order = append(order, "B closed") }))
 	var l *live
-	a := ui.Dialog(ui.Text("A"), ui.OnClose(func() {
+	a := html.Dialog(ui.Text("A"), ui.OnClose(func() {
 		order = append(order, "A closed")
 		l.doc.Close(b, "")
 	}))
-	shut := ui.Button(ui.Text("Shut"), ui.OnClick(func() { l.doc.Close(a, "") }))
+	shut := html.Button(ui.Text("Shut"), ui.OnClick(func() { l.doc.Close(a, "") }))
 	a.Append(shut)
 	l = liveDoc(t, a, b)
 	l.doc.Show(a)

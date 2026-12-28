@@ -9,6 +9,16 @@ ember.New(ember.Automation(auto)).AddEntities(win)
 
 Elements are recorded once `automation.Recording()` turns recording on, as tests do; without it, recording costs nothing.
 
+In a test, `Do` acts on an element, runs the frames that takes, and says what went wrong:
+
+```go
+if _, err := auto.Do(w, "settings/save", automation.ActPress, nil); err != nil {
+	t.Fatal(err)
+}
+```
+
+A name that is not drawn is an error that lists those that are: `automation: element not drawn: settings/sav; drawn are settings/name, settings/save`. A tool that runs beside the game calls `auto.Queue` instead, which returns a channel for the same answer, given within 30 frames.
+
 ## An element's ID
 
 The first name it has is its ID:
@@ -21,16 +31,18 @@ The first name it has is its ID:
 | else the slug of its text, label or placeholder | `kit.Button("Save tileset")` → `save-tileset` |
 
 - The ID is prefixed by its ancestors' ids and data-names: `settings/save`.
-- Text that a `data-name` names is a label: `ui.Span(ui.Attr("data-name", "stock"), ui.Text("12"))` is a label `stock` reading `12`. A named box of elements only scopes the IDs inside it.
+- The second element of one ID is `save#2`, the third `save#3`, in the order they show, counted over every Document of the World. Give each an `id` for a name that does not move.
+- An act goes to an element that shows before one that is hidden.
+- Text that a `data-name` names is a label: `html.Span(ui.Attr("data-name", "stock"), ui.Text("12"))` is a label `stock` reading `12`. A named box of elements only scopes the IDs inside it.
 - An element with none of these is not recorded: a pop-up with neither id nor label, for instance.
 - A label's text never includes the control it labels.
 
 ## Values an element draws itself
 
-An element that draws its own value, such as a `ui.Canvas`, tells automation what it shows with WAI-ARIA:
+An element that draws its own value, such as a `html.Canvas`, tells automation what it shows with WAI-ARIA:
 
 ```go
-orb := ui.Canvas(draw, ui.ID("health"), ui.Attr("role", "progressbar"), ui.Attr("aria-valuenow", "75"))
+orb := html.Canvas(draw, ui.ID("health"), ui.Attr("role", "progressbar"), ui.Attr("aria-valuenow", "75"))
 ```
 
 | `role` with `aria-valuenow` | Recorded as |

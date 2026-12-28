@@ -51,6 +51,15 @@ const (
 	KindGradientLinear = 10
 	KindGradientRadial = 11
 	KindGradientConic  = 12
+	// KindRepeatingLinear, KindRepeatingRadial and KindRepeatingConic are
+	// the same with the ramp read round and round: a pixel past the ramp's
+	// end reads it from its start again, the ramp one period of the
+	// stops.
+	// A kind has four bits (Kind, Slot), and 15 is the last: a new kind
+	// needs a bit of the slot's, or a kind that two of these share.
+	KindRepeatingLinear = 13
+	KindRepeatingRadial = 14
+	KindRepeatingConic  = 15
 	// KindRegionImage is an image sampled only inside the bounds of its UV
 	// in Shape.Y, Z, W and Extra, half a texel in (RegionImage).
 	KindRegionImage = 9
@@ -170,6 +179,24 @@ type Batch struct {
 	// image, which ToBackdrop takes the List's points to 0–1 of.
 	Mix        Mix
 	ToBackdrop geom.Transform2D
+	// Gradient says the batch holds gradients, and nothing else: read from
+	// their ramps by the shader that knows them, where every other batch
+	// is drawn by the one that does not, lighter for every pixel.
+	Gradient bool
+	// Lit says a vertex of the batch may read the light: the list drew
+	// lit as the batch took it. A batch of gradients drawn unlit, with no
+	// clip, cut, mask or mix, runs the ramp shader alone.
+	Lit bool
+	// Repeating says a gradient of the batch repeats (a kind of 13 to 15):
+	// drawn by the shader knowing those kinds, where every other batch of
+	// gradients runs the plain one, lighter for every pixel.
+	Repeating bool
+	// Solid says every vertex of the batch is a plain colour (KindSolid),
+	// no glyph, shape, image or gradient among them: drawn unlit, with no
+	// clip, cut, mask or mix, it runs the solid shader, which writes the
+	// colour and nothing more, where the whole shader reads the light and
+	// the shape of every pixel.
+	Solid bool
 	// alone keeps the batch to itself: a pass's picture or a render
 	// texture, which the presenter must draw apart.
 	alone bool
@@ -201,10 +228,24 @@ type List struct {
 	// before a reference never takes what is drawn after it.
 	Refs   []Ref
 	sealed int
+	// version counts the times the List was emptied, so the GPU knows
+	// when a picture it drew of it is stale (decision 0314).
+	version uint64
+	// gradient is set while a gradient's quad is batched: it joins only a
+	// batch of gradients, and nothing else joins one, so the shader that
+	// reads ramps draws gradients alone.
+	gradient bool
+	// repeating is set while a repeating gradient's quad is batched: the
+	// batch taking it is marked Repeating.
+	repeating bool
 	// SnapVertices rounds every vertex to a whole pixel, for pixel art.
 	SnapVertices bool
 	time         float32
 	clips        []clipState
+	// backwards are the glyphs of a right-to-left text of joined letters being drawn: they
+	// are given from its left end, and drawn in its order, as the parts of a cut text are,
+	// since letters that join overlap, and blend another way the other way round.
+	backwards []glyphQuad
 
 	transform   geom.Transform2D
 	transformed bool
@@ -458,7 +499,12 @@ func (c *List) Triangles(points []geom.Vec2, indices []int, col color.Color) {
 	c.batch(nil, len(c.Vertices)-first, len(indices))
 }
 
+// Version counts the times the List was emptied or cut back: two reads of
+// the same version saw the same drawing.
+func (c *List) Version() uint64 { return c.version }
+
 func (c *List) Reset(time float32) {
+	c.version++
 	c.Vertices, c.Indices, c.Batches, c.clips = c.Vertices[:0], c.Indices[:0], c.Batches[:0], c.clips[:0]
 	clear(c.Refs)
 	c.Refs, c.sealed = c.Refs[:0], 0
@@ -695,15 +741,19 @@ func (c *List) batchImage(atlas *Font, img *render.Texture, verts, n int) {
 		return
 	}
 	b := Batch{
-		Atlas:   atlas,
-		First:   len(c.Indices) - n,
-		Count:   n,
-		Clip:    clip,
-		Clipped: clipped,
-		Round:   round,
-		Cut:     c.cut(),
-		Blend:   c.blend,
-		alone:   alone,
+		Atlas:     atlas,
+		First:     len(c.Indices) - n,
+		Count:     n,
+		Clip:      clip,
+		Clipped:   clipped,
+		Round:     round,
+		Cut:       c.cut(),
+		Blend:     c.blend,
+		Gradient:  c.gradient,
+		Lit:       c.light != Unlit,
+		Repeating: c.repeating,
+		Solid:     atlas == nil && img == nil && c.solidLast(verts),
+		alone:     alone,
 	}
 	if img != nil {
 		b.Images[0], b.ImageCount = img, 1
@@ -728,11 +778,20 @@ func (c *List) joinLast(
 	fonts := atlas == nil || b.Atlas == atlas || b.Atlas == nil
 	slot := b.slot(img)
 	if b.alone || !fonts || slot < 0 || b.Blend != c.blend || b.Clipped != clipped || b.Clip != clip ||
-		b.Round != round || b.Cut != c.cut() {
+		b.Round != round || b.Cut != c.cut() || b.Gradient != c.gradient {
 		return false
 	}
 	if atlas != nil {
 		b.Atlas = atlas
+	}
+	if c.light != Unlit {
+		b.Lit = true
+	}
+	if c.repeating {
+		b.Repeating = true
+	}
+	if b.Solid && (atlas != nil || img != nil || !c.solidLast(verts)) {
+		b.Solid = false
 	}
 	if img != nil && slot == b.ImageCount {
 		b.Images[slot] = img
@@ -760,6 +819,17 @@ func (b *Batch) slot(img *render.Texture) int {
 	return -1
 }
 
+// solidLast reports whether the last n vertices are all plain colours.
+func (c *List) solidLast(n int) bool {
+	for _, v := range c.Vertices[len(c.Vertices)-n:] {
+		if Kind(v.Shape.X) != KindSolid {
+			return false
+		}
+	}
+
+	return true
+}
+
 // mark puts slot in the last n vertices' Shape.X.
 func (c *List) mark(slot, n int) {
 	if slot == 0 {
@@ -782,6 +852,8 @@ func (c *List) Image(r geom.Rect, tex *render.Texture, uv geom.Rect, tint color.
 // length, from the UV's origin; radial: the radii's inverses and one
 // over the reach the ramp spans, round the UV's origin; conic: the from
 // angle in radians, round the UV's origin), and width the ramp's texels.
+// A ramp of one row has no hard stop: its width goes negative, and the
+// shader reads it once a pixel, not its second row first.
 func (c *List) GradientRamp(
 	r geom.Rect,
 	uv [4]float32,
@@ -792,10 +864,15 @@ func (c *List) GradientRamp(
 	tint color.Color,
 ) {
 	c.vertices(r, uv, tint, geom.Vec4{X: float32(kind), Y: shape.X, Z: shape.Y, W: shape.Z})
+	if ramp.Image != nil && ramp.Image.Bounds().Dy() == 1 {
+		width = -width
+	}
 	for i := len(c.Vertices) - 4; i < len(c.Vertices); i++ {
 		c.Vertices[i].Extra = width
 	}
+	c.gradient, c.repeating = true, kind >= KindRepeatingLinear
 	c.batchImage(nil, ramp, 4, 6)
+	c.gradient, c.repeating = false, false
 }
 
 // SmoothImage draws as Image, but where a rotation or a skew slants its
@@ -1230,6 +1307,10 @@ type Style struct {
 	// those every text has, HarfBuzz's way, comma separated ("smcp,-liga");
 	// a face's own go where a '|' stands, else first (shape.Splice).
 	Features string
+	// Density is the pixels a point of the window has, 0 where it is not
+	// known: a glyph is drawn at the nearest quarter of one of them, as
+	// Chrome draws it.
+	Density float32
 	// RightToLeft draws each line from its end: the text, in the order
 	// it is read, is shaped so and laid out from the right, its brackets
 	// turned round.
@@ -1349,13 +1430,15 @@ func (c *List) textScale() float32 {
 // to the point and each glyph's quad too, the glyph rasterized at the
 // phase of its exact position, so text keeps the font's advances. grid is
 // the window's: oversample cells a point of it, however c's transform
-// scales and moves the text (lineGrid), as Chrome quantizes a glyph's
-// position in device space, so a drawing moved by whole pixels is drawn
-// the same wherever it lands (decision 0286). A font drawn 1:1, k equal
+// scales and moves the text, or the line's own where the frame is turned
+// (lineGrid), as Chrome quantizes a glyph's position in device space, so
+// a drawing moved by whole pixels is drawn the same wherever it lands
+// (decision 0286). A font drawn 1:1, k equal
 // to grid, is never blurred; one a hair off is scaled onto the grid.
 func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col color.Color, pictures bool, s Style) {
 	px := oversample * grid
-	on := c.lineGrid(px)
+	step := s.phaseStep()
+	on := c.lineGrid(px, p)
 	top := p.Y
 	if s.Baseline {
 		top -= f.ascent / k
@@ -1365,11 +1448,13 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 	across := 0
 	if on.turned {
 		var whole float64
-		whole, across = phased(baseline - on.across)
+		whole, across = phased(baseline-on.across, step)
 		y = float32(whole+on.across) / px
 	}
 	x := p.X
 	shape := geom.Vec4{X: KindText}
+	inOrder := s.RightToLeft && joins(text)
+	backwards := c.backwards[:0]
 	f.items(text, s.Features, s.RightToLeft, s.round(), func(it item) {
 		if it.newline {
 			x = p.X
@@ -1390,7 +1475,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 			return
 		}
 		at := float64((x+it.offset.X/k)*px) - on.along
-		whole, phase := phased(at)
+		whole, phase := phased(at, step)
 		whole += on.along
 		if cg := f.colourItem(it, col); cg.tex != nil {
 			if pictures && s.Stroke == 0 {
@@ -1411,29 +1496,54 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 			return
 		}
 		if gp := f.drawn(it, phaseOf(phase, across)); gp.size.X > 0 {
-			c.quad(
-				geom.Rect{
+			quad := glyphQuad{
+				uv: f.uv(gp),
+				rect: geom.Rect{
 					X: float32(whole)/px + gp.offset.X/k,
 					Y: y + (gp.offset.Y+it.offset.Y)/k,
 					W: gp.size.X / k,
 					H: gp.size.Y / k,
 				},
-				f.uv(gp),
-				col,
-				shape,
-				f,
-			)
+			}
+			if inOrder {
+				backwards = append(backwards, quad)
+			} else {
+				c.quad(quad.rect, quad.uv, col, shape, f)
+			}
 		}
 		x += it.advance/k + s.Tracking*float32(it.spaced)
 	})
+	for _, quad := range slices.Backward(backwards) {
+		c.quad(quad.rect, quad.uv, col, shape, f)
+	}
+	c.backwards = backwards[:0]
+}
+
+// glyphQuad is where a glyph is drawn, and its place in its font's atlas.
+type glyphQuad struct {
+	rect geom.Rect
+	uv   [4]float32
+}
+
+// phaseStep is how many phases of the glyphs' grid a quarter of a pixel of
+// the window spans, the finest step Chrome places a glyph at: one on a
+// screen of two pixels a point or more, two on one of a single pixel.
+func (s Style) phaseStep() int {
+	if s.Density <= 0 {
+		return 1
+	}
+	step := int(math.Round(oversample / float64(s.Density)))
+
+	return min(max(step, 1), phases)
 }
 
 // phased is at, a position in pixels of the grid, as the pixel a glyph's
 // quad starts on and the phase within it its raster takes, in
-// 1/phases of a pixel.
-func phased(at float64) (float64, int) {
+// 1/phases of a pixel, a whole number of steps.
+func phased(at float64, step int) (float64, int) {
 	whole := math.Floor(at)
-	phase := int(roundGrid((at - whole) * phases))
+	steps := (at - whole) * phases / float64(step)
+	phase := int(roundGrid(steps)) * step
 	if phase == phases {
 		return whole + 1, 0
 	}
@@ -1447,14 +1557,16 @@ func phased(at float64) (float64, int) {
 // upright frame moved and scaled, or one turned a quarter onto the page.
 // turned is the latter, a vertical line's, whose glyphs are rasterized at
 // a phase across the line too, as they are along it, so they stand where
-// a horizontal line's would. Any other frame keeps the grid on its
-// origin.
+// a horizontal line's would. Any other frame, turned by less than a
+// quarter, meets no pixel grid: its glyphs are quantized from the line's
+// own start, so a line drawn again elsewhere is the same line, moved
+// (decision 0297).
 type lineGrid struct {
 	along, across float64
 	turned        bool
 }
 
-func (c *List) lineGrid(px float32) lineGrid {
+func (c *List) lineGrid(px float32, start geom.Vec2) lineGrid {
 	t := c.Transform()
 	if t.X.Y == 0 && t.Y.X == 0 && t.X.X > 0 && t.Y.Y > 0 {
 		along := -float64(t.Origin.X) * float64(px/t.X.X)
@@ -1463,7 +1575,10 @@ func (c *List) lineGrid(px float32) lineGrid {
 		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across)}
 	}
 	if t.X.X != 0 || t.Y.Y != 0 || t.Y.X == 0 {
-		return lineGrid{}
+		along := float64(start.X * px)
+		across := float64(start.Y * px)
+
+		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across)}
 	}
 	perPoint := float64(px / t.Y.Len())
 	along := -sign(t.X.Y) * float64(t.Origin.Y) * perPoint

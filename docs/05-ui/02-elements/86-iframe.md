@@ -3,10 +3,18 @@
 ![A dark help page in a frame with an inset border, scrolled by its own bar](iframe.png "ember · iframe")
 
 ```go
-help := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
-help.Body().Append(ui.H3(ui.Text("How to play")), ui.P(ui.Text("Light the lantern before the stairs.")))
+help := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	ui.ScrollingViewport(),
+	css.CSS(sheet),
+)
+help.Body().Append(html.H3(ui.Text("How to play")), html.P(ui.Text("Light the lantern before the stairs.")))
 
-frame := ui.Iframe(help, ui.ID("help"), ui.Attr("height", "160"))
+frame := html.Iframe(help, ui.ID("help"), ui.Attr("height", "160"))
 doc.Body().Append(frame)
 ```
 
@@ -14,7 +22,7 @@ A Document shown in another: the element holds a `*ui.Document` the program buil
 
 | | |
 |---|---|
-| `ui.Iframe(child, args…)` | the element showing `child`; nil shows nothing in the box |
+| `html.Iframe(child, args…)` | the element showing `child`; nil shows nothing in the box |
 | `doc.SetFrame(n, child)` | shows another Document from the next frame, nil for none; the one it showed loses its focus and selection. A Document shows in one frame at a time |
 | `doc.Frame(n)` | the Document it shows |
 | `ui.Guarded()` | on the iframe: a panic of the Document it shows, while it is laid out, handles its input, runs its callbacks or paints, stops there. The frame then shows nothing, the page round it goes on, and the panic and its stack are a line of `errors.log`. Without it the panic is the program's, as any other |

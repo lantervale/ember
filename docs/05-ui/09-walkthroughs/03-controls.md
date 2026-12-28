@@ -15,6 +15,12 @@ A settings window with one of each control: a text input, a slider, two checks, 
 
 [main.go](../../../examples/17-controls/main.go)
 
+## On a phone
+
+A phone has no mouse to drag a window with, and no room for one. `phone` is a second sheet, of rules that hold only there: the settings fill the screen without their title bar, and everything keeps clear of the notch and the home bar.
+
+[phone.go](../../../examples/17-controls/phone.go)
+
 ## Their callbacks
 
 Each control takes its reaction where it's made, in `newSettings`: one callback per kind of change.

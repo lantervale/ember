@@ -6,14 +6,14 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 53 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 21 |
-| [Layout](#layout) | 50 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 15 |
-| [Styles](#styles) | 110 |
+| [Text](#text) | 60 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
+| [Layout](#layout) | 58 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 21 |
+| [Styles](#styles) | 113 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
-| [Pictures](#pictures) | 14 |
+| [Pictures](#pictures) | 17 |
 | [SVG pictures](#svg-pictures) | 16 |
 | [Not checked](#not-checked) | parts built and tested in ember, not yet against Chrome |
 
@@ -31,7 +31,6 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | a drag of selected text between Documents, or to and from other programs, and its drop caret | dragged within a Document alone, its ghost ui's own picture of the text; the field it would fall in shows no caret before the drop, and a move within one field undoes in two steps where Chrome's undoes in one. On macOS, a first move short of a drag in the press's first 0.15 s selects from the press, which Chrome does or has the caret follow the pointer as its frames fall: not compared |
 | a rich copy on a Linux desktop | the plain text alone: GLFW owns the X11 `CLIPBOARD` selection and the Wayland data source and offers text targets only, and a `text/html` one needs ember to own the selection itself (answering `TARGETS` and `text/html`, with `INCR` for a long one, on X11; a `wl_data_source` set with the serial of GLFW's seat on Wayland) ([decision 0224](../99-decisions/0224-a-rich-copy-writes-chromes-markup.md)) |
 | the rest of Chrome's rich copy | a link's or a picture's address as written, where Chrome resolves it against the page's; a `font-size` from a keyword (`small`) written in px, where Chrome writes the keyword; a percentage but a `font-size`'s or `line-height`'s, and a shorthand but those of sides (`font`, `background`, `border`…), written as declared, where Chrome writes the computed value and folds the longhands again; `-webkit-text-fill-color`, `-webkit-text-stroke-color` and `caret-color` other than the text's colour left out; the web's copy not compared with a browser's, no test running js/wasm ([decision 0224](../99-decisions/0224-a-rich-copy-writes-chromes-markup.md)) |
-| a drag's scroll sideways | a drag past an edge scrolls up and down only |
 | a selection over a tab that starts a line of kept white space, horizontal or vertical ([decision 0210](../99-decisions/0210-marks-of-vertical-lines-are-measured-in-their-flow-and-a-fallback-stands-by-its-own-metrics.md)) | the tab's room unmarked, the line's part and an empty line's mark before it starting where its text starts, where Chrome marks from the line's start |
 | a double click on ideographs | takes one ideograph, where Chrome takes the word ICU's dictionary finds (一丁) |
 
@@ -39,14 +38,21 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
-| `text-align-last` and `text-justify` | computed and read back; a paragraph's last line aligns by `text-align`, and justified text spreads its spaces alone |
+| line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
+| `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
+| `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
+| `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs, or holds circled numbers | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
+| a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
+| a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
+| the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |
+| `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
 | `text-transform: full-width` at the edges of a line, `full-size-kana` in some faces and `math-auto` under MathML | the space left after collapsing a run turns ideographic, but one at a line's start or end stays where Chrome drops it; reftests full-size-kana-005 to 007 and 009, fullwidth-003 and math-auto-003 still differ from Chrome |
 | `word-break: break-all` after a letter carrying two combining marks | a break after the marked letter, where Chrome keeps it with the next ([decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) |
 | `hyphens: auto` | read, and words break at their soft hyphens alone, as `manual`: Chrome on macOS hyphenates through the system's dictionaries, which no pattern file ui could embed reproduces ([decision 0177](../99-decisions/0177-lines-are-chosen-again-after-the-greedy-ones-and-calc-size-is-a-keyword-scaled.md)) |
 | a space after a tab under `white-space: break-spaces` that ends past the line by less than a layout unit | goes to the next line, where Chrome keeps it at the end of its own |
-| `text-wrap: balance` and `pretty` in a block whose lines go round floats, under a `::first-line` or a `line-clamp` | broken greedily, as `auto`, where Chrome scores them too (round floats it scores lines whose room is a float's alone) |
+| `text-wrap: pretty` in a block whose lines go round floats | broken greedily, as `auto`, where Chrome scores them too |
 | `text-spacing-trim` and `text-autospace` in an open select's list | spaced as the select's text, not compared: Chrome on macOS shows it as a native menu no screenshot takes ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |
 | a closing bracket a line would overflow by, in an element of its own or before the text of another element | drawn whole and the line broken before its word, where Chrome 158 trims it to fit and breaks after it (measured in Chrome 158 alone; 158 also trims one at the content's end, which ui does, [decision 0187](../99-decisions/0187-han-punctuation-is-trimmed-by-halt-and-autospace-is-room-after-a-character.md)) |
 | a face with `chws` and a pair of punctuation in two faces or two sizes | spaced by Chrome's rules and `halt`, where Chrome shapes each face's run apart; no machine face here has `chws` (Hiragino, PingFang UI), so the face's own spacing is compared in a stand-in alone ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |
@@ -77,7 +83,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | fonts a script loads (Typekit…) | ui runs no script: a sheet a browser's script adds gives its `@font-face` rules as any other, but a `FontFace` a script makes itself is not known, and the next family of the list is used |
 | some installed fonts | `ui.SystemFonts()` skips a file it cannot read; nothing waits for the scan in the public API |
 | PingFang, Heiti and Songti TC as a fallback on macOS | passed over: PingFang's outlines are Apple's `hvgl`, which no reader but CoreText's draws, and `sfnt` refuses Heiti's and Songti TC's cmaps; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph, and Traditional Chinese in `serif` to Songti SC ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
-| the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans, where Chrome's run of Han takes its punctuation into PingFang SC; a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
+| the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans before macOS 26.6, where Chrome's run of Han takes its punctuation into PingFang SC, and from 26.6 to PingFang SC with the kana, as the platform's cascade does, Hiragino Sans GB standing for it with lines of its own height (the Japanese without a language is not compared with Chrome there); a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
 | a fallback face's weight between regular and bold, or in italic | the regular face up to 599, the bold from 600 (Hiragino W3 and W6, Apple SD Gothic Neo Regular and Bold), upright: Chrome on macOS draws 500 in Hiragino W4 or Apple SD Gothic Neo Medium, and slants an italic |
 | the platform fallback on Linux and Windows | tables of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu; Yu Gothic, Microsoft YaHei, Malgun Gothic, Segoe UI…), not compared with Chrome: the comparisons run on macOS, whose runner has Hiragino, Apple SD Gothic Neo, Geeza Pro and Songti; the Ubuntu and Windows runners' fonts are not checked |
 | Korean in `serif` | its lines a point taller than Chrome's where `serif` is ember's Go, whose ascent stands above AppleMyungjo's, where Chrome's is Times, whose ascent does not; `ui.GenericFamilies` with Times draws it as Chrome |
@@ -93,7 +99,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Arabic in a Windows-1256 face (old faces whose glyphs are in that code page's order) | drawn letter by letter, where HarfBuzz joins it by its tables for that code page; a face of presentation forms joins as Chrome's ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |
 | an emoji followed by VS15 or VS16 | VS16 draws the emoji set's picture and VS15 the face's glyph ([decision 0171](../99-decisions/0171-thai-hangul-and-hebrew-are-shaped-as-harfbuzz-and-a-run-between-the-text-round-it.md)); not compared, as Chrome takes its emoji from the system's colour font |
-| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
+| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads in Microsoft's version and in Apple's, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
 | a pre-base matra after a letter of another element | takes `init` as at a word's start |
 | an inline element split by bidi reordering, one part of it empty (its text inside a ligature, `ab ل<span>ا cd</span>`) | its box spans from the empty part, across the text between, where Chrome's leaves the empty part out |
 | `letter-spacing` on the Arabic comma, tatweel and the other characters of no script whose script extensions are a cursive script's, in a run of another script (`ab،cd`), or on a digit or full stop that starts an element after Arabic text further than its word | spaced, where Chrome shapes them in a run of their own script and leaves them unspaced ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
@@ -108,11 +114,11 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
-| a `toggle` event once `open` is set or removed on a `details` | it opens or closes with no `ui.Toggled`; light fires `toggle` for popovers alone, never for a `details` |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
-| text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key) | only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)); read in the code, not tried with an input method |
-| `:enabled`, `:optional`, `:required`, `:read-only`, `:read-write` and a value's `:dir()` on an element given a [behaviour](12-behaviours.md) | matched by the tag, so an element of another tag counts as no control ([ember#892](https://github.com/lantervale/ember/issues/892)) |
+| text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
+| a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
 | a space typed while finding a select's option, and typing in an open select's list | the space passed over (it opens a dropdown, turns a listbox's option on or off), the open list's highlight moved as a closed select's choice; not compared: Chrome on macOS shows the list as a native menu, and its rule for a space amid type-ahead was not measured ([decision 0206](../99-decisions/0206-a-selects-type-ahead-and-a-listboxs-autoscroll-follow-chromes.md)) |
+| the caret, the selection and a press in an `input` or a `textarea` whose `writing-mode` is vertical | placed as in horizontal lines, away from the text drawn down the field |
 | an empty listbox's rows | as tall as ui's line of the font and a point, a point more than Chrome's for Arial at 13.33px |
 | a control's 13.33px Arial under `ui.BrowserSheets()` (a bare `select` dropdown's or a text field's height, a bold select's text) | drawn and measured in Go, ember shipping no Arial and `ui.SystemFonts()` not waited for: Go's normal line is 16 points where Chrome's Arial's is 15, so a bare dropdown or a text field is a point taller than Chrome's, and Go Bold's "Wand" 36.3 points wide where Arial Bold's is 35.8; the listbox geometry test sets its dropdowns' height and names its bold option "Staff" to step round it |
 | an open select's `optgroup` labels and indented options | drawn bold and behind four spaces in ui's own list; not compared: Chrome on macOS shows the list as a native menu no screenshot takes |
@@ -125,6 +131,8 @@ Selects, fields, meters, scrollbars, lists and counters.
 |---|---|
 | a part's `:focus`, `:focus-visible` and `:focus-within`, an author's `!important` `width` on a progress's value, a thumb hovered where it overhangs its range's box | the rule dropped with a warning, the value's width its fraction, and the thumb hovered only within the range's box, where Chrome reads the pseudo-classes and matches nothing, takes the width, and hovers the thumb wherever it is drawn |
 | a meter of its own look whose parts a sheet styles | ui's flat bar in the parts' `background-color`s, where Chrome draws its rounded native bar in them |
+| `currentcolor` in `scrollbar-color` | that colour transparent, where Chrome takes the element's `color` |
+| `scrollbar-gutter: stable` on the root | the page keeps no gutter and `vw` counts it in, where Chrome keeps one and leaves it out of `vw` |
 | a scrollbar button without `display: block` | no button, as Chrome on macOS, where Chrome on Linux and Windows shows a back button at the start and a forward one at the end |
 | `scrollbar-color`'s bars at rest, their track, and Chrome's classic system bars | ui draws its overlay thumbs in the first colour whether or not the box scrolls, and no track, where Chrome on macOS shows its overlay bars only while the box scrolls, its track on hover, and Chrome on Linux and Windows (whose overlay bars the comparisons turn on) its classic bars in a gutter |
 | a block `::before` or `::after` in a checkbox or a radio | centred in the box with its other content, where Chrome starts it at the top |
@@ -134,6 +142,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
+| `counter(name, none)` and `counters(name, "", none)` | refused with a warning, as the standard and WPT have it; Chrome takes them and writes nothing for the number |
 | `counter(list-item)` in a reversed `ol` with no `start`, or on an item with a `value`, once Chrome counts again | as Chrome first counts: from 1 down, the value numbering the marker alone; Chrome counting again (its comparison harness naming each `::before`, a `@counter-style` in use, at times a font landing) resets the counter to one over the number of items and an item's value as a counter of the item's own, so a page shows either |
 | a list item holding only blocks without a line, an empty `p` say | no outside marker and no line, where Chrome gives the item the marker's line, as it does an empty item, and puts room under it |
 | a list item's inside marker at its min-content width | kept on one line with what follows it, where Chrome breaks after the marker's trailing space (a shrunk flex item of a list) |
@@ -149,12 +158,16 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | Missing | Today |
 |---|---|
 | a positioned box beside the lines of a flex or grid item or a table cell columns cut, their lines not lining up | cut only where none of them has a line across the column's end, where Chrome cuts each where its own content allows |
+| in columns, a box whose content goes on past its own height | what follows it starts after it, as in Chrome, but it has no part in the columns past its end, where Chrome gives it one of no height |
+| a positioned box whose `top` puts it below a column break forced in its containing block | starts in the column the break starts, where Chrome counts the room the break leaves |
 | in columns, a block of no height holding a float they cut, and a float holding lines beside other lines | the block stays in the float's first column, where Chrome gives it a part in each; the float's lines and those beside it stay together, where Chrome cuts each by its own |
 | a `br` ending the last line a `-webkit-line-clamp` or `line-clamp` shows | no wider than before, where Chrome's is as wide as the ellipsis drawn in its place |
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
-| past a `line-clamp`'s last line, a float inside its lines, an inline block | still drawn, where Chrome hides them |
+| a float of a line a `line-clamp` shows, reaching below its last line | drawn whole, where Chrome cuts it at the end of that line |
+| `line-clamp` or `-webkit-line-clamp` on a scroller itself | it scrolls to its last line shown alone, where Chrome counts the lines it hides too, which a page reads to tell that a text is cut |
+| a float among the words of a line, in columns | cut with them where the columns balance, where Chrome makes the columns as tall as if it could not be cut |
 | `column-height` and `column-wrap` (CSS Multi-column 2): columns of a set height, and the columns that do not fit going on in a new row of them | read, computed, interpolated and set by `columns`, but no column is cut by a height nor wrapped |
 
 ### Flex, grid and subgrid
@@ -185,7 +198,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| a `details` whose `summary` is not its first child | the `summary` stands where it is written, where Chrome puts it first |
+| the box Chrome puts round what a `details` shows after its `summary` (`::details-content`) | none: in a flex `details` each child is an item, where Chrome has one for them all; an inline `summary`, or a `::after` past bare text, shares a line with it, where Chrome starts another |
 | `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
 | `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
 | lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |
@@ -203,15 +216,16 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `display: block ruby`, and a ruby blockified as a float, out of the flow or a flex or grid item | laid out as a block of its content, its annotations among its lines, where Chrome lays its bases and annotations out as an inline ruby's inside a block |
 | an annotation wider than its base beside text (`ruby-overhang`) | its column as wide as it, where Chrome lets it overhang the text on either side by up to half its font size |
 | an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
-| an `rb`'s box, an `rtc`'s box | the `rb` as wide as its text, the `rtc` as wide as its column, where Chrome stretches the `rb` across its column (`ruby-align: space-around`) and shrinks the `rtc` to its text |
-| `ruby-align`, `ruby-merge`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column |
-| `::first-line` on a ruby's bases and annotations | they keep their own style, the columns being blocks of their own, where Chrome draws them in the first line's |
+| an `rb`'s box | as wide as its text, where Chrome stretches it across its column |
+| a block inside an `rb` or a `span` of a ruby's base (`css-ruby/ruby-align-002`) | it cuts the ruby in two, its annotation on a line of its own, where Chrome keeps it in the base |
+| a line narrower than a ruby's base | the ruby stays whole and runs past it, where Chrome breaks the line inside the base and its annotation |
+| `ruby-overhang` | not a property ui knows |
+| `ruby-align` in a right-to-left ruby | the room `space-around` and `center` leave at a base's ends is on both sides, where Chrome puts it all on the left |
+| a right-to-left ruby whose base ends on punctuation | the punctuation goes to the left of the base, where Chrome orders it with the annotation's text and leaves it on the right |
 | `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
-| `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` is the content it holds, an `rtc` an annotation |
-| an `rt` outside any ruby | laid out as a block, where Chrome wraps it in an anonymous ruby |
+| `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` and an `rtc` are the content they hold |
+| an element of `display: ruby-text` outside any ruby | laid out as a block, where Chrome's is inline |
 | a float in a ruby's annotation (`css-ruby/ruby-float-handling-001`) | laid out as an annotation's content, as in Chrome, which fails the test too |
-| an `rtc` holding nothing but a float, before an `rt` (`css-ruby/empty-ruby-text-container-float`) | an annotation of its own, as in Chrome, which fails the test too |
-| an `rt` in an element of `display: ruby-base-container` (`css-ruby/improperly-contained-annotation-001`) | the element is base content and the `rt` an annotation, as in Chrome, which fails the test too |
 
 ### Old pages
 
@@ -223,7 +237,10 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed, and applied to nothing: no formatting context, containing block or stacking context of their own, counters and quotes not kept in |
+| `transform-style` | not read. In Chrome `preserve-3d` makes an element the containing block of its fixed and absolute boxes, and has it stack on its own |
+| `will-change` on a table row or on an inline element | a row holds no fixed or absolute box, and an inline element none either; an inline element that names `opacity` or `filter` does not stack on its own, where Chrome's does |
+| a fixed or absolute box in a transformed table row or row group, or in an inline element with a `filter`, and an absolute one in a positioned table row | placed by the next element up that holds it, where Chrome places it by the row or the inline element |
+| `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed; style containment keeps the counters a subtree increments or sets inside it (a size container's too), the rest applied to nothing: no formatting context, containing block or stacking context of their own, quotes not kept in |
 | the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |
 | `content-visibility: auto` | read, and skips nothing: every box is laid out and drawn, none size-contained for being far from the viewport |
 | `overflow-clip-margin` on a box with rounded corners | the widened clip is a rectangle, where Chrome rounds it by the box's radii |
@@ -237,10 +254,16 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `-webkit-text-stroke` | refused |
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
-| a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
+| a transition hint in a repeating gradient whose two stops fall on either side of the period's cut (the first stop placed past the line's start, the hint by the last stop) | left out: the blend is even there, where Chrome bends it |
+| `image(light-dark(…))` given to `mask-border-source`, alone or inside a `cross-fade()`, in the dark scheme | the light side's colour; alone, it is written back as the dark side's, and in a `cross-fade()` a gradient beside it takes the dark side's |
+| `currentcolor` in a gradient, a `cross-fade()` or an `image()` that a child takes by `inherit` | the parent's colour, drawn and written in the child's `getComputedStyle` text, where Chrome gives the child its own colour |
+| a gradient as `mask-border-source` | its first word taken for the picture's address, joined to the sheet's; read back as written |
 | a gradient in a `cross-fade()` anywhere but a background | left out of the picture composed on the CPU (a border image, a mask, `content`, a list marker), with a warning; a background draws it on the GPU |
+| a gradient in an `image-set()` in `content`, `mask-border-source` | read back as written, and no picture shown |
 | a background `cross-fade()`'s sum where two half shares meet | a level low (254 for 255): each picture is drawn into the GPU's 8-bit group before the sum, where Chrome rounds the sum whole |
 | a `cross-fade()` of pictures of shapes of unlike sizes, composed | each is drawn at the composite's size and summed, its edges a few levels off a single picture drawn with both, where Chrome's one pass matches it |
+| the `filter()` image function anywhere but a background (`mask-image`, `border-image`, `content`, a list marker, inside a `cross-fade()` or an `image-set()`), and a `url()` among its filters | refused, as Chrome refuses it everywhere |
+| a `blur()` or a `drop-shadow()` in a `filter()` background that repeats | goes over from one copy of the picture to the next, where the specification cuts it at each copy; the filters of colour alone are exact |
 | `image()`'s `ltr` and `rtl` tags | read and written back, the picture never mirrored for `rtl` |
 | `image()` with several pictures, `image("a.svg", "a.png", "a.gif")`, the first that loads shown | refused: one picture, with a colour or not |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
@@ -278,6 +301,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
 | an element's own transition of a property it inherits, while a transition above its parent moves it | follows the moving value, where Chrome runs it on to the end value |
 | `animation-composition: add` or `accumulate` on a property other than lengths, numbers, colours, `transform`, `box-shadow`, `filter` and `font-weight` (positions, sizes, grid tracks…) | replaces, where Chrome adds; two basic shapes of one kind and border-image slices, widths and outsets add as Chrome's |
+| an `animation-name` that is no plain word (`"two words"`), read back | computed as a string, where Chrome writes a word with escapes (`two\ words`); it runs the same keyframes |
 | `animation-timeline`, `animation-range`, animations of `::placeholder`, the animation objects of a page's script | not read |
 | animations of `::marker`, `::first-line` and `::first-letter` | their `animation-*` properties computed, as `getComputedStyle` reads them, but no animation runs on a pseudo-element: what it would move keeps its value |
 | `path()` transitioning to another `path()` with the same commands | flips half way; Chrome moves each point |
@@ -346,14 +370,14 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a `clip-path` inside another's (one on an element held by one) | the inner shape cuts, the outer one only by its bounds ([decision 0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)) |
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
 | a `polygon()` with `round` (`clip-path`, `shape-outside`, `offset-path`) | its corners drawn sharp, where Chrome rounds them by that length; it computes and moves as Chrome's |
-| a radial gradient of an explicit size | drawn to the farthest corner, where Chrome stops at that size; it computes as Chrome's |
+| a gradient of one colour stop | refused with a warning, where Chrome draws the one colour |
+| a transition hint in another unit than its stops, in a gradient whose colours mix by a method or in a modern syntax (`in oklab, red, 30px, blue`) | drawn as if it were not there: the stops are mixed before the box is known, and the hint's place on the line needs it; legacy colours in sRGB, mixed in the paint, bend right in every unit |
 | an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
 | a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |
 | a 3D transform: `transform`'s 3D functions, `perspective`, `perspective-origin`, a 3D `translate`, `rotate` or `scale` | kept, computed, interpolated and read back as Chrome's, drawn flattened: no depth and no perspective ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md)) |
 | `backface-visibility: hidden` | computed, never drawn: a box turned away is drawn as its front, where Chrome hides it; 3D transforms are drawn flattened ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md)) |
 | `transform-style` | not a property ui knows: absent from `style` and from `CSS.supports`, where Chrome computes `flat` or `preserve-3d`; 3D transforms are drawn flattened either way |
-| a gradient's transition hint (a lone position between two colour stops) | read and kept, drawn as if it were not there: the colours mix evenly between the stops |
 | `clip-path: url(#id)` naming an SVG `clipPath` of `clipPathUnits="objectBoundingBox"`, a `transform` in or on the `clipPath`, children other than `path`, `rect`, `circle`, `ellipse` and `polygon` (`text`, `use`, a `g`'s own transform), or a `clipPath` a script changes after the clipped element was styled | the first clips nothing, transforms are ignored, the other children are left out, and a change is seen only when the clipped element is styled again; a `clipPath` of user-space units clips by its paths, rects, circles, ellipses and polygons as Chrome's |
 | a point within about 0.4 pixel past a turned box's corner, its pixel square just short of it | misses it, where Chrome hits it: its edges are hit as Chrome's ([decision 0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md)) |
 | the seams between tiles of a repeated picture, and a gradient tiled by `background-size`'s hard stops and tile edges, under a rotation or a skew | drawn each tile alone, stepped from pixel to pixel where Chrome draws one tile picture repeated and filtered across its seams; a turned or skewed picture's, border's and border-image's own edges are anti-aliased as Chrome's ([decision 0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md)), a dashed or dotted side's and a border-image's inner edges, without `fill`, still stepped |
@@ -368,6 +392,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| the focus on an element that is no control, given a `tabindex` or an `href`, with a `disabled` attribute | it takes none, though a click still reaches it; in Chrome the attribute means nothing there and it takes both |
 | a `pattern` of a property of strings (`\p{RGI_Emoji}`), an emoji or case-mapping property (`\p{Emoji}`, `\p{Cased}`), a script's short name (`\p{sc=Grek}`) or `Script_Extensions`, or a group name used twice | constrains nothing, where Chrome reads it ([decision 0159](../99-decisions/0159-a-pattern-is-read-as-javascript-and-a-form-is-submitted-by-its-button.md)) |
 | a typed email's `Value` | the address as typed, where Chrome's value holds its domain in punycode |
 | a form's submission | Chrome's validation bubble is not shown, and nothing is sent: `action`, `method`, `formaction`, `target` are the program's to read |
@@ -398,10 +423,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | the arrows and Space with nothing focused on a Document without `ScrollingViewport()` | left to the game, where Chrome scrolls ([decision 0169](../99-decisions/0169-the-users-scrolls-glide-on-chromes-curves-and-two-axis-snaps-land-where-both-areas-show.md)) |
 | `overscroll-behavior` on a touch's scroll, `overscroll-behavior: none`'s bounce | ui scrolls by no touch and bounces nothing: `contain` and `none` stop the chain alike |
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
-| a snap area under a `transform` | snapped to where layout put it, where Chrome snaps to the box as transformed |
-| a snap container laid out again | stays at its offset, where Chrome snaps again to its focused area, else to its `:target` one, where the new layout put it |
+| a snap area under a `transform` that columns cut | snapped to with each of its parts turned on itself, as CSS Fragmentation has it, where Chrome snaps to it turned as if no column cut it |
 | the snap events `scrollsnapchanging` and `scrollsnapchange` (CSS Scroll Snap 2) | not fired, and `onscrollsnapchanging` not an attribute of an element |
-| a positioned box in an `opacity` group (a stacking context that is not its containing block) inside a scroller | drawn over the scroller's bars, where Chrome draws the bars over it |
 | an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
 
 ### Custom properties, functions and queries
@@ -412,10 +435,12 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a registered `<transform-list>` interpolated between lists of other functions, a `<length-percentage>` or `<transform-function>` holding `min()` or another function over a percentage | flips halfway, and the value is unset, where Chrome interpolates the matrices and keeps the function |
 | a registered `<color>` in a space other than sRGB (`oklch(…)`), `<image>` and `<url>` values | computed as `rgb()`, and written as given, where Chrome keeps the colour's space and makes the url absolute |
 | the white space of a custom property's value, unregistered or of syntax `*` (`--a:  a   b`) | one space where the value had several, where Chrome keeps it as written |
-| an `@property` rule inside `@media` or `@supports`, and `@property` in a style attribute's sheet | registered whatever the condition says |
 | animation-composition `add` and `accumulate` on a custom property | replace |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
+| `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
+| `all` in `@position-try`, and one whose variable holds more than a keyword (`all: var(--w)` of `7px`) | dropped with a warning, and `unset`; Chrome takes the first, and gives each property the text of the second |
+| `revert-layer` or `revert-rule` as the `result` of a custom function | `revert-layer` is `unset`, as in a `var()`; `revert-rule` is kept as written in a custom property |
 | `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
@@ -426,7 +451,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a header merged with the title bar on Windows and Linux | `platform.OwnTitleBar()` keeps the system's title bar there, and `app-region: drag` does nothing |
 | `env(titlebar-area-*)` in an `iframe`, and the overlay's `geometrychange` | undefined in a framed Document; a change restyles, with no event |
 | `env(viewport-segment-*)` and its indices, `env(preferred-text-scale)`, `safe-area-max-inset-*` | not defined: a fallback is taken, none with indices |
-| the pointer's events for a pen or a finger, `pointerId`, `pointercancel`, `pointerover`/`out`, and `preventDefault` on a press | the mouse's buttons only, and a press always goes on to focus, click and select |
+| the pointer's events for a pen or a finger, `pointerId`, `pointerover`/`out`, and `preventDefault` on a press | the mouse's buttons only, and a press always goes on to focus, click and select |
 | a key's repeats told apart, and `keyup` | `OnKey` hears repeats as presses in a text field, and no release |
 | the title tooltip's own delay and look per system | Chrome's on Windows and Linux everywhere (half a second, 10 and 15 points from the pointer); macOS's native tip shows later |
 | a `role="menu"` shown without an opener closing on a choice | stays open: its item's callback removes `open` |
@@ -454,7 +479,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | an animated picture shown smaller than it is | decoded whole, every frame, where Chrome decodes a picture at the size it is shown at; a still one is ([decision 0280](../99-decisions/0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md)) |
 | a picture drawn smaller than it holds, after it was drawn larger | keeps the pixels of its largest draw: never decoded again smaller |
 | a fetched picture, the frames its first decoding takes | clear until its decoding at the size it is shown at lands, off the frame |
-| a canvas drawn by a page's script, `getContext("2d")` | no 2D context in ui: a `ui.Canvas` draws with Go on a `twod.Canvas`, its object-fit and object-view-box placed as an `img`'s; light answers `getContext()` with null, so the `object-view-box-*-canvas` tests of css-images show their canvas blank |
+| a canvas drawn by a page's script, `getContext("2d")` | no 2D context in ui: a `html.Canvas` draws with Go on a `twod.Canvas`, its object-fit and object-view-box placed as an `img`'s; light answers `getContext()` with null, so the `object-view-box-*-canvas` tests of css-images show their canvas blank |
 | `object-view-box` on a `video`, an `object` and an `embed` | no such elements in ui; an `iframe` ignores it, as in Chrome |
 | AVIF | no picture, and a warning; `web.Images` does not ask for it: no reader in pure Go ([decision 0138](../99-decisions/0138-animated-pictures-play-as-one-texture-per-address.md)) |
 | a `source` of AVIF (`type="image/avif"`) | passed over, where Chrome takes it: the next source, or the `img`'s own pictures |

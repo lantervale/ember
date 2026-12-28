@@ -7,8 +7,8 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 )
@@ -24,13 +24,13 @@ type listed struct {
 
 func newListed(t *testing.T) *listed {
 	t.Helper()
-	l := &listed{doc: NewDocument(CSS(`body { margin: 0; }`))}
+	l := &listed{doc: usualDocument(sheetText(`body { margin: 0; }`))}
 	l.sel = Select([]Arg{
 		ID("gear"), Attr("multiple", ""),
-		Option(Text("Sword"), Value("sword")),
-		Optgroup("Magic", Option(Text("Wand")), Option(Text("Staff"), Selected())),
-		Option(Text("Bow"), Disabled()),
-		Option(Text("Shield")),
+		optionElement(Text("Sword"), Value("sword")),
+		Optgroup("Magic", optionElement(Text("Wand")), optionElement(Text("Staff"), Selected())),
+		optionElement(Text("Bow"), Disabled()),
+		optionElement(Text("Shield")),
 		OnChange(func() { l.changed++ }),
 	}...)
 	l.doc.Body().Append(l.sel)
@@ -53,7 +53,7 @@ func TestAListBoxsOptionsAreRowsOfThePage(t *testing.T) {
 	label := wand.Y - first.Y - first.H
 	assert.Greater(t, label, first.H, "the group's label a row of its own, content-box under the game's border-box")
 	assert.InDelta(t, 4*label+2, r.H, 0.01, "four rows as tall as the tallest, and the border")
-	assert.True(t, opts[2].State().Has(dom.Checked), "a selected option matches :checked")
+	assert.True(t, dom.StateOf(opts[2]).Has(dom.Checked), "a selected option matches :checked")
 }
 
 func TestAListBoxReadsAndSetsEverySelectedOption(t *testing.T) {
@@ -77,7 +77,7 @@ func TestAListBoxShownAsADropdownAgainKeepsItsFirstOption(t *testing.T) {
 	l.sel.RemoveAttr("multiple")
 	l.w.RunFrames(2)
 	assert.Equal(t, []int{1}, l.doc.SelectedOptions(l.sel))
-	assert.NotNil(t, dom.Data(l.sel).Shadow, "a dropdown shows its choice")
+	assert.NotNil(t, dom.Data(l.sel).Shadow(), "a dropdown shows its choice")
 	assert.False(t, dom.ListBox(l.sel))
 }
 

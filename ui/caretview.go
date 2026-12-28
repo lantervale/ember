@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
@@ -22,8 +23,13 @@ func (d *Document) followCaret(size geom.Vec2) {
 		d.caretSeen = caretState{}
 		return
 	}
-	now := caretState{n: n, caret: t.Editor.Caret(), length: len(t.Editor.Runes())}
+	now := caretState{n: n, caret: t.Caret(), length: len(t.Drawn())}
 	if now == d.caretSeen {
+		return
+	}
+	if d.dragsTextOf(n) {
+		// the drag scrolls the field, at its own pace
+		d.caretSeen = now
 		return
 	}
 	d.Layout(size)
@@ -56,6 +62,11 @@ func (d *Document) followCaret(size geom.Vec2) {
 	}
 }
 
+// dragsTextOf reports whether a drag that began in field n selects its text.
+func (d *Document) dragsTextOf(n *Node) bool {
+	return d.textDragged.moved && len(d.pressed) > 0 && d.pressed[0] == n
+}
+
 // caretBox is the caret's bar in b's border box, before scrolling: a point
 // wide, its line high.
 func caretBox(b *box.Box, l interface {
@@ -78,4 +89,29 @@ func caretBox(b *box.Box, l interface {
 		return geom.Rect{X: c.Pos.X + r.X + l.X(i), Y: c.Pos.Y + r.Y, W: 1, H: r.H}, true
 	}
 	return geom.Rect{}, false
+}
+
+// lettersCaret is caretBox as tall as the letters of its line, as it is drawn: in the
+// middle of a one-line field without text, which has no line.
+func (d *Document) lettersCaret(b *box.Box, l textedit.Layout, i int) geom.Rect {
+	caret, ok := caretBox(b, l, i)
+	if !ok {
+		caret = b.ContentRect()
+		caret.W = 1
+	}
+
+	for _, run := range b.Children {
+		if run.Kind != box.TextRun {
+			continue
+		}
+
+		line := caret
+		line.Y -= run.Pos.Y
+		letters := run.Letters(line, d.fonts.Metrics(b.Style.Font))
+		caret.Y, caret.H = letters.Y+run.Pos.Y, letters.H
+
+		break
+	}
+
+	return caret
 }

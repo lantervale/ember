@@ -2,9 +2,9 @@ package layout
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Refresh brings a laid-out tree up to date with what can change without a layout: the
@@ -29,6 +29,9 @@ func Refresh(t *box.Tree, _ *dom.Node) (bool, bool) {
 			viewportOnly = false
 			t.Shifted = true
 			t.Moved = append(t.Moved, b)
+			if b.Kind != box.Viewport && now[0] != t.Applied[i][0] {
+				t.ScrollerMoved = true
+			}
 		} else {
 			t.ViewportScrolled = true
 		}
@@ -40,16 +43,17 @@ func Refresh(t *box.Tree, _ *dom.Node) (bool, bool) {
 }
 
 // Settle takes what t noted of its moves since the last frame, for the
-// Document to act on, and clears it: whether the viewport scrolled, and
-// the other live boxes that moved, over every Refresh since.
-func Settle(t *box.Tree) (bool, []*box.Box) {
+// Document to act on, and clears it: whether the viewport scrolled,
+// whether another scroller did, and the other live boxes that moved, over
+// every Refresh since.
+func Settle(t *box.Tree) (bool, bool, []*box.Box) {
 	if t == nil {
-		return false, nil
+		return false, false, nil
 	}
-	viewportScrolled, moved := t.ViewportScrolled, t.Moved
-	t.ViewportScrolled, t.Shifted, t.Moved = false, false, nil
+	viewportScrolled, scrollerMoved, moved := t.ViewportScrolled, t.ScrollerMoved, t.Moved
+	t.ViewportScrolled, t.ScrollerMoved, t.Shifted, t.Moved = false, false, false, nil
 
-	return viewportScrolled, moved
+	return viewportScrolled, scrollerMoved, moved
 }
 
 // collectLive refreshes every box below b, as a fresh layout leaves them, and gathers
@@ -67,10 +71,8 @@ func (t *tree) collectLive(b *box.Box) {
 	from := len(t.out.Live)
 	_, past := scrolledPast(b)
 	moves := isSticky(b) || held(b) != nil || past
-	if scrollsItself(b) || moves {
-		refreshBox(b)
-	}
 	if scrollsItself(b) && b.Style != nil && isScrollContainer(b.Style) || moves {
+		refreshBox(b)
 		t.live(b)
 	}
 	for _, c := range b.Children {
@@ -144,18 +146,26 @@ func scrolledPast(b *box.Box) (geom.Vec2, bool) {
 		b.Style.Position != computed.Absolute && b.Style.Position != computed.FixedPosition {
 		return geom.Vec2{}, false
 	}
+	absolute := b.Style.Position == computed.Absolute
 	var by geom.Vec2
 	past := false
-	for a := b.Parent; a != nil && a.Parent != nil && a.Kind == box.Element; a = a.Parent {
-		st := a.Style
+	for a := b; a.Parent != nil && a.Parent.Parent != nil; a = a.Parent {
+		if absolute && a.InPositionedInline() {
+			break
+		}
+		round := a.Parent
+		if round.Kind != box.Element && round.Kind != box.AnonymousBlock {
+			break
+		}
+		st := round.Style
 		if st == nil {
 			continue
 		}
-		if st.HoldsFixed() || isFixed(a) || b.Style.Position == computed.Absolute && st.Position != computed.Static {
+		if st.HoldsFixed() || isFixed(round) || absolute && st.HoldsAbsolute() {
 			break
 		}
 		if isScrollContainer(st) {
-			by, past = by.Add(a.Scroll), true
+			by, past = by.Add(round.Scroll), true
 		}
 	}
 	return by, past
@@ -167,7 +177,7 @@ func scrolledPast(b *box.Box) (geom.Vec2, bool) {
 func refreshBox(b *box.Box) {
 	if scrollsItself(b) {
 		b.Scroll = clampScroll(b)
-		dom.Data(b.Node).Scroll = b.Scroll
+		dom.Data(b.Node).SetScroll(b.Scroll)
 	}
 	moved, ok := geom.Vec2{}, false
 	if isSticky(b) {
@@ -201,7 +211,7 @@ func clampScroll(b *box.Box) geom.Vec2 {
 		return geom.Vec2{}
 	}
 	port := scrollport(b)
-	off := box.ClampScroll(dom.Data(b.Node).Scroll, b.ScrollStart, b.Content, geom.V2(port.W, port.H))
+	off := box.ClampScroll(dom.Data(b.Node).Scroll(), b.ScrollStart, b.Content, geom.V2(port.W, port.H))
 
 	return stilled(off, b.ScrollStart, b.Style)
 }

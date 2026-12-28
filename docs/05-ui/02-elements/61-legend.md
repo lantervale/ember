@@ -3,10 +3,10 @@
 ![Sound, the legend standing on the top line of the frame round two checkboxes](fieldset.png "ember · fieldset")
 
 ```go
-ui.Fieldset(
-	ui.Legend(ui.Text("Sound")),
-	ui.Div(ui.Label(ui.Input(ui.Type("checkbox"), ui.Checked(true)), ui.Text(" Music"))),
-	ui.Div(ui.Label(ui.Input(ui.Type("checkbox")), ui.Text(" Effects"))),
+html.Fieldset(
+	html.Legend(ui.Text("Sound")),
+	html.Div(html.Label(html.Input(ui.Type("checkbox"), ui.Checked(true)), ui.Text(" Music"))),
+	html.Div(html.Label(html.Input(ui.Type("checkbox")), ui.Text(" Effects"))),
 )
 ```
 

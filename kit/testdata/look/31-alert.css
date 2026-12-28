@@ -1,0 +1,5 @@
+/* Alert: its layout. The rest is its own style. */
+:where(.kit-alert:not([hidden])),
+:where(.kit-alert-buttons:not([hidden])),
+:where(.kit-alert-buttons-left:not([hidden])),
+:where(.kit-alert-buttons-right:not([hidden])) { display: flex; }

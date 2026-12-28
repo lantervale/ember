@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui/internal/reftest"
 )
 
@@ -23,7 +23,7 @@ func TestTheMonospaceFaceLeavesTheStyleOfElementsAlone(t *testing.T) {
 		_, _ = w.Write([]byte(foreignPage))
 	}))
 	t.Cleanup(srv.Close)
-	s := chrome.Open(t, srv.URL+"/page.xhtml", geom.V2(200, 100), 1)
+	s := uichrome.Open(t, srv.URL+"/page.xhtml", geom.V2(200, 100), 1)
 
 	s.Eval(reftest.MonospaceFace, nil)
 

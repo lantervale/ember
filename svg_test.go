@@ -20,7 +20,7 @@ func TestSVGIsLinkedOnlyByWhatImportsIt(t *testing.T) {
 		return strings.Fields(string(out))
 	}
 	for _, pkg := range []string{
-		".", "./ui", "./ui/web", "./ui/kit", "./twod", "./examples/15-ui-elements", "./games/2048",
+		".", "./ui", "./ui/web", "./kit", "./twod", "./examples/15-ui-elements", "./games/2048",
 	} {
 		if slices.Contains(deps(pkg), svg) {
 			t.Errorf("%s links the svg reader without importing ui/svg", pkg)

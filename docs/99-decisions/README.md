@@ -273,6 +273,29 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0298 | [A gradient is one quad reading a ramp of its colours](0298-a-gradient-is-one-quad-reading-a-ramp-of-its-colours.md) | rendering |
 | 0299 | [The stylesheet language becomes optional](0299-the-stylesheet-language-becomes-optional.md) | api |
 | 0300 | [An element is given its behaviour, a tag only asks for one](0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md) | api |
+| 0301 | [The engine and the stylesheet language meet at one contract](0301-the-engine-and-the-stylesheet-language-meet-at-one-contract.md) | core |
+| 0302 | [css reaches a Document through a door no program can open](0302-css-reaches-a-document-through-a-door-no-program-can-open.md) | core |
+| 0303 | [An element is styled from Go, beside its style attribute](0303-an-element-is-styled-from-go-beside-its-style-attribute.md) | api |
+| 0304 | [A variable and a sum are written in Go](0304-a-variable-and-a-sum-are-written-in-go.md) | api |
+| 0305 | [A program gives its Documents their default look](0305-a-program-gives-its-documents-their-default-look.md) | api |
+| 0306 | [A measure between two frames takes in nothing that arrived](0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md) | api |
+| 0307 | [A program's own look and fonts are given in Go](0307-a-programs-own-look-and-fonts-are-given-in-go.md) | api |
+| 0308 | [A font fetcher hands over what it holds, or its fetch](0308-a-font-fetcher-hands-over-what-it-holds-or-its-fetch.md) | api |
+| 0309 | [A script's value past its property's range is kept where Chrome keeps it](0309-a-scripts-value-past-its-propertys-range-is-kept-where-chrome-keeps-it.md) | api |
+| 0310 | [An element is drawn as the gauge it is where its appearance is auto](0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md) | api |
+| 0311 | [Text being composed is the input's until it ends](0311-text-being-composed-is-the-inputs-until-it-ends.md) | api |
+| 0312 | [A pointer out of the window is over nothing](0312-a-pointer-out-of-the-window-is-over-nothing.md) | api |
+| 0313 | [On a phone a program is one view, and the first finger its pointer](0313-on-a-phone-a-program-is-one-view-and-the-first-finger-its-pointer.md) | core |
+| 0314 | [A picture drawn again unchanged keeps its texture](0314-a-picture-drawn-again-unchanged-keeps-its-texture.md) | rendering |
+| 0315 | [A batch of plain colours runs a solid shader](0315-a-batch-of-plain-colours-runs-a-solid-shader.md) | rendering |
+| 0316 | [Selectors are filed by what their subject asks](0316-selectors-are-filed-by-what-their-subject-asks.md) | core |
+| 0317 | [A drop cap's box reaches its ink](0317-a-drop-caps-box-reaches-its-ink.md) | rendering |
+| 0318 | [Selector buckets are keyed by name hashes](0318-selector-buckets-are-keyed-by-name-hashes.md) | core |
+| 0319 | [A :has() restyles when its answer turns](0319-a-has-restyles-when-its-answer-turns.md) | core |
+| 0320 | [A name read above restyles where the others are](0320-a-name-read-above-asks-for-the-others.md) | core |
+| 0321 | [A control carries its style, and the program wins over it](0321-a-control-carries-its-style-and-the-program-wins-over-it.md) | api |
+| 0322 | [One tree, in package dom, for apps and for web pages](0322-one-tree-in-package-dom.md) | api |
+| 0323 | [A fetcher of pictures or fonts is handed the request modifiers](0323-a-fetcher-of-pictures-or-fonts-is-handed-the-request-modifiers.md) | api |
 
 ## Writing one
 

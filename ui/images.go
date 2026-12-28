@@ -13,21 +13,17 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/exif"
 )
 
-// imageBytes is the file url names: one of css.DefaultImages, else a path
-// in the stylesheets' file systems, the last added first.
+// imageBytes is the file url names, a path in the stylesheets' file systems,
+// the last added first.
 func (d *Document) imageBytes(url string) ([]byte, bool) {
-	if b, ok := css.DefaultImages()[url]; ok {
-		return b, true
-	}
 	for i := len(d.files) - 1; i >= 0; i-- {
 		if b, err := fs.ReadFile(d.files[i], url); err == nil {
 			return b, true
@@ -41,15 +37,19 @@ func (d *Document) imageBytes(url string) ([]byte, bool) {
 // network, from a cache, wherever the game keeps what it didn't ship. It
 // is called off the frame, a few pictures at a time, so it may take as
 // long as it needs and must be safe to call from several goroutines.
-type ImageFetcher func(url string) ([]byte, error)
+//
+// modifiers is how a url() asks for the request to be made, zero for one that
+// says nothing of it and for an img. ember checks none of them: a fetcher over
+// a network heeds them, any other may pass over them.
+type ImageFetcher func(url string, modifiers RequestModifiers) ([]byte, error)
 
 // FetchImages has fetch get the pictures the Document's file systems
-// don't hold. A picture is asked for once, when it is first laid out or
+// don't hold. A picture is asked for once, and once more for each other
+// RequestModifiers it is named with, when it is first laid out or
 // painted; its element shows as one without a picture until it lands,
 // then the Document paints again, and lays out again what the picture's
-// size moves. A fetch that fails, or
-// bytes that are no picture, are a warning. ui/web has a fetcher over
-// HTTP.
+// size moves. A fetch that fails, or bytes that are no picture, are a
+// warning. ui/web has a fetcher over HTTP.
 func FetchImages(fetch ImageFetcher) DocumentOption {
 	return func(d *Document) { d.fetch = fetch }
 }
@@ -244,12 +244,13 @@ func woken(wake func()) {
 // unless whole.
 func fetched(url string, fetch ImageFetcher, whole bool) fetchedImage {
 	got := fetchedImage{url: url}
-	data, err := fetch(url)
+	address, modifiers := computed.RequestAt(url)
+	data, err := fetch(address, modifiers)
 	if err != nil {
 		got.err = err
 		return got
 	}
-	format, shapes := vectorFormatOf(url, data)
+	format, shapes := vectorFormatOf(address, data)
 	if !shapes {
 		return fetchedPixels(got, data, whole)
 	}
@@ -300,7 +301,7 @@ func (d *Document) landImages() {
 		delete(f.onWay, got.url)
 		switch {
 		case got.err != nil:
-			d.warn(fmt.Errorf("ui: image %s: %w", got.url, got.err))
+			d.warn(imageError(got.url, got.err))
 			continue
 		case got.vec != nil:
 			d.keepVector(got.url, got.vec, got.warning, true)
@@ -345,13 +346,14 @@ func (d *Document) image(url string) *twod.Texture {
 	if t, ok := d.images[url]; ok {
 		return t
 	}
-	if fades, ok := css.ParseFades(url); ok {
-		return d.composed(url, fades)
+	if computed.IsFadeAddress(url) {
+		return d.composedAt(url)
 	}
 	var tex *twod.Texture
-	b, ok := dataURL(url)
+	address, _ := computed.RequestAt(url)
+	b, ok := dataURL(address)
 	if !ok {
-		b, ok = d.imageBytes(url)
+		b, ok = d.imageBytes(address)
 	}
 	switch {
 	case ok:
@@ -359,13 +361,26 @@ func (d *Document) image(url string) *twod.Texture {
 	case d.fetch != nil:
 		d.fetchImage(url)
 	default:
-		d.warn(&missingImageError{url})
+		d.warn(&missingImageError{address})
 	}
 	if d.images == nil {
 		d.images = map[string]*twod.Texture{}
 	}
 	d.images[url] = tex
 	return tex
+}
+
+// composedAt is the cross-fade() picture url names, composed from the
+// pictures the engine's table holds behind it; nil, and nothing kept, for
+// an address the table has forgotten, which the element's next restyle
+// names again.
+func (d *Document) composedAt(url string) *twod.Texture {
+	fades, ok := computed.FadesAt(url)
+	if !ok {
+		return nil
+	}
+
+	return d.composed(url, fades)
 }
 
 // composed is the cross-fade() url names, composed once its pictures
@@ -388,17 +403,18 @@ func (d *Document) composed(url string, fades []computed.Fade) *twod.Texture {
 // a warning when it can't be read, and for a picture of shapes, kept as
 // url's vector.
 func (d *Document) decoded(url string, b []byte) *twod.Texture {
-	if format, shapes := vectorFormatOf(url, b); shapes {
+	address, _ := computed.RequestAt(url)
+	if format, shapes := vectorFormatOf(address, b); shapes {
 		pic, err := format.parse(b)
 		if err != nil {
-			d.warn(fmt.Errorf("ui: image %s: %w", url, err))
+			d.warn(imageError(url, err))
 			return nil
 		}
 		d.keepVector(url, pic, format.undrawn(url, pic), false)
 		return nil
 	}
 	if err := oversized(b); err != nil {
-		d.warn(fmt.Errorf("ui: image %s: %w", url, err))
+		d.warn(imageError(url, err))
 		return nil
 	}
 	anim, err := animated.Decode(b)
@@ -409,7 +425,7 @@ func (d *Document) decoded(url string, b []byte) *twod.Texture {
 		return twod.NewTexture(anim.Frames[0], twod.Encoded())
 	}
 	if err != nil {
-		d.warn(fmt.Errorf("ui: image %s: %w", url, err))
+		d.warn(imageError(url, err))
 		return nil
 	}
 	if !d.fullSize {
@@ -504,12 +520,15 @@ func (d *Document) paintImage(url string) *twod.Texture {
 // animate shows each animation's frame at the clock, and repaints where
 // one changed. An animation moves only while the last paint drew it,
 // as Chrome's only moves in view: drawn again within the play it left,
-// it shows the frame of the moment; past it, the next play begins.
+// it shows the frame of the moment; past it, the next play begins. The
+// window's Document says how they play (AnimatedPictures).
 func (d *Document) animate() {
+	play := d.outermost().picturePlay
+	d.playAs(play)
 	for url, p := range d.playing {
 		back := d.drawnPictures[url] && !p.shown
 		p.shown = d.drawnPictures[url]
-		if p.done || !p.shown || p.start < 0 {
+		if play == PlayNever || p.done || !p.shown || p.start < 0 {
 			continue
 		}
 		whole := p.pic.Whole().Seconds()
@@ -526,15 +545,20 @@ func (d *Document) animate() {
 			}
 		}
 		i := p.pic.Within(time.Duration(t * float64(time.Second)))
-		if plays := p.pic.Plays; plays > 0 && p.played >= plays {
+		if p.playedOut(play) {
 			p.done, i = true, p.pic.Len()-1
 		}
-		if i != p.frame {
-			p.frame, p.tex.Image = i, p.pic.Frame(i)
-			p.tex.Touch()
+		if p.show(i) {
 			d.replay.repaint = true
 		}
 	}
+}
+
+// imageError is err of the picture url names, which it gives by its address.
+func imageError(url string, err error) error {
+	address, _ := computed.RequestAt(url)
+
+	return fmt.Errorf("ui: image %s: %w", address, err)
 }
 
 type missingImageError struct{ url string }

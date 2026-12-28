@@ -3,9 +3,9 @@ package layout
 import (
 	"math"
 
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // A select with multiple or a size above 1 is a listbox, as Chrome lays
@@ -24,7 +24,7 @@ func (t *tree) buildOptgroup(n *node) {
 	e := n.box.Node
 	st := t.labelStyle(n.st)
 	part := &node{box: &box.Box{Kind: box.ControlPart, Style: st}, st: st, parent: n, fresh: true}
-	if shadow := dom.Data(e).Shadow; shadow != nil {
+	if shadow := dom.Data(e).Shadow(); shadow != nil {
 		text := Translated(shadow, t.translate)
 		run := st.Clone()
 		run.WhiteSpace = computed.Pre
@@ -34,7 +34,7 @@ func (t *tree) buildOptgroup(n *node) {
 		c.cut(t.fonts)
 		part.inline = c
 	}
-	flow := append([]item{{part: part}}, t.flatten(n, e.Flow())...)
+	flow := append([]item{{part: part}}, t.drawn(n, e)...)
 	t.buildItems(n, t.lift(n, flow))
 }
 
@@ -75,12 +75,12 @@ func (t *tree) listBox(n *node, in input) input {
 			inherentSize, vertical, [2]bool{}))
 	}
 	for _, k := range n.kids {
-		switch tag := tagOf(k); {
-		case tag == dom.Option:
+		switch {
+		case offered(k):
 			measure(k)
-		case tag == dom.Optgroup && k.st.Display != computed.DisplayNone:
+		case tagOf(k) == dom.Optgroup && k.st.Display != computed.DisplayNone:
 			for _, o := range k.kids {
-				if o.box.Kind == box.ControlPart || tagOf(o) == dom.Option {
+				if o.box.Kind == box.ControlPart || offered(o) {
 					measure(o)
 				}
 			}
@@ -105,6 +105,13 @@ func (t *tree) listBox(n *node, in input) input {
 	}
 	in.known.h = max(h, inset.h)
 	return in
+}
+
+// offered reports an option of a choice.
+func offered(n *node) bool {
+	e := n.box.Node
+
+	return e != nil && e.Behaviour() == dom.Offered
 }
 
 func tagOf(n *node) dom.Tag {

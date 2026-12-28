@@ -14,8 +14,8 @@ import (
 
 func TestTheSystemsSelectionColoursRepaintTheSelection(t *testing.T) {
 	prefs := platform.NewPreferences()
-	child := NewDocument()
-	d := NewDocument(Preferences(prefs))
+	child := usualDocument()
+	d := usualDocument(Preferences(prefs))
 	d.Body().Append(P(Text("selected")), Iframe(child))
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)

@@ -5,7 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -23,12 +26,12 @@ func TestAnAspectRatioSizesTheBoxBoxSizingNames(t *testing.T) {
 		{"aspect-ratio: 1/1; box-sizing: border-box", geom.V2(50, 50)},
 		{"aspect-ratio: auto 1/1; box-sizing: border-box", geom.V2(50, 0)},
 	}
-	doc := ui.NewDocument(ui.BrowserSheets())
+	doc := usual.Document(ui.BrowserSheets())
 	leaves := make([]*ui.Node, len(cases))
 	blocks := make([]*ui.Node, len(cases))
 	for i, c := range cases {
-		leaves[i] = ui.Div(ui.Style("width: 50px; padding-left: 50px; " + c.style))
-		blocks[i] = ui.Div(ui.Style("width: 50px; padding-left: 50px; "+c.style), ui.Div())
+		leaves[i] = html.Div(css.Style("width: 50px; padding-left: 50px; " + c.style))
+		blocks[i] = html.Div(css.Style("width: 50px; padding-left: 50px; "+c.style), html.Div())
 		doc.Body().Append(leaves[i], blocks[i])
 	}
 
@@ -45,14 +48,14 @@ func TestAnAspectRatioSizesTheBoxBoxSizingNames(t *testing.T) {
 // A ratio's height is a floor for a block whose min-height is auto: its
 // content grows it past. From WPT's block-aspect-ratio-050.
 func TestContentGrowsABlockPastItsRatio(t *testing.T) {
-	doc := ui.NewDocument(ui.BrowserSheets())
-	box := ui.Div(
-		ui.Style("width: 100px; aspect-ratio: auto 1/1; box-sizing: border-box; padding-top: 10px; padding-left: 50px"),
-		ui.Div(ui.Style("height: 90px")),
+	doc := usual.Document(ui.BrowserSheets())
+	box := html.Div(
+		css.Style("width: 100px; aspect-ratio: auto 1/1; box-sizing: border-box; padding-top: 10px; padding-left: 50px"),
+		html.Div(css.Style("height: 90px")),
 	)
-	scroller := ui.Div(
-		ui.Style("width: 100px; aspect-ratio: 1/1; overflow: hidden"),
-		ui.Div(ui.Style("height: 300px")),
+	scroller := html.Div(
+		css.Style("width: 100px; aspect-ratio: 1/1; overflow: hidden"),
+		html.Div(css.Style("height: 300px")),
 	)
 	doc.Body().Append(box, scroller)
 

@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func rtl(edit func(*computed.Computed)) func(*computed.Computed) {
@@ -33,7 +33,8 @@ func TestABreakEndsItsLineOnTheLineEndSide(t *testing.T) {
 func TestARightToLeftItemsMarkerStandsOnItsRight(t *testing.T) {
 	a := el(dom.Li, rtl(listItem(computed.ListDisc)), text("HH"))
 	b := el(dom.Li, rtl(listItem(computed.ListDisc)), text("HH"))
-	dom.Data(b).MarkerText, dom.Data(b).HasMarkerText = "12. ", true
+	dom.Data(b).SetMarkerText("12. ")
+	dom.Data(b).SetHasMarkerText(true)
 	tr := lay(el(dom.Div, width(100), el(dom.Ol, rtl(func(st *computed.Computed) {
 		st.Display = computed.Block
 		st.Padding.Right = computed.Px(40)
@@ -168,6 +169,67 @@ func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
 	assert.Equal(t, geom.V2(3, 0), tr.Of[beta].Pos, "beta's box reaches from its end padding past alpha to its text")
 	assert.Equal(t, float32(152), tr.Of[beta].Size.X)
 	assert.Len(t, tr.Of[beta].Fragments, 2)
+}
+
+func TestASpaceHangingFromASpanStaysApartFromItsTextOfTheOtherDirection(t *testing.T) {
+	type part struct {
+		text  string
+		start int32
+		rtl   bool
+		x     float32
+	}
+	for name, c := range map[string]struct {
+		dir         computed.Direction
+		held, after string
+		want        []part
+	}{
+		"Latin in a right-to-left paragraph": {
+			computed.RTL, "HHHH ", "HHHHH",
+			[]part{{" ", 4, true, 0}, {"HHHH", 0, false, 10}},
+		},
+		"Hebrew in a left-to-right paragraph": {
+			computed.LTR, "אבגד ", "הוזחט",
+			[]part{{"אבגד", 0, true, 0}, {" ", 4, false, 40}},
+		},
+	} {
+		held := text(c.held)
+		p := el(dom.P, func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Dir = c.dir
+			st.WhiteSpace = computed.PreWrap
+			st.Size.Width = computed.Px(60)
+		}, el(dom.Span, whiteSpace(computed.PreWrap), held), text(c.after))
+
+		var got []part
+		for _, f := range lay(p, 60).Of[held].Lines {
+			got = append(got, part{f.Text, f.Start, f.RTL, f.Rect.X})
+		}
+
+		assert.Equal(t, c.want, got, name)
+	}
+}
+
+func TestAKeptTabEndingALatinLineOfAnRTLParagraphHangsAtItsEnd(t *testing.T) {
+	padded := rtl(func(st *computed.Computed) {
+		st.Padding.Left, st.Padding.Right = computed.Px(3), computed.Px(3)
+		st.WhiteSpace = computed.PreWrap
+	})
+	alpha := el(dom.Span, padded, text("alpha"))
+	beta := el(dom.Span, padded, text("beta\t"))
+	gamma := el(dom.Span, padded, text("gamma"))
+	p := el(dom.P, rtl(tabbed(computed.PreWrap, 40, width(130))), alpha, text("\t"), beta, text("\t"), gamma)
+
+	tr := lay(el(dom.Div, block, p), 200)
+
+	// alpha 56 wide, a tab to 80, beta's padding and text to 123: beta's own tab reaches 160
+	// and its end padding 163, then the tab to 200 and gamma would be 256
+	assert.Equal(t, geom.V2(74, 0), tr.Of[alpha].Pos, "alpha at the line's start, the right")
+	assert.Equal(t, geom.V2(-33, 0), tr.Of[beta].Pos,
+		"beta, its tab and its end padding on the first line, the tab hanging past its left end")
+	assert.Equal(t, float32(83), tr.Of[beta].Size.X)
+	assert.Len(t, tr.Of[beta].Fragments, 1, "beta's text, tab and padding side by side")
+	assert.Equal(t, float32(74), tr.Of[gamma].Pos.X, "gamma starts the second line at its right")
+	assert.Greater(t, tr.Of[gamma].Pos.Y, float32(0))
 }
 
 func TestABoxAnchoredAfterTheDroppedSpaceOfAnRTLLineStandsAtItsTextsEnd(t *testing.T) {

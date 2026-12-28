@@ -3,7 +3,7 @@
 ![Press Ctrl+S to save, the keys in monospace](kbd.png "ember · kbd")
 
 ```go
-ui.P(ui.Text("Press "), ui.Kbd(ui.Text("Ctrl")), ui.Text("+"), ui.Kbd(ui.Text("S")), ui.Text(" to save."))
+html.P(ui.Text("Press "), html.Kbd(ui.Text("Ctrl")), ui.Text("+"), html.Kbd(ui.Text("S")), ui.Text(" to save."))
 ```
 
 | Attribute | |

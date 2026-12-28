@@ -177,7 +177,7 @@ func (r *webgpu2D) drawBatch(d *drawer, b *draw.Batch) {
 	if w <= 0 || h <= 0 {
 		return
 	}
-	p, err := r.pipeline(b.Blend, d.target)
+	p, err := r.pipeline(b.Blend, d.target, r.shadingOf(b, d.target), b.Repeating)
 	if err != nil {
 		r.fail(err)
 		return

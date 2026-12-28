@@ -1,0 +1,152 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+)
+
+// answered is an element that is no element: what a reader asks, answered from
+// maps, with no style, no tree and no context.
+type answered struct {
+	customs    map[string]string
+	attributes map[string]string
+	wide       bool
+	night      bool
+}
+
+func (answered) Alone() {}
+
+func (a answered) SettledCustom(name string) (computed.Custom, bool) {
+	text, set := a.customs[name]
+
+	return computed.Custom{Value: text}, set
+}
+
+func (a answered) ParentCustom(name string) (computed.Custom, bool) {
+	return a.SettledCustom(name)
+}
+
+func (a answered) IsRoot() bool { return false }
+
+func (a answered) Custom(name string) (any, bool) {
+	custom, set := a.SettledCustom(name)
+
+	return parsedVar(customValueText(custom.Value)), set
+}
+
+func (a answered) Environment(name string) (any, bool) {
+	if name != "gap" {
+		return nil, false
+	}
+
+	return parsedVar("7px"), true
+}
+
+func (a answered) Attribute(name string) (string, bool) {
+	text, set := a.attributes[name]
+
+	return text, set
+}
+
+func (a answered) SiblingPlace() (int, int) { return 2, 5 }
+
+func (a answered) Registered() cascade.RegisteredProperties { return nil }
+
+func (a answered) Dark() bool { return a.night }
+
+func (a answered) Units(*Dim) *Units { return &Units{Em: 10, Rem: 16} }
+
+func (a answered) MediumMatches(*conditions.List) bool { return a.wide }
+
+func (a answered) Path() string { return "path" }
+
+func TestAReaderNeedsOnlyTheAnswersOfItsElement(t *testing.T) {
+	t.Parallel()
+
+	on := answered{
+		customs:    map[string]string{"--size": "4px", "--on": "yes"},
+		attributes: map[string]string{"data-size": "12"},
+		wide:       true,
+	}
+	cases := map[string]struct {
+		written string
+		want    string
+		invalid bool
+	}{
+		"no function":            {written: "3px", want: "3px"},
+		"a custom property":      {written: "var(--size)", want: "4px"},
+		"inside another":         {written: "calc(var(--size) + 1px)", want: "calc(4px + 1px)"},
+		"a fallback":             {written: "var(--none, 9px)", want: "9px"},
+		"a fallback of its own":  {written: "var(--none, var(--size))", want: "4px"},
+		"nothing to stand for":   {written: "var(--none)", invalid: true},
+		"the environment":        {written: "env(gap)", want: "7px"},
+		"an attribute":           {written: "attr(data-size px)", want: "12px"},
+		"a missing attribute":    {written: "attr(data-none px, 1px)", want: "1px"},
+		"a condition on a style": {written: "if(style(--on: yes): 1px; else: 2px)", want: "1px"},
+		"another condition":      {written: "if(style(--on: no): 1px; else: 2px)", want: "2px"},
+		"a condition on a page":  {written: "if(media(width > 1px): 1px; else: 2px)", want: "1px"},
+		"an unknown function":    {written: "--none()", invalid: true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := readerOn(on).substitute(componentsOf(tc.written))
+
+			assert.Equal(t, !tc.invalid, ok)
+			if ok {
+				assert.Equal(t, tc.want, join(trim(got)))
+			}
+		})
+	}
+}
+
+func TestAReaderCountsTheElementsAmongItsSiblings(t *testing.T) {
+	t.Parallel()
+
+	read := readerOn(answered{})
+	got := read.elementMath(componentsOf("sibling-index() sibling-count()"), computed.PropWidth)
+
+	numbers := items(got)
+	require.Len(t, numbers, 2)
+	assert.InDelta(t, 2, numbers[0].Num, 0)
+	assert.InDelta(t, 5, numbers[1].Num, 0)
+}
+
+func TestAReaderComputesATypedValue(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		syntax, written, want string
+		night                 bool
+	}{
+		"a length of the font":    {syntax: "<length>", written: "2em", want: "20px"},
+		"a sum of lengths":        {syntax: "<length>", written: "calc(1em + 1px)", want: "11px"},
+		"a list":                  {syntax: "<length>#", written: "1px, 1em", want: "1px, 10px"},
+		"an angle":                {syntax: "<angle>", written: "0.5turn", want: "180deg"},
+		"a rounded integer":       {syntax: "<integer>", written: "calc(2.6)", want: "3"},
+		"a colour of the day":     {syntax: "<color>", written: "light-dark(red, blue)", want: "rgb(255, 0, 0)"},
+		"a colour of the night":   {syntax: "<color>", written: "light-dark(red, blue)", want: "rgb(0, 0, 255)", night: true},
+		"a value of another type": {syntax: "<length>", written: "red"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			wanted, err := parseSyntax(tc.syntax)
+			require.NoError(t, err)
+			read := readerOn(answered{night: tc.night})
+
+			got, ok := read.typed(wanted, componentsOf(tc.written))
+
+			assert.Equal(t, tc.want != "", ok)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}

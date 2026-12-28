@@ -5,9 +5,9 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fx"
 )
 
@@ -113,23 +113,19 @@ func (p *painter) beginFilters(e entry, st *computed.Computed) *filtering {
 		p.floor, p.spread = e.clip, p.spread+graphReach(st.Filters, graphs, 0, e.b.Size)
 		return f
 	}
-	for i, fl := range st.Filters {
-		if fl.Kind == computed.DropShadow && i < len(st.Filters)-1 {
-			f.open++
-		}
-	}
+	pictures := picturesFor(st.Filters)
+	f.open = pictures - 1
 	p.use(nil)
-	for range f.open + 1 {
+	for range pictures {
 		on.BeginPicture()
 	}
-	p.pictures += f.open + 1
+	p.pictures += pictures
 	p.floor, p.spread = e.clip, p.spread+filterReach(st.Filters)
 	return f
 }
 
 // endFilters shows what f's pictures hold through its filters, in order,
-// in the clip c: each drop shadow under the picture so far, into the
-// picture round it when more filters follow.
+// in the clip c.
 func (p *painter) endFilters(f *filtering, c *clip) {
 	if f == nil {
 		return
@@ -143,32 +139,53 @@ func (p *painter) endFilters(f *filtering, c *clip) {
 		p.endGraphs(f, c)
 		return
 	}
-	xf := p.s.Transform()
+	p.showFiltered(f.on, f.filters, p.s.Transform(), func() { p.use(c) })
+}
+
+// picturesFor is how many pictures, one in the other, what filters filter
+// is drawn in: its own and one round it for each drop shadow other filters
+// follow.
+func picturesFor(filters []computed.Filter) int {
+	pictures := 1
+	for i, fl := range filters {
+		if fl.Kind == computed.DropShadow && i < len(filters)-1 {
+			pictures++
+		}
+	}
+
+	return pictures
+}
+
+// showFiltered ends the pictures begun for filters (picturesFor), drawn
+// under xf, and shows what they hold through them, in order: each drop
+// shadow under the picture so far, into the picture round it when more
+// filters follow. outside is called before what is drawn out of them all.
+func (p *painter) showFiltered(on Pictures, filters []computed.Filter, xf geom.Transform2D, outside func()) {
 	scale := float32(math.Sqrt(math.Abs(float64(xf.X.X*xf.Y.Y - xf.X.Y*xf.Y.X))))
 	from := 0
-	pic := f.on.EndPicture(segmentReach(f.filters, from) * scale)
+	pic := on.EndPicture(segmentReach(filters, from) * scale)
 	show := func(pic *twod.Picture, fx []*render.Effect, last bool) {
 		if last {
-			p.use(c)
+			outside()
 		}
-		f.on.DrawPicture(pic, fx...)
+		on.DrawPicture(pic, fx...)
 	}
 	var pending []*render.Effect
-	for i, fl := range f.filters {
+	for i, fl := range filters {
 		if fl.Kind != computed.DropShadow {
-			pending = p.filterEffects(f.on, pending, fl, xf)
+			pending = p.filterEffects(on, pending, fl, xf)
 			continue
 		}
-		last := i == len(f.filters)-1
-		show(pic, p.filterEffects(f.on, pending, fl, xf), last)
+		last := i == len(filters)-1
+		show(pic, p.filterEffects(on, pending, fl, xf), last)
 		show(pic, pending, last)
 		pending = nil
 		if !last {
 			from = i + 1
-			pic = f.on.EndPicture(segmentReach(f.filters, from) * scale)
+			pic = on.EndPicture(segmentReach(filters, from) * scale)
 		}
 	}
-	if len(f.filters) > 0 && f.filters[len(f.filters)-1].Kind != computed.DropShadow {
+	if len(filters) > 0 && filters[len(filters)-1].Kind != computed.DropShadow {
 		show(pic, pending, true)
 	}
 }

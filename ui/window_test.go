@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -10,8 +11,12 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -28,18 +33,18 @@ dialog.w[data-zoomed] { left: 0; top: 0; width: auto; height: auto; right: 0; bo
 // body.
 func win(extra ...ui.Arg) (*ui.Node, *ui.Node, map[string]*ui.Node) {
 	lights := map[string]*ui.Node{}
-	bar := ui.Header(ui.Class("bar"), ui.Attr("data-window-bar", ""))
+	bar := html.Header(ui.Class("bar"), ui.Attr("data-window-bar", ""))
 	for _, a := range []string{"close", "minimise", "zoom"} {
-		lights[a] = ui.Button(ui.Attr("data-window-action", a), ui.Attr("aria-label", a))
+		lights[a] = html.Button(ui.Attr("data-window-action", a), ui.Attr("aria-label", a))
 		bar.Append(lights[a])
 	}
-	w := ui.Dialog(append([]ui.Arg{ui.Class("w"), bar, ui.Div(ui.Text("body"))}, extra...)...)
+	w := html.Dialog(append([]ui.Arg{ui.Class("w"), bar, html.Div(ui.Text("body"))}, extra...)...)
 	return w, bar, lights
 }
 
 func windowDoc(t *testing.T, nodes ...*ui.Node) *live {
 	t.Helper()
-	l := &live{doc: ui.NewDocument(ui.Stylesheet(fstest.MapFS{"w.css": {Data: []byte(windowSheet)}}, "w.css")),
+	l := &live{doc: usual.Document(css.Stylesheet(fstest.MapFS{"w.css": {Data: []byte(windowSheet)}}, "w.css")),
 		win: platform.NewWindow(platform.Size(640, 360))}
 	l.doc.Body().Append(nodes...)
 	l.win.Add(l.doc)
@@ -65,12 +70,18 @@ func (l *live) drag(from, to geom.Vec2) {
 	l.frames(2)
 }
 
-func styleOf(n *ui.Node, property string) string {
-	for _, d := range strings.Split(n.Style(), ";") {
-		if k, v, ok := strings.Cut(d, ":"); ok && strings.TrimSpace(k) == property {
-			return strings.TrimSpace(v)
+// typedOf is the text of what the element n is given typed for property, "" for
+// nothing.
+func typedOf(n *ui.Node, property string) string {
+	before, after := rules.Styled(n)
+	for _, d := range slices.Concat(before, after) {
+		if d.Name() == property {
+			text := css.OwnText(nil, "", []*rules.Declaration{d})
+
+			return strings.TrimPrefix(text, property+": ")
 		}
 	}
+
 	return ""
 }
 
@@ -79,9 +90,97 @@ func TestAWindowIsDraggedByItsBar(t *testing.T) {
 	l := windowDoc(t, w)
 	b := bar.Box()
 	l.drag(geom.V2(b.X+100, b.Y+10), geom.V2(b.X+150, b.Y+70))
-	assert.Equal(t, "90px", styleOf(w, "left"))
-	assert.Equal(t, "90px", styleOf(w, "top"))
+	assert.Equal(t, "90px", typedOf(w, "left"))
+	assert.Equal(t, "90px", typedOf(w, "top"))
 	assert.InDelta(t, 90, w.Box().X, 0.01, "laid out where it was dropped")
+}
+
+// dragged is a window dragged to 90, 90, its style attribute written before.
+func dragged(t *testing.T, attribute string) (*live, *ui.Node) {
+	t.Helper()
+	w, bar, _ := win(css.Style(attribute))
+	l := windowDoc(t, w)
+
+	b := bar.Box()
+	grab := geom.V2(b.X+100, b.Y+10)
+	move := geom.V2(90-w.Box().X, 90-w.Box().Y)
+	l.drag(grab, grab.Add(move))
+
+	return l, w
+}
+
+func TestADraggedWindowMovesWhateverItsAttributeSaid(t *testing.T) {
+	_, w := dragged(t, "left: 10px; top: 20px")
+
+	assert.InDelta(t, 90, w.Box().X, 0.01)
+	assert.InDelta(t, 90, w.Box().Y, 0.01)
+}
+
+func TestAStyleAttributeWrittenAfterADragMovesTheWindow(t *testing.T) {
+	l, w := dragged(t, "left: 10px; top: 20px")
+
+	css.SetStyle(w, "left: 10px; top: 20px")
+	l.frames(2)
+
+	assert.InDelta(t, 10, w.Box().X, 0.01, "the same text, written again")
+	assert.InDelta(t, 20, w.Box().Y, 0.01)
+
+	css.SetStyle(w, "left: 30px")
+	l.frames(2)
+
+	assert.InDelta(t, 30, w.Box().X, 0.01)
+	assert.InDelta(t, 90, w.Box().Y, 0.01, "the text says nothing of top")
+}
+
+func TestAStyleAttributeThatSaysNothingOfThePlaceLeavesADraggedWindow(t *testing.T) {
+	l, w := dragged(t, "color: red")
+
+	css.SetStyle(w, "color: blue")
+	l.frames(2)
+
+	assert.InDelta(t, 90, w.Box().X, 0.01)
+	assert.InDelta(t, 90, w.Box().Y, 0.01)
+}
+
+func TestAClickKeepsWhatTheAttributeSaidLast(t *testing.T) {
+	a, bar, _ := win()
+	b, _, _ := win(css.Style("left: 420px"))
+	l := windowDoc(t, a, b)
+	at := bar.Box()
+	l.drag(geom.V2(at.X+100, at.Y+10), geom.V2(at.X+150, at.Y+70))
+
+	css.SetStyle(a, "left: 30px; width: 250px")
+	l.frames(2)
+	l.clickAt(b.Children()[1])
+	l.clickAt(a.Children()[1])
+	l.frames(2)
+
+	assert.InDelta(t, 30, a.Box().X, 0.01, "a click raises the window, no more")
+	assert.InDelta(t, 90, a.Box().Y, 0.01, "where it was dragged")
+}
+
+// The limit of decision 0299: CSSOM has no other way to write one property
+// than the attribute's whole text, so an old place in it counts as written.
+func TestAScriptThatWritesOnePropertyWritesTheOldPlaceAgain(t *testing.T) {
+	l, w := dragged(t, "left: 10px; top: 20px")
+
+	css.SetStyle(w, w.Style()+"; color: blue")
+	l.frames(2)
+
+	assert.InDelta(t, 10, w.Box().X, 0.01)
+	assert.InDelta(t, 20, w.Box().Y, 0.01)
+}
+
+func TestAnImportantAttributeWinsOverADrag(t *testing.T) {
+	_, w := dragged(t, "left: 10px !important")
+
+	assert.InDelta(t, 10, w.Box().X, 0.01)
+}
+
+func TestADragLeavesTheStyleAttribute(t *testing.T) {
+	_, w := dragged(t, "color: red")
+
+	assert.Equal(t, "color: red", w.Style())
 }
 
 func TestADragKeepsTheBarInTheWindow(t *testing.T) {
@@ -89,7 +188,7 @@ func TestADragKeepsTheBarInTheWindow(t *testing.T) {
 	l := windowDoc(t, w)
 	b := bar.Box()
 	l.drag(geom.V2(b.X+100, b.Y+10), geom.V2(b.X+100, b.Y-200))
-	assert.Equal(t, "0px", styleOf(w, "top"), "the bar never goes above the window")
+	assert.Equal(t, "0px", typedOf(w, "top"), "the bar never goes above the window")
 	l.drag(geom.V2(w.Box().X+100, w.Box().Y+10), geom.V2(900, 600))
 	assert.LessOrEqual(t, w.Box().X, float32(640-20), "at least a bar's height of it stays in")
 	assert.LessOrEqual(t, w.Box().Y, float32(360-20))
@@ -102,7 +201,7 @@ func TestAZoomedWindowIsNotDragged(t *testing.T) {
 	require.Equal(t, float32(0), w.Box().X)
 	l.drag(geom.V2(100, 10), geom.V2(200, 100))
 	assert.Equal(t, float32(0), w.Box().X)
-	assert.Empty(t, styleOf(w, "left"))
+	assert.Empty(t, typedOf(w, "left"))
 }
 
 func TestAResizableWindowIsResizedByItsEdgesWithinItsMinimum(t *testing.T) {
@@ -136,13 +235,13 @@ func TestTheCursorShowsHowAnEdgeResizes(t *testing.T) {
 
 func TestAPressRaisesAWindowOverTheOthers(t *testing.T) {
 	a, _, _ := win()
-	b, _, _ := win(ui.Style("left: 300px"))
+	b, _, _ := win(css.Style("left: 300px"))
 	l := windowDoc(t, a, b)
 	l.clickAt(a.Children()[1])
-	za := styleOf(a, "z-index")
+	za := typedOf(a, "z-index")
 	require.NotEmpty(t, za)
 	l.clickAt(b.Children()[1])
-	assert.Greater(t, styleOf(b, "z-index"), za)
+	assert.Greater(t, typedOf(b, "z-index"), za)
 	assert.Same(t, a, a.Parent().Children()[0], "raising never moves the node")
 }
 
@@ -181,8 +280,8 @@ func TestTheZoomLightFillsTheWindowOverMinimised(t *testing.T) {
 func hasAttr(n *ui.Node, name string) bool { _, ok := n.Attr(name); return ok }
 
 func TestACSSCursorShowsOverAnyElement(t *testing.T) {
-	link := ui.Div(ui.Style("width: 80px; height: 20px; cursor: pointer"))
-	plain := ui.Div(ui.Style("width: 80px; height: 20px"))
+	link := html.Div(css.Style("width: 80px; height: 20px; cursor: pointer"))
+	plain := html.Div(css.Style("width: 80px; height: 20px"))
 	l := liveDoc(t, link, plain)
 	l.win.Input().SetMouse(link.Box().Center())
 	l.frames(2)
@@ -194,12 +293,12 @@ func TestACSSCursorShowsOverAnyElement(t *testing.T) {
 
 func TestAPressOnAControlInTheBarClicksItRatherThanDragging(t *testing.T) {
 	w, bar, _ := win()
-	back := ui.Button(ui.Text("Back"), ui.Style("width: 40px; height: 16px"))
+	back := html.Button(ui.Text("Back"), css.Style("width: 40px; height: 16px"))
 	bar.Append(back)
 	l := windowDoc(t, w)
 	b := back.Box()
 	l.drag(b.Center(), b.Center().Add(geom.V2(30, 30)))
-	assert.Empty(t, styleOf(w, "left"), "no drag from a button in the bar")
+	assert.Empty(t, typedOf(w, "left"), "no drag from a button in the bar")
 	l.clickAt(back)
 	assert.Contains(t, l.clicks, back)
 }
@@ -230,7 +329,7 @@ func TestAnEdgeDragTellsTheWindowsNewSize(t *testing.T) {
 }
 
 func TestAnEdgeDragTellsTheSizeTheWindowTookWithinItsLimits(t *testing.T) {
-	w, _, _ := win(ui.Attr("data-resizable", ""), ui.Style("max-width: 220px; max-height: 130px"))
+	w, _, _ := win(ui.Attr("data-resizable", ""), css.Style("max-width: 220px; max-height: 130px"))
 	l := windowDoc(t, w)
 	r := w.Box()
 	l.drag(geom.V2(r.X+r.W-2, r.Y+r.H-2), geom.V2(r.X+r.W+148, r.Y+r.H+128))
@@ -266,7 +365,7 @@ func TestAWindowIsPlacedSizedAndFoldedByCodeWithoutEvents(t *testing.T) {
 	l.doc.SizeWindow(w, geom.V2(180, 0))
 	l.frames(1)
 	assert.InDelta(t, 180, w.Box().W, 0.01)
-	assert.Equal(t, "90px", styleOf(w, "height"), "a side of 0 left as it was")
+	assert.Equal(t, "90px", typedOf(w, "height"), "a side of 0 left as it was")
 	assert.False(t, l.doc.MovedByUser(w), "placed by the game, not moved by the user")
 }
 

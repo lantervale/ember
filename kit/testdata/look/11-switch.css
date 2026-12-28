@@ -1,0 +1,2 @@
+/* A switch's track and its text in a row, a hidden one left alone. The rest is their own style. */
+:where(.kit-switch:not([hidden])) { display: inline-flex; }

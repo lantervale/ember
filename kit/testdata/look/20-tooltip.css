@@ -1,0 +1,23 @@
+/* Tooltip: what the element that has it becomes, and where the tip stands. The rest is the tip's own style. */
+:where(.kit-has-tooltip:not([hidden])) { display: inline-block; }
+:where(.kit-has-tooltip:not(.kit-window, .kit-alert, .kit-menu, .kit-tooltip)) { position: relative; }
+:where(.kit-has-tooltip:not(.kit-card, .kit-menu-item, .kit-sidebar, .kit-thumbnails):focus-visible) { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+:where(.kit-has-tooltip.kit-row:not([hidden])),
+:where(.kit-has-tooltip.kit-column:not([hidden])),
+:where(.kit-has-tooltip.kit-choice:not([hidden])),
+:where(.kit-has-tooltip.kit-path-pop-up:not([hidden])) { display: inline-flex; }
+:where(.kit-has-tooltip.kit-grid:not([hidden])) { display: inline-grid; }
+/* A tip shows only while its element is hovered or focused from the keys, whatever display a game's own class gives it. */
+.kit-has-tooltip:not(:hover):not(:focus-visible) > .kit-tooltip { display: none; }
+:where(.kit-tooltip.kit-left) { left: auto; right: 100%; margin-left: 0; margin-right: 8px; }
+:where(.kit-tooltip.kit-below) { left: 0; top: 100%; margin-left: 0; margin-top: 8px; }
+/* ui places a tip that would cross the window's edge: on the other side (data-side), else held inside it (data-clamp). */
+:where(.kit-tooltip[data-side="left"]) { left: auto; right: 100%; margin-left: 0; margin-right: 8px; }
+:where(.kit-tooltip[data-side="right"]) { left: 100%; right: auto; margin-left: 8px; margin-right: 0; }
+:where(.kit-tooltip[data-side="above"]) { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 8px; }
+:where(.kit-tooltip[data-clamp]) { right: auto; bottom: auto; margin: 0; }
+/* The tooltip ui shows for a title attribute, in a tip's look. */
+:where(.ember-title-tip) {
+  background-color: var(--panel-color); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 8px;
+  color: var(--light-text); font-family: inherit; font-size: var(--font-size); box-shadow: none;
+}

@@ -3,8 +3,8 @@ package ui
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -131,8 +131,13 @@ func (d *Document) showHandles() {
 			if i == 1 {
 				side = "end"
 			}
-			ts.handles[i] = Div(Class("ember-selection-handle"), Attr("data-side", side), Attr("aria-hidden", "true"))
-			d.html.Append(ts.handles[i])
+			ts.handles[i] = element(
+				dom.Div,
+				Class("ember-selection-handle"),
+				Attr("data-side", side),
+				Attr("aria-hidden", "true"),
+			)
+			dom.Carry(d.html, ts.handles[i])
 		}
 	}
 	ts.shownFor = [2]Position{d.sel.anchor, d.sel.focus}
@@ -141,8 +146,8 @@ func (d *Document) showHandles() {
 func (d *Document) hideHandles() {
 	ts := &d.touchSel
 	for i, h := range ts.handles {
-		if h != nil && h.Parent() != nil {
-			h.Parent().Remove(h)
+		if h != nil {
+			dom.Drop(h)
 		}
 		ts.handles[i] = nil
 	}
@@ -177,8 +182,7 @@ func (d *Document) placeHandles() {
 		if i == 0 {
 			p.X -= handleSize
 		}
-		setStyleVar(h, "left", px(p.X))
-		setStyleVar(h, "top", px(p.Y))
+		styleAt(h, p.X, p.Y)
 	}
 }
 

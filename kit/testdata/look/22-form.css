@@ -1,0 +1,9 @@
+/* Form: its layout, and what being in one changes in a label, a field and a separator. The grid is its own style. */
+:where(.kit-form:not([hidden])) { display: grid; }
+:where(.kit-form-row:not([hidden])) { display: contents; }
+:where(.kit-form .kit-form-label) { text-align: right; }
+:where(.kit-form .kit-form-field) { width: auto; min-width: 0; justify-self: stretch; }
+:where(.kit-form.kit-fixed-fields .kit-form-field) { width: var(--field-width); justify-self: start; }
+:where(.kit-form .kit-choice.kit-form-field) { justify-self: start; }
+:where(.kit-form .kit-choice.kit-form-field.kit-fill) { justify-self: stretch; }
+:where(.kit-form > .kit-separator) { grid-column: 1 / -1; margin: 0; }

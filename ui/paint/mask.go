@@ -1,11 +1,14 @@
 package paint
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // luminanceShader turns a picture into the mask its colours make: their
@@ -81,8 +84,42 @@ func (p *painter) maskBox(b *box.Box, r geom.Rect, edges box.Edges, radius radii
 // element masked as a silhouette, on a surface that draws no pictures or
 // in a scan, as masks change nothing hit.
 func (p *painter) beginMask(e entry, st *computed.Computed, around *clip, g *grouping, alpha *float32) *masking {
+	if silhouetted(e.b, st) {
+		return nil
+	}
+
+	return p.openMask(e, st, around, g, alpha)
+}
+
+// beginHeldMasks opens a picture for each masked inline element that holds e's box, the
+// outermost first, and gives what shows them through their masks: a mask reaches the blocks
+// in an inline element too, each masked over its own box. None for a box of the top layer.
+func (p *painter) beginHeldMasks(e entry, around *clip, g *grouping, alpha *float32) func() {
+	var holders []*computed.Computed
+	if e.b.Held && !p.topLayer(e.b) {
+		for n := range e.b.HeldIn() {
+			if st := dom.Data(n).Shown; st.Masked() {
+				holders = append(holders, st)
+			}
+		}
+	}
+
+	masks := make([]*masking, len(holders))
+	for i, st := range slices.Backward(holders) {
+		masks[i] = p.openMask(e, st, around, g, alpha)
+	}
+
+	return func() {
+		for i, st := range holders {
+			p.endMask(masks[i], e, st)
+		}
+	}
+}
+
+// openMask is beginMask for a mask of style st that is no silhouette.
+func (p *painter) openMask(e entry, st *computed.Computed, around *clip, g *grouping, alpha *float32) *masking {
 	on, ok := p.s.(Pictures)
-	if !ok || p.probing || !st.Masked() || silhouetted(e.b, st) {
+	if !ok || p.probing || !st.Masked() {
 		return nil
 	}
 	m := &masking{on: on, floor: p.floor, show: around, opacity: *alpha}
@@ -274,7 +311,16 @@ func (p *painter) maskBoxImage(e entry, st *computed.Computed) {
 	if mb.Image.Source == "" {
 		return
 	}
-	tex, k := p.borderImage(mb.Image, st)
+	pieces := p.pieces(e.b, e.at)
+	if len(pieces) == 0 {
+		return
+	}
+	out := outsets(mb.Outset, st.Border)
+	grownOf := func(pc piece) geom.Rect {
+		return p.snap(geom.Rect{X: pc.rect.X - out.Left, Y: pc.rect.Y - out.Top, W: pc.rect.W + out.Left + out.Right,
+			H: pc.rect.H + out.Top + out.Bottom})
+	}
+	tex, k := p.borderImage(mb.Image, st, grownOf(pieces[0]))
 	if tex == nil {
 		return
 	}
@@ -284,10 +330,8 @@ func (p *painter) maskBoxImage(e entry, st *computed.Computed) {
 		return
 	}
 	auto := slicePoints(slice, k)
-	for _, pc := range p.pieces(e.b, e.at) {
-		out := outsets(mb.Outset, st.Border)
-		r := p.snap(geom.Rect{X: pc.rect.X - out.Left, Y: pc.rect.Y - out.Top, W: pc.rect.W + out.Left + out.Right,
-			H: pc.rect.H + out.Top + out.Bottom})
+	for _, pc := range pieces {
+		r := grownOf(pc)
 		widths := imageWidths(r, mb.Width, st.Border, auto)
 		if p.shapes(mb.Image.Source) == nil {
 			p.drew(mb.Image.Source, tex, st, borderShown(r, tex.Size(), slice, widths))

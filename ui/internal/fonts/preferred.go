@@ -23,7 +23,7 @@ var preferred = preferredOn(runtime.GOOS)
 func preferredOn(goos string) func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
 	switch goos {
 	case goosDarwin, "ios":
-		return preferredMac
+		return preferredMacOn(kanaInPingFang)
 	case "windows":
 		return preferredWindows
 	case "js", "wasip1":
@@ -57,57 +57,37 @@ var (
 	w400700 = [2]int{400, 700}
 )
 
-// preferredMac is CoreText's fallback as Chrome on macOS gets it:
-// Hiragino for Japanese, kana and the shared punctuation without a
-// language, PingFang (Songti in serif) for Han, Apple SD Gothic Neo
-// (AppleMyungjo in serif) for Korean. PingFang's outlines are Apple's own
-// (hvgl), which no reader but CoreText's draws: Hiragino Sans GB stands
-// for it.
-func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
-	serif := class == classSerif
-	hiraSans := families(w300600, "Hiragino Sans")
-	kaku := families(w300600, "Hiragino Kaku Gothic ProN", "Hiragino Sans")
-	mincho := families(w300600, "Hiragino Mincho ProN")
-	gothic := families(w400700, "Apple SD Gothic Neo")
-	myungjo := families(w400700, "AppleMyungjo")
-	simplified := append(families(w400700, "PingFang SC"), families(w300600, "Hiragino Sans GB")...)
-	traditional := append(families(w400700, "PingFang TC"), families(w300600, "Hiragino Sans GB")...)
-	songSC, songTC := families(w400700, "Songti SC"), families(w400700, "Songti TC", "Songti SC")
+// preferredMacOn is CoreText's fallback as Chrome on macOS gets it:
+// Hiragino for Japanese, PingFang (Songti in serif) for Han, Apple SD
+// Gothic Neo (AppleMyungjo in serif) for Korean, the Simplified Chinese
+// face behind the Japanese and the Korean ones for what they lack, as the
+// small forms (﹪). Kana and the shared
+// punctuation without a language go to Hiragino Sans, or to PingFang
+// where the machine's cascade puts it first (kanaInPingFang, macOS 26.6
+// on). PingFang's outlines are Apple's own (hvgl), which no reader but
+// CoreText's draws: Hiragino Sans GB stands for it.
+func preferredMacOn(
+	kanaInPingFang bool,
+) func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
+	return func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
+		return preferredMac(script, cjk, loc, class, kanaInPingFang)
+	}
+}
+
+func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, kanaInPingFang bool) []preferredFamily {
+	serif := macSerif(script, loc, class)
 	switch {
 	case script == tagHani || script == tagKana || cjk:
-		switch loc {
-		case localeJa:
-			if serif {
-				return mincho
-			}
-			return kaku
-		case localeKo:
-			if serif {
-				return myungjo
-			}
-			return gothic
-		case localeNone, localeZhHans, localeZhHant:
-		}
+		kana := script == tagKana
 		if serif {
-			if loc == localeZhHant {
-				return songTC
-			}
-			return songSC
+			return macSerifCJK(loc)
 		}
-		switch {
-		case script == tagKana:
-			return hiraSans
-		case cjk && loc == localeNone:
-			return hiraSans
-		case loc == localeZhHant:
-			return traditional
-		}
-		return simplified
+		return macSansCJK(loc, kana, kana || cjk, kanaInPingFang)
 	case script == tagHang:
 		if serif {
-			return myungjo
+			return families(w400700, "AppleMyungjo")
 		}
-		return gothic
+		return families(w400700, "Apple SD Gothic Neo")
 	case script == tagArab:
 		if class == classMono {
 			return families(w400700, "Courier New", "Geeza Pro")
@@ -119,8 +99,82 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass) [
 		return families(w400700, "Thonburi")
 	case script == tagDeva:
 		return families(w400700, "Kohinoor Devanagari")
+	case serif:
+		return families(w400700, "Times New Roman")
 	}
 	return nil
+}
+
+// macSerif reports whether macOS draws script in loc in a serif face beside a font of class.
+func macSerif(script shape.Tag, loc locale, class fallbackClass) bool {
+	switch class {
+	case classSerif, classNamedSerifBeforeSerif:
+		return true
+	case classNamedSerif:
+		return !macNamesFace(script, loc)
+	case classSansBeforeSerif:
+		return loc == localeKo || loc != localeNone && script != tagHang
+	case classSans, classMono:
+	}
+	return false
+}
+
+// macNamesFace reports whether macOS has a face of its own for script in loc, which it takes
+// whatever family the text is in: Korean's for all, Japanese's but for Hangul, and Chinese's
+// for Han and the shared punctuation.
+func macNamesFace(script shape.Tag, loc locale) bool {
+	switch loc {
+	case localeKo:
+		return true
+	case localeJa:
+		return script != tagHang
+	case localeZhHans, localeZhHant:
+		return script != tagHang && script != tagKana
+	case localeNone:
+	}
+	return false
+}
+
+// macSerifCJK are macOS's serif faces for Han, kana and the shared
+// punctuation in loc.
+func macSerifCJK(loc locale) []preferredFamily {
+	songti := families(w400700, "Songti SC")
+	switch loc {
+	case localeJa:
+		return append(families(w300600, "Hiragino Mincho ProN"), songti...)
+	case localeKo:
+		return append(families(w400700, "AppleMyungjo"), songti...)
+	case localeZhHant:
+		return append(families(w400700, "Songti TC"), songti...)
+	case localeNone, localeZhHans:
+	}
+	return songti
+}
+
+// macSansCJK are macOS's sans-serif faces in loc for Han, for kana, and
+// for what Japanese shares: kana and the shared punctuation.
+func macSansCJK(loc locale, kana, shared, kanaInPingFang bool) []preferredFamily {
+	simplified := append(families(w400700, "PingFang SC"), families(w300600, "Hiragino Sans GB")...)
+	hiragino := append(families(w300600, "Hiragino Sans"), simplified...)
+	switch loc {
+	case localeJa:
+		return append(families(w300600, "Hiragino Kaku Gothic ProN"), hiragino...)
+	case localeKo:
+		return append(families(w400700, "Apple SD Gothic Neo"), simplified...)
+	case localeNone:
+		if shared && !kanaInPingFang {
+			return hiragino
+		}
+		return simplified
+	case localeZhHans, localeZhHant:
+	}
+	switch {
+	case kana:
+		return hiragino
+	case loc == localeZhHant:
+		return append(families(w400700, "PingFang TC"), families(w300600, "Hiragino Sans GB")...)
+	}
+	return simplified
 }
 
 // preferredLinux is fontconfig's fallback with the fonts distributions

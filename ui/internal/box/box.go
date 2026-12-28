@@ -3,10 +3,13 @@
 package box
 
 import (
+	"iter"
+	"math"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // Kind is what generated a box.
@@ -50,7 +53,8 @@ type Fragment struct {
 	// characters: the text translated and cased, its white space not yet
 	// collapsed, so a selection finds a fragment's characters in the node.
 	Start int32
-	// Ellipsis is set when Text was cut and ends with "…".
+	// Ellipsis is set on the "…" of a line cut there, a fragment of its own that shows
+	// no character of the node: Start is where the text is cut.
 	Ellipsis bool
 	// Hyphen is shown after Text where its line breaks at a soft hyphen:
 	// hyphenate-character's string, its room in Rect.
@@ -137,6 +141,10 @@ type Box struct {
 	// not Loose where its Ink is out of view or misses the pointer.
 	Ink   geom.Rect
 	Loose bool
+	// Settled is set while Ink and what paint sets with it stand for the
+	// box as laid out. A box that is not has none above it that is
+	// (Unsettle).
+	Settled bool
 	// Group is set with Ink on an element paint draws, with all it holds,
 	// as one picture its descendants read: one an element under it mixes
 	// with (mix-blend-mode), or the backdrop root an element under it
@@ -146,6 +154,15 @@ type Box struct {
 	// an iframe, which draw in their own colours: opacity fades it as one
 	// picture.
 	Canvas bool
+	// Blends and Backdrops are set with Ink where the box, or one under
+	// it, mixes or filters its backdrop in a group above the box.
+	Blends, Backdrops bool
+	// Rise and HeldRise are set with Ink. Rise is how high the box, or one
+	// under it, may stack in the stacking context round it: one more than
+	// the highest z-index, zero where all of it paints with the flow or
+	// under it. HeldRise is that of the boxes under it alone. Paint finds
+	// by them where a scroller's bars go without a walk of what it scrolls.
+	Rise, HeldRise uint32
 	// Lines is a TextRun's text, laid out.
 	Lines []Fragment
 	// Picture is the address of the picture a Marker shows, its item's
@@ -191,14 +208,25 @@ type Box struct {
 	// Discarded marks a box after the last line a line-clamp shows: laid
 	// out, never drawn.
 	Discarded bool
-	// Dim is how much the inline elements holding this block fade it, 1
-	// less the product of their opacities: Chrome fades a block in a
-	// faded span with the span.
-	Dim float32
+	// Option is the position option an element placed by its anchors took, nil for others.
+	Option *PositionOption
+	// Held marks a box an inline element holds and does not draw: a block that cuts the
+	// element, an absolute box, a float. It is drawn in the box round the element, and
+	// fades with the element all the same (HeldIn).
+	Held bool
 	// Stacked marks a block a positioned inline element cut round it holds: it stacks
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
+	// Shuffled marks a box whose children may stand in another order than the document has
+	// them: floats ahead of the lines round them; the texts and inline elements of its lines,
+	// then what is out of the flow among them, then the inline-blocks. Those that share a
+	// layer are drawn in the order of the document. It marks a flex or grid container whose
+	// items have an order too, which are drawn by it first.
+	Shuffled bool
+	// Parts are those of an inline element blocks cut, this box only saying where the
+	// element is: nil for any other.
+	Parts *Parts
 	// Collapsed is the borders of a table that collapses them, which it
 	// draws over its cells: nil for any other box.
 	Collapsed []Edge
@@ -233,14 +261,71 @@ type ColumnRow struct {
 	Top, Height float32
 }
 
-// ClampScroll is off kept within what a scrollport of size port scrolls
-// over content of size content starting at start, a box's ScrollStart.
-func ClampScroll(off, start, content, port geom.Vec2) geom.Vec2 {
-	return geom.Vec2{
-		X: min(max(off.X, start.X), start.X+max(content.X-port.X, 0)),
-		Y: min(max(off.Y, start.Y), start.Y+max(content.Y-port.Y, 0)),
+// Parts are the boxes that draw an inline element blocks cut in parts, behind one pointer
+// as few boxes have any.
+type Parts struct {
+	Boxes []*Box
+}
+
+// HeldIn are the inline elements that hold b: those between it and the box it is drawn in,
+// the innermost first. None for a box that is not Held.
+func (b *Box) HeldIn() iter.Seq[*dom.Node] {
+	return func(yield func(*dom.Node) bool) {
+		if !b.Held {
+			return
+		}
+
+		drawnIn := b.Parent
+		for drawnIn != nil && drawnIn.Node == nil {
+			drawnIn = drawnIn.Parent
+		}
+		for n := dom.DrawnIn(b.Node); n != nil && (drawnIn == nil || n != drawnIn.Node); n = dom.DrawnIn(n) {
+			st := dom.Data(n).Shown
+			if st != nil && st.Display == computed.Inline && !yield(n) {
+				return
+			}
+		}
 	}
 }
+
+// Overflows reports whether content of a length is more than a scrollport of
+// length port shows, for it to scroll and have a bar: longer once both are
+// rounded to whole pixels, halves up, as measured in Chrome 158.
+func Overflows(content, port float32) bool {
+	return wholePixels(content) > wholePixels(port)
+}
+
+func wholePixels(length float32) float64 { return math.Floor(float64(length) + 0.5) }
+
+// ClampScroll is off kept within what a scrollport of size port scrolls
+// over content of size content starting at start, a box's ScrollStart: not
+// at all along an axis its content does not overflow.
+func ClampScroll(off, start, content, port geom.Vec2) geom.Vec2 {
+	room := geom.Vec2{}
+	if Overflows(content.X, port.X) {
+		room.X = max(content.X-port.X, 0)
+	}
+	if Overflows(content.Y, port.Y) {
+		room.Y = max(content.Y-port.Y, 0)
+	}
+
+	return geom.Vec2{
+		X: min(max(off.X, start.X), start.X+room.X),
+		Y: min(max(off.Y, start.Y), start.Y+room.Y),
+	}
+}
+
+// Unsettle has paint work the ink of b out again, and that of the boxes
+// above it, which hold it.
+func (b *Box) Unsettle() {
+	b.Settled = false
+	for a := b.Parent; a != nil && a.Settled; a = a.Parent {
+		a.Settled = false
+	}
+}
+
+// DropInk has paint work the ink of every box of t out again.
+func (t *Tree) DropInk() { t.Inked, t.InkKept = false, false }
 
 // Append adds children to b.
 func (b *Box) Append(children ...*Box) {
@@ -312,6 +397,10 @@ type Tree struct {
 	// until the Document settles them at its next frame (decision 0286).
 	ViewportScrolled, Shifted bool
 	Moved                     []*Box
+	// ScrollerMoved is set by Refresh when a scroller other than the
+	// viewport scrolled: its content moved inside its box, which no
+	// placement of the box draws.
+	ScrollerMoved bool
 	// Remembering are the element boxes of contain-intrinsic-size: auto
 	// on an axis, whose content boxes a rendering keeps as their last
 	// remembered sizes.
@@ -319,8 +408,12 @@ type Tree struct {
 	// Inked is set once paint has worked out every box's Ink and Loose
 	// for the tree as it stands. A layout's tree starts without; whatever
 	// else changes a box's size, its place or the style it is shown with,
-	// but a scroll, clears it.
+	// but a scroll, clears it (DropInk).
 	Inked bool
+	// InkKept is set while the ink of the tree's Settled boxes is right:
+	// with Inked, and on the tree of a retained layout that followed one,
+	// whose other boxes alone paint then works out.
+	InkKept bool
 	// NoTopLayer is set by the Document while nothing is in the top layer:
 	// paint then never walks the tree looking for its boxes.
 	NoTopLayer bool

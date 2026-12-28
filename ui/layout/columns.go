@@ -6,8 +6,8 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Multi-column layout. A multi-column container lays its content out once, as one column
@@ -51,6 +51,8 @@ type laneCut struct {
 	starts           []float32
 	end              float32
 	fills            bool
+	// apart is the cut of a box whose content goes on past what follows the box.
+	apart bool
 }
 
 // lane is the columnSet the content of n, a box side by side with others, shows by, and
@@ -66,6 +68,11 @@ func (c *columnSet) lane(n *node) (*columnSet, laneCut) {
 		if j := k - l.first; j < len(l.starts) {
 			d.starts[k] = l.starts[j]
 		} else {
+			d.starts[k] = float32(math.Inf(1))
+		}
+	}
+	if l.apart {
+		for k := l.last + 1; k < len(d.starts); k++ {
 			d.starts[k] = float32(math.Inf(1))
 		}
 	}
@@ -157,10 +164,10 @@ func (f *flowFrag) lineShift(y float32) (float32, float32) {
 	return by.x - f.cols.places[f.col].x - f.ox, by.y + f.y - f.oy
 }
 
-// cut gives f a piece in each column from first to last of a box of size w by h at at in
+// cut gives f, n's, a piece in each column from first to last of a box of size w by h at at in
 // the flow, each from the origin it returns: origin moved to the pieces' top-left. ends,
 // when not nil, are where the box's content ends in the flow in each column but the last.
-func (f *flowFrag) cut(at point, w, h float32, first, last int, origin point, ends []float32) point {
+func (f *flowFrag) cut(n *node, at point, w, h float32, first, last int, origin point, ends []float32) point {
 	cs := f.cols
 	for k := first; k <= last; k++ {
 		if cs.places[k].span && k > first && k < last {
@@ -183,6 +190,7 @@ func (f *flowFrag) cut(at point, w, h float32, first, last int, origin point, en
 		}
 		f.pieces = append(f.pieces, geom.Rect{X: at.x + shift.x, Y: top, W: w, H: fmax(bottom-top, 0)})
 	}
+	f.pieces = n.heldTo(f.pieces)
 	left := origin.x
 	for _, p := range f.pieces {
 		origin.x, origin.y = fmin(origin.x, p.X), fmin(origin.y, p.Y)
@@ -193,6 +201,70 @@ func (f *flowFrag) cut(at point, w, h float32, first, last int, origin point, en
 		f.pieces[i].Y -= origin.y
 	}
 	return origin
+}
+
+// heldTo is pieces, the parts columns cut n into, down to where n's own height ends: a
+// part that fills its column counts for all of it, so a height or a max-height may be used
+// up before the content is, which then overflows, as Chrome's.
+func (n *node) heldTo(pieces []geom.Rect) []geom.Rect {
+	var grown float32
+	for _, p := range pieces {
+		grown += p.H
+	}
+	left := n.cutHeight(grown)
+	if left >= grown-columnEpsilon {
+		return pieces
+	}
+
+	for i := range pieces {
+		if i > 0 && left <= columnEpsilon {
+			return pieces[:i]
+		}
+		pieces[i].H = fmin(pieces[i].H, left)
+		left -= pieces[i].H
+	}
+
+	return pieces
+}
+
+// cutHeight is how high n is in all, its parts one under the other, when they would be
+// grown high: a height or a max-height of a percentage says nothing here.
+func (n *node) cutHeight(grown float32) float32 {
+	if n.role != roleNone || wrapsSpanner(n) {
+		return grown
+	}
+	st, laid := n.st, n.unrounded
+	basis := size{n.parent.unrounded.size.w, none}
+	adj := boxSizingAdjustment(st, laid.padding.add(laid.border).sum())
+	if height := resolveSize(st.Size, basis).h; some(height) {
+		return laid.size.h
+	}
+
+	least := mAdd(resolveMinSize(st, basis).h, adj.h)
+	most := mAdd(resolveMaxSize(st, basis).h, adj.h)
+	if some(least) && laid.size.h <= least+columnEpsilon {
+		grown -= n.roomBelow()
+	}
+
+	return mClamp(grown, least, most)
+}
+
+// roomBelow is the room between the lowest of n's children in the flow and its own bottom
+// edges, 0 for a box of lines.
+func (n *node) roomBelow() float32 {
+	low := none
+	for _, k := range n.kids {
+		if k.st.Display == computed.DisplayNone || outOfFlow(k.st.Position) {
+			continue
+		}
+		low = fmax(or(low, negInf), k.unrounded.location.y+k.unrounded.size.h)
+	}
+	if !some(low) {
+		return 0
+	}
+	laid := n.unrounded
+
+	return fmax(laid.size.h-laid.padding.b-laid.border.b-low, 0)
 }
 
 // columnar reports a node laid out as a multi-column container: a block container with
@@ -228,12 +300,14 @@ func columnGap(st *computed.Computed, avail float32) float32 {
 }
 
 // flowStyle is st for laying a multi-column container's content out as one column: the
-// same box, sized by the caller alone.
-func (t *tree) flowStyle(st *computed.Computed) *computed.Computed {
-	if f := t.flowStyles[st]; f != nil {
+// same box, sized by the caller alone, whose edges trim the margins as trim says.
+func (t *tree) flowStyle(st *computed.Computed, trim computed.MarginTrim) *computed.Computed {
+	key := flowKey{st: st, trim: trim}
+	if f := t.flowStyles[key]; f != nil {
 		return f
 	}
 	f := st.Clone()
+	f.MarginTrim = trim
 	f.ColumnCount, f.ColumnWidth = 0, computed.Length{}
 	f.Size = computed.Size[computed.Length]{}
 	f.MinSize = computed.Size[computed.Length]{}
@@ -241,17 +315,23 @@ func (t *tree) flowStyle(st *computed.Computed) *computed.Computed {
 		Height: computed.Length{Kind: computed.None}}
 	f.AspectRatio, f.AlignContent = computed.Ratio{}, computed.AlignNormal
 	if t.flowStyles == nil {
-		t.flowStyles = map[*computed.Computed]*computed.Computed{}
+		t.flowStyles = map[flowKey]*computed.Computed{}
 	}
-	t.flowStyles[st] = f
+	t.flowStyles[key] = f
 	return f
 }
 
+// flowKey names the style of a part of a multi-column container of style st.
+type flowKey struct {
+	st   *computed.Computed
+	trim computed.MarginTrim
+}
+
 // flow lays n's content out as one column in a border box of width w, or measures the
-// width it asks for in avail when w is none.
-func (t *tree) flow(n *node, in input, w float32, avail space) output {
+// width it asks for in avail when w is none. Its edges trim the margins as trim says.
+func (t *tree) flow(n *node, in input, w float32, avail space, trim computed.MarginTrim) output {
 	st := n.st
-	n.st = t.flowStyle(st)
+	n.st = t.flowStyle(st, trim)
 	defer func() { n.st = st }()
 	fin := input{
 		run:             performLayout,
@@ -322,7 +402,8 @@ func (t *tree) columns(n *node, in input) output {
 			w = content
 		}
 		undo := part.apply(t)
-		inner := t.flowOf(n, part.kids, in, w+inset.horizontal(), def(w))
+		trim := trimOfPart(st, parts, i)
+		inner := t.flowOf(n, part.kids, in, w+inset.horizontal(), def(w), trim)
 		off := flowY - inset.t
 		for _, k := range part.kids {
 			k.unrounded.location.y += off
@@ -344,7 +425,7 @@ func (t *tree) columns(n *node, in input) output {
 			case some(room):
 				h = filledHeight(room, flowH, some(styled.h))
 			}
-			fill = fillBeside(units, beside, flowY, flowY+flowH, h)
+			fill = fillBeside(units, beside, flowY, h)
 			starts = fill.starts
 			cs.addLanes(fill.lanes, len(cs.starts))
 		}
@@ -654,11 +735,18 @@ func (w *partsWalk) span(k *node) {
 }
 
 // flowOf is flow with n holding kids alone.
-func (t *tree) flowOf(n *node, kids []*node, in input, w float32, avail space) output {
+func (t *tree) flowOf(
+	n *node,
+	kids []*node,
+	in input,
+	w float32,
+	avail space,
+	trim computed.MarginTrim,
+) output {
 	all := n.kids
 	n.kids = kids
 	defer func() { n.kids = all }()
-	return t.flow(n, in, w, avail)
+	return t.flow(n, in, w, avail, trim)
 }
 
 // flowUnitsOf is flowUnits with n holding kids alone.
@@ -750,7 +838,7 @@ func (t *tree) columnsWidth(n *node, in input, inset rect, parts []columnPart) f
 			continue
 		}
 		undo := p.apply(t)
-		column = max(column, t.flowOf(n, p.kids, in, none, measure).size.w-inset.horizontal())
+		column = max(column, t.flowOf(n, p.kids, in, none, measure, 0).size.w-inset.horizontal())
 		undo()
 	}
 	if st.ColumnWidth.Kind != computed.Auto {
@@ -759,7 +847,7 @@ func (t *tree) columnsWidth(n *node, in input, inset rect, parts []columnPart) f
 	count := float32(max(st.ColumnCount, 1))
 	w := count*column + (count-1)*columnGap(st, none) + inset.horizontal()
 	if len(spanners) > 0 {
-		w = max(w, t.flowOf(n, spanners, in, none, measure).size.w)
+		w = max(w, t.flowOf(n, spanners, in, none, measure, 0).size.w)
 	}
 	if avail.kind == definite {
 		w = fmin(w, fmax(avail.v, column+inset.horizontal()))
@@ -901,18 +989,30 @@ type flowUnit struct {
 	// lines, with the block's orphans and widows.
 	para, line, lines int
 	orphans, widows   int
-	lanes             []lane
+	// pushed marks its block's first line where a float pushed it down: columns start with
+	// it where it does not fit, but do not come back to it from a later line, as in Chrome.
+	pushed bool
+	lanes  []lane
+	// apart marks a box whose own height, its bottom's place, does not depend on where
+	// columns break its content, the one lane: what follows starts after the box, beside
+	// what is left of the content.
+	apart bool
 	// lead and tail are what text-box-trim takes off a line's top when it starts a
 	// column, and off its bottom when it ends one.
 	lead, tail float32
 }
 
-// lane is one of boxes side by side in the flow, a flex or grid row's item or a row's
-// cell: n, the units of its flow and its border box's bottom.
+// lane is one of boxes side by side in the flow, a flex or grid row's item, a row's cell
+// or a line of a column flex container, whose items come one after the other: the boxes,
+// the units of their flow and the lowest border box's bottom.
 type lane struct {
-	n      *node
+	boxes  []*node
 	units  []flowUnit
 	bottom float32
+	// line marks the items of a column flex container, which nothing stretches down.
+	line bool
+	// beside are the positioned boxes in a box laid apart.
+	beside []lane
 }
 
 type unitWalk struct {
@@ -932,6 +1032,8 @@ type unitWalk struct {
 	// positioned are the positioned boxes beside the flow, walked apart: columns cut each
 	// where its own content allows, as Chrome, once the flow has set their height.
 	positioned []lane
+	// item is set for the walk of a flex or grid row's item, itself a lane.
+	item bool
 }
 
 func (w *unitWalk) emit(u flowUnit) {
@@ -969,13 +1071,46 @@ func (w *unitWalk) ask(b computed.Break) {
 func (t *tree) flowUnits(n *node, s size, inset rect) ([]flowUnit, []lane) {
 	w := &unitWalk{t: t, root: n, top: none, sorted: true}
 	w.content(n, 0, s, inset)
-	return settle(w.units, w.sorted), w.positioned
+	return w.settle(), w.positioned
 }
 
-// settle puts units in the flow's order and makes those that overlap one: a float and the
+// settle is what w walked, in the flow's order: a box laid apart that another lies beside,
+// such as a float, is cut with the flow again.
+func (w *unitWalk) settle() []flowUnit {
+	units := w.units
+	for i, u := range units {
+		beside := func(o flowUnit) bool {
+			return !o.space && o.top < u.bottom-columnEpsilon && o.bottom > u.top+columnEpsilon
+		}
+		if u.apart && (slices.ContainsFunc(units[:i], beside) || slices.ContainsFunc(units[i+1:], beside)) {
+			units = w.together(units)
+			break
+		}
+	}
+
+	return settled(units, w.sorted)
+}
+
+// together is units with those of each box laid apart in its place.
+func (w *unitWalk) together(units []flowUnit) []flowUnit {
+	var out []flowUnit
+	for _, u := range units {
+		if !u.apart {
+			out = append(out, u)
+			continue
+		}
+		w.sorted = false
+		w.positioned = append(w.positioned, u.lanes[0].beside...)
+		out = append(out, w.together(u.lanes[0].units)...)
+	}
+
+	return out
+}
+
+// settled puts units in the flow's order and makes those that overlap one: a float and the
 // lines beside it can't be cut apart. Empty room, as an empty float's, is cut round the
 // content beside it instead, which takes what of the room it overlaps.
-func settle(units []flowUnit, sorted bool) []flowUnit {
+func settled(units []flowUnit, sorted bool) []flowUnit {
 	if !sorted {
 		slices.SortStableFunc(units, func(a, b flowUnit) int { return cmp.Compare(a.top, b.top) })
 	}
@@ -1034,14 +1169,32 @@ func overlapped(units []flowUnit) []flowUnit {
 func (w *unitWalk) content(n *node, y float32, s size, inset rect) {
 	if c := n.inline; c != nil {
 		w.paras++
-		ls := c.lines(s.w - inset.horizontal())
+		ls := tallLines(c.shownLines(s.w - inset.horizontal()))
 		at := y + w.t.textTop(n, ls, inset.t, s.h-inset.vertical())
 		for i, l := range ls {
 			lh, lb := w.t.lineBox(c, l)
+			if l.push > columnEpsilon {
+				// the room beside the float that pushed the line down is cut as the float is
+				w.emit(flowUnit{
+					top:    at,
+					bottom: at + l.push,
+					space:  true,
+				})
+			}
 			at += l.push
 			lead, tail := w.trims(c, lh, lb)
-			w.emit(flowUnit{top: at, bottom: at + lh, para: w.paras, line: i, lines: len(ls),
-				orphans: n.st.Orphans, widows: n.st.Widows, lead: lead, tail: tail})
+			w.emit(flowUnit{
+				top:     at,
+				bottom:  at + lh,
+				para:    w.paras,
+				line:    i,
+				lines:   len(ls),
+				orphans: n.st.Orphans,
+				widows:  n.st.Widows,
+				lead:    lead,
+				tail:    tail,
+				pushed:  i == 0 && l.push > columnEpsilon,
+			})
 			at += lh
 		}
 	} else {
@@ -1055,9 +1208,12 @@ func (w *unitWalk) content(n *node, y float32, s size, inset rect) {
 				return cmp.Compare(a.unrounded.location.y, b.unrounded.location.y)
 			})
 		}
-		if c := n.context(); n.role == roleRow || c == contextFlex || c == contextGrid {
-			w.side(kids, y)
-		} else {
+		switch c := n.context(); {
+		case c == contextFlex && flexDir(n.st.Flex.Direction).isColumn():
+			w.side(flexLines(kids), y, true)
+		case n.role == roleRow || c == contextFlex || c == contextGrid:
+			w.side(alone(kids), y, false)
+		default:
 			for _, k := range kids {
 				w.kid(k, y)
 			}
@@ -1083,11 +1239,15 @@ func (w *unitWalk) beside(h *node, y float32) {
 	held, pending, keep, outer, sorted := w.top, w.pending, w.keep, w.units, w.sorted
 	w.units, w.sorted, w.top, w.pending, w.keep = nil, true, none, computed.BreakAuto, 0
 	w.box(h, y)
-	units := settle(w.units, w.sorted)
+	units := w.settle()
 	w.top, w.pending, w.keep, w.units, w.sorted = held, pending, keep, outer, sorted
 	if len(units) > 0 {
 		l := h.unrounded
-		w.positioned = append(w.positioned, lane{h, units, y + l.location.y + l.size.h})
+		w.positioned = append(w.positioned, lane{
+			boxes:  []*node{h},
+			units:  units,
+			bottom: y + l.location.y + l.size.h,
+		})
 	}
 }
 
@@ -1130,29 +1290,89 @@ type walked struct {
 	keep, at float32
 }
 
-// side walks kids, children of a box that may lay them side by side, whose border box is
-// at y in the flow: each apart, as a lane, then those whose units overlap as one unit,
-// the others one after the other.
-func (w *unitWalk) side(kids []*node, y float32) {
+// alone is a group for each of kids.
+func alone(kids []*node) [][]*node {
+	groups := make([][]*node, len(kids))
+	for i := range kids {
+		groups[i] = kids[i : i+1]
+	}
+
+	return groups
+}
+
+// flexLines groups the items of a column flex container by line, down the flow: an item
+// that isn't past the one before it, whichever way they go, starts a line.
+func flexLines(items []*node) [][]*node {
+	var lines [][]*node
+	var line []*node
+	up := false
+	for _, k := range items {
+		if len(line) > 0 {
+			last := line[len(line)-1].unrounded
+			at := k.unrounded
+			below := at.location.y >= last.location.y+last.size.h-columnEpsilon
+			above := at.location.y+at.size.h <= last.location.y+columnEpsilon && !below
+			if len(line) == 1 {
+				up = above && flexDir(k.parent.st.Flex.Direction).isReverse()
+			}
+			if up && !above || !up && !below {
+				lines = append(lines, line)
+				line = nil
+			}
+		}
+		line = append(line, k)
+	}
+	if len(line) > 0 {
+		lines = append(lines, line)
+	}
+
+	for _, l := range lines {
+		slices.SortStableFunc(l, func(a, b *node) int {
+			return cmp.Compare(a.unrounded.location.y, b.unrounded.location.y)
+		})
+	}
+
+	return lines
+}
+
+// side walks groups of children of a box that may lay them side by side, whose border box
+// is at y in the flow: each group apart, as a lane, then those whose units overlap as one
+// unit, the others one after the other. The groups are the lines of a column flex
+// container (lines), else one child each.
+func (w *unitWalk) side(groups [][]*node, y float32, lines bool) {
 	held, pending, keep, outer, sorted := w.top, w.pending, w.keep, w.units, w.sorted
-	ws := make([]walked, 0, len(kids))
+	ws := make([]walked, 0, len(groups))
 	w.sides++
-	for _, k := range kids {
+	for _, boxes := range groups {
 		w.units, w.sorted, w.top, w.pending, w.keep = nil, true, none, computed.BreakAuto, 0
-		w.kid(k, y)
-		l := k.unrounded
-		top := y + l.location.y - relativeShift(k).y
-		units := settle(w.units, w.sorted)
-		at := top
+		at, bottom := none, negInf
+		for _, k := range boxes {
+			w.item = !lines
+			w.kid(k, y)
+			top := y + k.unrounded.location.y - relativeShift(k).y
+			at = fmin(or(at, top), top)
+			bottom = fmax(bottom, top+k.unrounded.size.h)
+		}
+		units := w.settle()
 		if n := len(units); n > 0 {
 			at = units[0].top
-			units[n-1].room = n > 1 && units[n-1].space
+			units[n-1].room = !lines && n > 1 && units[n-1].space
 		}
-		ws = append(ws, walked{lane{k, units, top + l.size.h}, w.pending, fmax(l.margin.t, 0), at})
+		ws = append(ws, walked{
+			lane: lane{
+				boxes:  boxes,
+				units:  units,
+				bottom: bottom,
+				line:   lines,
+			},
+			after: w.pending,
+			keep:  fmax(boxes[0].unrounded.margin.t, 0),
+			at:    at,
+		})
 	}
 	w.sides--
 	w.top, w.pending, w.keep, w.units, w.sorted = held, pending, keep, outer, sorted
-	if len(kids) > 0 && kids[0].parent.role != roleRow {
+	if !lines && len(groups) > 0 && groups[0][0].parent.role != roleRow {
 		stretch(ws)
 	}
 	slices.SortStableFunc(ws, func(a, b walked) int { return cmp.Compare(a.at, b.at) })
@@ -1218,7 +1438,7 @@ func stretch(ws []walked) {
 		for j, e := range ends {
 			if j != i && s.units[n-1].bottom <= e+columnEpsilon {
 				// its bottom edges end its content, in whichever column that ends
-				l := s.n.unrounded
+				l := s.boxes[0].unrounded
 				edges := l.padding.b + l.border.b
 				s.units[n-2].bottom += edges
 				s.units[n-1].top += edges
@@ -1258,6 +1478,8 @@ func (w *unitWalk) box(k *node, y float32) {
 	l := k.unrounded
 	top := y + l.location.y - relativeShift(k).y
 	bottom := top + l.size.h
+	item := w.item
+	w.item = false
 	if !cuttable(k) {
 		if l.size.h > 0 {
 			w.emit(flowUnit{top: top, bottom: bottom})
@@ -1268,7 +1490,7 @@ func (w *unitWalk) box(k *node, y float32) {
 	if !held {
 		w.top = top
 	}
-	before := len(w.units)
+	before, positioned := len(w.units), len(w.positioned)
 	w.content(k, top, l.size, l.padding.add(l.border))
 	if k.st.BreakInsideAvoid {
 		w.join(before)
@@ -1289,6 +1511,10 @@ func (w *unitWalk) box(k *node, y float32) {
 			low = j
 		}
 	}
+	if end := w.units[low].bottom; !item && w.apart(k, end-bottom) {
+		w.lay(k, before, positioned, bottom, end)
+		return
+	}
 	bottom -= trailingSpacing(k)
 	if end := w.units[low].bottom; bottom-end > l.padding.b+l.border.b+columnEpsilon {
 		w.emit(flowUnit{top: end, bottom: bottom, space: true})
@@ -1301,11 +1527,78 @@ func (w *unitWalk) box(k *node, y float32) {
 	}
 }
 
+// apart reports that the bottom of k, a box columns cut, does not move with what breaks
+// inside it: its height is given, or its content goes over past its bottom.
+func (w *unitWalk) apart(k *node, over float32) bool {
+	if k.role != roleNone || wrapsSpanner(k) || outOfFlow(k.st.Position) || w.root.st.TextBoxTrim != computed.TrimNone {
+		return false
+	}
+	if letsFloatsOut(k) {
+		return false
+	}
+	basis := size{k.parent.unrounded.size.w, none}
+	height := resolveSize(k.st.Size, basis).h
+
+	return some(height) || over > columnEpsilon && k.st.TextBoxTrim == computed.TrimNone
+}
+
+// letsFloatsOut reports a box in the flow with floats what follows it may have to clear.
+func letsFloatsOut(k *node) bool {
+	if k.context() != contextBlock && k.context() != contextLeaf || blockEstablishesBFC(k.st) {
+		return false
+	}
+
+	return slices.ContainsFunc(k.kids, func(c *node) bool {
+		if c.st.Display == computed.DisplayNone || outOfFlow(c.st.Position) {
+			return false
+		}
+
+		return c.st.Float != computed.FloatNone || letsFloatsOut(c)
+	})
+}
+
+// lay makes the units from the first on, those of k, one laid apart: k ends at bottom and
+// its content at end, and the positioned boxes it holds are those from positioned on.
+func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
+	outer := w.units[:first:first]
+	sorted := w.sorted
+	w.units = slices.Clone(w.units[first:])
+	units := w.settle()
+	if bottom > end+columnEpsilon {
+		units = append(units, flowUnit{
+			top:    end,
+			bottom: bottom,
+			space:  true,
+			appeal: appealPerfect,
+		})
+	}
+	beside := slices.Clone(w.positioned[positioned:])
+	w.positioned = w.positioned[:positioned]
+	w.units, w.sorted = outer, sorted
+
+	head := units[0]
+	w.add(flowUnit{
+		top:    head.top,
+		bottom: bottom,
+		forced: head.forced,
+		keep:   head.keep,
+		appeal: head.appeal,
+		breaks: forcedIn(units) || end > bottom+columnEpsilon || len(beside) > 0,
+		apart:  true,
+		lanes: []lane{{
+			boxes:  []*node{k},
+			units:  units,
+			bottom: bottom,
+			beside: beside,
+		}},
+	})
+}
+
 // join makes the units from the first on one, but where a break is forced: those of a
 // box with break-inside: avoid.
 func (w *unitWalk) join(first int) {
-	out := w.units[:first]
-	for _, u := range w.units[first:] {
+	out := w.units[:first:first]
+	for _, u := range w.together(w.units[first:]) {
 		if last := len(out) - 1; last >= first && !u.forced {
 			o := &out[last]
 			o.merge(u)
@@ -1361,6 +1654,39 @@ type filled struct {
 	appeal   int8
 	used     float32
 	lanes    map[*node]laneCut
+	// beyond is how many columns the content laid apart takes.
+	beyond int
+	// tall is how much of the flow a column takes, by column, where what columns never
+	// cut makes it more than the column's height.
+	tall map[int]float32
+}
+
+// takes records that the last column takes used of the flow, past its height h.
+func (f *filled) takes(used, h float32) {
+	if used <= h+columnEpsilon {
+		return
+	}
+	if f.tall == nil {
+		f.tall = map[int]float32{}
+	}
+	f.tall[len(f.starts)-1] = used
+}
+
+// columns is how many columns f takes.
+func (f *filled) columns() int { return max(len(f.starts), f.beyond) }
+
+// filling is a flow of units being cut into columns of height h.
+type filling struct {
+	filled
+	units []flowUnit
+	h     float32
+	// s is where the column's room starts in the flow, below what a trim raises past it,
+	// and first the unit it starts with.
+	s     float32
+	first int
+	// best is the unit after the best break the column offers, -1 for none.
+	best       int
+	bestAppeal int8
 }
 
 // fillColumns cuts the flow of units, which starts at top, into columns of height h: each
@@ -1369,68 +1695,119 @@ type filled struct {
 // each where its own content allows, unless one has no room for its first unit where
 // something comes before them in the column.
 func fillColumns(units []flowUnit, top, h float32) filled {
-	f := filled{starts: []float32{top}, shortage: float32(math.Inf(1)), appeal: appealPerfect}
+	f := &filling{
+		filled: filled{
+			starts:   []float32{top},
+			shortage: float32(math.Inf(1)),
+			appeal:   appealPerfect,
+		},
+		units: units,
+		h:     h,
+		s:     top,
+		best:  -1,
+	}
 	if h <= 0 {
-		return f
-	}
-	// s is where the column's room starts in the flow, below what a trim raises past it
-	s, first, best := top, 0, -1
-	var bestAppeal int8
-	column := func(at int, y float32) {
-		s, first, best = f.column(&units[at], y), at, -1
-	}
-	take := func(u *flowUnit) {
-		if !u.room {
-			f.used = fmax(f.used, u.bottom-u.tail-s)
-		}
+		return f.filled
 	}
 	for i := 0; i < len(units); {
-		u := &units[i]
-		start := i == first
-		if u.lanes != nil && !start && (u.bottom-s > h+columnEpsilon || u.breaks) {
-			var shortage float32
-			if start, shortage = lanesStart(u.lanes, s, h); !start {
-				f.shortage = fmin(f.shortage, shortage)
-			}
-		}
-		switch {
-		case u.forced && i > first:
-			column(i, u.top-u.keep)
-		case u.bottom-u.tail-s <= h+columnEpsilon && !u.breaks:
-			if i > first {
-				if a := appealOf(units, i, first); best < 0 || a >= bestAppeal {
-					best, bestAppeal = i, a
-				}
-			}
-			take(u)
-			i++
-		case u.lanes != nil && start:
-			if end := f.side(u, s, h); end != s {
-				s, first, best = end, i, -1
-				f.used = u.bottom - end
-			} else {
-				take(u)
-			}
-			i++
-		case u.stretch:
-			i++
-		case u.space && u.top < s+h-columnEpsilon:
-			column(i, s+h)
-		case i == first:
-			f.shortage = fmin(f.shortage, u.bottom-u.tail-s-h)
-			take(u)
-			i++
-		default:
-			f.shortage = fmin(f.shortage, u.bottom-u.tail-s-h)
-			appeal := appealOf(units, i, first)
-			if best >= 0 && bestAppeal > appeal {
-				i, appeal = best, bestAppeal
-			}
-			f.appeal = min(f.appeal, appeal)
-			column(i, units[i].top)
+		i = f.unit(i)
+	}
+
+	return f.filled
+}
+
+// unit puts unit i in the column, or starts another where it has no room, and returns the
+// unit to go on with.
+func (f *filling) unit(i int) int {
+	u := &f.units[i]
+	// a break where the column starts gives a unit no more room
+	start := i == f.first || u.top <= f.s+columnEpsilon
+	if !start && u.sideCut(f.s, f.h) {
+		var shortage float32
+		if start, shortage = lanesStart(u.lanes, f.s, f.h); !start {
+			f.shortage = fmin(f.shortage, shortage)
 		}
 	}
-	return f
+	used := u.bottom - u.tail - f.s
+	switch {
+	case u.forced && i > f.first:
+		f.start(i, u.top-u.keep)
+		return i
+	case used <= f.h+columnEpsilon && !u.breaks:
+		f.offer(i)
+		f.take(u)
+	case u.apart && start:
+		f.offer(i)
+		f.goPast(i)
+	case u.lanes != nil && start:
+		if end := f.side(u, f.s, f.h); end != f.s {
+			f.s, f.first, f.best = end, i, -1
+			f.used = u.bottom - end
+		} else {
+			f.take(u)
+		}
+	case u.stretch:
+	case u.space && u.top < f.s+f.h-columnEpsilon:
+		f.start(i, f.s+f.h)
+		return i
+	case start:
+		f.shortage = fmin(f.shortage, used-f.h)
+		f.takes(used, f.h)
+		f.take(u)
+	default:
+		f.shortage = fmin(f.shortage, used-f.h)
+		return f.back(i)
+	}
+
+	return i + 1
+}
+
+// start starts a column at y in the flow with unit i.
+func (f *filling) start(i int, y float32) {
+	f.s, f.first, f.best = f.column(&f.units[i], y), i, -1
+}
+
+// offer keeps a break before unit i for a later one that has no room.
+func (f *filling) offer(i int) {
+	if i == f.first || f.units[i].top <= f.s+columnEpsilon || f.units[i].pushed {
+		return
+	}
+	if a := appealOf(f.units, i, f.first); f.best < 0 || a >= f.bestAppeal {
+		f.best, f.bestAppeal = i, a
+	}
+}
+
+func (f *filling) take(u *flowUnit) {
+	if !u.room {
+		f.used = fmax(f.used, u.bottom-u.tail-f.s)
+	}
+}
+
+// back breaks before unit i, which has no room, or at the best break before it, and
+// returns the unit the next column starts with.
+func (f *filling) back(i int) int {
+	appeal := appealOf(f.units, i, f.first)
+	if f.best >= 0 && f.bestAppeal > appeal {
+		i, appeal = f.best, f.bestAppeal
+	}
+	f.appeal = min(f.appeal, appeal)
+	f.start(i, f.units[i].top)
+
+	return i
+}
+
+// goPast cuts unit i, a box laid apart: its content on its own, and the flow where the box
+// fills each column.
+func (f *filling) goPast(i int) {
+	u := &f.units[i]
+	tall := f.apart(&u.lanes[0], f.s, f.h)
+	room := fmax(f.h, tall[0])
+	for j := 1; u.bottom-f.s > room+columnEpsilon; j++ {
+		f.takes(room, f.h)
+		f.start(i, f.s+room)
+		room = fmax(f.h, tall[j])
+	}
+	f.take(u)
 }
 
 // column starts a column at y in the flow with unit u, and returns where its room starts:
@@ -1447,6 +1824,16 @@ func (f *filled) column(u *flowUnit, y float32) float32 {
 	}
 	f.leads[at] = u.lead
 	return y + u.lead
+}
+
+// sideCut reports boxes side by side, or one laid apart, that start in the column of height
+// h from s and that it cuts.
+func (v *flowUnit) sideCut(s, h float32) bool {
+	if v.lanes == nil || v.top >= s+h-columnEpsilon {
+		return false
+	}
+
+	return v.breaks || v.bottom-s > h+columnEpsilon
 }
 
 // lanesStart reports boxes side by side that each have room for their first unit in a
@@ -1467,6 +1854,31 @@ func lanesStart(lanes []lane, s, h float32) (bool, float32) {
 	return ok, shortage
 }
 
+// apart cuts the content of l, a box laid apart, in columns of height h from the one
+// starting at s in the flow, with the positioned boxes in it, and returns what tall is of
+// them.
+func (f *filled) apart(l *lane, s, h float32) map[int]float32 {
+	fill := fillColumns(l.units, s, h)
+	count := fill.columns()
+	for _, b := range l.beside {
+		count = max(count, fill.beside(b, h))
+	}
+	f.shortage = fmin(f.shortage, fill.shortage)
+	f.appeal = min(f.appeal, fill.appeal)
+
+	base := len(f.starts) - 1
+	f.beyond = max(f.beyond, base+count)
+	f.lane(l.boxes[0], laneCut{
+		last:   count - 1,
+		starts: fill.starts,
+		end:    none,
+		apart:  true,
+	}, base)
+	f.nested(fill.lanes, base)
+
+	return fill.tall
+}
+
 // side cuts u, boxes side by side, in columns of height h from the one starting at s in
 // the flow, each where its own content allows. It returns where the flow after them starts
 // in the column they end in, as far above their end as they show there; s when they all
@@ -1475,13 +1887,24 @@ func (f *filled) side(u *flowUnit, s, h float32) float32 {
 	fills := make([]filled, len(u.lanes))
 	count, low := 1, negInf
 	for i, l := range u.lanes {
-		fills[i] = fillColumns(l.units, s, h)
+		units := l.units
+		if u.top < s+h-columnEpsilon {
+			units = reached(units, s, h)
+		}
+		fills[i] = fillColumns(units, s, h)
 		count = max(count, len(fills[i].starts))
 		low = fmax(low, l.bottom)
 		f.shortage = fmin(f.shortage, fills[i].shortage)
 		f.appeal = min(f.appeal, fills[i].appeal)
 	}
+	base := len(f.starts) - 1
+	for _, fl := range fills {
+		f.beyond = max(f.beyond, base+fl.columns())
+	}
 	if count == 1 {
+		for _, fl := range fills {
+			f.nested(fl.lanes, base)
+		}
 		return f.tail(u, s, low, h)
 	}
 	// how far down the last column the lanes there go, the lowest stretching the others
@@ -1492,7 +1915,6 @@ func (f *filled) side(u *flowUnit, s, h float32) float32 {
 		}
 	}
 	end := low - used
-	base := len(f.starts) - 1
 	for j := 1; j < count; j++ {
 		start := end
 		if j < count-1 {
@@ -1505,11 +1927,11 @@ func (f *filled) side(u *flowUnit, s, h float32) float32 {
 		f.starts = append(f.starts, fmax(start, f.starts[len(f.starts)-1]))
 	}
 	end = f.tail(u, end, low, h)
-	cells := u.lanes[0].n.parent.role == roleRow
+	cells := u.lanes[0].boxes[0].parent.role == roleRow
 	for i, l := range u.lanes {
 		st := fills[i].starts
 		c := laneCut{first: base, last: base + count - 1, starts: st, end: none}
-		if l.bottom >= low-columnEpsilon && len(st) < count && !cells {
+		if l.bottom >= low-columnEpsilon && len(st) < count && !cells && !l.line {
 			if !l.units[len(l.units)-1].stretch {
 				// its own height ends with its content: what stretches it is the break
 				c.own = len(st)
@@ -1520,28 +1942,46 @@ func (f *filled) side(u *flowUnit, s, h float32) float32 {
 			}
 			c.starts = st
 		}
-		if len(st) == count && l.bottom >= low-columnEpsilon {
+		if len(st) == count && l.bottom >= low-columnEpsilon && !l.line {
 			c.end = st[count-1] + used
 		}
 		c.fills = cells && len(st) == 1 && count > 1 && l.bottom >= low-columnEpsilon
-		f.lane(l.n, c, 0)
-		for n, nested := range fills[i].lanes {
-			f.lane(n, nested, base)
+		for _, n := range l.boxes {
+			f.lane(n, c, 0)
 		}
+		f.nested(fills[i].lanes, base)
 	}
 	return end
 }
 
-// fillBeside is fillColumns with the positioned boxes beside the flow, which ends at end,
-// filled after it: the columns past the flow's end show them alone.
-func fillBeside(units []flowUnit, beside []lane, top, end, h float32) filled {
+// reached is units with the empty room above them, from s, when a column of height h ends
+// in it.
+func reached(units []flowUnit, s, h float32) []flowUnit {
+	head := units[0]
+	if head.top < s+h-columnEpsilon {
+		return units
+	}
+	room := flowUnit{
+		top:    s,
+		bottom: head.top,
+		space:  true,
+		appeal: appealPerfect,
+	}
+
+	return slices.Insert(slices.Clone(units), 0, room)
+}
+
+// fillBeside is fillColumns with the positioned boxes beside the flow filled after it: the
+// columns past the flow's end show them and what boxes laid apart hold alone, so nothing of
+// the flow starts there.
+func fillBeside(units []flowUnit, beside []lane, top, h float32) filled {
 	f := fillColumns(units, top, h)
-	cols := len(f.starts)
+	cols := f.columns()
 	for _, b := range beside {
 		cols = max(cols, f.beside(b, h))
 	}
 	for len(f.starts) < cols {
-		f.starts = append(f.starts, fmax(f.starts[len(f.starts)-1], end))
+		f.starts = append(f.starts, float32(math.Inf(1)))
 	}
 	return f
 }
@@ -1557,11 +1997,9 @@ func (f *filled) beside(b lane, h float32) int {
 	fill := fillColumns(b.units, f.starts[k], h)
 	f.shortage = fmin(f.shortage, fill.shortage)
 	f.appeal = min(f.appeal, fill.appeal)
-	f.lane(b.n, laneCut{first: 0, last: len(fill.starts) - 1, starts: fill.starts, end: none}, k)
-	for n, nested := range fill.lanes {
-		f.lane(n, nested, k)
-	}
-	return k + len(fill.starts)
+	f.lane(b.boxes[0], laneCut{first: 0, last: len(fill.starts) - 1, starts: fill.starts, end: none}, k)
+	f.nested(fill.lanes, k)
+	return k + fill.columns()
 }
 
 // tail is where the flow after boxes side by side in u starts, end where it does in their
@@ -1585,6 +2023,13 @@ func (f *filled) lane(n *node, c laneCut, off int) {
 	f.lanes[n] = c
 }
 
+// nested records lanes, cut in a fill of their own that starts at column off.
+func (f *filled) nested(lanes map[*node]laneCut, off int) {
+	for n, l := range lanes {
+		f.lane(n, l, off)
+	}
+}
+
 // addLanes records lanes, cut from the first of the columns from first on.
 func (c *columnSet) addLanes(lanes map[*node]laneCut, first int) {
 	for n, l := range lanes {
@@ -1603,14 +2048,14 @@ func (c *columnSet) addLanes(lanes map[*node]laneCut, first int) {
 // reports until the columns are few enough and no break they take breaks a rule.
 func balancedHeight(units []flowUnit, beside []lane, top, flowH float32, count int) float32 {
 	steps := unitCount(units) + 1
-	for _, b := range beside {
+	for _, b := range slices.Concat(beside, besideIn(units)) {
 		flowH = fmax(flowH, b.bottom-top)
 		steps += unitCount(b.units)
 	}
 	h := fmax(fmax(flowH/float32(count), tallest(units)), runsHeight(contentRuns(units, top), count))
 	for range steps {
 		f := fillColumns(units, top, h)
-		cols := len(f.starts)
+		cols := f.columns()
 		for _, b := range beside {
 			cols = max(cols, f.beside(b, h))
 		}
@@ -1620,6 +2065,19 @@ func balancedHeight(units []flowUnit, beside []lane, top, flowH float32, count i
 		h += f.shortage
 	}
 	return h
+}
+
+// besideIn are the positioned boxes in the boxes of units laid apart.
+func besideIn(units []flowUnit) []lane {
+	var out []lane
+	for _, u := range units {
+		for _, l := range u.lanes {
+			out = append(out, l.beside...)
+			out = append(out, besideIn(l.units)...)
+		}
+	}
+
+	return out
 }
 
 // contentRuns are the spans of the flow of units from top between its forced breaks,
@@ -1730,7 +2188,8 @@ func (t *tree) keepColumns(m *node) {
 		}
 	}
 	for _, c := range m.hoisted {
-		t.keepIn(c, m.absolute, false)
+		t.keepIn(c, m.absolute)
+		t.strayUnder(m, c)
 	}
 }
 
@@ -1738,7 +2197,7 @@ func (t *tree) keepColumns(m *node) {
 // the relative offsets above it, which add up to moved, cut by the columns cs.
 func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	if n.st.Display == computed.DisplayNone {
-		t.keepIn(n, n.parent.absolute, true)
+		t.keepIn(n, n.parent.absolute)
 		return
 	}
 	n.moved()
@@ -1781,7 +2240,7 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	}
 	*f = flowFrag{cols: cs, y: at.y, col: first, pieces: f.pieces[:0]}
 	if last > first {
-		origin = f.cut(at, n.unrounded.size.w, h, first, last, origin, cutEnds(n, cs, lc, at, first, last))
+		origin = f.cut(n, at, n.unrounded.size.w, h, first, last, origin, cutEnds(n, cs, lc, at, first, last))
 	}
 	f.oy = origin.y
 	n.absolute = point{m.absolute.x + origin.x + moved.x, m.absolute.y + origin.y + moved.y}
@@ -1798,7 +2257,7 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	default:
 		for _, c := range n.kids {
 			if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
-				t.keepIn(c, n.absolute, false)
+				t.keepIn(c, n.absolute)
 			}
 		}
 	}
@@ -1886,8 +2345,9 @@ func (t *tree) keepPositioned(n, m *node, cs *columnSet, flow, moved point, cut 
 		if cut && c.st.Position == computed.Absolute {
 			t.keepFlow(c, m, cs, flow, moved)
 		} else {
-			t.keepIn(c, n.absolute, false)
+			t.keepIn(c, n.absolute)
 		}
+		t.strayUnder(n, c)
 	}
 }
 

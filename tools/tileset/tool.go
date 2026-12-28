@@ -12,7 +12,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"testing/fstest"
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
@@ -20,13 +19,14 @@ import (
 	"github.com/lantervale/ember/collide/tiles"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/lit"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/twod/light"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/world"
 )
 
@@ -216,19 +216,22 @@ func build(path string, opts ...ember.Option) (*world.World, *Tool, error) {
 		platform.MinSize(1100, 700),
 		platform.Background(color.Hex("#101216")),
 	)
-	style := []ui.DocumentOption{kit.Theme(), ui.Stylesheet(previews{}, previewSheet)}
-	sheets := fstest.MapFS{
-		"menus.css":     {Data: []byte(menuSheet)},
-		"shell.css":     {Data: []byte(shellSheet)},
-		"inspector.css": {Data: inspectorCSS},
+	style := []ui.DocumentOption{
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		ui.Images(previews{}),
 	}
 	t.dialogs = ui.NewDocument(
 		slices.Concat(
 			style,
 			[]ui.DocumentOption{
-				ui.Stylesheet(sheets, "menus.css"),
-				ui.Stylesheet(sheets, "shell.css"),
-				ui.Stylesheet(sheets, "inspector.css"),
+				ui.Styles(menuLook()),
+				ui.Styles(shellLook()),
+				ui.Styles(inspectorLook()),
 			},
 		)...)
 	t.prompt = newPrompt(t.dialogs)
@@ -298,26 +301,6 @@ func (t *Tool) titled() {
 	t.win.SetTitle("tileset · " + name)
 }
 
-// menuSheet pins the menu bar across the top of the window, and centres
-// the ui shell's start card under it.
-const menuSheet = `#menus { position: absolute; top: 0; left: 0; right: 0; height: 30px; box-sizing: border-box;
-  align-items: center; }
-#welcome { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
-  align-items: center; }
-#welcome > .above { flex: 1; }
-#welcome > .below { flex: 2; }
-#welcome.hidden { display: none; }
-#welcome > .kit-card { width: 460px; display: flex; flex-direction: column; gap: 12px; }
-#welcome .start-row { display: flex; align-items: baseline; gap: 10px; }
-#welcome .recent { display: flex; flex-direction: column; gap: 2px; }
-#welcome .recent.hidden { display: none; }
-#welcome .list-row { display: flex; align-items: baseline; gap: 8px; margin: 0 -8px; padding: 5px 8px;
-  border: 1px solid transparent; border-radius: 4px; background-color: transparent; color: var(--light-text);
-  text-align: left; }
-#welcome .list-row:hover { background-color: var(--hover-color); border-color: var(--border-color); }
-#welcome .list-row:focus-visible { outline: 1px solid var(--accent-color); outline-offset: -1px; }
-#welcome .list-row > .path { flex: 1; min-width: 0; }`
-
 // menus are the main window's menu bar, File, Edit and View, at the top of
 // the dialogs Document; each item's name is its automation leaf under
 // its menu's.
@@ -382,7 +365,7 @@ func (t *Tool) menus() *ui.Node {
 // Save as… and Quit.
 func (t *Tool) fillFile() {
 	for _, c := range slices.Clone(t.file.Children()) {
-		t.file.Remove(c)
+		c.Remove()
 	}
 	t.file.Append(t.items["open"])
 	t.file.Append(t.recentItems...)
@@ -451,10 +434,10 @@ func (t *Tool) shell() {
 func (t *Tool) welcomeCard() *ui.Node {
 	t.welcomeRows = map[*ui.Node]string{}
 	t.welcomeOpen = t.choosing(kit.Button("Open…", kit.Primary(), ui.Attr("data-name", "start-open")))
-	t.welcomeList = ui.Div(ui.Class("recent"), ui.Attr("data-name", "recent"))
-	t.welcome = ui.Div(
+	t.welcomeList = html.Div(ui.Class("recent"), ui.Attr("data-name", "recent"))
+	t.welcome = html.Div(
 		ui.ID("welcome"),
-		ui.Div(ui.Class("above")),
+		html.Div(ui.Class("above")),
 		kit.Panel(
 			ui.Class("kit-card"),
 			ui.Attr("data-name", "start"),
@@ -464,11 +447,11 @@ func (t *Tool) welcomeCard() *ui.Node {
 				kit.Wrap(),
 				kit.FormLabel(),
 			),
-			ui.Div(ui.Class("start-row"), t.welcomeOpen, kit.Label(shortcutText("Cmd+O"), kit.FormLabel())),
+			html.Div(ui.Class("start-row"), t.welcomeOpen, kit.Label(shortcutText("Cmd+O"), kit.FormLabel())),
 			kit.Label("RECENT", kit.Caps(), ui.Attr("data-name", "recent-title")),
 			t.welcomeList,
 		),
-		ui.Div(ui.Class("below")),
+		html.Div(ui.Class("below")),
 	)
 	return t.welcome
 }
@@ -476,14 +459,14 @@ func (t *Tool) welcomeCard() *ui.Node {
 // fillWelcome lists the tilesets opened last on the start card.
 func (t *Tool) fillWelcome() {
 	for _, c := range slices.Clone(t.welcomeList.Children()) {
-		t.welcomeList.Remove(c)
+		c.Remove()
 	}
 	clear(t.welcomeRows)
 	others := t.others()
 	hide(t.welcomeList, len(others) == 0)
 	for i, p := range others {
 		row := t.choosing(
-			ui.Button(
+			html.Button(
 				ui.Class("list-row"),
 				ui.Attr("data-name", fmt.Sprintf("recent-row-%d", i+1)),
 				ui.Attr("aria-label", filepath.Base(p)),

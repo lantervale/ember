@@ -1,18 +1,19 @@
 package ui
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/slot"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -48,7 +49,7 @@ func (d *Document) leaf(n *Node) string {
 	if alt, ok := n.Attr("alt"); ok && pictures(n) && alt != "" {
 		return alt
 	}
-	if isGridRow(n) {
+	if d.saidRow(n) {
 		return firstCellText(n, written)
 	}
 	label := d.labelOf(n, written)
@@ -77,7 +78,7 @@ func visibleText(n *Node, text func(*Node) string) string {
 		return text(n)
 	}
 	var b strings.Builder
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if !c.IsText() {
 			if r, _ := c.Attr("role"); r == "tooltip" || r == roleMenu {
 				continue
@@ -130,8 +131,42 @@ func pressOnly() []string     { return []string{automation.ActPress} }
 func pressOrSelect() []string { return []string{automation.ActPress, automation.ActSelect} }
 func pressOrSet() []string    { return []string{automation.ActPress, automation.ActSet} }
 
-//nolint:gocyclo,cyclop,funlen // one branch per kind of element automation records
+// recorded is what automation says of n, by its role also where roles give no
+// behaviour.
 func (d *Document) recorded(n *Node) recorded {
+	if !d.browserSheets {
+		return d.recordedAs(n)
+	}
+
+	var said recorded
+	d.withRoles(func() { said = d.recordedAs(n) })
+	if d.machine(n) == nil {
+		said.acts = slices.DeleteFunc(said.acts, func(act string) bool { return act == automation.ActSelect })
+	}
+
+	return said
+}
+
+// saidRow reports whether automation says n is a grid's body row.
+func (d *Document) saidRow(n *Node) bool {
+	var row bool
+	d.withRoles(func() { row = isGridRow(n) })
+
+	return row
+}
+
+// withRoles runs read with the roles of a Document read as a browser's telling what
+// its elements are.
+func (d *Document) withRoles(read func()) {
+	root := dom.Data(d.html)
+	silent := root.SilentNames()
+	root.SetSilentNames(false)
+	read()
+	root.SetSilentNames(silent)
+}
+
+//nolint:gocyclo,cyclop,funlen // one branch per kind of element automation records
+func (d *Document) recordedAs(n *Node) recorded {
 	if n.IsText() {
 		return recorded{}
 	}
@@ -166,7 +201,7 @@ func (d *Document) recorded(n *Node) recorded {
 	switch m := d.machine(n).(type) {
 	case *control.Button:
 		label := visibleText(n, d.shown)
-		if sh := dom.Data(n).Shadow; sh != nil {
+		if sh := dom.Data(n).Shadow(); sh != nil {
 			label = d.shown(sh)
 		}
 		return recorded{automation.RoleButton, ariaLabelOr(n, label), nil, enabled, pressOnly()}
@@ -245,12 +280,12 @@ func (d *Document) recorded(n *Node) recorded {
 // textOnly reports whether n holds text and no element: a label a
 // data-name names, recorded as the old ember/ui records a named Label.
 func textOnly(n *Node) bool {
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if !c.IsText() {
 			return false
 		}
 	}
-	return len(n.Children()) > 0
+	return dom.FirstChild(n) != nil
 }
 
 // labelOf is the text of the label for n, if any: one round it, as
@@ -290,14 +325,36 @@ func without(n *Node, text func(*Node) string) func(*Node) string {
 	}
 }
 
-// record publishes every element automation sees: not those without a
-// box, display: none and what is under them, nor display: contents
-// itself, whose children are seen.
+// record publishes every element automation sees.
 func (d *Document) record(c *twod.Canvas) {
 	r := slot.Get[automation.Registry](c.World())
 	if !r.Recording() {
 		return
 	}
+	d.listed = map[*Node]string{}
+	d.eachSeen(func(n *Node, leaf string, rec recorded) {
+		within(c, n, func() {
+			if n == d.focused() {
+				c.SetFocused(true)
+			}
+			d.listed[n] = c.Record(
+				leaf,
+				rec.role,
+				rec.label,
+				rec.value,
+				rec.enabled,
+				d.toWindow(n.Box()),
+				pointerActs(n, rec.acts)...,
+			)
+			c.SetFocused(false)
+		})
+	})
+}
+
+// eachSeen gives f every element automation sees, in tree order, with its name and what is
+// recorded of it: not those without a box, display: none and what is under them, nor
+// display: contents itself, whose children are seen.
+func (d *Document) eachSeen(f func(n *Node, leaf string, rec recorded)) {
 	d.html.Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
@@ -310,39 +367,102 @@ func (d *Document) record(c *twod.Canvas) {
 		}
 		rec := d.recorded(n)
 		if leaf := d.leaf(n); rec.role != "" && leaf != "" {
-			within(c, n, func() {
-				if n == d.focused() {
-					c.SetFocused(true)
-				}
-				c.Record(leaf, rec.role, rec.label, rec.value, rec.enabled, d.toWindow(n.Box()), pointerActs(n, rec.acts)...)
-				c.SetFocused(false)
-			})
+			f(n, leaf, rec)
 		}
 		return true
 	})
 }
 
-// acts does what automation clients asked of the elements this frame.
+// acts does what automation clients asked of the elements this frame: of those that show, by
+// the names the last frame recorded them under, then of the others.
 func (d *Document) acts(c *twod.Canvas) {
 	r := slot.Get[automation.Registry](c.World())
 	if !r.Recording() {
 		return
 	}
+	for _, e := range d.named(c) {
+		if act := r.Take(e.id); act != nil {
+			d.act(e.node, act, func(id string) *Node { return d.byPath(c, id) })
+		}
+	}
+}
+
+// namedNode is an element under its automation name.
+type namedNode struct {
+	node *Node
+	id   string
+}
+
+// named are the elements automation can name: each that was listed the frame before under
+// the name it was listed by, one that shows since then under the first free name of its
+// path, and one that does not show under its path, unless an element is listed there.
+func (d *Document) named(c *twod.Canvas) []namedNode {
+	taken := d.takenNames(c)
+	names := map[*Node]string{}
+	d.eachSeen(func(n *Node, leaf string, _ recorded) {
+		id := d.listed[n]
+		if id == "" {
+			id = freeName(pathOf(c, n, leaf), taken)
+			taken[id] = true
+		}
+		names[n] = id
+	})
+
+	var all []namedNode
 	d.html.Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
+		if id := names[n]; id != "" {
+			all = append(all, namedNode{n, id})
+			return true
+		}
+
 		leaf := d.leaf(n)
 		if leaf == "" {
 			return true
 		}
-		var act *automation.Act
-		within(c, n, func() { act = r.Take(c.ID(leaf)) })
-		if act != nil {
-			d.act(n, act, func(id string) *Node { return d.byPath(c, id) })
+		if id := pathOf(c, n, leaf); !taken[id] {
+			all = append(all, namedNode{n, id})
 		}
 		return true
 	})
+	return all
+}
+
+// takenNames are the names listed the frame before, by any Document, but those of the
+// elements d has no more.
+func (d *Document) takenNames(c *twod.Canvas) map[string]bool {
+	taken := map[string]bool{}
+	_, elements := slot.Get[automation.Registry](c.World()).Snapshot("", "")
+	for _, e := range elements {
+		taken[e.ID] = true
+	}
+
+	for n, id := range d.listed {
+		if !d.inDocument(n) {
+			delete(taken, id)
+		}
+	}
+
+	return taken
+}
+
+// freeName is path, or path numbered from 2 as the registry does, the first not taken.
+func freeName(path string, taken map[string]bool) string {
+	id := path
+	for n := 2; taken[id]; n++ {
+		id = fmt.Sprintf("%s#%d", path, n)
+	}
+
+	return id
+}
+
+// pathOf is the automation path of n, whose own name is leaf.
+func pathOf(c *twod.Canvas, n *Node, leaf string) string {
+	var id string
+	within(c, n, func() { id = c.ID(leaf) })
+	return id
 }
 
 // pointerActs are acts with drag for a Draggable element and context for
@@ -359,21 +479,12 @@ func pointerActs(n *Node, acts []string) []string {
 
 // byPath is the element whose automation path is id, nil for none.
 func (d *Document) byPath(c *twod.Canvas, id string) *Node {
-	var found *Node
-	d.html.Walk(func(n *Node) bool {
-		if n.IsText() || found != nil {
-			return false
+	for _, e := range d.named(c) {
+		if e.id == id {
+			return e.node
 		}
-		if leaf := d.leaf(n); leaf != "" {
-			within(c, n, func() {
-				if c.ID(leaf) == id {
-					found = n
-				}
-			})
-		}
-		return found == nil
-	})
-	return found
+	}
+	return nil
 }
 
 func (d *Document) act(n *Node, a *automation.Act, byPath func(string) *Node) {
@@ -423,7 +534,7 @@ func (d *Document) act(n *Node, a *automation.Act, byPath func(string) *Node) {
 func (d *Document) recordedSelect(n *Node, m *control.Select, enabled bool) recorded {
 	label, _ := n.Attr("placeholder")
 	label = layout.TranslatedAt(n, label, d.tr())
-	if sh := dom.Data(n).Shadow; sh != nil && !m.ListBox {
+	if sh := dom.Data(n).Shadow(); sh != nil && !m.ListBox {
 		label = d.shown(sh)
 	}
 	if m.ListBox {
@@ -491,6 +602,7 @@ func (d *Document) actSet(n *Node, m any, v any) {
 	if !ok || t == nil {
 		return
 	}
+	d.dropComposed(t)
 	t.Focus()
 	t.Editor.Do(textedit.SelectAll, false, nil, nil)
 	e := t.Type(s)

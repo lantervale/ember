@@ -1,0 +1,4 @@
+:where(.kit-tabs:not([hidden])), :where(.kit-tab-bar-row:not([hidden])) { display: flex; }
+/* The file dialog's switch between a list and a grid: a segmented Choice, the chosen cell a grey tint. */
+:where(.kit-choice.kit-view-toggle > .kit-choice-item) { padding: 4px 8px; }
+:where(.kit-choice.kit-view-toggle > .kit-choice-item[aria-checked="true"]) { background-color: var(--button-selected-color); border-color: transparent; color: var(--light-text); }

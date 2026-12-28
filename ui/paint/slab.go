@@ -3,9 +3,8 @@ package paint
 import (
 	"math"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // slabHeight is the height, in points, of the bands a flow is cut into
@@ -16,7 +15,8 @@ import (
 const slabHeight = 256
 
 // slabBand is the band of a slab: the boxes of the flow whose top lies in
-// [lo, hi) in the paint's space, floats among them, are drawn in it.
+// [lo, hi) down from that of the element the flow is of, floats among them,
+// are drawn in it. So a slab keeps its boxes when the page scrolls.
 type slabBand struct{ lo, hi float32 }
 
 func bandAt(k int) slabBand {
@@ -25,7 +25,7 @@ func bandAt(k int) slabBand {
 
 func bandOf(y float32) int { return int(math.Floor(float64(y / slabHeight))) }
 
-func (b slabBand) holds(e entry) bool { return e.at.Y >= b.lo && e.at.Y < b.hi }
+func (b slabBand) holds(down float32) bool { return down >= b.lo && down < b.hi }
 
 // meets reports whether a box reaching from top to bottom can have a box
 // of the band under it.
@@ -46,11 +46,11 @@ func (p *painter) slabbed(e entry, l *layers) (int, int, bool) {
 		return 0, 0, false
 	}
 	first, last := math.MaxInt, math.MinInt
-	for _, c := range l.flow {
-		first, last = min(first, bandOf(c.at.Y)), max(last, bandOf(c.at.Y))
-	}
-	for _, c := range l.floats {
-		first, last = min(first, bandOf(c.at.Y)), max(last, bandOf(c.at.Y))
+	for _, held := range [][]entry{l.flow, l.floats} {
+		for _, c := range held {
+			band := bandOf(c.at.Y - e.at.Y)
+			first, last = min(first, band), max(last, band)
+		}
 	}
 
 	return first, last, true
@@ -73,7 +73,7 @@ func (l *LiveSet) moves() bool {
 func (p *painter) inSlabs(e entry, l *layers, first, last int, alpha float32, pseudo bool) {
 	for k := first; k <= last; k++ {
 		band := bandAt(k)
-		own := inBand(l, band)
+		own := inBand(l, band, e.at.Y)
 		if len(own.flow)+len(own.floats) > 0 {
 			p.inSlab(e, own, band, alpha, pseudo)
 		}
@@ -81,16 +81,17 @@ func (p *painter) inSlabs(e entry, l *layers, first, last int, alpha float32, ps
 	}
 }
 
-// inBand is the boxes and floats of l whose top lies in band.
-func inBand(l *layers, band slabBand) *layers {
+// inBand is the boxes and floats of l whose top lies in band, of a flow whose own top is at
+// top.
+func inBand(l *layers, band slabBand, top float32) *layers {
 	own := newLayers()
 	for _, c := range l.flow {
-		if band.holds(c) {
+		if band.holds(c.at.Y - top) {
 			own.flow = append(own.flow, c)
 		}
 	}
 	for _, c := range l.floats {
-		if band.holds(c) {
+		if band.holds(c.at.Y - top) {
 			own.floats = append(own.floats, c)
 		}
 	}
@@ -122,7 +123,7 @@ func (p *painter) slab(part livePart) {
 	} else {
 		p.collect(e, l, l)
 	}
-	own := inBand(l, part.band)
+	own := inBand(l, part.band, e.at.Y)
 	defer own.free()
 
 	p.inSlab(e, own, part.band, part.alpha, part.pseudo)
@@ -177,14 +178,16 @@ func layerOf(a *box.Box) flowLayer {
 	if a.Kind != box.Element {
 		return layerFlow
 	}
-	if a.Node != nil && (a.Node.Tag() == dom.Dialog || a.Node.State().Has(dom.PopoverOpen)) {
+	st := shown(a)
+	if a.Node != nil && (a.Node.Behaviour() == dom.OpensModal || dom.StateOf(a.Node).Has(dom.PopoverOpen)) ||
+		st.InTopLayer() {
 		return layerTop
 	}
-	st := shown(a)
+	how, _ := placedAlone(a, st)
 	switch {
-	case startsContext(st), st.Position != computed.Static, a.Stacked, a.Dim > 0:
+	case how == standsWhole, how == standsInPlace:
 		return layerPositioned
-	case st.Float != computed.FloatNone, atomicInline(st):
+	case how == standsFloating, atomicInline(st):
 		return layerWhole
 	case a.Parent != nil && a.Parent.Kind == box.Element && holdsItems(shown(a.Parent)):
 		return layerWhole
@@ -206,7 +209,12 @@ func (l *LiveSet) mark(b *box.Box) bool {
 			return l.markSlabs(slabs, root)
 		}
 		if i, ok := l.byBox[a]; ok {
-			l.nodes[i].rebuild = true
+			k := &l.nodes[i]
+			if k.outside != standingOf(k.part.e.b) {
+				return false
+			}
+			k.rebuild = true
+
 			return true
 		}
 		switch layerOf(a) {
@@ -232,9 +240,9 @@ func (l *LiveSet) markSlabs(slabs []int, root *box.Box) bool {
 	if root.Loose {
 		return false
 	}
-	at := At(root, l.scale)
-	top := at.Y + min(0, root.Ink.Y)
-	bottom := at.Y + max(root.Size.Y, root.Ink.Y+root.Ink.H)
+	down := At(root, l.scale).Y - At(l.nodes[slabs[0]].part.e.b, l.scale).Y
+	top := down + min(0, root.Ink.Y)
+	bottom := down + max(root.Size.Y, root.Ink.Y+root.Ink.H)
 	for _, i := range slabs {
 		if l.nodes[i].part.band.meets(top, bottom) {
 			l.nodes[i].rebuild = true

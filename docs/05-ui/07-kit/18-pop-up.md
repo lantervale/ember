@@ -24,9 +24,11 @@ d.SetSelected(mode, 2) // no event
 |---|---|
 | `ui.Edited{Node}`, then `ui.Changed{Node}` | an item chosen from its list, opened by a click, Enter, Space or the pad's South; or a press on it, released over an item |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. It is drawn from `kit.ButtonColor`, under the pointer from `kit.HoverColor` and `kit.AccentColor`.
+
 | CSS | |
 |---|---|
-| `select.kit-pop-up` | its look and chevron, with `:hover`, `:active` and `:focus-visible` |
+| `.kit-pop-up` | its look and chevron, with `:hover`, `:active` and `:focus-visible` |
 
 Automation: its `id`, else `data-name`, `aria-label`, its label's text (`kit.Field("Window mode", …)` → `window-mode`), then its placeholder, never its items; with none of them it isn't recorded; `press`, `select`.
 

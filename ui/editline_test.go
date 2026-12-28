@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -19,11 +21,11 @@ const lineBox = "display: inline-block; box-sizing: border-box; width: 100px; he
 
 func textInput(args ...ui.Arg) *ui.Node {
 	given := append(
-		[]ui.Arg{ui.Style(lineBox)},
+		[]ui.Arg{css.Style(lineBox)},
 		args...,
 	)
 
-	return ui.Input(given...)
+	return html.Input(given...)
 }
 
 // neutralLiner is an element of no known tag given a line to edit.
@@ -31,7 +33,7 @@ func neutralLiner(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.EditLine(),
-			ui.Style(lineBox),
+			css.Style(lineBox),
 		},
 		args...,
 	)
@@ -55,7 +57,7 @@ func TestALineIsTypedInOnceClicked(t *testing.T) {
 			ui.OnInput(func() { edited++ }),
 			ui.OnChange(func() { changed++ }),
 		)
-		next := ui.Button(ui.Text("next"))
+		next := html.Button(ui.Text("next"))
 		l := liveDoc(t, n, next)
 
 		l.clickAt(n)
@@ -95,7 +97,7 @@ func TestALinesTextIsSelectedByADoubleClickAndReplaced(t *testing.T) {
 func TestADragSelectsALinesTextAlone(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Value("one"))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(selectable)}, ui.P(ui.Text("before")), n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, html.P(ui.Text("before")), n)
 
 		l.drag(alongOf(n, 0, 0.5), alongOf(n, 0.9, 0.5))
 		assert.Empty(t, l.doc.Selection().Text, "the page's selection leaves it out")
@@ -130,7 +132,7 @@ func TestAnEmptyLineShowsItsPlaceholder(t *testing.T) {
 	const sheet = ":placeholder-shown { width: 60px !important } :invalid { height: 30px !important }"
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Placeholder("Name"), ui.Attr("required", ""))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 		assert.InDelta(t, 60, n.Box().W, 0.01, ":placeholder-shown")
 		assert.InDelta(t, 30, n.Box().H, 0.01, ":invalid while a required line is empty")
 
@@ -146,7 +148,7 @@ func TestAnEmptyLineShowsItsPlaceholder(t *testing.T) {
 func TestALineOfAPatternIsInvalidUntilItMatches(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Attr("pattern", "[0-9]+"), ui.Value("a"))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(":invalid { width: 60px !important }")}, n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(":invalid { width: 60px !important }")}, n)
 		assert.InDelta(t, 60, n.Box().W, 0.01)
 
 		l.doc.SetValue(n, "12")
@@ -160,8 +162,8 @@ func TestEnterInALineSubmitsItsForm(t *testing.T) {
 		submitted := 0
 		n := build(ui.OnSubmit(func() { submitted++ }))
 		pressed := 0
-		send := ui.Button(ui.Text("Send"), ui.OnClick(func() { pressed++ }))
-		l := liveDoc(t, ui.Form(n, send))
+		send := html.Button(ui.Text("Send"), ui.OnClick(func() { pressed++ }))
+		l := liveDoc(t, html.Form(n, send))
 		l.doc.Focus(n)
 		l.frames(1)
 
@@ -175,8 +177,8 @@ func TestEnterInALineSubmitsItsForm(t *testing.T) {
 func TestALineIsSetByAutomationAndNamedByItsLabel(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.ID("name"), ui.Placeholder("Who"))
-		words := ui.Span(ui.Text("Name"))
-		l := liveDoc(t, ui.Label(words, n))
+		words := html.Span(ui.Text("Name"))
+		l := liveDoc(t, html.Label(words, n))
 		assert.Equal(t, []string{"Name"}, l.roles(automation.RoleTextInput))
 
 		l.auto.Queue(l.idEnding(t, "name"), automation.ActSet, "Ada")
@@ -227,8 +229,8 @@ func TestANeutralLineStandsWholeInAnySituation(t *testing.T) {
 	}
 	for name, style := range cases {
 		t.Run(name, func(t *testing.T) {
-			n := ui.Element("x-line", ui.EditLine(), ui.Style(style))
-			l := liveDoc(t, ui.Div(ui.Text("Name "), n))
+			n := ui.Element("x-line", ui.EditLine(), css.Style(style))
+			l := liveDoc(t, html.Div(ui.Text("Name "), n))
 			require.Positive(t, n.Box().W)
 			require.Positive(t, n.Box().H, "a line high while it is empty")
 			empty := n.Box()
@@ -246,14 +248,14 @@ func TestANeutralLineStandsWholeInAnySituation(t *testing.T) {
 func TestALineIsAsWideAsAnInputUntilItsStyleSaysOtherwise(t *testing.T) {
 	const plain = "font: 16px Go; padding: 0; border: 0"
 	sizes := map[string][]ui.Arg{
-		"20 characters": {ui.Style(plain)},
-		"its size":      {ui.Style(plain), ui.Attr("size", "8")},
+		"20 characters": {css.Style(plain)},
+		"its size":      {css.Style(plain), ui.Attr("size", "8")},
 	}
 	for name, args := range sizes {
 		t.Run(name, func(t *testing.T) {
-			in := ui.Input(args...)
+			in := html.Input(args...)
 			n := ui.Element("x-line", append([]ui.Arg{ui.EditLine()}, args...)...)
-			liveDoc(t, ui.Div(in), ui.Div(n))
+			liveDoc(t, html.Div(in), html.Div(n))
 
 			require.Positive(t, n.Box().W)
 			assert.InDelta(t, in.Box().W, n.Box().W, 0.01)
@@ -264,7 +266,7 @@ func TestALineIsAsWideAsAnInputUntilItsStyleSaysOtherwise(t *testing.T) {
 func TestADisabledFieldsetDisablesItsLines(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Value("kept"))
-		l := liveDoc(t, ui.Fieldset(ui.Attr("disabled", ""), n))
+		l := liveDoc(t, html.Fieldset(ui.Attr("disabled", ""), n))
 
 		l.clickAt(n)
 
@@ -273,14 +275,14 @@ func TestADisabledFieldsetDisablesItsLines(t *testing.T) {
 }
 
 func TestABlockLineFillsItsContainer(t *testing.T) {
-	n := ui.Element("x-line", ui.EditLine(), ui.Style("display: block"))
-	liveDoc(t, ui.Div(ui.Style("width: 300px"), n))
+	n := ui.Element("x-line", ui.EditLine(), css.Style("display: block"))
+	liveDoc(t, html.Div(css.Style("width: 300px"), n))
 
 	assert.InDelta(t, 300, n.Box().W, 0.01)
 }
 
 func TestALineShowsItsValueAndNotItsChildren(t *testing.T) {
-	inside := ui.Span(ui.Text("inside"))
+	inside := html.Span(ui.Text("inside"))
 	n := neutralLiner(ui.Value("value"), inside)
 	l := liveDoc(t, n)
 
@@ -293,8 +295,8 @@ func TestEditLineReadsBackAndGivesNoLook(t *testing.T) {
 	assert.Equal(t, "edit-line", neutralLiner().Behaviour().String())
 
 	const block = "display: block; width: 100px"
-	plain := ui.Element("x-plain", ui.Style(block), ui.Text("Ada"))
-	line := ui.Element("x-line", ui.EditLine(), ui.Style(block), ui.Value("Ada"))
+	plain := ui.Element("x-plain", css.Style(block), ui.Text("Ada"))
+	line := ui.Element("x-line", ui.EditLine(), css.Style(block), ui.Value("Ada"))
 	liveDoc(t, plain, line)
 	assert.Equal(t, plain.Box().W, line.Box().W)
 	assert.Equal(t, plain.Box().H, line.Box().H)

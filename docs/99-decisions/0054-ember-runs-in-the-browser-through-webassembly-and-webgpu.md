@@ -25,3 +25,5 @@ The guide's examples, and later the demo, should run in a browser tab with nothi
 ## Consequences
 
 Browsers with WebGPU only (Chrome, Edge, recent Safari; the page says so elsewhere), single-threaded Go, and a 14.8 MB wasm (3.7 MB gzipped) for an example; every GPU call crosses into JS, so batching matters more there.
+
+CI's web job runs the browser goldens and the examples on a Linux runner without a GPU, in Chrome on swiftshader with its compositor on Vulkan too (`--enable-features=Vulkan`): on GL, Chrome has no shared image a WebGPU canvas and the compositor can both use there, and a read-back loses the device (#1324). Even on Vulkan that Chrome never composites the canvas onto the page: what the canvas shows is drawn and read back, the goldens compare, but a check of the page round the canvas cannot pass there. The job says so with `EMBER_CHROME_NO_CANVAS=1`, the one such check skips by that variable alone, and it runs for real in Chrome on a Mac.

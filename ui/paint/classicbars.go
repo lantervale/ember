@@ -3,9 +3,9 @@ package paint
 import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // barLook is the colours of Chrome's classic bars, as it draws macOS's
@@ -109,7 +109,7 @@ func activeThumbs(b *box.Box) (bool, bool) {
 		if horizontal {
 			thumb |= computed.BarHorizontal
 		}
-		return data.BarHover == thumb || data.BarPressed == thumb
+		return data.BarHover() == thumb || data.BarPressed() == thumb
 	}
 
 	return on(false), on(true)

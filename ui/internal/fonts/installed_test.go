@@ -7,7 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/shape/kerntest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gobold"
@@ -300,4 +301,41 @@ func TestAnInstalledFaceIsReadOnceAProcessWhateverTheSetsDrawingWithIt(t *testin
 		assert.Same(t, &a[0], &b[0], "%s is read again for another set", first.Faces()[i].Family)
 	}
 	assert.Equal(t, goregular.TTF, first.Faces()[0].TTF)
+}
+
+func TestAFontThatIsAFileOfItsOwnIsWrittenOutAsItIs(t *testing.T) {
+	for _, ttf := range [][]byte{goregular.TTF, gobold.TTF, []byte("this is no font")} {
+		alone := (&Face{TTF: ttf}).Alone()
+		require.Len(t, alone, len(ttf))
+		assert.Same(t, &ttf[0], &alone[0])
+	}
+}
+
+func TestTheMachinesTimesIsKernedByItsAppleKernTable(t *testing.T) {
+	s := Builtin()
+	s.SetInstalled(Scan("/System/Library/Fonts"))
+	f := computed.Font{Family: []string{"Times"}, Size: 16, Weight: 400}
+	if s.Face(f).Family != "Times" {
+		t.Skip("Times is not installed")
+	}
+	apart := s.Advance(f, "T") + s.Advance(f, "e")
+	assert.InDelta(t, apart-1.125, s.Advance(f, "Te"), 0.01, "its pair T e, -0.07em, as Chrome kerns it")
+	assert.InDelta(t, s.Advance(f, "x")+s.Advance(f, "t"), s.Advance(f, "xt"), 1e-4, "a pair it has none for")
+}
+
+func TestTextShownBackwardsIsMeasuredAsItsPairsAreSeen(t *testing.T) {
+	ttf, err := kerntest.Latin(map[string]int16{"Te": -300})
+	require.NoError(t, err)
+	s := Builtin()
+	require.NoError(t, s.Add("Kerned", 400, false, ttf))
+	f := computed.Font{Family: []string{"Kerned"}, Size: 2048, Weight: 400}
+	backwards := f
+	backwards.Backwards = true
+
+	apart := s.Advance(f, "T") + s.Advance(f, "e")
+
+	assert.InDelta(t, apart-300, s.Advance(f, "Te"), 0.01)
+	assert.InDelta(t, apart, s.Advance(f, "eT"), 0.01)
+	assert.InDelta(t, apart, s.Advance(backwards, "Te"), 0.01)
+	assert.InDelta(t, apart-300, s.Advance(backwards, "eT"), 0.01)
 }

@@ -12,6 +12,9 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -65,13 +68,13 @@ func mark() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"background-layers.css": {Data: []byte(sheet)},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"background-layers.css": {Data: []byte(sheet)},
 		"mark.png": {Data: mark()}}, "background-layers.css"))
 	for _, class := range []string{
 		"over", "stack", "lists", "cycled", "clips", "origins", "space", "space-x", "round", "round-x",
 		"space-round", "lone", "fixed", "rounded", "sized",
 	} {
-		d.Body().Append(ui.Div(ui.Class(strings.Fields(class)...)))
+		d.Body().Append(html.Div(ui.Class(strings.Fields(class)...)))
 	}
 	pages.Run(d, 640, 330)
 }

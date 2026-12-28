@@ -2,14 +2,15 @@
 # GPU-free tests, the GPU tests on a software adapter where the runner has
 # no GPU (lavapipe on Linux, WARP on Windows; skipped, saying so, when a
 # macOS runner's Metal is out of reach), the ui pages against a pinned
-# Chrome in shards, one job each, and every example built for the browser
-# and run in Chrome;
+# Chrome in shards, one job each, svg's pictures against that Chrome, and
+# every example built for the browser and run in Chrome;
 # golangci-lint on the whole tree, on each OS and on the browser's build;
 # and a scan for leaked secrets.
 #
-# A pull request runs the Linux tests and the Linux and Windows lint: the
-# merge gate runs the rest on a Mac before merging. The whole set runs
-# every night on main, on a release tag and by hand.
+# A pull request runs the Linux tests, the reftest gate with them, the
+# Chrome tests of the packages it changes on two Linux shards, and the
+# Linux and Windows lint. The whole set runs every night on main, on a
+# release tag and by hand.
 name: CI
 
 on:
@@ -19,6 +20,11 @@ on:
   schedule:
     - cron: "0 2 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "The jobs to run, by name, with commas (test, test-other-systems, chrome, chrome-macos, svg, web, lint, secrets); empty for all"
+        required: false
+        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,6 +36,7 @@ permissions:
 jobs:
   test:
     name: ${{ matrix.os }}
+    if: ${{ !inputs.only || contains(format(',{0},', inputs.only), ',test,') }}
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +44,7 @@ jobs:
           - os: ubuntu-latest
             gpu: lavapipe
             golden-share: "0.05"
-            run: xvfb-run -a
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset"
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -80,6 +87,9 @@ jobs:
         run: task wgpu
 
       - name: Tests
+        env:
+          # each night 400 new pages of changes (ui/changedpages_internal_test.go), numbered from the run's
+          EMBER_CHANGED_PAGES: ${{ github.event_name == 'schedule' && format('{0}000:400', github.run_number) || '' }}
         run: task test
 
       - name: GPU tests (${{ matrix.gpu }})
@@ -92,9 +102,24 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
+      # The reftest gate: the pages of web-platform-tests ember draws right
+      # still do (ui/internal/reftest/testdata/expected.txt), each against
+      # its reference, both drawn by ember: the runner's fonts and its
+      # software adapter are the same on both sides (#1424).
+      - name: web-platform-tests, at the commit of the reftests' list
+        if: runner.os == 'Linux'
+        run: task reftest:wpt DIR="$RUNNER_TEMP/wpt"
+
+      - name: Reftest gate (${{ matrix.gpu }})
+        if: runner.os == 'Linux'
+        env:
+          EMBER_WPT: ${{ runner.temp }}/wpt
+        run: ${{ matrix.run }} task reftest
+
   test-other-systems:
+    # A dispatch may name its jobs: an empty `only` is every job.
     name: ${{ matrix.os }}
-    if: github.event_name != 'pull_request'
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',test-other-systems,')) && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
@@ -113,39 +138,62 @@ jobs:
         shell: bash
     steps: *test-steps
 
-  # The ui Chrome suites, pixel pages and kit cards, split into five
-  # shards (task test:chrome, ui/internal/shard), one job each: two
-  # Chromes at once on Linux and Windows, one on a macOS runner, whose
-  # three cores leave a second Chrome's pages late.
-  chrome:
-    name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
-    if: github.event_name != 'pull_request'
+  # The packages with Chrome tests a pull request changes, for the job
+  # after this one (internal/shard/changed). The checkout is the pull
+  # request merged into its base, its first parent.
+  changed:
+    name: changed packages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.packages.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: The packages with Chrome tests this changes
+        id: packages
+        run: |
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/files"
+          packages=$(go run ./internal/shard/changed ui css kit svg < "$RUNNER_TEMP/files")
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "Chrome tests of: ${packages:-no package}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Their Chrome tests, on two Linux shards (Merlin, 26 December 2026,
+  # #1424); a change in what decides how a page looks, eight folders of
+  # internal/, runs those of ui, ui/layout and css (#1614). What another
+  # package's change breaks in them, and the other systems, wait for the
+  # nightly's shards below.
+  chrome-changed:
+    name: chrome, changed packages ${{ matrix.shard }}/${{ matrix.shards }}
+    needs: changed
+    if: needs.changed.outputs.packages != ''
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        shard: [0, 1, 2, 3, 4]
+        os: [ubuntu-latest]
+        shard: [0, 1]
         include:
           - os: ubuntu-latest
             gpu: lavapipe
-            run: xvfb-run -a
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset"
             chromes: "2"
-          - os: macos-latest
-            gpu: metal
-            run: ""
-            chromes: "1"
-          - os: windows-latest
-            gpu: warp
-            run: ""
-            chromes: "2"
+            shards: 2
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
       EMBER_CHROME_SLOTS: ${{ matrix.chromes }}
-    steps:
+      CHROME_PACKAGES: ${{ needs.changed.outputs.packages }}
+    steps: &chrome-steps
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
@@ -168,9 +216,13 @@ jobs:
 
       - name: Tool settings and reports in the runner's temp
         run: |
+          mkdir -p "$RUNNER_TEMP/chrome-stderr"
           {
             echo "EMBER_CHROME_REPORTS=$RUNNER_TEMP/chrome-reports"
-            echo "CHROME_VERSION=$(tr -d '[:space:]' < ui/internal/chrome/VERSION)"
+            # every Chrome's whole standard error, kept when the shard fails:
+            # a page's fate is often in Chrome's own log (#1318)
+            echo "EMBER_CHROME_STDERR_DIR=$RUNNER_TEMP/chrome-stderr"
+            echo "CHROME_VERSION=$(tr -d '[:space:]' < internal/chrome/VERSION)"
             case "${{ matrix.gpu }}" in
               lavapipe | warp) echo "EMBER_WGPU_FALLBACK=1" ;;
               metal) echo "EMBER_GPU_OPTIONAL=1" ;;
@@ -191,15 +243,25 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      - name: ui pages against Chrome ${{ env.CHROME_VERSION }}, shard ${{ matrix.shard }} of 5
+      # Chrome's network service runs in a Less Privileged AppContainer,
+      # which must be allowed to read chrome.exe's folder; a run of 26
+      # December saw it refused ("Sandbox cannot access executable", the
+      # service dead, every page ERR_ABORTED, #1318). The folder's ACL is
+      # printed so the next occurrence is read, not guessed.
+      - name: The ACL of Chrome's folder on Windows
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: icacls "$(dirname "${{ steps.chrome.outputs.chrome-path }}")"
+
+      - name: ui pages against Chrome ${{ env.CHROME_VERSION }}, shard ${{ matrix.shard }} of ${{ matrix.shards }}
         env:
           EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: |
           status=0
-          ${{ matrix.run }} task test:chrome SHARDS=5 ONLY=${{ matrix.shard }} JOBS=${{ matrix.chromes }} || status=$?
+          ${{ matrix.run }} task test:chrome SHARDS=${{ matrix.shards }} ONLY=${{ matrix.shard }} JOBS=${{ matrix.chromes }} PACKAGES="$CHROME_PACKAGES" || status=$?
           {
-            echo "### ui against Chrome $CHROME_VERSION on ${{ matrix.os }}, shard ${{ matrix.shard }} of 5"
-            cat "$EMBER_CHROME_REPORTS/summary.md" 2>/dev/null || echo "no summary.md: the pages didn't run"
+            echo "### ui against Chrome $CHROME_VERSION on ${{ matrix.os }}, shard ${{ matrix.shard }} of ${{ matrix.shards }}"
+            cat "$EMBER_CHROME_REPORTS/summary.md" 2>/dev/null || echo "no summary.md: no page was drawn"
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
@@ -211,12 +273,79 @@ jobs:
           path: ${{ env.EMBER_CHROME_REPORTS }}
           if-no-files-found: ignore
 
+      - name: Every Chrome's standard error, when the shard failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-stderr-${{ matrix.os }}-${{ matrix.shard }}
+          path: ${{ env.EMBER_CHROME_STDERR_DIR }}
+          if-no-files-found: ignore
+
+  # The ui Chrome suites, pixel pages and kit cards, split into five
+  # shards (task test:chrome, internal/shard), one job each: two
+  # Chromes at once on Linux and Windows, one on a macOS runner, whose
+  # three cores leave a second Chrome's pages late.
+  chrome:
+    name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',chrome,')) && github.event_name != 'pull_request' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        shard: [0, 1, 2, 3, 4]
+        include:
+          - os: ubuntu-latest
+            gpu: lavapipe
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset"
+            chromes: "2"
+            shards: 5
+          - os: windows-latest
+            gpu: warp
+            run: ""
+            chromes: "2"
+            shards: 5
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      EMBER_CHROME_SLOTS: ${{ matrix.chromes }}
+    steps: *chrome-steps
+
+  # The macOS shards, three at once: GitHub gives the organisation five
+  # macOS runners at a time and gives up a job it has queued for twenty
+  # minutes ("The job was not acquired by Runner of type hosted even after
+  # multiple attempts"); with the macOS tests and lint beside them, three
+  # keep the ask at five, and a held shard waits here, not in GitHub's
+  # queue (ember#1318).
+  chrome-macos:
+    name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',chrome-macos,')) && github.event_name != 'pull_request' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        os: [macos-latest]
+        shard: [0, 1, 2, 3, 4]
+        include:
+          - os: macos-latest
+            gpu: metal
+            run: ""
+            chromes: "1"
+            shards: 5
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      EMBER_CHROME_SLOTS: ${{ matrix.chromes }}
+    steps: *chrome-steps
+
   web:
     name: web (Chrome, WebGPU)
-    if: github.event_name != 'pull_request'
-    # Allowed to fail until the first run on GitHub shows how a runner's
-    # Chrome draws WebGPU without a GPU (decision 0054).
-    continue-on-error: true
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',web,')) && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -235,13 +364,19 @@ jobs:
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev \
             libgl1-mesa-dev libwayland-dev libxkbcommon-dev libasound2-dev libvulkan-dev mesa-vulkan-drivers
 
-      - name: The Chrome for Testing ui is checked against (ui/internal/chrome/VERSION)
-        run: echo "CHROME_VERSION=$(tr -d '[:space:]' < ui/internal/chrome/VERSION)" >> "$GITHUB_ENV"
+      - name: The Chrome for Testing ui is checked against (internal/chrome/VERSION)
+        run: echo "CHROME_VERSION=$(tr -d '[:space:]' < internal/chrome/VERSION)" >> "$GITHUB_ENV"
 
       - uses: browser-actions/setup-chrome@v1
         id: chrome
         with:
           chrome-version: ${{ env.CHROME_VERSION }}
+
+      # The ubuntu runner keeps unprivileged user namespaces from the AppArmor
+      # profile Chrome's sandbox needs ("No usable sandbox!", Chrome aborts
+      # before it writes its DevTools port): allow them, as the shards do.
+      - name: Chrome's sandbox on Linux
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Every example builds for js/wasm
         env:
@@ -257,14 +392,27 @@ jobs:
       - name: The 2D goldens, saves, input and every example in Chrome
         env:
           EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
-          EMBER_CHROME_FLAGS: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader
+          # WebGPU on swiftshader's Vulkan, and the compositor on Vulkan too:
+          # on GL (ANGLE on swiftshader) Chrome has no shared image a WebGPU
+          # canvas and the compositor can both use on a Linux runner without a
+          # GPU, and a read-back loses the device (#1324). Even so the canvas
+          # is never composited onto the page here (decision 0054): the one
+          # check of the page round it skips, and runs for real on a Mac.
+          SWIFTSHADER: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-features=Vulkan
+          EMBER_CHROME_NO_CANVAS: "1"
           EMBER_GOLDEN_SHARE: "0.05"
         run: |
           export EMBER_GOLDEN_REPORT="$RUNNER_TEMP/golden-web.md" EMBER_GOLDEN_WEB_OUT="$RUNNER_TEMP/golden-web"
-          mkdir -p "$EMBER_GOLDEN_WEB_OUT"
+          export EMBER_CHROME_STDERR_DIR="$RUNNER_TEMP/chrome-stderr"
+          mkdir -p "$EMBER_GOLDEN_WEB_OUT" "$EMBER_CHROME_STDERR_DIR"
           status=0
-          go test -tags 'chrome gpu' -count=1 ./gpu -run GoldenInTheBrowser || status=$?
-          EMBER_WEB_EXAMPLES=1 go test -tags chrome -count=1 -timeout 40m ./internal/chrome || status=$?
+          # Every Chrome's whole standard error, the GPU process's lines
+          # included, is kept as an artifact: the canvas's and the device's
+          # fate under swiftshader (#1324).
+          EMBER_CHROME_FLAGS="$SWIFTSHADER --enable-logging=stderr --v=1" \
+            go test -tags 'chrome gpu' -count=1 ./gpu -run GoldenInTheBrowser || status=$?
+          EMBER_CHROME_FLAGS="$SWIFTSHADER --enable-logging=stderr" \
+            EMBER_WEB_EXAMPLES=1 go test -tags chrome -count=1 -timeout 40m ./internal/chrome || status=$?
           {
             echo "### 2D goldens in Chrome $CHROME_VERSION"
             cat "$EMBER_GOLDEN_REPORT" 2>/dev/null || echo "no goldens compared"
@@ -279,8 +427,66 @@ jobs:
           path: ${{ runner.temp }}/golden-web
           if-no-files-found: ignore
 
+      - name: Every Chrome's standard error
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-web-stderr
+          path: ${{ runner.temp }}/chrome-stderr
+          if-no-files-found: ignore
+
+  # svg's Chrome suite: every picture of svg/testdata as headless Chrome
+  # draws it, held under its threshold (svg/testdata/chrome.txt). No job
+  # ran it before, so a red one on main went unseen (#1223, #1226). The
+  # CPU alone: svg rasterises on the CPU, and headless Chrome needs no
+  # display; nightly and tags, as the shards, never a pull request.
+  svg:
+    name: svg (Chrome)
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',svg,')) && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: The Chrome for Testing svg is checked against (internal/chrome/VERSION), the strips' folder
+        run: |
+          {
+            echo "CHROME_VERSION=$(tr -d '[:space:]' < internal/chrome/VERSION)"
+            # Chrome | ember | difference, one strip a picture, kept when the suite fails
+            echo "EMBER_SVG_STRIPS=$RUNNER_TEMP/svg-strips"
+          } >> "$GITHUB_ENV"
+
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - name: Chrome's sandbox on Linux
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: svg's pictures against Chrome ${{ env.CHROME_VERSION }}
+        env:
+          EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: go test -tags chrome -count=1 -timeout 15m ./svg
+
+      - name: The strips, when the suite failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: svg-strips
+          path: ${{ env.EMBER_SVG_STRIPS }}
+          if-no-files-found: ignore
+
   lint:
     name: lint (${{ matrix.os }})
+    if: ${{ !inputs.only || contains(format(',{0},', inputs.only), ',lint,') }}
     # ember lints at zero: every pull request is held to it on Linux and
     # Windows, which a Mac's lint does not see, and the whole set on each
     # desktop's build, with the Chrome and GPU tests, and on the browser's.
@@ -331,6 +537,7 @@ jobs:
 
   secrets:
     name: secrets
+    if: ${{ !inputs.only || contains(format(',{0},', inputs.only), ',secrets,') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

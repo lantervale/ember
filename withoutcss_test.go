@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -12,41 +13,40 @@ import (
 	"testing"
 )
 
-// cssPackage is the stylesheet language, on its way out of ui (decision 0299).
-const cssPackage = "github.com/lantervale/ember/ui/css"
+// cssPackage is the stylesheet language, in its own package since the cut of
+// decision 0299.
+const cssPackage = "github.com/lantervale/ember/css"
 
-// cssImporters are the packages whose code may import the CSS package. The list
-// only shrinks: the cut of decision 0299 ends with ui off it.
-var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
-	"ui", "ui/export", "ui/internal/assets", "ui/internal/chrome", "ui/internal/reftest", "ui/kit",
+// htmlPackage is HTML's elements and their default look.
+const htmlPackage = "github.com/lantervale/ember/html"
+
+// uiImporters are the packages under ui whose code may import the CSS package:
+// what writes a Document out as a page
+// or shows one, the reference tests and the test pages' own package. ui itself is
+// off it since the cut (decision 0299), and the list only shrinks.
+var uiImporters = []string{ //nolint:gochecknoglobals // the guarded list
+	"ui/export", "ui/internal/pages", "ui/internal/reftest", "ui/web",
 }
 
-// tokenFree are the files of ui/css that touch no CSS token: they name neither
-// Token nor Component, so they belong to the engine, not to the language. The
-// list only grows, as the readers are split from what resolves and stores.
-var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
-	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "clipmask.go",
-	"columnwrap.go", "contentvisibility.go", "controlparts.go", "counters.go", "decode.go",
-	"default.go", "discretemoving.go", "fadesource.go", "filtertext.go", "firsts.go",
-	"flexmoving.go", "fontmoving.go", "fontvariations.go", "fontweight.go", "gapmoving.go",
-	"generated.go", "gradientdraw.go", "hints.go", "individualtransforms.go", "interactivity.go",
-	"interpolate.go", "keywords.go", "lengthfamily.go", "linebreak.go", "logical.go", "maskborder.go",
-	"movingborders.go", "movingcolours.go", "movingoutline.go", "named.go", "opticalsizing.go",
-	"pathdata.go", "pathshape.go", "properties.go", "resolvelength.go", "rotate3d.go", "runningtransitions.go",
-	"scripted.go", "scrollbar.go", "sheetchange.go", "shorthandtext_grid.go", "shorthandtext.go",
-	"sizetext.go", "spacingmoving.go", "specified_fonts.go", "stylecache.go", "textmoving.go",
-	"textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "unmatrix.go",
-	"varscache.go", "zindexmoving.go",
-}
+// testPagesFolder holds the pages styling is tested on, each a program of its own
+// that writes its style as CSS text.
+const testPagesFolder = "ui/internal/pages/"
 
-// TestOnlyTheListedPackagesImportTheCSSPackage reads every Go file of the
-// module but the tests, whatever its build tags, and compares the packages that
-// import ui/css with cssImporters: one more fails, as a dependency the target
-// layout does not allow, and one less fails too, so the list stays the measure.
+// tokenFreeMark is the line, above its package clause, of a file of css that
+// touches no CSS token: it names neither Token nor Component, so it belongs to
+// the engine, not to the language. Each file carries its own mark, so that two
+// pull requests freeing two files change nothing in common.
+const tokenFreeMark = "//ember:token-free"
+
+// TestOnlyTheListedPackagesImportTheCSSPackage reads every Go file under ui but
+// the tests, whatever its build tags, and compares the packages that import the
+// CSS package with uiImporters: one more fails, as a dependency the cut does not
+// allow back, and one less fails too, so the list stays the measure. The test
+// pages are programs, each allowed.
 func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 	importers := map[string]bool{}
 	files := token.NewFileSet()
-	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir("ui", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -72,65 +72,160 @@ func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 	}
 
 	for pkg := range importers {
-		if !slices.Contains(cssImporters, pkg) {
-			t.Errorf("%s imports %s, which the target layout does not allow", pkg, cssPackage)
+		if !slices.Contains(uiImporters, pkg) && !strings.HasPrefix(pkg, testPagesFolder) {
+			t.Errorf("%s imports %s, which the cut of decision 0299 does not allow back", pkg, cssPackage)
 		}
 	}
-	for _, pkg := range cssImporters {
+	for _, pkg := range uiImporters {
 		if !importers[pkg] {
-			t.Errorf("%s no longer imports %s: take it off cssImporters", pkg, cssPackage)
+			t.Errorf("%s no longer imports %s: take it off uiImporters", pkg, cssPackage)
 		}
 	}
 }
 
-// TestTheTokenFreeFilesOfTheCSSPackageAreListed parses every file of ui/css but
-// the tests and compares those naming neither Token nor Component with
-// tokenFree: a listed file that took a token up fails, as a step back, and an
-// unlisted file free of them fails too, so the list stays the measure.
-func TestTheTokenFreeFilesOfTheCSSPackageAreListed(t *testing.T) {
-	dir := filepath.FromSlash("ui/css")
-	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
+// TestTheKitLinksNoCSSAndNoHTML asks go list for all that the kit is built from. ui/export,
+// which writes a Document as text, and the tests' usual look show that it sees each package.
+func TestTheKitLinksNoCSSAndNoHTML(t *testing.T) {
+	cases := []struct {
+		folder, linked string
+		links          bool
+	}{
+		{"./kit", cssPackage, false},
+		{"./kit", htmlPackage, false},
+		{"./examples/61-first-screen", cssPackage, false},
+		{"./examples/62-style-by-example", cssPackage, false},
+		{"./ui/export", cssPackage, true},
+		{"./internal/usual", htmlPackage, true},
+	}
+	for _, c := range cases {
+		out, err := exec.Command("go", "list", "-deps", c.folder).CombinedOutput()
+		if err != nil {
+			t.Fatalf("go list -deps %s: %v\n%s", c.folder, err, out)
+		}
+
+		built := strings.Fields(string(out))
+		if got := slices.Contains(built, c.linked); got != c.links {
+			t.Errorf("%s links %s: %v, want %v", c.folder, c.linked, got, c.links)
+		}
+	}
+}
+
+// TestTheTokenFreeFilesOfTheCSSPackageAreMarked parses every file of css but
+// the tests: a marked file that took a token up fails, as a step back, and one
+// free of them without the mark fails too, so the marks stay the measure.
+func TestTheTokenFreeFilesOfTheCSSPackageAreMarked(t *testing.T) {
+	paths, err := filepath.Glob(filepath.FromSlash("css/*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	free := map[string]bool{}
+	read := 0
 	files := token.NewFileSet()
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		f, perr := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)
+		f, perr := parser.ParseFile(files, path, nil, parser.ParseComments|parser.SkipObjectResolution)
 		if perr != nil {
 			t.Fatal(perr)
 		}
-		if !namesAToken(f) {
-			free[filepath.Base(path)] = true
+		read++
+		if fault := markFault(f); fault != "" {
+			t.Errorf("%s %s", filepath.ToSlash(path), fault)
 		}
 	}
-
-	for name := range free {
-		if !slices.Contains(tokenFree, name) {
-			t.Errorf("ui/css/%s touches no token: add it to tokenFree", name)
-		}
-	}
-	for _, name := range tokenFree {
-		if !free[name] {
-			t.Errorf("ui/css/%s names Token or Component again", name)
-		}
+	if read == 0 {
+		t.Error("css has no file to read: move this guard with it")
 	}
 }
 
-// namesAToken reports whether a file of ui/css uses the type of a CSS token or
-// of a component value, by name.
+func TestAMarkIsHeldToWhatTheFileNames(t *testing.T) {
+	const marked = tokenFreeMark + "\npackage css\n"
+	cases := []struct{ name, source, fault string }{
+		{"marked and free", marked + "type a int\n", ""},
+		{"not marked, with a token", "package css\ntype a Token\n", ""},
+		{"marked, with a token", marked + "type a Token\n", "names Token or Component again"},
+		{"marked, with the token of a component", marked + "var a = b.Token\n", "names Token or Component again"},
+		{"marked, calling a method named Token", marked + "var a, _ = decoder.Token()\n", ""},
+		{"marked, with a token given to such a method", marked + "var a = b.Token(Token{})\n",
+			"names Token or Component again"},
+		{"marked, with a component", marked + "var a []Component\n", "names Token or Component again"},
+		{"free, not marked", "package css\ntype a int\n", "touches no token: put " + tokenFreeMark},
+		{"the mark under the clause", "package css\n\n" + tokenFreeMark + "\ntype a int\n", "touches no token"},
+		{"marked under other words", "// Package css is CSS.\n//\n" + marked, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f, err := parser.ParseFile(token.NewFileSet(), "a.go", c.source, parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			fault := markFault(f)
+
+			if (fault == "") != (c.fault == "") || !strings.Contains(fault, c.fault) {
+				t.Errorf("%q, want %q", fault, c.fault)
+			}
+		})
+	}
+}
+
+// markFault is what is wrong with the mark of a file of css, or with its
+// absence, "" when it says what the file is.
+func markFault(f *ast.File) string {
+	marked := hasTokenFreeMark(f)
+	reads := namesAToken(f)
+	switch {
+	case marked && reads:
+		return "names Token or Component again"
+	case !marked && !reads:
+		return "touches no token: put " + tokenFreeMark + " on the line above its package clause"
+	}
+
+	return ""
+}
+
+func hasTokenFreeMark(f *ast.File) bool {
+	if f.Doc == nil {
+		return false
+	}
+
+	return slices.ContainsFunc(f.Doc.List, func(c *ast.Comment) bool { return c.Text == tokenFreeMark })
+}
+
+// namesAToken reports whether a file of css uses the type of a CSS token or
+// of a component value, by name. A method called Token is another's, as
+// encoding/xml's Decoder.Token.
 func namesAToken(f *ast.File) bool {
 	found := false
+	methods := map[*ast.Ident]bool{}
 	ast.Inspect(f, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok && (id.Name == "Token" || id.Name == "Component") {
+		if method := calledMethod(n); method != nil {
+			methods[method] = true
+		}
+
+		id, isName := n.(*ast.Ident)
+		if isName && !methods[id] && (id.Name == "Token" || id.Name == "Component") {
 			found = true
 		}
+
 		return !found
 	})
 
 	return found
+}
+
+// calledMethod is the name n calls on a value or a package, nil where n is no such
+// call.
+func calledMethod(n ast.Node) *ast.Ident {
+	call, isCall := n.(*ast.CallExpr)
+	if !isCall {
+		return nil
+	}
+	on, isSelector := call.Fun.(*ast.SelectorExpr)
+	if !isSelector {
+		return nil
+	}
+
+	return on.Sel
 }

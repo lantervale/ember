@@ -3,11 +3,11 @@
 ![A settings form: a name, gold, a volume slider, a checkbox, a switch, a search field and a password](input.png "ember · input")
 
 ```go
-ui.Label(ui.For("name"), ui.Text("Name"))
-ui.Input(ui.ID("name"), ui.Value("Ayla"))
-ui.Input(ui.Type("range"), ui.Value("70"))
-ui.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true))
-ui.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("follow"), ui.Checked(true))
+html.Label(ui.For("name"), ui.Text("Name"))
+html.Input(ui.ID("name"), ui.Value("Ayla"))
+html.Input(ui.Type("range"), ui.Value("70"))
+html.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true))
+html.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("follow"), ui.Checked(true))
 ```
 
 | Type | |

@@ -5,12 +5,12 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // The marks a control shows of its state, which CSS can't draw with
@@ -73,11 +73,15 @@ func marked(b *box.Box) bool {
 	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
 		return true
 	}
-	t := b.Node.Tag()
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
 		return true
 	}
-	return t == dom.Input || t == dom.Progress || t == dom.Meter ||
+	st := shown(b)
+	if dom.DrawnAsCheck(b.Node, st) || dom.DrawnAsRange(b.Node, st) || dom.DrawnAsProgress(b.Node, st) {
+		return true
+	}
+	t := b.Node.Tag()
+	return t == dom.Input || t == dom.Meter ||
 		t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
 
@@ -99,7 +103,7 @@ func (p *painter) topLayer(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
-	if b.Node.State().Has(dom.PopoverOpen) {
+	if dom.StateOf(b.Node).Has(dom.PopoverOpen) {
 		return true
 	}
 	st := shown(b)
@@ -110,7 +114,7 @@ func (p *painter) layer(b *box.Box) uint64 {
 	if d, ok := p.machine(b.Node).(*control.Dialog); ok && d.Modal {
 		return d.Layer
 	}
-	return dom.Data(b.Node).TopLayer
+	return dom.Data(b.Node).TopLayer()
 }
 
 func content(e entry) geom.Rect {
@@ -140,9 +144,9 @@ func partRect(e entry, c geom.Rect) geom.Rect {
 	return c
 }
 
-// rangeInput draws a range input in its content box c: its own look, or its
+// rangeControl draws a range in its content box c: its own look, or its
 // parts where its sheet gives it one.
-func (p *painter) rangeInput(e entry, c geom.Rect, st *computed.Computed, alpha float32) {
+func (p *painter) rangeControl(e entry, c geom.Rect, st *computed.Computed, alpha float32) {
 	n := e.b.Node
 	if st.Appearance.Native() {
 		p.rangeMarks(n, c, st, alpha)
@@ -151,7 +155,7 @@ func (p *painter) rangeInput(e entry, c geom.Rect, st *computed.Computed, alpha 
 
 	part := partRect(e, c)
 	c.X, c.W = part.X, part.W
-	p.rangeParts(c, st, n.State(), float32(p.rangeAt(n).Fraction()), alpha)
+	p.rangeParts(c, st, dom.StateOf(n), float32(p.rangeAt(n).Fraction()), alpha)
 }
 
 func (p *painter) marks(e entry, alpha float32) {
@@ -184,24 +188,30 @@ func (p *painter) marks(e entry, alpha float32) {
 		p.open(e)
 		return
 	}
+	if dom.DrawnAsCheck(n, st) {
+		if own {
+			p.checkbox(n, c, p.accented(e, st, alpha, ink))
+		}
+		return
+	}
+	if dom.DrawnAsRange(n, st) {
+		p.rangeControl(e, c, st, alpha)
+		return
+	}
+	if dom.DrawnAsProgress(n, st) {
+		p.progress(e, c, st, alpha)
+		return
+	}
 	switch n.Tag() {
 	case dom.Input:
 		switch inputType(n) {
-		case "checkbox":
-			if own {
-				p.checkbox(n, c, p.accented(e, st, alpha, ink))
-			}
 		case "radio":
 			if own {
 				p.radio(n, c, p.accented(e, st, alpha, ink))
 			}
-		case rangeType:
-			p.rangeInput(e, c, st, alpha)
 		default:
 			p.caret(e, caretInk(st, alpha))
 		}
-	case dom.Progress:
-		p.progress(e, c, st, alpha)
 	case dom.Meter:
 		if !own {
 			c = partRect(e, c)
@@ -224,7 +234,8 @@ func (p *painter) marks(e entry, alpha float32) {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Br,
 		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Img: // only marked controls come here
+		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Progress,
+		dom.Img: // only marked controls come here
 	}
 }
 
@@ -236,7 +247,7 @@ func (p *painter) marks(e entry, alpha float32) {
 // ink where the accent is auto or the control unchecked.
 func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink color.Color) color.Color {
 	n := e.b.Node
-	checked := n.State().Has(dom.Checked)
+	checked := dom.StateOf(n).Has(dom.Checked)
 	switch m := p.machine(n).(type) {
 	case *control.Checkbox:
 		checked = m.Checked || m.Indeterminate
@@ -247,7 +258,7 @@ func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink co
 		return ink
 	}
 	light := computed.LightCheck(st.AccentColor)
-	accent := fade(computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active), light), alpha)
+	accent := fade(computed.AccentShade(st.AccentColor, dom.StateOf(n).Shade(dom.Hover, dom.Active), light), alpha)
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	if inputType(n) == "radio" {
 		p.s.Border(r, min(r.W, r.H)/2, st.Border.Top, accent)
@@ -314,7 +325,7 @@ const radioGap = 1.5
 // radio draws a checked radio's dot in its colour, filling the content box
 // but radioGap.
 func (p *painter) radio(n *dom.Node, c geom.Rect, ink color.Color) {
-	checked := n.State().Has(dom.Checked)
+	checked := dom.StateOf(n).Has(dom.Checked)
 	if m, ok := p.machine(n).(*control.Radio); ok {
 		checked = m.Checked
 	}
@@ -324,7 +335,7 @@ func (p *painter) radio(n *dom.Node, c geom.Rect, ink color.Color) {
 }
 
 func (p *painter) checkbox(n *dom.Node, c geom.Rect, ink color.Color) {
-	checked, mixed := n.State().Has(dom.Checked), false
+	checked, mixed := dom.StateOf(n).Has(dom.Checked), false
 	if m, ok := p.machine(n).(*control.Checkbox); ok {
 		checked, mixed = m.Checked, m.Indeterminate
 	}
@@ -388,7 +399,7 @@ func (p *painter) rangeMarks(n *dom.Node, c geom.Rect, st *computed.Computed, al
 	track, fill, thumb := ownRange(c, st, float32(p.rangeAt(n).Fraction()))
 	r := min(track.W, track.H) / 2
 	p.s.RoundRect(track, r, trackInk(st, alpha))
-	s := n.State()
+	s := dom.StateOf(n)
 	if fill.W > 0 && fill.H > 0 {
 		p.s.RoundRect(fill, r, shaded(accentInk(st, 1), s.Shade(dom.Hover, dom.Active), alpha))
 	}
@@ -402,9 +413,6 @@ func (p *painter) rangeAt(n *dom.Node) *control.Range {
 	}
 	return rangeOf(n)
 }
-
-// rangeType is a range input's type.
-const rangeType = "range"
 
 // rangeTrack and rangeThumb are a range's track height and thumb size.
 const (
@@ -429,26 +437,7 @@ func tracked(b *box.Box) bool {
 	if b.Node == nil || b.Style != nil && !b.Style.Appearance.Native() {
 		return false
 	}
-	switch b.Node.Tag() {
-	case dom.Progress, dom.Meter:
-		return true
-	case dom.Input:
-		return inputType(b.Node) == rangeType
-	// Elements that track nothing.
-	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
-		dom.Unknown,
-		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
-		dom.Select, dom.Option, dom.Textarea, dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr,
-		dom.Th, dom.Td, dom.Img, dom.Svg, dom.Hr, dom.Canvas, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
-		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
-		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
-		dom.Abbr, dom.Cite, dom.Mark, dom.Time, dom.Var, dom.Del, dom.Ins, dom.Dfn, dom.Bdi, dom.Bdo, dom.DataElement,
-		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
-		dom.Br,
-		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend, dom.Iframe,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup:
-	}
-	return false
+	return b.Node.Tag() == dom.Meter || dom.DrawnAsRange(b.Node, b.Style) || dom.DrawnAsProgress(b.Node, b.Style)
 }
 
 // trackInk is a track's colour: the background-color, else the ink
@@ -472,10 +461,10 @@ func accentInk(st *computed.Computed, alpha float32) color.Color {
 // styles in its own, as its transitions show it, else its item's.
 func markerShown(b *box.Box) *computed.Computed {
 	n := b.Node
-	if n == nil || dom.Data(n).Marker == nil || b.Style != dom.Data(n).Marker {
+	if n == nil || dom.Data(n).Marker() == nil || b.Style != dom.Data(n).Marker() {
 		return shown(b)
 	}
-	if g := dom.Data(n).MarkerNode; g != nil && dom.Data(g).Shown != nil {
+	if g := dom.Data(n).MarkerNode(); g != nil && dom.Data(g).Shown != nil {
 		return dom.Data(g).Shown
 	}
 	return b.Style
@@ -577,7 +566,7 @@ var (
 
 // editing is a focused text field's machine, laid out, nil otherwise.
 func (p *painter) editing(b *box.Box) *control.Text {
-	if !marked(b) || !b.Node.State().Has(dom.Focus) {
+	if !marked(b) || !dom.StateOf(b.Node).Has(dom.Focus) {
 		return nil
 	}
 	var t *control.Text
@@ -631,7 +620,10 @@ func (p *painter) selection(e entry, alpha float32) {
 	if t == nil {
 		return
 	}
-	from, to := t.Editor.Selection()
+	if t.Composes() {
+		p.composed(e, t, alpha)
+	}
+	from, to := t.Selection()
 	if from == to {
 		return
 	}
@@ -648,6 +640,46 @@ func (p *painter) selection(e entry, alpha float32) {
 		}
 	}
 	p.s.PopClip()
+}
+
+// composed underlines what an input method has not finished in a focused text field as
+// Chrome does: a point thick, at the bottom of the letters, a point short of each end.
+func (p *painter) composed(e entry, t *control.Text, alpha float32) {
+	style := shown(e.b)
+	ink := fade(style.Color, alpha)
+	descent := p.fonts.Metrics(style.Font).Descent
+	l := t.Layout
+	from, to := t.Composed()
+
+	p.s.PushClip(padding(e.b, e.at))
+	for line := l.Line(from); line <= l.Line(to); line++ {
+		row := lineBox(e, l, line)
+		bottom := baselineIn(e, row) + descent
+		for _, stretch := range fieldRanges(l, line, from, to) {
+			p.s.Rect(p.snap(geom.Rect{
+				X: row.X + stretch[0] + 1,
+				Y: bottom - 1,
+				W: stretch[1] - stretch[0] - 2,
+				H: 1,
+			}), ink)
+		}
+	}
+	p.s.PopClip()
+}
+
+// baselineIn is the baseline of e's text on the line row holds, row's bottom without text.
+func baselineIn(e entry, row geom.Rect) float32 {
+	origin := e.at.Sub(e.b.Scroll)
+	for _, c := range e.b.Children {
+		for _, f := range c.Lines {
+			baseline := origin.Y + c.Pos.Y + f.Baseline
+			if c.Kind == box.TextRun && baseline >= row.Y && baseline <= row.Y+row.H {
+				return baseline
+			}
+		}
+	}
+
+	return row.Y + row.H
 }
 
 // ranged is a text layout that knows the stretches of a line a selection
@@ -695,7 +727,7 @@ func (p *painter) fieldParts(e entry) []Selected {
 	if t == nil {
 		return nil
 	}
-	from, to := t.Editor.Selection()
+	from, to := t.Selection()
 	if from == to {
 		return nil
 	}
@@ -734,22 +766,52 @@ func (p *painter) caret(e entry, ink color.Color) {
 	if t == nil || t.Editor.ReadOnly {
 		return
 	}
-	if from, to := t.Editor.Selection(); from != to {
+	if from, to := t.Selection(); from != to {
 		// Chrome shows no caret beside selected characters
 		return
 	}
-	if p.record(livePart{kind: liveCaret, e: e, ink: ink}, intersect(caretRect(e, t).Inset(-1), padding(e.b, e.at))) {
+	if p.record(livePart{kind: liveCaret, e: e, ink: ink}, intersect(p.caretRect(e, t).Inset(-1), padding(e.b, e.at))) {
 		p.drawCaret(e, ink)
 		p.endGap()
 	}
 }
 
-// caretRect is the caret's bar: a point wide, its line high, where the
-// editor's caret is.
-func caretRect(e entry, t *control.Text) geom.Rect {
-	i := t.Editor.Caret()
-	lb := lineBox(e, t.Layout, t.Layout.Line(i))
-	return geom.Rect{X: lb.X + t.Layout.X(i), Y: lb.Y, W: 1, H: lb.H}
+// caretRect is the caret's bar, where the editor's caret is: a point wide, as tall as the
+// letters of its line, as Chrome's.
+func (p *painter) caretRect(e entry, t *control.Text) geom.Rect {
+	i := t.Caret()
+	letters := p.lettersIn(e, lineBox(e, t.Layout, t.Layout.Line(i)))
+
+	return p.snap(geom.Rect{
+		X: letters.X + t.Layout.X(i),
+		Y: letters.Y,
+		W: 1,
+		H: letters.H,
+	})
+}
+
+// lettersIn is the room of the letters in row, a line of field e's text; the row itself
+// without fonts, as in a hit test.
+func (p *painter) lettersIn(e entry, row geom.Rect) geom.Rect {
+	if p.fonts == nil {
+		return row
+	}
+
+	origin := e.at.Sub(e.b.Scroll)
+	for _, run := range e.b.Children {
+		if run.Kind != box.TextRun {
+			continue
+		}
+
+		start := origin.Add(run.Pos)
+		row.X, row.Y = row.X-start.X, row.Y-start.Y
+		letters := run.Letters(row, p.fonts.Metrics(e.b.Style.Font))
+		letters.X, letters.Y = letters.X+start.X, letters.Y+start.Y
+
+		return letters
+	}
+
+	return row
 }
 
 // drawCaret draws the caret in its blink's lit half-second.
@@ -759,7 +821,7 @@ func (p *painter) drawCaret(e entry, ink color.Color) {
 		return
 	}
 	p.s.PushClip(padding(e.b, e.at))
-	p.s.Rect(caretRect(e, t), ink)
+	p.s.Rect(p.caretRect(e, t), ink)
 	p.s.PopClip()
 }
 

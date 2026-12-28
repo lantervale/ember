@@ -29,6 +29,8 @@ kit.TabBar(settings)               // the bar, its events' Node
 |---|---|
 | `ui.Changed{Node}` | another tab chosen by a click or the arrows, `Node` the `TabBar` |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. The bar is drawn from `kit.ButtonColor`, the chosen tab from `kit.SelectedColor`.
+
 | CSS | |
 |---|---|
 | `.kit-tabs` | the bar over the chosen tab's page |

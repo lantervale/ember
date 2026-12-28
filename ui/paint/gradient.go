@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // gradient fills area, the padding box, rounded by radius, with g: the
@@ -58,17 +58,27 @@ func (p *painter) gradientIn(area geom.Rect, radius radii, g *computed.Gradient,
 	d := lineDirection(g, area)
 	span := float32(math.Abs(float64(area.W*d.X)) + math.Abs(float64(area.H*d.Y)))
 	start := geom.V2(area.X+area.W/2, area.Y+area.H/2).Sub(d.Scale(span / 2))
-	ramp, width := p.rampOf(g, span, span, span)
+	ramp, width, length := p.rampOf(g, span, span, span)
 	r := grow(area, bleed)
 	p.s.GradientRamp(
 		r,
 		cornersFrom(r, start),
 		ramp,
-		draw.KindGradientLinear,
-		geom.V3(d.X/span, d.Y/span, 0),
+		rampKind(g, draw.KindGradientLinear, draw.KindRepeatingLinear),
+		geom.V3(d.X/length, d.Y/length, 0),
 		width,
 		fade(color.White, alpha),
 	)
+}
+
+// rampKind is the draw kind of g: plain, or repeating for a repeating
+// gradient.
+func rampKind(g *computed.Gradient, plain, repeating int) int {
+	if g.Repeating {
+		return repeating
+	}
+
+	return plain
 }
 
 // cornersFrom is r's corners relative to origin, the UV of a gradient's
@@ -105,23 +115,27 @@ func centreOf(g *computed.Gradient, area geom.Rect) geom.Vec2 {
 // at the farthest corner.
 func (p *painter) conic(area geom.Rect, g *computed.Gradient, alpha float32) {
 	c := centreOf(g, area)
-	ramp, width := p.rampOf(g, 1, 1, 2*math.Pi*cornerReach(area, c, 1, 1))
+	ramp, width, length := p.rampOf(g, 1, 1, 2*math.Pi*cornerReach(area, c, 1, 1))
 	r := grow(area, 1)
 	p.s.GradientRamp(
 		r,
 		cornersFrom(r, c),
 		ramp,
-		draw.KindGradientConic,
-		geom.V3(float32(float64(g.Angle)*math.Pi/180), 0, 0),
+		rampKind(g, draw.KindGradientConic, draw.KindRepeatingConic),
+		geom.V3(float32(float64(g.Angle)*math.Pi/180), 1/length, 0),
 		width,
 		fade(color.White, alpha),
 	)
 }
 
 // radialRadii are a radial gradient's radii across and down in area, as
-// CSS sizes it: to its closest or farthest side, or through its closest
-// or farthest corner, an ellipse keeping its sides' proportions.
+// CSS sizes it: its explicit size, else to its closest or farthest side,
+// or through its closest or farthest corner, an ellipse keeping its sides'
+// proportions.
 func radialRadii(g *computed.Gradient, area geom.Rect, c geom.Vec2) (float32, float32) {
+	if g.Sized {
+		return sizedRadii(g, area)
+	}
 	l, r := abs32(c.X-area.X), abs32(area.X+area.W-c.X)
 	t, b := abs32(c.Y-area.Y), abs32(area.Y+area.H-c.Y)
 	near, far := geom.V2(min(l, r), min(t, b)), geom.V2(max(l, r), max(t, b))
@@ -165,14 +179,14 @@ func (p *painter) radial(area geom.Rect, g *computed.Gradient, alpha float32) {
 	c := centreOf(g, area)
 	rx, ry := radialRadii(g, area, c)
 	reach := cornerReach(area, c, rx, ry)
-	ramp, width := p.rampOf(g, rx, rx*reach, rx*reach)
+	ramp, width, length := p.rampOf(g, rx, rx*reach, rx*reach)
 	r := grow(area, 1)
 	p.s.GradientRamp(
 		r,
 		cornersFrom(r, c),
 		ramp,
-		draw.KindGradientRadial,
-		geom.V3(1/rx, 1/ry, 1/reach),
+		rampKind(g, draw.KindGradientRadial, draw.KindRepeatingRadial),
+		geom.V3(1/rx, 1/ry, rx/length),
 		width,
 		fade(color.White, alpha),
 	)

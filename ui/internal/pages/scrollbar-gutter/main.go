@@ -8,9 +8,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
 
@@ -35,15 +38,15 @@ body { margin: 0; padding: 8px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	scrolled := map[int]geom.Vec2{9: geom.V2(40, 100)}
 	const both, stable, tall = "both", "stable", "tall"
 	for i, c := range [][]string{{both}, {both, tall}, {both, "rtl"}, {both, "rtl", tall},
 		{stable}, {stable, tall}, {stable, "scroll"}, {stable, "hidden"}, {"c"}, {"c"}} {
-		s := ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div(), ui.Div(ui.Class("under")))
+		s := html.Div(ui.Class(append([]string{"s"}, c...)...), html.Div(), html.Div(ui.Class("under")))
 		d.Body().Append(s)
 		if at, ok := scrolled[i]; ok {
-			dom.Data(s).Scroll = at
+			dom.Data(s).SetScroll(at)
 		}
 	}
 	pages.Run(d, 560, 210)

@@ -5,7 +5,8 @@
 // work too: the volume slider has focus from the start, Tab and the arrows
 // or the pad's cross move it, Enter, Space or south presses, and Escape or
 // east closes the settings, which Enter opens again. Their title bar drags
-// them anywhere in the window, and their edges resize them.
+// them anywhere in the window, and their edges resize them. On a phone they
+// are the whole screen.
 //
 //	go run ./examples/17-controls
 package main
@@ -14,19 +15,46 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // page places the settings under the window's top, at most 560 points
 // wide and 375 high, so resizing them never covers the status line at the
 // bottom left, and the slots' list 100 points high.
-const page = `
-#settings { top: 30px; bottom: auto; width: 380px; max-width: 560px; max-height: 375px; }
-#slots { height: 100px; padding: 8px; }
-#status { position: fixed; left: 20px; bottom: 12px; }
-`
+func page() style.Stylesheet {
+	settings := style.Rule(
+		selector.ID("settings"),
+		style.Top(style.Px(30)),
+		style.Bottom(style.Auto),
+		style.Width(style.Px(380)),
+		style.MaxWidth(style.Px(560)),
+		style.MaxHeight(style.Px(375)),
+	)
+
+	slots := style.Rule(
+		selector.ID("slots"),
+		style.Height(style.Px(100)),
+		style.Padding(style.Px(8)),
+	)
+
+	status := style.Rule(
+		selector.ID("status"),
+		style.Position(style.PositionFixed),
+		style.Left(style.Px(20)),
+		style.Bottom(style.Px(12)),
+	)
+
+	return style.Sheet(
+		"page",
+		settings,
+		slots,
+		status,
+	)
+}
 
 func main() {
 	win := platform.NewWindow(
@@ -54,7 +82,11 @@ type settings struct {
 }
 
 func newSettings() *settings {
-	s := &settings{doc: ui.NewDocument(kit.Theme(), ui.CSS(page))}
+	doc := kit.NewDocument(
+		ui.Styles(page(), phone()),
+	)
+
+	s := &settings{doc: doc}
 	s.name = kit.TextInput("Ada", ui.Placeholder("Your name"), ui.OnInput(s.typing), ui.OnSubmit(s.greet))
 	s.volume = kit.Slider(0.7, kit.Range(0, 1), kit.Step(0.05), ui.Attr("autofocus", ""), ui.OnInput(s.level))
 	s.music = kit.Check("Music", ui.Checked(true), ui.OnChange(s.checked))

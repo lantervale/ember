@@ -1,0 +1,7 @@
+/* Choice: what its classes change. The rest is its own style and its items'. */
+:where(.kit-choice:not([hidden])) { display: inline-flex; }
+:where(.kit-choice.kit-segmented) { gap: 0; }
+:where(.kit-choice.kit-segmented > .kit-choice-item) { border-color: transparent; }
+:where(.kit-choice.kit-segmented > .kit-choice-item[aria-checked="true"]) { border-color: var(--accent-color); }
+:where(.kit-choice.kit-fill:not([hidden])) { display: flex; }
+:where(.kit-choice.kit-fill > .kit-choice-item) { flex: 1 1 0; white-space: nowrap; }

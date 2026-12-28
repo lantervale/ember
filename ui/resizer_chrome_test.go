@@ -9,12 +9,15 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // TestResizersDragTheirBoxAsChromes drags the resizer of boxes the user
@@ -26,7 +29,7 @@ import (
 // same width and height as Chrome writes there, a textarea's margins
 // beside them.
 func TestResizersDragTheirBoxAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 10px; }
+	d := usual.Document(css.CSS(`body { margin: 10px; }
 .r { width: 100px; height: 60px; overflow: auto; margin: 6px; border: 3px solid #888; padding: 4px; }
 .styled::-webkit-scrollbar { width: 12px; height: 12px; background-color: #444; }
 .styled > div { height: 200px; }
@@ -36,23 +39,23 @@ textarea { resize: both; }`))
 		"resize: both; direction: rtl", "resize: block; writing-mode: vertical-rl", "resize: both; padding: 0; border: 0"}
 	var boxes []*ui.Node
 	for _, st := range styles {
-		boxes = append(boxes, ui.Div(ui.Class("r"), ui.Style(st), ui.Text("x")))
+		boxes = append(boxes, html.Div(ui.Class("r"), css.Style(st), ui.Text("x")))
 	}
-	boxes = append(boxes, ui.Div(ui.Class("r", "styled"), ui.Style("resize: both"), ui.Div()),
-		ui.Textarea(ui.Style("margin: 5px 7px")))
+	boxes = append(boxes, html.Div(ui.Class("r", "styled"), css.Style("resize: both"), html.Div()),
+		html.Textarea(css.Style("margin: 5px 7px")))
 	for _, b := range boxes {
 		d.Body().Append(b)
 	}
 	size := geom.V2(500, 1500)
-	srv, _ := chrome.Serve(t, d, nil, 0)
+	srv, _ := uichrome.Serve(t, d, nil, 0)
 	win := platform.NewWindow(platform.Size(int(size.X), int(size.Y)))
 	win.Add(d)
 	w := ember.New().AddEntities(win)
 	in := win.Input()
 	in.SetMouse(geom.V2(490, 1490))
 	w.RunFrames(3)
-	s := chrome.Open(t, srv.URL, size, 1)
-	pinned, err := chrome.Pinned()
+	s := uichrome.Open(t, srv.URL, size, 1)
+	pinned, err := uichrome.Pinned()
 	if err != nil {
 		t.Fatalf("Chrome's version: %v", err)
 	}
@@ -122,29 +125,29 @@ textarea { resize: both; }`))
 // gives it, rows and cols, right to left, vertical, scrolled and
 // disabled alike; on a game's screen none resizes, in either.
 func TestTextareasResizeAsChromes(t *testing.T) {
-	chrome.UnlikePinned(t, textareaNarrower)
+	uichrome.UnlikePinned(t, textareaNarrower)
 	for _, page := range []bool{true, false} {
 		t.Run(fmt.Sprint("browser sheets ", page), func(t *testing.T) {
 			var opts []ui.DocumentOption
 			if page {
 				opts = append(opts, ui.BrowserSheets())
 			}
-			d := ui.NewDocument(append(opts, ui.CSS(`body { margin: 10px; } textarea { margin: 6px; font: 14px/18px Go; }`))...)
-			boxes := []*ui.Node{ui.Textarea(), ui.Textarea(ui.Attr("rows", "4"), ui.Attr("cols", "10")),
-				ui.Textarea(ui.Attr("dir", "rtl")), ui.Textarea(ui.Style("writing-mode: vertical-lr")),
-				ui.Textarea(ui.Text(strings.Repeat("line\n", 12))), ui.Textarea(ui.Attr("disabled", ""))}
+			d := usual.Document(append(opts, css.CSS(`body { margin: 10px; } textarea { margin: 6px; font: 14px/18px Go; }`))...)
+			boxes := []*ui.Node{html.Textarea(), html.Textarea(ui.Attr("rows", "4"), ui.Attr("cols", "10")),
+				html.Textarea(ui.Attr("dir", "rtl")), html.Textarea(css.Style("writing-mode: vertical-lr")),
+				html.Textarea(ui.Text(strings.Repeat("line\n", 12))), html.Textarea(ui.Attr("disabled", ""))}
 			for _, b := range boxes {
-				d.Body().Append(ui.Div(b))
+				d.Body().Append(html.Div(b))
 			}
 			size := geom.V2(500, 900)
-			srv, _ := chrome.Serve(t, d, nil, 0)
+			srv, _ := uichrome.Serve(t, d, nil, 0)
 			win := platform.NewWindow(platform.Size(int(size.X), int(size.Y)))
 			win.Add(d)
 			w := ember.New().AddEntities(win)
 			in := win.Input()
 			in.SetMouse(geom.V2(490, 890))
 			w.RunFrames(3)
-			s := chrome.Open(t, srv.URL, size, 1)
+			s := uichrome.Open(t, srv.URL, size, 1)
 			for i, b := range boxes {
 				r := b.Box()
 				from, way := geom.V2(r.X+r.W-3, r.Y+r.H-3), float32(1)

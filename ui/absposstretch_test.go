@@ -6,8 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 // stretchedWidth is the border-box width of an absolutely positioned box
@@ -15,12 +17,12 @@ import (
 // containing block padded 5px a side, the box styled extra besides.
 func stretchedWidth(t *testing.T, extra string) float32 {
 	t.Helper()
-	box := ui.Div(ui.Style("position: absolute; width: 0; min-width: stretch; height: 20px; " +
+	box := html.Div(css.Style("position: absolute; width: 0; min-width: stretch; height: 20px; " +
 		"margin: 0 3px 0 2px; border: 3px solid; padding: 2px; box-sizing: content-box; " + extra))
-	cb := ui.Div(ui.Style("position: relative; display: inline-block; width: 50px; height: 40px; padding: 0 5px; " +
+	cb := html.Div(css.Style("position: relative; display: inline-block; width: 50px; height: 40px; padding: 0 5px; " +
 		"box-sizing: content-box"))
 	cb.Append(box)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(cb)
 	d.Layout(geom.V2(800, 600))
 

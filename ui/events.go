@@ -5,9 +5,9 @@ import (
 	"github.com/lantervale/ember/input"
 )
 
-// Clicked is a button, a summary or any element with a tabindex pressed,
-// by the pointer, a key, a pad or automation. Clicks is 2 or 3 for the
-// second and third pointer click on it within 400ms, else 1.
+// Clicked is a button, a summary, or an element with a tabindex and an
+// OnClick pressed, by the pointer, a key, a pad or automation. Clicks is 2
+// or 3 for the second and third pointer click on it within 400ms, else 1.
 type Clicked struct {
 	Node   *Node
 	Clicks int
@@ -25,8 +25,8 @@ type Changed struct{ Node *Node }
 // shortcut.
 type Submitted struct{ Node *Node }
 
-// Toggled is a details element opened or closed, or a popover shown or
-// hidden.
+// Toggled is a details element opened or closed, by a press or its open
+// attribute, or a popover shown or hidden.
 type Toggled struct{ Node *Node }
 
 // KeyPressed is a key pressed that no control, menu, grid, listbox or focus move took:
@@ -84,6 +84,15 @@ type PointerReleased struct {
 	Node   *Node
 	At     geom.Vec2
 	Button input.MouseButton
+}
+
+// PointerCanceled is a press the system took for itself, as iOS does when
+// another app opens over it: over Node, or on the element holding the pointer,
+// which then lets go of it. No PointerReleased follows, and nothing is clicked
+// or dropped.
+type PointerCanceled struct {
+	Node *Node
+	At   geom.Vec2
 }
 
 // Dropped is Dragged, a draggable element, let go over Target, the drop

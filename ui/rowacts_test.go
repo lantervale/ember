@@ -8,8 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 // idEnding is the automation ID ending in suffix.
@@ -32,7 +33,7 @@ func (l *live) act(t *testing.T, suffix, kind string) {
 }
 
 func TestAutomationPressActivatesAGridRowAndSelectOnlySelects(t *testing.T) {
-	grid, _, _, rows := files()
+	grid, _, _, rows := files(tagGrid())
 	grid.SetAttr("data-name", "files")
 	l := liveDoc(t, grid)
 	l.act(t, "files/props-tsj", automation.ActSelect)
@@ -74,8 +75,8 @@ func TestThumbnailsArePressedByAutomation(t *testing.T) {
 }
 
 func TestADataNameIsTheAutomationLeaf(t *testing.T) {
-	b := ui.Button(ui.Text("Save"), ui.Attr("data-name", "ok"))
-	l := liveDoc(t, ui.Div(ui.Attr("data-name", "save"), b))
+	b := html.Button(ui.Text("Save"), ui.Attr("data-name", "ok"))
+	l := liveDoc(t, html.Div(ui.Attr("data-name", "save"), b))
 	l.act(t, "save/ok", automation.ActPress)
 	assert.Contains(t, l.clicks, b)
 }

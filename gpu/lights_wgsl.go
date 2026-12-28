@@ -448,6 +448,7 @@ const sunScale = 0.5
 
 // max2DLights and maxLightPoints are how many lights a window draws, and
 // how many shape points they have between them: the uniform arrays' sizes.
+// A device that binds shorter ones draws fewer lights: lightsWithin.
 const (
 	max2DLights    = 256
 	maxLightPoints = 512
