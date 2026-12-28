@@ -1750,6 +1750,9 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		d.implicitSubmit(n)
 		return n, true
 	}
+	if d.inBrowserPage() && slides(n) {
+		i = d.rangeArrow(n, i)
+	}
 	follows := !d.inBrowserPage() || k != input.KeySpace || !isLink(n)
 	if follows && d.intent(n, m, i) {
 		return n, true

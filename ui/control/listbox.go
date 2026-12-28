@@ -242,9 +242,7 @@ func (s *Select) reach(i Intent) int {
 	case PageDown:
 		return s.along(rows, 0, 1, page+at)
 	case PageUp:
-		if at < 0 {
-			at = len(rows)
-		}
+		at = max(at, 0)
 		return s.along(rows, len(rows)-1, -1, page+len(rows)-1-at)
 	case None, Activate, Back, Left, Right:
 	}
