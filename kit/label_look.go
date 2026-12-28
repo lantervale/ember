@@ -20,7 +20,6 @@ func labelLook() []rule {
 	right := label.Class("kit-right")
 	hidden := selector.Any().Attr(selector.Attr("hidden"))
 	either := selector.Any()
-	of := func(class string) selector.Selector { return selector.Class(class) }
 	// a control has a colour for each of its states, which these looks leave it
 	controls := []selector.Selector{
 		selector.Tag(pressName),
@@ -62,27 +61,27 @@ func labelLook() []rule {
 			style.FontStyle(style.FontStyleItalic),
 		),
 
-		typed(either.Where(of("kit-caps")),
+		typed(either.Where(selector.Class("kit-caps")),
 			style.FontSize(style.Px(11)),
 			style.TextTransform(style.TextTransformUppercase),
 		),
-		typed(either.Where(of("kit-form-label")),
+		typed(either.Where(selector.Class("kit-form-label")),
 			style.FontSize(style.Px(13)),
 		),
-		typed(either.Where(of("kit-alert-title")),
+		typed(either.Where(selector.Class("kit-alert-title")),
 			style.FontSize(style.Px(16)),
 			style.FontWeight(style.WeightBold),
 		),
-		typed(either.Where(of("kit-alert-message")),
+		typed(either.Where(selector.Class("kit-alert-message")),
 			style.FontSize(style.Px(13)),
 		),
-		typed(either.Where(of("kit-caps").Not(controls...)),
+		typed(either.Where(selector.Class("kit-caps").Not(controls...)),
 			style.Color(style.Var(MutedColor)),
 		).also(
-			either.Where(of("kit-form-label").Not(controls...)),
-			either.Where(of("kit-alert-message").Not(controls...)),
+			either.Where(selector.Class("kit-form-label").Not(controls...)),
+			either.Where(selector.Class("kit-alert-message").Not(controls...)),
 		),
-		typed(either.Where(of("kit-alert-title").Not(controls...)),
+		typed(either.Where(selector.Class("kit-alert-title").Not(controls...)),
 			style.Color(style.Var(LightTextColor)),
 		),
 	}

@@ -68,13 +68,23 @@ func TestATooltipChangesOnlyTheBoxOfItsElement(t *testing.T) {
 		flex        = "flex"
 		grid        = "grid"
 	)
-	two := func(args []ui.Arg) []ui.Arg { return append([]ui.Arg{kit.Label("one"), kit.Button("two")}, args...) }
 	given := func(n *ui.Node, args []ui.Arg) *ui.Node {
 		for _, arg := range args {
 			arg.Apply(n)
 		}
 
 		return n
+	}
+	patch := func(args ...ui.Arg) *ui.Node { return kit.NinePatch("x.png", 1, 1, 1, 1, args...) }
+	choice := func(args ...ui.Arg) *ui.Node {
+		items := []*ui.Node{kit.Label("one")}
+
+		return kit.Choice(0, items, args...)
+	}
+	form := func(args ...ui.Arg) *ui.Node {
+		field := kit.Field("one", kit.Check("two"))
+
+		return given(kit.Form(field), args)
 	}
 	menu := func(args ...ui.Arg) *ui.Node {
 		made := given(kit.Menu(kit.MenuItem("one")), args)
@@ -90,24 +100,24 @@ func TestATooltipChangesOnlyTheBoxOfItsElement(t *testing.T) {
 		"a button":    {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.Button("one", args...) }},
 		"a field":     {inlineBlock, func(args ...ui.Arg) *ui.Node { return given(kit.SearchField("one"), args) }},
 		"a pop-up":    {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.PopUp(0, []string{"one"}, args...) }},
-		"a panel":     {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.Panel(two(args)...) }},
-		"a card":      {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.Card(two(args)...) }},
+		"a panel":     {inlineBlock, kit.Panel},
+		"a card":      {inlineBlock, kit.Card},
 		"a fold":      {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.CollapsiblePanel("one", true, args...) }},
-		"a patch":     {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.NinePatch("x.png", 1, 1, 1, 1, two(args)...) }},
-		"a row":       {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Row(two(args)...) }},
-		"a column":    {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Column(two(args)...) }},
-		"a toolbar":   {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Toolbar(two(args)...) }},
-		"a footer":    {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Footer(two(args)...) }},
-		"a choice":    {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Choice(0, []*ui.Node{kit.Label("one")}, args...) }},
+		"a patch":     {inlineBlock, patch},
+		"a row":       {inlineFlex, kit.Row},
+		"a column":    {inlineFlex, kit.Column},
+		"a toolbar":   {inlineFlex, kit.Toolbar},
+		"a footer":    {inlineFlex, kit.Footer},
+		"a choice":    {inlineFlex, choice},
 		"a path":      {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.PathPopUp("/one", args...) }},
-		"a grid":      {inlineGrid, func(args ...ui.Arg) *ui.Node { return kit.Grid(2, two(args)...) }},
-		"a form":      {grid, func(args ...ui.Arg) *ui.Node { return given(kit.Form(kit.Field("one", kit.Check("two"))), args) }},
+		"a grid":      {inlineGrid, func(args ...ui.Arg) *ui.Node { return kit.Grid(2, args...) }},
+		"a form":      {grid, form},
 		"a place":     {flex, func(args ...ui.Arg) *ui.Node { return kit.SidebarItem("one", args...) }},
 		"a sidebar":   {flex, func(args ...ui.Arg) *ui.Node { return given(kit.Sidebar(kit.SidebarSection("one")), args) }},
 		"a cell":      {flex, func(args ...ui.Arg) *ui.Node { return kit.Thumbnail("one", "", args...) }},
 		"a menu item": {flex, func(args ...ui.Arg) *ui.Node { return kit.MenuItem("one", args...) }},
 		"a menu":      {flex, menu},
-		"a window":    {flex, func(args ...ui.Arg) *ui.Node { return kit.Window("one", two(args)...) }},
+		"a window":    {flex, func(args ...ui.Arg) *ui.Node { return kit.Window("one", args...) }},
 		"an alert":    {flex, func(args ...ui.Arg) *ui.Node { return given(kit.Alert("one", "two"), args) }},
 	} {
 		t.Run(name, func(t *testing.T) {
