@@ -75,7 +75,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 	}
 	t.placeNodeless(e, b)
 	first := len(c.runs)
-	inner := len(c.spans)
+	inner, begun := len(c.spans), c.begin()
 
 	lineSt := c.lineStyle(e, st)
 	children := t.drawn(c.owner, e)
@@ -114,7 +114,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 	for i := first; i < len(c.runs); i++ {
 		s.runs = append(s.runs, i)
 	}
-	c.hold(s, inner)
+	c.hold(s, inner, begun)
 }
 
 // rubyColumn is what the column of a pair of ruby is laid out by: its style on

@@ -112,45 +112,35 @@ func (c *inlineContent) levels() [][]bidi.Level {
 	var text []rune
 	starts := make([]int, len(c.runs))
 	initiators := map[int]int{}
-	open := func(i int) {
-		for k := len(c.spans) - 1; k >= 0; k-- {
-			if s := c.spans[k]; s.first == i {
-				if s.st.Bidi.Isolates() {
-					initiators[k] = len(text)
-				}
-				text = append(text, opening(s.st)...)
-				if s.end == i {
-					text = append(text, closing(s.st)...)
-				}
-			}
-		}
-	}
 	placed := make([]int, len(c.anchors))
-	place := func(i int) {
-		for k, a := range c.anchors {
-			if a.run == i {
-				placed[k] = len(text)
+	next := 0
+	meet := func(i int) {
+		for ; next < len(c.meetings) && c.meetings[next].run <= i; next++ {
+			m := c.meetings[next]
+			switch m.kind {
+			case spanOpens:
+				if c.spans[m.of].st.Bidi.Isolates() {
+					initiators[m.of] = len(text)
+				}
+				text = append(text, opening(c.spans[m.of].st)...)
+			case spanCloses:
+				text = append(text, closing(c.spans[m.of].st)...)
+			case placedThere:
+				placed[m.of] = len(text)
 				text = append(text, objectChar)
 			}
 		}
 	}
 	for i, r := range c.runs {
-		open(i)
-		place(i)
+		meet(i)
 		starts[i] = len(text)
 		if r.atomic != nil {
 			text = append(text, objectChar)
 		} else {
 			text = append(text, []rune(collapsedBlanks(r.text, r.st.WhiteSpace))...)
 		}
-		for _, s := range c.spans {
-			if s.end == i+1 && s.first <= i {
-				text = append(text, closing(s.st)...)
-			}
-		}
 	}
-	open(len(c.runs))
-	place(len(c.runs))
+	meet(len(c.runs))
 	levels := c.paragraphLevels(text)
 	for k, at := range placed {
 		c.anchors[k].level = levels[at]
@@ -251,11 +241,13 @@ func (c *inlineContent) levelEdges() {
 			switch c.pieces[k].kind {
 			case word, gap, atomic, newline:
 				return c.pieces[k].level, true
+			case anchor:
+				return c.anchors[c.pieces[k].span].level, true
 			case edge:
 				if c.pieces[k].start == (step < 0) {
 					return 0, false
 				}
-			case breakHere, emergency, marker, anchor, tab, softHyphen:
+			case breakHere, emergency, marker, tab, softHyphen:
 			}
 		}
 		return 0, false
