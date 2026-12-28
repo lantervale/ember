@@ -1047,6 +1047,11 @@ func (t *Transitions) refresh() {
 		}
 	}
 	for n, a := range t.nodes {
+		if a.touched && a.shown.TextDecoration.Line != 0 {
+			t.carryDecorations(n, a.shown)
+		}
+	}
+	for n, a := range t.nodes {
 		if !a.touched && !t.own(n, a) {
 			delete(t.nodes, n)
 			setShown(n, dom.Data(n).Style)
@@ -1103,8 +1108,38 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 			r.on(a.shown, i)
 		}
 	}
+	ownDecorationColour(a.shown)
 	a.touched, a.built = true, true
 	setShown(n, a.shown)
+}
+
+// carryDecorations has the elements in n draw its lines, those of shown, the style it
+// shows, in the colour they have now, whatever colour their own text is. One is compared
+// as this refresh has it: what it showed the frame before may be right and still let go.
+func (t *Transitions) carryDecorations(n *dom.Node, shown *computed.Computed) {
+	for k := range dom.Drawn(n) {
+		now := dom.Data(k).Style
+		if k.IsText() || now == nil {
+			continue
+		}
+		a := t.nodes[k]
+		if a != nil && a.touched {
+			now = a.shown
+		}
+		if !drawsOtherwise(shown, now) {
+			continue
+		}
+
+		if a == nil {
+			a = &nodeAnim{runs: map[int]*run{}}
+			t.nodes[k] = a
+		}
+		if !a.touched {
+			t.build(k, a)
+		}
+		decorationColoursOf(shown, a.shown)
+		t.carryDecorations(k, a.shown)
+	}
 }
 
 // showColor has a show the colour that moves, among paints and its transitions or above
