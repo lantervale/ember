@@ -378,7 +378,9 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	into.Assign(base)
 	ps := into
 	ps.Opacity, ps.Content, ps.Background = 1, computed.Content{}, color.Color{}
-	ps.TextDecoration, ps.CurrentColor = computed.TextDecoration{}, ps.CurrentColor|computed.DecorationCurrent
+	ps.TextDecoration = computed.TextDecoration{}
+	ps.CurrentColor |= computed.DecorationCurrent
+	ps.CurrentColor &^= computed.BackgroundCurrent
 	ps.ColorInherited = true
 	ps.PaintInherited = 0
 	px := &ctx{c: ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}

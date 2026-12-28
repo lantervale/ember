@@ -187,6 +187,9 @@ func inherit(set *cascade.InspectedElement, names []string, out map[string]casca
 		from := inspect(above).cascaded(names)
 		for _, name := range names {
 			out[name] = from[name]
+			if set.TakesCurrentColour(name) {
+				out[name] = cascadedValue{text: elementColour(set.Read().Style())}
+			}
 		}
 	}
 }
