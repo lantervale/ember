@@ -5154,6 +5154,11 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 			before = kept
 		}
 	}
+	if rubyLines(c.owner) {
+		off, perGap := c.alignRuby(st, l, dir, free)
+
+		return before + off, perGap
+	}
 	if side != computed.Justify {
 		return before + alignOffset(side.Resolve(dir), free, c.unit), 0
 	}

@@ -1059,6 +1059,17 @@ const (
 	RubyUnder
 )
 
+// RubyAlign is ruby-align: how the text of a ruby's base or annotation stands
+// in a column wider than it.
+type RubyAlign uint8
+
+const (
+	RubySpaceAround RubyAlign = iota
+	RubySpaceBetween
+	RubyCenter
+	RubyStart
+)
+
 // RubyPart is the part of a ruby an element's display makes it.
 type RubyPart uint8
 
@@ -1654,6 +1665,8 @@ type Text struct {
 	// RubyPosition is ruby-position: a ruby's annotations over its bases
 	// or under them.
 	RubyPosition RubyPosition
+	// RubyAlign is ruby-align.
+	RubyAlign RubyAlign
 	// HyphenChar is hyphenate-character's string when HyphenChosen,
 	// else it is auto.
 	HyphenChar   string

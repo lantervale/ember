@@ -538,6 +538,12 @@ func textWrapLanguages() map[string]languageProp {
 			"none":   computed.HyphensNone,
 			"auto":   computed.HyphensAuto,
 		}).prop(),
+		computed.PropRubyAlign: keywords(map[string]computed.RubyAlign{
+			"space-around":  computed.RubySpaceAround,
+			"space-between": computed.RubySpaceBetween,
+			kwCenter:        computed.RubyCenter,
+			kwStart:         computed.RubyStart,
+		}).prop(),
 		computed.PropRubyPosition: keywords(map[string]computed.RubyPosition{
 			"over":  computed.RubyOver,
 			"under": computed.RubyUnder,

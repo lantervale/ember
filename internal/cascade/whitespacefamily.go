@@ -60,6 +60,9 @@ func textWrapProps() map[string]engineProp {
 		"hyphens": describedKeyword(
 			func(c *computed.Computed) *computed.Hyphens { return &c.Hyphens },
 		).engine(),
+		computed.PropRubyAlign: describedKeyword(
+			func(c *computed.Computed) *computed.RubyAlign { return &c.RubyAlign },
+		).engine(),
 		computed.PropRubyPosition: describedKeyword(
 			func(c *computed.Computed) *computed.RubyPosition { return &c.RubyPosition },
 		).engine(),

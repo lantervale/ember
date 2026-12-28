@@ -224,6 +224,7 @@ func (t *Text) equal(o *Text) bool {
 		t.WrapStyle == o.WrapStyle &&
 		t.Hyphens == o.Hyphens &&
 		t.RubyPosition == o.RubyPosition &&
+		t.RubyAlign == o.RubyAlign &&
 		t.HyphenChar == o.HyphenChar &&
 		t.HyphenChosen == o.HyphenChosen &&
 		t.TextBoxEdge == o.TextBoxEdge &&
