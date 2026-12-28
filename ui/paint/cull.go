@@ -87,7 +87,8 @@ func textInk(e entry, st *computed.Computed) geom.Rect {
 	var r geom.Rect
 	reach := max(st.Font.Size, decorationReach(st)) + max(shadowReach(st.TextShadows), shadowReach(st.SelectionShadows))
 	for i, f := range e.b.Lines {
-		if s := f.Style; s != nil {
+		if f.Style != nil || f.Ellipsis {
+			s := styleOf(e.b, &f)
 			reach = max(reach, max(s.Font.Size, decorationReach(s))+shadowReach(s.TextShadows))
 		}
 		l := geom.Rect{X: e.at.X + f.Rect.X, Y: e.at.Y + f.Rect.Y, W: f.Rect.W, H: f.Rect.H}

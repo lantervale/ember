@@ -2218,8 +2218,7 @@ func (r radii) grown(d float32) radii {
 	return r
 }
 
-// text paints a text run's fragments: those of a first line a ::first-line
-// styles in its style, the others in the run's.
+// text paints a text run's fragments, each in its style (styleOf).
 func (p *painter) text(e entry, alpha float32) {
 	b, st := e.b, shown(e.b)
 	if b.Kind != box.TextRun || len(b.Lines) == 0 || p.culled(e, textInk(e, st)) || p.probing {
@@ -2242,32 +2241,57 @@ func (p *painter) horizontalText(e entry, alpha float32) {
 	if p.lineSelecting {
 		parts = p.lineParts
 	}
-	first := 0
-	for first < len(b.Lines) && b.Lines[first].Style != nil {
-		first++
-	}
-	if first == 0 {
+	apart := func(f box.Fragment) bool { return f.Style != nil || f.Ellipsis }
+	if !slices.ContainsFunc(b.Lines, apart) {
 		p.textLines(e, st, parts, alpha)
 		return
 	}
-	head, rest := *b, *b
-	head.Lines, rest.Lines = b.Lines[:first], b.Lines[first:]
-	var headParts, restParts []Selected
-	for _, s := range parts {
-		if s.Line < first {
-			headParts = append(headParts, s)
-		} else {
-			s.Line -= first
-			restParts = append(restParts, s)
+
+	for from := 0; from < len(b.Lines); {
+		own := styleOf(b, &b.Lines[from])
+		to := from + 1
+		for to < len(b.Lines) && styleOf(b, &b.Lines[to]) == own {
+			to++
+		}
+		p.linesIn(e, from, to, own, parts, alpha)
+		from = to
+	}
+}
+
+// styleOf is the style f, a fragment of the text run b, is drawn in: that of its first line
+// where a ::first-line styles it, its block's for an ellipsis, whatever inline element the run
+// is in, else the run's.
+func styleOf(b *box.Box, f *box.Fragment) *computed.Computed {
+	if f.Style != nil {
+		return f.Style
+	}
+	if f.Ellipsis {
+		for a := b.Parent; a != nil; a = a.Parent {
+			if !inlineBox(a) {
+				return shown(a)
+			}
 		}
 	}
-	at := e
-	at.b = &head
-	p.textLines(at, b.Lines[0].Style, headParts, alpha)
-	if len(rest.Lines) > 0 {
-		at.b = &rest
-		p.textLines(at, st, restParts, alpha)
+
+	return shown(b)
+}
+
+// linesIn paints the lines [from, to) of e's box, all of style st, parts of the box
+// selected.
+func (p *painter) linesIn(e entry, from, to int, st *computed.Computed, parts []Selected, alpha float32) {
+	some := *e.b
+	some.Lines = e.b.Lines[from:to]
+	var in []Selected
+	for _, s := range parts {
+		if s.Line >= from && s.Line < to {
+			s.Line -= from
+			in = append(in, s)
+		}
 	}
+
+	at := e
+	at.b = &some
+	p.textLines(at, st, in, alpha)
 }
 
 // textLines paints the fragments of e's box in st, parts of them selected.
