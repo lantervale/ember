@@ -466,6 +466,8 @@ func (s *Session) mouse(kind string, x, y float32, mods, buttons int) {
 // which a key DevTools sends lacks (PageKey).
 //
 //nolint:gochecknoglobals // a fixed table
+const enter = "Enter"
+
 var keyCodes = map[string]struct {
 	vk        int
 	code, mac string
@@ -473,7 +475,7 @@ var keyCodes = map[string]struct {
 	"ArrowUp": {38, "ArrowUp", ""}, "ArrowDown": {40, "ArrowDown", ""}, "ArrowLeft": {37, "ArrowLeft", ""},
 	"ArrowRight": {39, "ArrowRight", ""}, "Home": {36, "Home", "scrollToBeginningOfDocument"},
 	"End": {35, "End", "scrollToEndOfDocument"}, "PageUp": {33, "PageUp", "scrollPageUp"},
-	"PageDown": {34, "PageDown", "scrollPageDown"}, "Enter": {13, "Enter", ""}, "Escape": {27, "Escape", ""},
+	"PageDown": {34, "PageDown", "scrollPageDown"}, enter: {13, enter, ""}, "Escape": {27, "Escape", ""},
 	"Tab": {9, "Tab", ""}, " ": {32, "Space", ""},
 }
 
@@ -521,6 +523,10 @@ func (s *Session) key(key string, mods int, at time.Time, commands []string) {
 	}
 	if len(key) == 1 && mods&^Shift == 0 {
 		down[kindField], down["text"] = "keyDown", key
+	}
+	if key == enter {
+		// what presses a button and submits a form is the character it types
+		down[kindField], down["text"] = "keyDown", "\r"
 	}
 	if len(commands) > 0 {
 		down["commands"] = commands

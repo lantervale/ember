@@ -1748,13 +1748,17 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	if d.intent(n, m, i) {
 		return n, true
 	}
-	if d.scrollKey(n, i, k, false, false) {
+	if d.scrollKey(n, i, k, d.inBrowserPage(), f.RawDown(int(input.KeyShift))) {
 		f.CaptureKeys(int(scrollingKey(i, k)))
 		return n, true
 	}
 	if i == control.Back {
 		d.events = append(d.events, BackPressed{Node: n})
 		return n, true
+	}
+	if k != input.KeyUnknown && d.inBrowserPage() {
+		// the arrows of a page scroll it, and never move the focus; a pad's still do
+		return n, false
 	}
 	if dir := focusDir(i); dir != (geom.Vec2{}) {
 		if d.focusTowards(dir) {
@@ -1765,6 +1769,19 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	return n, false
+}
+
+// inBrowserPage reports whether the keys of d are a browser's: d is a page written for one
+// (BrowserSheets) whose viewport scrolls, and so is each Document it is framed in. A page framed
+// by a program's screen is a pane of it, which the arrows walk out of (decision 0141).
+func (d *Document) inBrowserPage() bool {
+	for page := d; page.browserSheets && page.scrollingViewport; page = page.framed.host {
+		if page.framed == nil {
+			return true
+		}
+	}
+
+	return false
 }
 
 // keySet is the keys a frame took, all of them when a menu takes the typing.
@@ -2196,8 +2213,9 @@ func (d *Document) pressBars(held []*box.Box, at geom.Vec2) bool {
 // scrollKey scrolls the innermost container holding n, n included, that
 // can still move that way, as Chrome's keys: PageUp and PageDown by
 // seven eighths of its snapport (pageStep), Home and End to its start or
-// end and, with nothing focused in a Document whose viewport scrolls, a
-// page's, the arrows by 40 points and Space by a page, back with Shift.
+// end and, where they are free to and the viewport scrolls, a page's, the
+// arrows by 40 points and Space by a page, back with Shift: with nothing
+// focused, or in a browser's page.
 // The scroll glides from where a glide under way is going, unless the
 // user's scrolls are instant. n is the focused element, whose own
 // control left the key, or with nothing focused what is under the
