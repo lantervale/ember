@@ -83,6 +83,7 @@ func (b *Box) equal(o *Box) bool {
 		b.BreakBefore == o.BreakBefore &&
 		b.BreakAfter == o.BreakAfter &&
 		b.ContainerType == o.ContainerType &&
+		b.WillChange.Does == o.WillChange.Does && sameSlice(b.WillChange.Names, o.WillChange.Names) &&
 		b.Contain == o.Contain &&
 		b.ClipMargin == o.ClipMargin &&
 		b.ContentVisibility == o.ContentVisibility &&
@@ -143,7 +144,7 @@ func (f Font) Equal(o Font) bool {
 		f.Weight == o.Weight &&
 		f.Italic == o.Italic && f.Slant == o.Slant && f.Stretch == o.Stretch && f.Synthesis == o.Synthesis &&
 		f.Caps == o.Caps && f.Features == o.Features && sameSlice(f.Variations, o.Variations) &&
-		f.Palette == o.Palette && f.Lang == o.Lang
+		f.Palette == o.Palette && f.Lang == o.Lang && f.Backwards == o.Backwards
 }
 
 // Equal reports whether t and o are the same text group, by pointer

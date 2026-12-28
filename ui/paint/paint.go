@@ -1213,7 +1213,7 @@ func (p *painter) placedClip(c *box.Box, st *computed.Computed, inner *clip) *cl
 		if absolute && below.InPositionedInline() {
 			break
 		}
-		if as := shown(a); as.HoldsFixed() || absolute && as.Position != computed.Static {
+		if as := shown(a); as.HoldsFixed() || absolute && as.HoldsAbsolute() {
 			break
 		}
 		for inner != nil && inner.by == a {
@@ -1311,12 +1311,12 @@ func inkReach(st *computed.Computed) float32 {
 // startsContext reports whether a box paints as a stacking context: a
 // positioned one with a z-index, a fixed or sticky one whatever its
 // z-index, as Chrome's, or one less than opaque, transformed, clipped by
-// a clip-path, filtered, masked, mixed or isolated.
+// a clip-path, filtered, masked, mixed or isolated, or one whose will-change names one of these.
 func startsContext(st *computed.Computed) bool {
 	return st.Position != computed.Static && !st.ZAuto || st.Position == computed.FixedPosition ||
 		st.Position == computed.Sticky || st.Opacity < 1 || st.Transformed() ||
 		!st.ClipPath.None() || len(st.Filters) > 0 || len(st.BackdropFilters) > 0 || st.Masked() ||
-		st.BlendMode != computed.BlendNormal || st.Isolate
+		st.BlendMode != computed.BlendNormal || st.Isolate || st.StacksByWillChange()
 }
 
 // zOf is b's z-index, that of the inline element stacking it for a box one holds.
@@ -1616,7 +1616,7 @@ func fade(c color.Color, alpha float32) color.Color { c.A *= alpha; return c }
 
 // isBackdrop reports whether b is the box of an element's ::backdrop.
 func isBackdrop(b *box.Box) bool {
-	return b.Node != nil && b.Node.Pseudo() == dom.Backdrop
+	return b.Node != nil && dom.PseudoOf(b.Node) == dom.Backdrop
 }
 
 // backdropOf is the entry of the ::backdrop box of e, an element of the

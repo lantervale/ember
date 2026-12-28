@@ -11,7 +11,7 @@ import (
 // and lost under it, as in Chrome, and with both ends of a transition
 // alike nothing moves it.
 func overlayOf(n *dom.Node) string {
-	if s := n.State(); s.Has(dom.PopoverOpen) || s.Has(dom.Modal) {
+	if s := dom.StateOf(n); s.Has(dom.PopoverOpen) || s.Has(dom.Modal) {
 		return computed.WordAuto
 	}
 	return ""

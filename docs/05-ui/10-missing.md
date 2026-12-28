@@ -6,14 +6,14 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 57 |
+| [Text](#text) | 59 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
-| [Layout](#layout) | 53 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 16 |
-| [Styles](#styles) | 109 |
+| [Layout](#layout) | 56 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 21 |
+| [Styles](#styles) | 112 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
-| [Pictures](#pictures) | 14 |
+| [Pictures](#pictures) | 17 |
 | [SVG pictures](#svg-pictures) | 16 |
 | [Not checked](#not-checked) | parts built and tested in ember, not yet against Chrome |
 
@@ -98,7 +98,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Arabic in a Windows-1256 face (old faces whose glyphs are in that code page's order) | drawn letter by letter, where HarfBuzz joins it by its tables for that code page; a face of presentation forms joins as Chrome's ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |
 | an emoji followed by VS15 or VS16 | VS16 draws the emoji set's picture and VS15 the face's glyph ([decision 0171](../99-decisions/0171-thai-hangul-and-hebrew-are-shaped-as-harfbuzz-and-a-run-between-the-text-round-it.md)); not compared, as Chrome takes its emoji from the system's colour font |
-| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
+| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads in Microsoft's version and in Apple's, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
 | a pre-base matra after a letter of another element | takes `init` as at a word's start |
 | an inline element split by bidi reordering, one part of it empty (its text inside a ligature, `ab ل<span>ا cd</span>`) | its box spans from the empty part, across the text between, where Chrome's leaves the empty part out |
 | `letter-spacing` on the Arabic comma, tatweel and the other characters of no script whose script extensions are a cursive script's, in a run of another script (`ab،cd`), or on a digit or full stop that starts an element after Arabic text further than its word | spaced, where Chrome shapes them in a run of their own script and leaves them unspaced ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
@@ -234,7 +234,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| `will-change` and `transform-style` | not read. In Chrome `will-change: transform`, `filter` or `contain` and `transform-style: preserve-3d` make an element the containing block of its fixed and absolute boxes, as the property itself does |
+| `transform-style` | not read. In Chrome `preserve-3d` makes an element the containing block of its fixed and absolute boxes, and has it stack on its own |
+| `will-change` on a table row or on an inline element | a row holds no fixed or absolute box, and an inline element none either; an inline element that names `opacity` or `filter` does not stack on its own, where Chrome's does |
 | a fixed or absolute box in a transformed table row or row group, or in an inline element with a `filter`, and an absolute one in a positioned table row | placed by the next element up that holds it, where Chrome places it by the row or the inline element |
 | `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed; style containment keeps the counters a subtree increments or sets inside it (a size container's too), the rest applied to nothing: no formatting context, containing block or stacking context of their own, quotes not kept in |
 | the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |

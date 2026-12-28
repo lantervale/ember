@@ -114,7 +114,7 @@ func everyStyle(root *dom.Node) ([]*computed.Computed, []string) {
 		for _, g := range []*dom.Node{dom.Data(n).Before, dom.Data(n).After} {
 			if g != nil {
 				out = append(out, dom.Data(g).Style.Clone())
-				names = append(names, nameOf(n)+"::"+g.Pseudo().String())
+				names = append(names, nameOf(n)+"::"+dom.PseudoOf(g).String())
 			}
 		}
 		return true

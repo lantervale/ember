@@ -182,4 +182,4 @@ func TestASelectOpensOnAPressAndChoosesTheOptionReleasedOn(t *testing.T) {
 }
 
 // selectOpen reports whether the select n shows its list.
-func selectOpen(_ *shown, n *ui.Node) bool { return n.State().Has(dom.Open) }
+func selectOpen(_ *shown, n *ui.Node) bool { return dom.StateOf(n).Has(dom.Open) }

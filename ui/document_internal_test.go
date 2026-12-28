@@ -44,9 +44,9 @@ func TestAStyleAttributesWarningIsKeptOnce(t *testing.T) {
 	d.Body().Append(n)
 	d.Layout(geom.V2(400, 300))
 	for range 3 {
-		n.SetState(1, true)
+		dom.SetState(n, 1, true)
 		d.Layout(geom.V2(400, 300))
-		n.SetState(1, false)
+		dom.SetState(n, 1, false)
 		d.Layout(geom.V2(400, 300))
 	}
 	assert.Len(t, d.Warnings(), 1)

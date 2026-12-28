@@ -181,7 +181,7 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 func relay(e *dom.Node) {
 	dom.Data(e).Dirty |= dom.DirtyLayout
 	p := e.Parent()
-	for ; p != nil && e.Generated(); e, p = p, p.Parent() {
+	for ; p != nil && dom.Generated(e); e, p = p, p.Parent() {
 		dom.Data(p).Dirty |= dom.DirtyLayout
 	}
 	for ; p != nil; p = p.Parent() {

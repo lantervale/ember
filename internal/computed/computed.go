@@ -592,6 +592,8 @@ type Box struct {
 	ContainerType        ContainerType
 	ContainerNames       []string
 	ContainerScrollState bool
+	// WillChange is will-change.
+	WillChange WillChange
 	// Contain is contain: the containments the element takes.
 	Contain Containment
 	// ClipMargin is overflow-clip-margin: how far past its box an
@@ -985,6 +987,9 @@ type Font struct {
 	// description holds it: the lang attribute of the element or of the
 	// nearest above it that has one, else the Document's; "" for none.
 	Lang string
+	// Backwards is set by layout and painting where they measure text shown
+	// right to left, whose pairs an old kern table kerns as they are seen.
+	Backwards bool
 }
 
 // FontSlant is font-style's oblique: Oblique set for one, Angle its
@@ -2373,16 +2378,23 @@ func (s *Computed) InTopLayer() bool { return s.Overlay == "auto" }
 // and of its absolute ones even unpositioned, as in Chrome: when it filters itself or its
 // backdrop, but for the root; and, inline elements and a ruby's annotations aside, when it is
 // transformed, gives its children perspective, or contains its layout or its paint, which a
-// table's rows do not.
+// table's rows do not; or names one of these in will-change.
 func (s *Computed) HoldsFixed() bool {
-	if s.Filtered() && !s.Root {
+	will := s.WillChange.Does
+	if (s.Filtered() || will&WillFilter != 0) && !s.Root {
 		return true
 	}
 	if s.Display == Inline || s.Ruby == RubyText {
 		return false
 	}
 
-	return s.Transformed() || s.givesPerspective() || s.containsPlaced()
+	return s.Transformed() || s.givesPerspective() || will&WillTransform != 0 || s.containsPlaced()
+}
+
+// HoldsAbsolute reports whether the element is the containing block of its absolute
+// descendants: when it is positioned or says it will be, or holds the fixed ones too.
+func (s *Computed) HoldsAbsolute() bool {
+	return s.Position != Static || s.WillChange.Does&WillPosition != 0 || s.HoldsFixed()
 }
 
 // givesPerspective reports a perspective other than none, which is Auto where nothing says
@@ -2400,7 +2412,9 @@ func (s *Computed) containsPlaced() bool {
 	case NoTablePart, TableCell, TableCaption:
 	}
 
-	return s.Contain&(ContainLayout|ContainPaint) != 0 || s.ContentVisibility != ContentVisible
+	contained := s.Contain&(ContainLayout|ContainPaint) != 0 || s.WillChange.Does&WillContain != 0
+
+	return contained || s.ContentVisibility != ContentVisible
 }
 
 // TransformAt is the transform of a border box of size at at: translate,

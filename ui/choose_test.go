@@ -252,7 +252,7 @@ func TestADisabledNeutralOptionIsNotChosen(t *testing.T) {
 	l := liveDoc(t, n)
 
 	assert.Equal(t, "m", l.doc.Value(n))
-	assert.True(t, n.Children()[0].State().Has(dom.Disabled))
+	assert.True(t, dom.StateOf(n.Children()[0]).Has(dom.Disabled))
 }
 
 func TestChooseReadsBackAndGivesNoLook(t *testing.T) {

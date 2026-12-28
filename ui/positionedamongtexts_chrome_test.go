@@ -39,8 +39,11 @@ func TestAPositionedElementAmongTextsBreaksNoLine(t *testing.T) {
 		"text out text block", "text in text block", "text fixed text block", "block text in text", "block text out text",
 		"text in block", "text out block", "block text in", "block text out", "block in text", "block out text",
 		"text in out text block text", "text block in out block text", "word in word block", "in text block",
-		"out block", "in block text", "text left in text block", "block in left text", "in left text block",
-		"out left text block", "in out left in text block", "block out left block",
+		"out block", "in block text", "text left in text block", "block in left text",
+
+		"text br out block", "text br in block", "br out block", "br in block", "br br out", "text br out", "text br in",
+		"text br out text block", "text br in text block", "block text br out", "br out br block", "out br block",
+		"block out left block",
 		"text block in left text", "block out in left text", "block in left block", "text in block in text",
 		"text out text out text block", "span text block", "text span block",
 	}
@@ -58,6 +61,8 @@ func TestAPositionedElementAmongTextsBreaksNoLine(t *testing.T) {
 					holder.Append(dom.NewText("some text"))
 				case "word":
 					holder.Append(dom.NewText("wo"))
+				case "br":
+					holder.Append(html.Br())
 				case "span":
 					holder.Append(html.Span(ui.Text("sp"), html.Div(ui.Class("in")), ui.Text("an")))
 				default:

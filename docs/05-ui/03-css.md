@@ -118,6 +118,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 
 - `display` (block, inline, inline-block, flex, inline-flex, grid, flow-root, table, inline-table, table-row-group, table-header-group, table-footer-group, table-row, table-cell, table-column, table-column-group, table-caption, none, contents, and `-webkit-box` and `-webkit-inline-box`, [below](#clamping-lines))
 - `position` (static, relative, absolute, fixed, sticky)
+- `will-change`: names of properties by commas, or `auto`. As in Chrome it is more than a hint: an element that names `transform`, `perspective`, `filter`, `contain` and their like holds its fixed and absolute boxes, one that names `position` its absolute ones, and one that names any of these, `opacity`, `clip-path`, `mask`, `mix-blend-mode` or `isolation` stacks on its own, whatever the value of the property now
 - `float` (left, right, inline-start, inline-end, none)
 - `clear` (left, right, both, inline-start, inline-end, none)
 - `top` `right` `bottom` `left` `inset`
@@ -721,7 +722,7 @@ Between two printable ASCII characters a line breaks as in Chrome, by Blink's ow
 
 ### OpenType features
 
-Text is shaped by its face's OpenType tables as Chrome shapes it with HarfBuzz ([decision 0145](../99-decisions/0145-text-is-shaped-by-a-pure-go-opentype-layout-reader.md)): GSUB's ligatures and alternates and GPOS's kerning, by pairs and by classes, a space's with the words beside it included.
+Text is shaped by its face's OpenType tables as Chrome shapes it with HarfBuzz ([decision 0145](../99-decisions/0145-text-is-shaped-by-a-pure-go-opentype-layout-reader.md)): GSUB's ligatures and alternates and GPOS's kerning, by pairs and by classes, a space's with the words beside it included; a face without GPOS kerning is kerned by its old `kern` table, Microsoft's or Apple's (Times on macOS), whose pairs are read as they are seen, from left to right, even in text shown right to left. A space that collapses at the end of a block or before a forced break is not shaped with the word it follows.
 
 - Kerning (`kern`), the common and contextual ligatures (`liga`, `clig`, `calt`) and the face's required forms are on unless turned off; `font-variant-ligatures` (`dlig`, `hlig` and the rest; `none` turns them all off), `font-variant-numeric` (`lnum`, `onum`, `pnum`, `tnum`, `frac`, `afrc`, `ordn`, `zero`), `font-variant-east-asian`, `font-variant-alternates: historical-forms` (`hist`) and `font-kerning` ask for others, a non-zero `letter-spacing` turns the optional ligatures off, an `@font-face`'s `font-feature-settings` comes after them, and an element's `font-feature-settings` last, as in Chrome: `font-feature-settings: "ss01", "liga" 0`.
 - `font-variant-caps` takes the face's own capitals where it has them (`smcp`, `c2sc`, `pcap`, `c2pc`, `unic`, `titl`; petite capitals drawn by small ones where the face has only those, a unicase's capitals by `smcp` and `c2sc`), else synthesises them as Chrome does, the letters it makes small uppercased at 70% of the size; `font-synthesis` without `small-caps` stops only the synthesis, as in Chrome.

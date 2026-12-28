@@ -24,7 +24,7 @@ func statesPage() []*dom.Node {
 	}
 	for _, state := range states {
 		field := dom.NewElement(dom.Input)
-		field.SetState(state, true)
+		dom.SetState(field, state, true)
 		page.Append(field)
 	}
 

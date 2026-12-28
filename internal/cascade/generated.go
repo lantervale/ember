@@ -403,7 +403,7 @@ func (r *restyler) fill(g *dom.Node, st *computed.Computed, counting func(comput
 			dom.Choose(kids[i], p.text, p.density, nil)
 		}
 	}
-	g.SetGenerated(kids)
+	dom.SetGenerated(g, kids)
 	for _, k := range kids {
 		if !k.IsText() {
 			// A content picture is an anonymous box: only the user agent's
