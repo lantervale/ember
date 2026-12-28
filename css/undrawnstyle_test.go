@@ -25,7 +25,7 @@ func TestAScriptAnswersForItsStyle(t *testing.T) {
 		`),
 	)
 	script := dom.NewElementNS("http://www.w3.org/1999/xhtml", "script")
-	script.Append(dom.NewText("run()"))
+	ui.Text("run()").Apply(script)
 	box := ui.Element("x-box", ui.Class("box"), script)
 	d.Body().Append(box)
 	d.Layout(geom.V2(400, 300))
