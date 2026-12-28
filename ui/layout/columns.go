@@ -2189,6 +2189,7 @@ func (t *tree) keepColumns(m *node) {
 	}
 	for _, c := range m.hoisted {
 		t.keepIn(c, m.absolute, false)
+		t.strayUnder(m, c)
 	}
 }
 
@@ -2346,6 +2347,7 @@ func (t *tree) keepPositioned(n, m *node, cs *columnSet, flow, moved point, cut 
 		} else {
 			t.keepIn(c, n.absolute, false)
 		}
+		t.strayUnder(n, c)
 	}
 }
 
