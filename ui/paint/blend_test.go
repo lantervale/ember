@@ -95,8 +95,8 @@ func TestABackdropURLFilterKeepsTheWholeBackdrop(t *testing.T) {
 func TestATopLayerElementMixesWithThePageRoundItsHolders(t *testing.T) {
 	faint := func(s *computed.Computed) { s.Opacity = 0.5 }
 
-	popover := el(0, 0, 10, 10, mixed(computed.BlendPlusLighter, nil))
-	popover.Style.Overlay = computed.WordAuto
+	onTop := func(s *computed.Computed) { s.Overlay = computed.WordAuto }
+	popover := el(0, 0, 10, 10, mixed(computed.BlendPlusLighter, onTop))
 	holder := el(0, 0, 50, 50, faint, popover)
 	tr := tree(el(0, 0, 100, 100, nil, holder))
 	inked(tr)
