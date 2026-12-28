@@ -22,7 +22,6 @@ var (
 		ruleWidthsText(
 			computed.ColumnRuleWidths,
 			computed.ColumnRuleWidth,
-			computed.ColumnRuleStyle,
 		),
 		whileMoving,
 	)
@@ -31,7 +30,6 @@ var (
 		ruleWidthsText(
 			computed.RowRuleWidths,
 			computed.RowRuleWidth,
-			computed.RowRuleStyle,
 		),
 		whileMoving,
 	)
@@ -57,31 +55,17 @@ var (
 
 func widthText(w float32) string { return decimal(w) + "px" }
 
-// snappedWidthText is a rule's width snapped as Chrome snaps a border's:
-// towards zero to a whole point, a width under one point one, as on a
-// display of a pixel a point.
-func snappedWidthText(w float32) string {
-	snapped := computed.Snapped(1, w, true)
-
-	return widthText(snapped)
-}
-
-// ruleWidthsText writes the rules' widths list reads, snapped where the
-// rules have a style, as Chrome snaps them, and as they move where they
-// have none.
+// ruleWidthsText writes the rules' widths list reads as they move, each cut to
+// a whole point as on a display of a pixel a point, as Chrome cuts them.
 func ruleWidthsText(
 	list func(*computed.Computed) *computed.RuleList[float32],
 	firstOf func(*computed.Computed) *float32,
-	styleOf func(*computed.Computed) computed.BorderStyle,
 ) func(s *computed.Computed) string {
-	snapped := ruleListText(list, firstOf, snappedWidthText)
-	moving := ruleListText(list, firstOf, widthText)
-	return func(s *computed.Computed) string {
-		if styleOf(s) == computed.BorderNone {
-			return moving(s)
-		}
-		return snapped(s)
-	}
+	return ruleListText(list, firstOf, func(w float32) string {
+		cut := computed.Snapped(1, w, false)
+
+		return widthText(cut)
+	})
 }
 
 func colourText(c color.Color) string {
