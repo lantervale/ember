@@ -186,11 +186,12 @@ func settle(b *box.Box) {
 	if b.Kind != box.Element {
 		return
 	}
-	if blends && isolates(st) || backdrops && backdropRoot(st) {
-		b.Group = true
-	}
-	b.Blends = blends && !isolates(st) || st.BlendMode != computed.BlendNormal
-	b.Backdrops = backdrops && !backdropRoot(st) || len(st.BackdropFilters) > 0
+	apart := keptApart(b, st)
+	isolated := apart || isolates(st)
+	root := apart || backdropRoot(st)
+	b.Group = blends && isolated || backdrops && root
+	b.Blends = blends && !isolated || !apart && st.BlendMode != computed.BlendNormal
+	b.Backdrops = backdrops && !root || !apart && len(st.BackdropFilters) > 0
 }
 
 // riseOf is b's Rise, its HeldRise worked out. What a stacking context holds
