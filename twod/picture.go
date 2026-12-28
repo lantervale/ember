@@ -108,8 +108,8 @@ func (u *Canvas) NamePictures(name string) string {
 
 // EndPicture ends the picture the last BeginPicture began, cut to what was
 // drawn in it and margin points around, where effects may reach, and
-// draws where the canvas drew before it. One whose drawing is all off its
-// surface shows nothing.
+// draws where the canvas drew before it. One in which nothing was drawn, or
+// all of it off its surface, shows nothing.
 func (u *Canvas) EndPicture(margin float32) *Picture {
 	if len(u.open) == 0 {
 		return nil
@@ -117,7 +117,7 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 	pic := u.open[len(u.open)-1]
 	u.open = u.open[:len(u.open)-1]
 	u.list = pic.outer
-	if offSurface(pic.pass, margin) {
+	if !shows(pic.pass, margin) {
 		return pic
 	}
 	if r, ok := cropRect(pic.pass, margin); ok {

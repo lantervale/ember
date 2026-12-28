@@ -2,6 +2,7 @@ package draw
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"slices"
 
@@ -275,7 +276,9 @@ func (c *List) SameDrawingInside(a, b, end Mark, within float32, inside geom.Rec
 // cutTo keeps the triangles of ts whose bounds come within tol of r, so
 // that one on its edge is kept whichever way it rounds, each clipped to r
 // and its vertices brought into r: a solid drawn past r on one side and
-// further on the other shows the same in r. What a vertex carries besides
+// further on the other shows the same in r. One that r and its own clip leave
+// nothing of, as a line of text that ends at their edge, is left out: a
+// paint may draw it or not. What a vertex carries besides
 // its position stays, so a shade or a picture reaching differently past r
 // still differs.
 func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
@@ -290,6 +293,9 @@ func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
 		} else {
 			t.b.Clip, t.b.Clipped = r, true
 		}
+		if seen := intersect(t.bounds(), t.b.Clip); seen.W <= tol || seen.H <= tol {
+			continue
+		}
 		for i := range t.v {
 			t.v[i].Pos.X = min(max(t.v[i].Pos.X, r.X), r.X+r.W)
 			t.v[i].Pos.Y = min(max(t.v[i].Pos.Y, r.Y), r.Y+r.H)
@@ -301,13 +307,19 @@ func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
 
 // touches reports whether t's bounds meet r.
 func (t triangle) touches(r geom.Rect) bool {
-	minX, maxX := t.v[0].Pos.X, t.v[0].Pos.X
-	minY, maxY := t.v[0].Pos.Y, t.v[0].Pos.Y
+	b := t.bounds()
+
+	return b.X+b.W >= r.X && b.X <= r.X+r.W && b.Y+b.H >= r.Y && b.Y <= r.Y+r.H
+}
+
+func (t triangle) bounds() geom.Rect {
+	lo, hi := t.v[0].Pos, t.v[0].Pos
 	for _, v := range t.v[1:] {
-		minX, maxX = min(minX, v.Pos.X), max(maxX, v.Pos.X)
-		minY, maxY = min(minY, v.Pos.Y), max(maxY, v.Pos.Y)
+		lo = geom.V2(min(lo.X, v.Pos.X), min(lo.Y, v.Pos.Y))
+		hi = geom.V2(max(hi.X, v.Pos.X), max(hi.Y, v.Pos.Y))
 	}
-	return maxX >= r.X && minX <= r.X+r.W && maxY >= r.Y && minY <= r.Y+r.H
+
+	return geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}
 }
 
 // sameTriangles holds got to want, each within points of the other.
@@ -379,16 +391,34 @@ func (b Batch) within(o Batch, tol float32) bool {
 	near := closeRect(b.Clip, o.Clip, tol) &&
 		sameRound(b.Round, o.Round, tol) &&
 		closeTo(b.Cut.ToMask.Origin, o.Cut.ToMask.Origin, tol) &&
-		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol)
+		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol) &&
+		sameMask(b.Cut.Mask, o.Cut.Mask)
 	if !near {
 		return false
 	}
 	b.Clip = o.Clip
 	b.Round = o.Round
 	b.Cut.ToMask.Origin = o.Cut.ToMask.Origin
+	b.Cut.Mask = o.Cut.Mask
 	b.ToBackdrop.Origin = o.ToBackdrop.Origin
 
 	return b == o
+}
+
+// sameMask reports whether a and b cut the same: one mask, or two of the same pixels, each a
+// step apart at most, as one made again for another place on the surface rounds.
+func sameMask(a, b *render.Texture) bool {
+	if a == b {
+		return true
+	}
+	if a == nil || b == nil {
+		return false
+	}
+	p, ok := a.Image.(*image.RGBA)
+	q, too := b.Image.(*image.RGBA)
+	near := func(m, n uint8) bool { return max(m, n)-min(m, n) <= 1 }
+
+	return ok && too && p.Rect == q.Rect && slices.EqualFunc(p.Pix, q.Pix, near)
 }
 
 // sameRound reports whether a and b cut the same rounded rect, at most

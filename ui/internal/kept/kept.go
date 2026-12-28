@@ -29,6 +29,7 @@ var (
 	differ  atomic.Pointer[func(what string)]
 	holding atomic.Bool
 	held    atomic.Int64
+	between atomic.Bool
 )
 
 //nolint:gochecknoinits // the environment's switch, read once
@@ -83,6 +84,17 @@ func Hold(check func()) {
 
 // Held is how many checks have run: a test's proof that a frame was held.
 func Held() int { return int(held.Load()) }
+
+// Between notes that a frame drawn under Check has a chunk placed between two pixels, by a
+// transform that moves: its text keeps the part of a pixel it was drawn at, where a whole
+// paint has it on another (decision 0286). TookBetween reports it, once.
+func Between() {
+	if Now() == Check {
+		between.Store(true)
+	}
+}
+
+func TookBetween() bool { return between.Swap(false) }
 
 // Holding reports whether a check is painting.
 func Holding() bool { return holding.Load() }

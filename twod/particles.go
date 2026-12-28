@@ -119,13 +119,13 @@ func Gravity(g geom.Vec2) ParticlesOption {
 // Drag takes d of a particle's speed away each second, from 0 to 1.
 func Drag(d float32) ParticlesOption { return particlesOption(func(p *Particles) { p.SetDrag(d) }) }
 
-// Colors fades each particle from start, when it is born, to end, when it
+// ColorOverLife fades each particle from start, when it is born, to end, when it
 // dies.
 func ColorOverLife(start, end color.Color) ParticlesOption {
 	return particlesOption(func(p *Particles) { p.SetColorOverLife(start, end) })
 }
 
-// Sizes grows or shrinks each particle from start to end over its life:
+// SizeOverLife grows or shrinks each particle from start to end over its life:
 // the side of its box in points.
 func SizeOverLife(start, end float32) ParticlesOption {
 	return particlesOption(func(p *Particles) { p.SetSizeOverLife(start, end) })

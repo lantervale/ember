@@ -317,6 +317,7 @@ func (l *Look) equal(o *Look) bool {
 		sameSlice(l.BackdropFilters, o.BackdropFilters) &&
 		l.BlendMode == o.BlendMode &&
 		l.Isolate == o.Isolate &&
+		l.Stacks == o.Stacks &&
 		l.BackfaceHidden == o.BackfaceHidden &&
 		sameSlice(l.Transitions, o.Transitions) &&
 		sameSlice(l.Animations, o.Animations) &&

@@ -8,9 +8,11 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/kept"
 )
 
 // LiveSet is what a paint drew apart from the rest of its drawing, a tree
@@ -110,6 +112,10 @@ type chunk struct {
 	rebuild bool
 	// outside is what the drawing round a stacking context took of it.
 	outside standing
+	// across and down are set on a placeable one under a clip of its page bounded that way: as
+	// the page scrolls the clip moves with it, and the box does not. scroll is the page's then.
+	across, down bool
+	scroll       geom.Vec2
 }
 
 // standing is what the drawing round a stacking context's box takes of the
@@ -482,6 +488,10 @@ func (p *painter) endStackGap(at stackAt) {
 		return
 	}
 	k.chunk = true
+	if k.placeable {
+		k.across, k.down = boundedClips(k.part.e.clip)
+		k.scroll = pageScroll(k.part.e.b)
+	}
 	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
 	k.part.e.cut = l.keep(k.part.e.cut, p.shift)
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
@@ -650,6 +660,30 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 	}
 }
 
+// pageScroll is how far the page b is in is scrolled.
+func pageScroll(b *box.Box) geom.Vec2 {
+	for b.Parent != nil {
+		b = b.Parent
+	}
+
+	return b.Scroll
+}
+
+// boundedClips reports whether a clip of the chain c but the viewport's is bounded across,
+// and whether one is down.
+func boundedClips(c *clip) (bool, bool) {
+	across, down := false, false
+	for ; c != nil; c = c.parent {
+		if c.by != nil && c.by.Kind == box.Viewport {
+			continue
+		}
+		across = across || c.rect.W < unbounded
+		down = down || c.rect.H < unbounded
+	}
+
+	return across, down
+}
+
 // gapsOf is where k's kids lie in its drawing, in a scratch slice read
 // before the next call.
 func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
@@ -664,7 +698,7 @@ func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
 // PlacesAll reports whether each of boxes is a chunk kept by reference,
 // which a replay draws again placed by its move: a frame in which only
 // they and the viewport's scroll moved places everything, painting
-// nothing.
+// nothing. Not one under a clip that scrolls away over it.
 func (l *LiveSet) PlacesAll(boxes []*box.Box) bool {
 	for _, b := range boxes {
 		if !l.places(b) {
@@ -678,7 +712,9 @@ func (l *LiveSet) places(b *box.Box) bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		if k.kept && k.part.e.b == b {
-			return true
+			by := pageScroll(b).Sub(k.scroll)
+
+			return !(k.across && by.X != 0 || k.down && by.Y != 0)
 		}
 	}
 	return false
@@ -722,13 +758,16 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	move := p.placedMove(node.part)
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
-		if node.short && move.Add(by) != node.moved {
+		if node.short && move.Add(by) != node.moved || by != (geom.Vec2{}) && !p.uncut(node, by) {
 			p.rebuilt(set, k)
 			return
 		}
 		move = move.Add(by)
 		placing := twod.Placing{Offset: move.Sub(node.moved), Clip: p.placedIn, Clipped: p.placedClipped}
 		set.placed = true
+		if !wholePixels(by) {
+			kept.Between()
+		}
 		under := func() {
 			p.shift = node.moved
 			p.use(nil)
@@ -764,68 +803,90 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 	}
 	at := At(part.e.b, p.scale)
 	was := part.xf.Xform(part.e.at)
-	now := p.outerNow(part, at.Sub(part.e.at)).Xform(at)
+	now := p.outerNow(part).Xform(at)
 
 	return now.Sub(was)
 }
 
-// outerNow is the transform part is drawn under now, for a context without
-// its box's own: the one it was painted under, part.xf (the base, a Document's
-// zoom, an iframe's turn, its ancestors' transforms), with each
-// transformed ancestor of its own tree taken back from where it stood at
-// the paint, moved as the box was, and put where it stands now. A turned
-// ancestor scrolled with the page turns about its new place, so the box
-// under it moves by the scroll alone. A box of the top layer, or a
-// ::backdrop, is painted under the base, free of its ancestors' transforms
-// (page), so none of them counts for it: one of scale(0) has no inverse
-// and would send it to the ancestor's origin. What an element draws inside
-// itself, an iframe's page, a caret, is under the element's own transform
-// too.
-func (p *painter) outerNow(part livePart, moved geom.Vec2) geom.Transform2D {
-	round := ancestorsOf(part.e.b)
-	if isBackdrop(part.e.b) || p.topLayer(part.e.b) {
-		round = nil
-	}
-	if part.kind != liveStack {
-		round = append(round, part.e.b)
+// outerNow is the transform part is drawn under now, for a context without its box's own:
+// the base, then that of each transformed box round it where the box stands now, as page
+// and context have them. Where none of them moved it is part.xf to the bit, so a clip met
+// in that one is known for one (view). What an element draws inside itself, an iframe's
+// page, a caret, is under the element's own transform too.
+func (p *painter) outerNow(part livePart) geom.Transform2D {
+	if part.kind == liveStack {
+		return p.roundNow(part.e.b)
 	}
 
-	was := geom.Identity2D()
-	now := geom.Identity2D()
-	for _, a := range round {
-		st := shown(a)
-		if !a.Transformable() || !st.Transformed() {
-			continue
-		}
-		at := At(a, p.scale)
-		was = was.Mul(st.TransformAt(at.Sub(moved), a.Size))
-		now = now.Mul(st.TransformAt(at, a.Size))
-	}
-
-	if was == now {
-		// taken back and put again, it would be off by a rounding, and a clip met in it
-		// not known for one (view)
-		return part.xf
-	}
-
-	return part.xf.Mul(was.Inverse()).Mul(now)
+	return p.insideNow(part.e.b)
 }
 
-// ancestorsOf is b's ancestors from the root down.
-func ancestorsOf(b *box.Box) []*box.Box {
-	var up []*box.Box
-	for a := b.Parent; a != nil; a = a.Parent {
-		up = append(up, a)
+// roundNow is the transform b is drawn under now, its own left out: the base for one of the
+// top layer and a ::backdrop, which page draws free of their ancestors' transforms.
+func (p *painter) roundNow(b *box.Box) geom.Transform2D {
+	if b.Parent == nil || isBackdrop(b) || p.topLayer(b) {
+		return p.base
 	}
-	slices.Reverse(up)
 
-	return up
+	return p.insideNow(b.Parent)
+}
+
+// insideNow is the transform what b holds is drawn under now.
+func (p *painter) insideNow(b *box.Box) geom.Transform2D {
+	round := p.roundNow(b)
+	st := shown(b)
+	if !b.Transformable() || !st.Transformed() {
+		return round
+	}
+
+	return round.Mul(st.TransformAt(At(b, p.scale), b.Size))
 }
 
 // Placed reports whether the last replay placed a chunk by reference: a
 // translation added to float positions, which a check holds within a
 // tolerance.
 func (l *LiveSet) Placed() bool { return l.placed }
+
+func wholePixels(by geom.Vec2) bool { return by == geom.V2(float32(int(by.X)), float32(int(by.Y))) }
+
+// uncut reports whether all that k's box draws lies in the window and in every clip round
+// it, where it was drawn and moved from there by by. The recording holds those clips, which
+// would move with it: a track that slides behind the edges of its box would take them along.
+func (p *painter) uncut(k *chunk, by geom.Vec2) bool {
+	b := k.part.e.b
+	loose := func(c *box.Box) bool { return c.Loose }
+	if slices.ContainsFunc(b.Children, loose) {
+		// its own ink says nothing of what stands otherwise in it
+		return false
+	}
+
+	under := k.part.xf.Mul(k.part.local)
+	ink := geom.Rect{X: k.part.e.at.X + b.Ink.X, Y: k.part.e.at.Y + b.Ink.Y, W: b.Ink.W, H: b.Ink.H}
+	inside := func(ink, r geom.Rect) bool {
+		drawn := draw.Bounds(under, ink)
+		moved := geom.Rect{X: drawn.X + by.X, Y: drawn.Y + by.Y, W: drawn.W, H: drawn.H}
+
+		return within(drawn, r) && within(moved, r)
+	}
+
+	if !straight(p.base) || !inside(ink, draw.Bounds(p.base, p.viewport)) {
+		return false
+	}
+	for c := k.part.e.clip; c != nil; c = c.parent {
+		if c.shape != nil || c.radii != (radii{}) || !straight(c.xf) {
+			return false
+		}
+		if !inside(grow(ink, inkSlack), draw.Bounds(c.xf, c.rect)) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// straight reports whether a rectangle is one under xf too, its sides along the axes: its
+// bounds hold no more than itself.
+func straight(xf geom.Transform2D) bool { return xf.X.Y == 0 && xf.Y.X == 0 }
 
 // translated is how far, in the surface's pixels, the transform of k's
 // box moved its drawing since the paint, and whether that is all it

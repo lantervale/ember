@@ -46,7 +46,8 @@ func TestAPaintAheadDrawsWhatAScrollWouldBringIntoView(t *testing.T) {
 
 	assert.Equal(t, []float32{60, 160, 260, 360, 460, 560}, rowsPainted(r),
 		"the rows of the viewport and of a screen below")
-	assert.Equal(t, geom.Rect{X: 0, Y: -300, W: 385, H: 900}, fills(r)[1].Clip, "the viewport's clip grows with it")
+	assert.Equal(t, geom.Rect{X: 0, Y: -300, W: 400, H: 900}, fills(r)[1].Clip,
+		"the viewport's clip grows with it, from the window's edges and not from its bars'")
 }
 
 func TestAPaintAheadMakesTheViewportsBarsAChunkDrawnAgainEachFrame(t *testing.T) {
