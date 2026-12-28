@@ -106,7 +106,7 @@ func Generated(d *Document, n *Node, after bool) (geom.Rect, string, bool) {
 	if g == nil || d.tree == nil || d.tree.Of[g] == nil {
 		return geom.Rect{}, "", false
 	}
-	return g.Box(), g.Text(), true
+	return d.BorderBox(g), g.Text(), true
 }
 
 // GeneratedBackground is what paint draws as the background of n's
@@ -177,7 +177,7 @@ func ShownFrame(d *Document, url string) int {
 // space as paint places it.
 func fieldLine(d *Document, n *Node, l textedit.Layout, line int) geom.Rect {
 	b := d.tree.Of[n]
-	at := n.Box()
+	at := d.BorderBox(n)
 	origin := geom.V2(at.X, at.Y).Sub(b.Scroll)
 	for _, c := range b.Children {
 		if c.Kind != box.TextRun {
@@ -229,7 +229,7 @@ func FieldCaretRect(d *Document, n *Node) geom.Rect {
 	i := t.Editor.Caret()
 	row := fieldLine(d, n, t.Layout, t.Layout.Line(i))
 	caret := d.lettersCaret(d.tree.Of[n], t.Layout, i)
-	scrolled := n.Box().Y - d.tree.Of[n].Scroll.Y
+	scrolled := d.BorderBox(n).Y - d.tree.Of[n].Scroll.Y
 
 	return geom.Rect{
 		X: row.X + t.Layout.X(i),

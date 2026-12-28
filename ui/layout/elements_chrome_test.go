@@ -62,7 +62,7 @@ func matchesChromesOwn(t *testing.T, d *ui.Document, size geom.Vec2, tags string
 	})
 	require.Len(t, got, len(want))
 	for i, n := range got {
-		g, w := n.Box(), geom.Rect{X: want[i][0], Y: want[i][1], W: want[i][2], H: want[i][3]}
+		g, w := d.BorderBox(n), geom.Rect{X: want[i][0], Y: want[i][1], W: want[i][2], H: want[i][3]}
 		delta := math.Max(math.Max(math.Abs(float64(g.X-w.X)), math.Abs(float64(g.Y-w.Y))),
 			math.Max(math.Abs(float64(g.X+g.W-w.X-w.W)), math.Abs(float64(g.Y+g.H-w.Y-w.H))))
 		if delta > float64(uichrome.Tolerance) {

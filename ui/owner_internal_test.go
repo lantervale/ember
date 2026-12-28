@@ -81,16 +81,16 @@ func TestAModalOwnsItsWindowsInputOverAnotherDocument(t *testing.T) {
 	o.frames(2)
 	require.True(t, o.top.Open(o.dlg))
 
-	o.win.Input().SetMouse(o.behind.Box().Center())
+	o.win.Input().SetMouse(dom.BorderBoxOf(o.behind).Center())
 	o.frames(2)
 	assert.False(t, dom.StateOf(o.behind).Has(dom.Hover), "the page under a modal of another document hovers nothing")
 	o.win.Input().AddText('x')
 	o.frames(2)
 	assert.Empty(t, o.page.Value(o.field), "it gets no keys, even with its focus")
-	o.click(o.behind.Box().Center())
+	o.click(dom.BorderBoxOf(o.behind).Center())
 	assert.NotContains(t, o.clicks, o.behind, "nor clicks")
 
-	o.click(o.ok.Box().Center())
+	o.click(dom.BorderBoxOf(o.ok).Center())
 	assert.Contains(t, o.clicks, o.ok, "the modal's document takes them")
 
 	o.top.Close(o.dlg, "")
@@ -147,7 +147,7 @@ func TestClosingAModalHandsTheInputBackAtOnce(t *testing.T) {
 	o.frames(2)
 	o.top.Close(o.dlg, "")
 	assert.Nil(t, wm.Owner(o.w, o.win), "closing it hands the window back at once")
-	o.win.Input().SetMouse(o.behind.Box().Center())
+	o.win.Input().SetMouse(dom.BorderBoxOf(o.behind).Center())
 	o.win.Input().SetMouseButton(input.MouseLeft, true)
 	o.frames(1)
 	assert.True(t, dom.StateOf(o.behind).Has(dom.Active), "the page takes the press the same frame")
@@ -175,7 +175,7 @@ func TestAHiddenDocumentGivesItsWindowBackUntilShown(t *testing.T) {
 	o.frames(2)
 	assert.Nil(t, wm.Owner(o.w, o.win), "hidden with its modal open, the document owns nothing")
 	assert.False(t, o.win.Input().PointerCaptured(), "and the game has the window back")
-	o.click(o.behind.Box().Center())
+	o.click(dom.BorderBoxOf(o.behind).Center())
 	assert.Contains(t, o.clicks, o.behind, "as has the page")
 
 	o.top.SetHidden(false)

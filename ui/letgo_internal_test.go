@@ -38,7 +38,7 @@ func TestWhatHidesInAnElementThatTurnedInlineStaysHidden(t *testing.T) {
 		menu.RemoveClass("gone")
 		d.Layout(size)
 
-		assert.Zero(t, menu.Box().H, "%s: the menu holds nothing that shows", name)
+		assert.Zero(t, d.BorderBox(menu).H, "%s: the menu holds nothing that shows", name)
 	}
 }
 
@@ -64,5 +64,5 @@ func TestAnElementThatTurnedToContentsHasNoPlaceLeft(t *testing.T) {
 	block.AddClass("inline")
 	d.Layout(size)
 
-	assert.Equal(t, geom.Rect{}, inner.Box())
+	assert.Equal(t, geom.Rect{}, d.BorderBox(inner))
 }

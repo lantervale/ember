@@ -113,7 +113,7 @@ func TestAPositionedInlineAmongBlocksStandsWhereTheTextWouldStart(t *testing.T) 
 	d.Layout(size)
 
 	for i, p := range pages {
-		from, at := placed[i].Parent().Parent().Box(), placed[i].Box()
+		from, at := d.BorderBox(placed[i].Parent().Parent()), d.BorderBox(placed[i])
 		got := [2]float32{at.X - from.X, at.Y - from.Y}
 		assert.Equal(t, want[i], got, "%s | %s | %s", p.holder, p.out, p.children)
 	}

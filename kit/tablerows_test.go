@@ -101,7 +101,7 @@ func TestARowIsAddedOverTheFooter(t *testing.T) {
 	s := show(t, table)
 
 	assert.Equal(t, []*ui.Node{row}, kit.TableRows(table))
-	assert.Less(t, row.Box().Y, total.Box().Y)
+	assert.Less(t, s.doc.BorderBox(row).Y, s.doc.BorderBox(total).Y)
 	assert.Equal(t, -1, s.doc.Selected(kit.TableGrid(table)))
 }
 

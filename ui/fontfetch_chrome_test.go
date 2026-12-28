@@ -160,7 +160,7 @@ span { display: inline-block; font: 40px Kerned, monospace; }`))
 	landed(t, d, size)
 	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
-	assert.InDelta(t, d.ByID("plain").Box().W-200.0/2048*40, d.ByID("kerned").Box().W, 0.01,
+	assert.InDelta(t, d.BorderBox(d.ByID("plain")).W-200.0/2048*40, d.BorderBox(d.ByID("kerned")).W, 0.01,
 		"one more pair than the other, 200 units of 2048 closer")
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

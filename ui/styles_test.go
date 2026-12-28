@@ -195,7 +195,7 @@ func TestASheetInGoIsChangedAsAnyOther(t *testing.T) {
 			c.change(doc.StyleSheets()[0])
 			doc.Layout(geom.V2(400, 300))
 
-			assert.InDelta(t, c.want, node.Box().W, 0)
+			assert.InDelta(t, c.want, doc.BorderBox(node).W, 0)
 			assert.Empty(t, doc.Warnings())
 		})
 	}

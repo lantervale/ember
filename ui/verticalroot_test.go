@@ -75,14 +75,14 @@ func widePageStep() float32 {
 func TestAVerticalRLRootStartsAtTheViewportsRightAndScrollsLeft(t *testing.T) {
 	p := newWidePage(t, "html { writing-mode: vertical-rl; }")
 	assert.Equal(t, geom.V2(1200, 300), ui.ScrollSize(p.doc, p.doc.HTML()))
-	assert.Equal(t, geom.Rect{X: -800, Y: 0, W: 1200, H: 300}, p.doc.HTML().Box(), "against the right edge")
-	assert.Equal(t, geom.Rect{X: 370, Y: 0, W: 30, H: 300}, p.cols[0].Box())
+	assert.Equal(t, geom.Rect{X: -800, Y: 0, W: 1200, H: 300}, p.doc.BorderBox(p.doc.HTML()), "against the right edge")
+	assert.Equal(t, geom.Rect{X: 370, Y: 0, W: 30, H: 300}, p.doc.BorderBox(p.cols[0]))
 
 	p.doc.SetScroll(p.doc.HTML(), geom.V2(-300, 0))
 	p.w.RunFrames(2)
 	assert.Equal(t, geom.V2(-300, 0), p.scroll())
-	assert.InDelta(t, -500, p.doc.HTML().Box().X, 0.01)
-	assert.Equal(t, geom.Rect{X: 10, Y: 270, W: 20, H: 20}, p.badge.Box(), "the fixed badge stays put")
+	assert.InDelta(t, -500, p.doc.BorderBox(p.doc.HTML()).X, 0.01)
+	assert.Equal(t, geom.Rect{X: 10, Y: 270, W: 20, H: 20}, p.doc.BorderBox(p.badge), "the fixed badge stays put")
 
 	p.doc.SetScroll(p.doc.HTML(), geom.V2(200, 0))
 	p.w.RunFrames(2)
@@ -94,7 +94,7 @@ func TestAVerticalRLRootStartsAtTheViewportsRightAndScrollsLeft(t *testing.T) {
 
 func TestAVerticalLRRootScrollsRight(t *testing.T) {
 	p := newWidePage(t, "html { writing-mode: vertical-lr; }")
-	assert.Equal(t, geom.Rect{X: 0, Y: 0, W: 1200, H: 300}, p.doc.HTML().Box())
+	assert.Equal(t, geom.Rect{X: 0, Y: 0, W: 1200, H: 300}, p.doc.BorderBox(p.doc.HTML()))
 	p.doc.SetScroll(p.doc.HTML(), geom.V2(-300, 0))
 	p.w.RunFrames(2)
 	assert.Equal(t, geom.V2(0, 0), p.scroll())
@@ -105,10 +105,10 @@ func TestAVerticalLRRootScrollsRight(t *testing.T) {
 
 func TestTheRootTakesItsBodysWritingModeAndDirection(t *testing.T) {
 	p := newWidePage(t, "body { writing-mode: vertical-rl; }")
-	assert.Equal(t, geom.Rect{X: -800, Y: 0, W: 1200, H: 300}, p.doc.HTML().Box())
+	assert.Equal(t, geom.Rect{X: -800, Y: 0, W: 1200, H: 300}, p.doc.BorderBox(p.doc.HTML()))
 
 	p = newWidePage(t, "html { writing-mode: vertical-rl; } body { writing-mode: horizontal-tb; } .col { height: 30px; }")
-	assert.Equal(t, float32(400), p.doc.HTML().Box().W, "html's lines run across, as body's")
+	assert.Equal(t, float32(400), p.doc.BorderBox(p.doc.HTML()).W, "html's lines run across, as body's")
 	assert.Equal(t, geom.V2(400, 1200), ui.ScrollSize(p.doc, p.doc.HTML()))
 }
 
@@ -148,12 +148,12 @@ func TestScrollToStartPutsAColumnAtAVerticalRootsBlockStart(t *testing.T) {
 	p.doc.ScrollToStart(p.cols[20])
 	p.w.RunFrames(settle)
 	assert.Equal(t, geom.V2(-600, 0), p.scroll())
-	assert.Equal(t, float32(370), p.cols[20].Box().X, "its right edge at the viewport's")
+	assert.Equal(t, float32(370), p.doc.BorderBox(p.cols[20]).X, "its right edge at the viewport's")
 
 	p.doc.SetScroll(p.doc.HTML(), geom.V2(0, 0))
 	p.w.RunFrames(2)
 	p.doc.ScrollIntoView(p.cols[20])
 	p.w.RunFrames(settle)
 	assert.Equal(t, geom.V2(-230, 0), p.scroll(), "by the least: its left edge at the viewport's")
-	require.Equal(t, float32(0), p.cols[20].Box().X)
+	require.Equal(t, float32(0), p.doc.BorderBox(p.cols[20]).X)
 }

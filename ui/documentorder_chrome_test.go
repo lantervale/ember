@@ -109,7 +109,7 @@ func TestBoxesOfALayerPaintInTheOrderOfTheDocument(t *testing.T) {
 		var got []int
 		for _, x := range []float32{2, 60, 90} {
 			for _, y := range []float32{8, 30} {
-				from := holder.Box()
+				from := d.BorderBox(holder)
 				at := d.ElementAt(geom.V2(from.X+x, from.Y+y))
 				got = append(got, slices.Index(all, at))
 			}

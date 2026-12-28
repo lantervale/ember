@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // TestAPageChangedByInsertBeforeIsAsOneMadeSo moves and adds rows in a list whose style
@@ -65,7 +66,7 @@ func TestAPageChangedByInsertBeforeIsAsOneMadeSo(t *testing.T) {
 			_, fresh := page(made...)
 
 			for i, n := range list.Children() {
-				require.Equal(t, fresh.Children()[i].Box(), n.Box(), "seed %d, step %d, row %d", seed, step, i)
+				require.Equal(t, dom.BorderBoxOf(fresh.Children()[i]), dom.BorderBoxOf(n), "seed %d, step %d, row %d", seed, step, i)
 			}
 		}
 	}

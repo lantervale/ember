@@ -199,7 +199,7 @@ func TestAPressInTheFieldKeepsWhatWasComposed(t *testing.T) {
 	field := Input(Value("ab"))
 	d, w, in := typed(t, field)
 	composes(w, in, kana())
-	box := field.Box()
+	box := d.BorderBox(field)
 
 	in.SetMouse(geom.V2(box.X+3, box.Center().Y))
 	w.RunFrames(1)
@@ -235,7 +235,7 @@ func TestTheWindowIsToldWhereTheCaretIs(t *testing.T) {
 
 	at, writing := inputfeed.Of(in).TextCaret()
 	require.True(t, writing)
-	box := d.toWindow(field.Box())
+	box := d.toWindow(d.BorderBox(field))
 	assert.True(t, box.Contains(at.Center()), "%v in %v", at, box)
 
 	composes(w, in, kana())

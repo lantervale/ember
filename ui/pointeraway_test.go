@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -29,7 +30,7 @@ func TestAPointerThatLeavesTheWindowHoversNothing(t *testing.T) {
 	b, log := crossed()
 	l := liveDoc(t, b)
 	in := l.win.Input()
-	in.SetMouse(b.Box().Center())
+	in.SetMouse(l.doc.BorderBox(b).Center())
 	l.frames(3)
 	assert.Equal(t, []string{"enter"}, *log)
 
@@ -37,7 +38,7 @@ func TestAPointerThatLeavesTheWindowHoversNothing(t *testing.T) {
 	l.frames(1)
 	assert.Equal(t, []string{"enter", "leave"}, *log)
 
-	in.SetMouse(b.Box().Center())
+	in.SetMouse(l.doc.BorderBox(b).Center())
 	l.frames(1)
 	assert.Equal(t, []string{"enter", "leave", "enter"}, *log, "back at the same place, with no move")
 }
@@ -49,16 +50,16 @@ func TestADragOutOfTheWindowGoesOnUntilItLetsGo(t *testing.T) {
 	)
 	l := liveDoc(t, r)
 	in := l.win.Input()
-	in.SetMouse(r.Box().Center())
+	in.SetMouse(l.doc.BorderBox(r).Center())
 	in.SetMouseButton(input.MouseLeft, true)
 	l.frames(2)
 
-	in.SetMouse(geom.V2(-40, r.Box().Center().Y))
+	in.SetMouse(geom.V2(-40, l.doc.BorderBox(r).Center().Y))
 	in.SetPointerInside(false)
 	l.frames(1)
 	assert.Equal(t, "0", l.doc.Value(r), "the thumb follows it past the window's edge")
 
-	in.SetMouse(geom.V2(r.Box().Center().X, -40))
+	in.SetMouse(geom.V2(l.doc.BorderBox(r).Center().X, -40))
 	in.SetPointerInside(false)
 	l.frames(1)
 	in.SetMouseButton(input.MouseLeft, false)
@@ -74,8 +75,8 @@ func TestAPointerThatLeavesTheWindowLeavesAFrameInIt(t *testing.T) {
 	l := liveDoc(t, frame)
 	l.frames(2)
 	in := l.win.Input()
-	origin := geom.V2(frame.Box().X, frame.Box().Y)
-	in.SetMouse(origin.Add(b.Box().Center()))
+	origin := geom.V2(dom.BorderBoxOf(frame).X, dom.BorderBoxOf(frame).Y)
+	in.SetMouse(origin.Add(child.BorderBox(b).Center()))
 	l.frames(3)
 	assert.Equal(t, []string{"enter"}, *log)
 
@@ -104,7 +105,7 @@ func TestTheWheelScrollsAWindowBehindAndHoversNothing(t *testing.T) {
 	l := liveDoc(t, box)
 	l.doc.SetInstantScrolls(true)
 	in := l.win.Input()
-	in.SetMouse(b.Box().Center())
+	in.SetMouse(l.doc.BorderBox(b).Center())
 	in.SetPointerInside(false)
 	l.frames(2)
 
@@ -131,7 +132,7 @@ func TestTheWheelInAWindowBehindScrollsAnIframeThenThePage(t *testing.T) {
 	child.SetInstantScrolls(true)
 	l.frames(2)
 	in := l.win.Input()
-	origin := geom.V2(frame.Box().X, frame.Box().Y)
+	origin := geom.V2(dom.BorderBoxOf(frame).X, dom.BorderBoxOf(frame).Y)
 	in.SetMouse(origin.Add(geom.V2(20, 40)))
 	in.SetPointerInside(false)
 	l.frames(2)
@@ -158,7 +159,7 @@ func TestTheWheelInAWindowBehindStepsNoNumber(t *testing.T) {
 	l := liveDoc(t, number)
 	l.doc.Focus(number)
 	in := l.win.Input()
-	in.SetMouse(number.Box().Center())
+	in.SetMouse(l.doc.BorderBox(number).Center())
 	in.SetPointerInside(false)
 	l.frames(2)
 

@@ -45,7 +45,7 @@ func TestAClickInAWordSpacedInputPlacesTheCaretWhereItsTextIsDrawn(t *testing.T)
 	b := d.tree.Of[field]
 	c := b.ContentRect()
 	at := func(i int) geom.Vec2 {
-		return geom.V2(field.Box().X+c.X+m.Layout.X(i)+0.5, field.Box().Y+c.Y+c.H/2)
+		return geom.V2(d.BorderBox(field).X+c.X+m.Layout.X(i)+0.5, d.BorderBox(field).Y+c.Y+c.H/2)
 	}
 	for _, i := range []int{4, 2, 7} {
 		in.SetMouse(at(i))

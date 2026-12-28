@@ -9,6 +9,7 @@ import (
 	"golang.org/x/image/font/gofont/gomono"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // shelf is a font fetcher that holds some files and fetches others, and notes the
@@ -46,7 +47,7 @@ func widthIn(t *testing.T, font []byte) float32 {
 	landAll(d)
 	require.Empty(t, d.Warnings())
 
-	return word.Box().W
+	return d.BorderBox(word).W
 }
 
 func TestAHeldFontIsUsedByTheFirstLayout(t *testing.T) {
@@ -58,7 +59,7 @@ func TestAHeldFontIsUsedByTheFirstLayout(t *testing.T) {
 
 			lay(d, page)
 
-			assert.Equal(t, widthIn(t, gobold.TTF), word.Box().W)
+			assert.Equal(t, widthIn(t, gobold.TTF), d.BorderBox(word).W)
 			assert.Zero(t, d.FontsLoading())
 			assert.Empty(t, d.Warnings())
 			d.pageFonts.Wait()
@@ -85,7 +86,7 @@ func TestHeldBytesThatAreNoFontAreAWarningAndTheNextEntryIsTried(t *testing.T) {
 
 		d.Layout(page)
 
-		assert.Equal(t, widthIn(t, gobold.TTF), word.Box().W)
+		assert.Equal(t, widthIn(t, gobold.TTF), d.BorderBox(word).W)
 		require.Len(t, d.Warnings(), 1)
 		assert.ErrorContains(t, d.Warnings()[0], "first.ttf")
 	})
@@ -97,7 +98,7 @@ func TestHeldBytesThatAreNoFontAreAWarningAndTheNextEntryIsTried(t *testing.T) {
 
 		landAll(d)
 
-		assert.Equal(t, widthIn(t, gobold.TTF), word.Box().W)
+		assert.Equal(t, widthIn(t, gobold.TTF), d.BorderBox(word).W)
 		assert.Equal(t, []string{"second.ttf"}, s.fetches.asked())
 		require.Len(t, d.Warnings(), 1)
 		assert.ErrorContains(t, d.Warnings()[0], "first.ttf")
@@ -111,13 +112,13 @@ func TestAHeldEntryWaitsForTheFetchOfTheOneBeforeIt(t *testing.T) {
 
 	landAll(d)
 
-	assert.Equal(t, widthIn(t, gobold.TTF), word.Box().W)
+	assert.Equal(t, widthIn(t, gobold.TTF), d.BorderBox(word).W)
 
 	s.fetches.files = nil
 	d, word = worded(s.font)
 	landAll(d)
 
-	assert.Equal(t, widthIn(t, gomono.TTF), word.Box().W, "the first failed")
+	assert.Equal(t, widthIn(t, gomono.TTF), d.BorderBox(word).W, "the first failed")
 }
 
 func TestAFetcherThatGivesNeitherBytesNorAFetchIsAWarning(t *testing.T) {
@@ -125,7 +126,7 @@ func TestAFetcherThatGivesNeitherBytesNorAFetchIsAWarning(t *testing.T) {
 
 	landAll(d)
 
-	assert.Positive(t, word.Box().W, "the text shows in the next family")
+	assert.Positive(t, d.BorderBox(word).W, "the text shows in the next family")
 	assert.Zero(t, d.FontsLoading())
 	require.Len(t, d.Warnings(), 2, "one an entry")
 	assert.ErrorContains(t, d.Warnings()[0], "first.ttf")
@@ -146,7 +147,7 @@ func TestALengthInTheUnitsOfAHeldFontIsRightAtTheFirstLayout(t *testing.T) {
 
 	d.Layout(page)
 
-	assert.Equal(t, want.Box().W, box.Box().W)
+	assert.Equal(t, dom.BorderBoxOf(want).W, dom.BorderBoxOf(box).W)
 }
 
 func TestLoadFontsHasAHeldFontAtOnce(t *testing.T) {

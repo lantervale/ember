@@ -46,7 +46,7 @@ func (d *Document) contentBox(n *Node) (geom.Rect, bool) {
 	if undisplayed(n) || !d.holds(n) {
 		return geom.Rect{}, false
 	}
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	l, t := b.Border.Left+b.Padding.Left, b.Border.Top+b.Padding.Top
 	w := r.W - l - b.Border.Right - b.Padding.Right
 	h := r.H - t - b.Border.Bottom - b.Padding.Bottom

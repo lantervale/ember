@@ -88,7 +88,7 @@ textarea { resize: both; }`))
 			if pinned && b.Tag() == dom.Textarea {
 				continue // textareaNarrower
 			}
-			got := b.Box()
+			got := d.BorderBox(b)
 			if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 ||
 				math.Abs(float64(got.Y-want[i].Y)) > 0.5 {
 				t.Errorf("%s: box %d (%s): ui %v, Chrome %v", step, i, b.Style(), got, want[i])
@@ -102,14 +102,14 @@ textarea { resize: both; }`))
 	}
 	check("at first")
 	for i, b := range boxes {
-		r := b.Box()
+		r := d.BorderBox(b)
 		corner, way := geom.V2(r.X+r.W-4, r.Y+r.H-4), geom.V2(1, 1)
 		if i == 7 {
 			corner, way = geom.V2(r.X+4, r.Y+r.H-4), geom.V2(-1, 1)
 		}
 		drag(corner, geom.V2(40*way.X, 30))
 		check(fmt.Sprintf("box %d out", i))
-		r = b.Box()
+		r = d.BorderBox(b)
 		corner = geom.V2(r.X+r.W-4, r.Y+r.H-4)
 		if i == 7 {
 			corner = geom.V2(r.X+4, r.Y+r.H-4)
@@ -149,7 +149,7 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 			w.RunFrames(3)
 			s := uichrome.Open(t, srv.URL, size, 1)
 			for i, b := range boxes {
-				r := b.Box()
+				r := d.BorderBox(b)
 				from, way := geom.V2(r.X+r.W-3, r.Y+r.H-3), float32(1)
 				if i == 2 {
 					from, way = geom.V2(r.X+3, r.Y+r.H-3), -1
@@ -172,7 +172,7 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 				}
 				s.Eval(`[...document.querySelectorAll('textarea')].map(e => { const r = e.getBoundingClientRect();
 	return {W: r.width, H: r.height, Width: e.style.width, Height: e.style.height}; })`, &want)
-				got := b.Box()
+				got := d.BorderBox(b)
 				if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 {
 					t.Errorf("textarea %d: ui %v, Chrome %vx%v", i, got, want[i].W, want[i].H)
 				}

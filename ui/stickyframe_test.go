@@ -45,8 +45,8 @@ func newStickyTab(t *testing.T, bars ...ui.DocumentOption) *stickyTab {
 
 // scrolled is how far the tab's page has moved up; stuck where its
 // header lies in the tab, in the frame drawn.
-func (s *stickyTab) scrolled() float32 { return -s.child.HTML().Box().Y }
-func (s *stickyTab) stuck() float32    { return s.header.Box().Y }
+func (s *stickyTab) scrolled() float32 { return -s.child.BorderBox(s.child.HTML()).Y }
+func (s *stickyTab) stuck() float32    { return s.child.BorderBox(s.header).Y }
 
 func (s *stickyTab) check(t *testing.T, how string) {
 	t.Helper()

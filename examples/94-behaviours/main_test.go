@@ -125,12 +125,12 @@ func TestTheClassIsChosenFromItsList(t *testing.T) {
 func TestTheQuestShowsItsTextOnceItsTitleIsPressed(t *testing.T) {
 	s := show(questing)
 	quest := s.doc.ByID("quest")
-	closed := quest.Box().H
+	closed := s.doc.BorderBox(quest).H
 
 	s.click(s.doc.ByID("quest-title"))
 
 	assert.True(t, s.doc.Open(quest))
-	assert.Greater(t, quest.Box().H, closed)
+	assert.Greater(t, s.doc.BorderBox(quest).H, closed)
 	assert.Empty(t, align.Check(s.doc))
 }
 
@@ -138,8 +138,8 @@ func TestTheFrameShowsItsPictureThreeTimesItsSize(t *testing.T) {
 	s := show(framing)
 	frame := s.doc.ByID("frame")
 
-	assert.InDelta(t, 72, frame.Box().W, 0.01)
-	assert.InDelta(t, 72, frame.Box().H, 0.01, "its height keeps the picture's ratio")
+	assert.InDelta(t, 72, s.doc.BorderBox(frame).W, 0.01)
+	assert.InDelta(t, 72, s.doc.BorderBox(frame).H, 0.01, "its height keeps the picture's ratio")
 	assert.Empty(t, s.doc.Warnings())
 }
 
@@ -147,23 +147,23 @@ func TestTheBarFillsByItsValue(t *testing.T) {
 	s := show(loading)
 	bar := s.doc.ByID("loading")
 	fill := bar.Children()[0]
-	whole := bar.Box().W - 2
-	assert.InDelta(t, 0.4*whole, fill.Box().W, 0.01)
+	whole := s.doc.BorderBox(bar).W - 2
+	assert.InDelta(t, 0.4*whole, s.doc.BorderBox(fill).W, 0.01)
 
 	bar.SetAttr("value", "75")
 	s.w.RunFrames(2)
-	assert.InDelta(t, 0.75*whole, fill.Box().W, 0.01)
+	assert.InDelta(t, 0.75*whole, s.doc.BorderBox(fill).W, 0.01)
 
 	bar.RemoveAttr("value")
 	s.w.RunFrames(2)
-	assert.InDelta(t, whole, fill.Box().W, 0.01, "with no value it is full and faded")
+	assert.InDelta(t, whole, s.doc.BorderBox(fill).W, 0.01, "with no value it is full and faded")
 }
 
 func TestTheQuestionOpensOverThePageAndClosesByAnAnswer(t *testing.T) {
 	s := show(quitting)
 	question := s.doc.ByID("question")
 	assert.False(t, s.doc.Open(question))
-	assert.Zero(t, question.Box().W)
+	assert.Zero(t, s.doc.BorderBox(question).W)
 
 	s.click(s.doc.ByID("quit"))
 	assert.True(t, s.doc.Open(question))
@@ -187,7 +187,7 @@ func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 
 	s.click(bar)
 	assert.Equal(t, "50", s.doc.Value(bar))
-	assert.InDelta(t, 0.5, fill.Box().W/bar.Box().W, 0.01)
+	assert.InDelta(t, 0.5, s.doc.BorderBox(fill).W/s.doc.BorderBox(bar).W, 0.01)
 
 	s.key(input.KeyRight)
 	assert.Equal(t, "51", s.doc.Value(bar))
@@ -213,7 +213,7 @@ func show(build func(*ui.Document) *ui.Node) *shown {
 
 func (s *shown) click(n *ui.Node) {
 	in := s.win.Input()
-	in.SetMouse(n.Box().Center())
+	in.SetMouse(s.doc.BorderBox(n).Center())
 	s.w.RunFrames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	s.w.RunFrames(1)

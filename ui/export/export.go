@@ -674,7 +674,7 @@ func barLook(d *ui.Document, n *dom.Node) string {
 	if !isRange && !dom.DrawnAsProgress(n, st) {
 		return ""
 	}
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	pad := func(l computed.Length) float32 { v, _ := l.Resolve(r.W); return v }
 	x0 := st.Border.Left + pad(st.Padding.Left)
 	y0 := st.Border.Top + pad(st.Padding.Top)

@@ -95,8 +95,6 @@ func (n *Node) IsText() bool { return n.tag == TextTag }
 func StateOf(n *Node) State   { return n.state }
 func (n *Node) Parent() *Node { return n.parent }
 
-func (n *Node) Box() geom.Rect { return BorderBoxOf(n) }
-
 // BorderBoxOf is n's border box after the last layout, in its Document's space, the
 // rectangle Chrome's getBoundingClientRect gives: none under a display: none element.
 func BorderBoxOf(n *Node) geom.Rect {

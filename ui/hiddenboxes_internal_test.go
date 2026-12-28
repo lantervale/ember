@@ -28,7 +28,7 @@ func TestALinkInABlockThatHidesTakesNoFocus(t *testing.T) {
 		d.Body().Append(menu)
 		d.Layout(size)
 		d.retarget()
-		shown, place := len(d.targets[d.flip]), link.Box()
+		shown, place := len(d.targets[d.flip]), d.BorderBox(link)
 		require.NotZero(t, shown, name)
 
 		menu.AddClass("none")
@@ -40,7 +40,7 @@ func TestALinkInABlockThatHidesTakesNoFocus(t *testing.T) {
 		d.Layout(size)
 		d.retarget()
 		assert.Len(t, d.targets[d.flip], shown, name)
-		assert.Equal(t, place, link.Box(), name)
+		assert.Equal(t, place, d.BorderBox(link), name)
 	}
 }
 
@@ -85,7 +85,7 @@ func TestWhatIsHiddenHasNoWidth(t *testing.T) {
 			}
 			d.Layout(size)
 			for i, n := range all {
-				place := n.Box()
+				place := d.BorderBox(n)
 				require.Equal(t, place.W > 0, hasWidth(n), "seed %d, step %d, element %d", seed, step, i)
 				if place == (geom.Rect{}) {
 					hidden++
@@ -242,7 +242,7 @@ func TestAPageWhosePartsHideAndShowIsLaidOutAsAFreshOne(t *testing.T) {
 			i := 0
 			page.Walk(func(n *Node) bool {
 				at := fmt.Sprintf("seed %d, step %d, node %d of %v", seed, step, i, n.Classes())
-				require.Equal(t, want[i].Box(), n.Box(), at)
+				require.Equal(t, dom.BorderBoxOf(want[i]), dom.BorderBoxOf(n), at)
 				if dom.Data(want[i]).Style == nil {
 					inside++
 					require.Nil(t, dom.Data(n).Style, at)

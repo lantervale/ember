@@ -98,10 +98,10 @@ func TestNothingIsSelectedOnAGameScreenByDefault(t *testing.T) {
 	p := html.P(ui.Text("The quick brown fox"))
 	label := kit.Label("A kit label")
 	l := liveDocWith(t, []ui.DocumentOption{kit.Theme()}, p, label)
-	box := p.Box()
+	box := l.doc.BorderBox(p)
 	l.dragged(geom.V2(box.X+2, box.Y+box.H/2), geom.V2(box.X+80, box.Y+box.H/2))
 	assert.True(t, l.doc.Selection().Empty())
-	box = label.Box()
+	box = l.doc.BorderBox(label)
 	l.dragged(geom.V2(box.X+2, box.Y+box.H/2), geom.V2(box.X+40, box.Y+box.H/2))
 	assert.True(t, l.doc.Selection().Empty(), "kit takes no selection either")
 	assert.False(t, l.doc.SelectAll(), "nothing to select")
@@ -207,10 +207,10 @@ func TestAPressOnAButtonALinkOrUnselectableTextKeepsTheSelection(t *testing.T) {
 	l.clickAt(button)
 	assert.Equal(t, 1, clicked)
 	assert.Equal(t, "quick", l.doc.Selection().Text, "a button keeps it, as Chrome")
-	box := link.Box()
+	box := l.doc.BorderBox(link)
 	l.dragged(geom.V2(box.X+2, box.Y+box.H/2), geom.V2(box.X+30, box.Y+box.H/2))
 	assert.Equal(t, "quick", l.doc.Selection().Text, "a drag from a link selects nothing")
-	box = none.Box()
+	box = l.doc.BorderBox(none)
 	l.dragged(geom.V2(box.X+2, box.Y+box.H/2), geom.V2(box.X+60, box.Y+box.H/2))
 	assert.Equal(t, "quick", l.doc.Selection().Text, "user-select: none neither starts nor clears")
 }
@@ -367,11 +367,11 @@ func TestTheTextCursorShowsOverSelectableText(t *testing.T) {
 	}
 	assert.Equal(t, platform.CursorText, cursor(p))
 	assert.Equal(t, platform.CursorHand, cursor(styled), "the author's cursor wins")
-	box := none.Box()
+	box := l.doc.BorderBox(none)
 	l.moveTo(geom.V2(box.X+10, box.Y+box.H/2))
 	l.frames(1)
 	assert.Equal(t, platform.CursorArrow, l.win.Cursor())
-	l.moveTo(geom.V2(500, p.Box().Y+5))
+	l.moveTo(geom.V2(500, l.doc.BorderBox(p).Y+5))
 	l.frames(1)
 	assert.Equal(t, platform.CursorArrow, l.win.Cursor(), "beside the text, the arrow")
 }
@@ -388,7 +388,7 @@ func TestADragPastAScrollersEdgeScrollsIt(t *testing.T) {
 	for range 30 {
 		l.moveTo(geom.V2(40, 160))
 	}
-	scrolled := func() float32 { return scroller.Box().Y - first.Box().Y }
+	scrolled := func() float32 { return l.doc.BorderBox(scroller).Y - l.doc.BorderBox(first).Y }
 	scroll := scrolled()
 	assert.Greater(t, scroll, float32(20), "held below the scroller, it scrolls")
 	assert.Greater(t, len(l.doc.Selection().Text), len("a line of text\n\na line"), "and the selection follows")
@@ -410,7 +410,7 @@ func TestADragPastASnapContainersEdgeSnapsItOnceItEnds(t *testing.T) {
 	l := selectableDoc(t, "", scroller)
 	first := scroller.Children()[0]
 	l.down(l.at(t, first, 2))
-	scrolled := func() float32 { return scroller.Box().Y - first.Box().Y }
+	scrolled := func() float32 { return l.doc.BorderBox(scroller).Y - l.doc.BorderBox(first).Y }
 	unsnapped := false
 	for range 30 {
 		l.moveTo(geom.V2(40, 160))
@@ -479,7 +479,7 @@ func TestADragPastTheWindowsEdgeScrollsAScrollingViewport(t *testing.T) {
 	for range 30 {
 		l.moveTo(geom.V2(40, 400))
 	}
-	assert.Less(t, lines[0].Box().Y, float32(-20), "held below the window, the page scrolls")
+	assert.Less(t, l.doc.BorderBox(lines[0]).Y, float32(-20), "held below the window, the page scrolls")
 	assert.Greater(t, len(l.doc.Selection().Text), len("a line of text\n\na line"))
 	l.up()
 }
@@ -742,7 +742,7 @@ func TestASelectionAfterAControlTakesTheLettersUnderThePointer(t *testing.T) {
 	l := selectableDoc(t, "", before, text)
 	require.NotEmpty(t, l.doc.TextRects(textOf(before), 0, 1), "the line of the same length is measured first")
 
-	box := text.Box()
+	box := l.doc.BorderBox(text)
 	sign := l.doc.TextRects(textOf(text), 3, 4)[0].W
 	l.dragged(geom.V2(box.X+0.5, box.Y+10), geom.V2(box.X+2*sign, box.Y+10))
 

@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -37,7 +38,7 @@ func tabbed() (*ui.Node, []*ui.Node, []*ui.Node) {
 func shownPanels(panels []*ui.Node) []bool {
 	var out []bool
 	for _, p := range panels {
-		out = append(out, p.Box().W > 0)
+		out = append(out, dom.BorderBoxOf(p).W > 0)
 	}
 	return out
 }

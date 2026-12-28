@@ -21,7 +21,7 @@ func TestScrollIntoViewShowsAnElementLaidOutLater(t *testing.T) {
 	sc.Append(last)
 	l.doc.ScrollIntoView(last)
 	l.frames(3)
-	view, box := sc.Box(), last.Box()
+	view, box := l.doc.BorderBox(sc), l.doc.BorderBox(last)
 	assert.GreaterOrEqual(t, box.Y, view.Y-0.5, "its top is in the scroller's view")
 	assert.LessOrEqual(t, box.Y+box.H, view.Y+view.H+0.5, "and its bottom")
 }
@@ -32,10 +32,10 @@ func TestScrollIntoViewOfARemovedElementDoesNothing(t *testing.T) {
 		sc.Append(html.Div(css.Style("height: 40px")))
 	}
 	l := liveDoc(t, sc)
-	first := sc.Children()[0].Box()
+	first := l.doc.BorderBox(sc.Children()[0])
 	l.doc.ScrollIntoView(html.Div())
 	l.frames(2)
-	assert.Equal(t, first, sc.Children()[0].Box())
+	assert.Equal(t, first, l.doc.BorderBox(sc.Children()[0]))
 }
 
 // startPage is a scrolling page 400×300 of a 1000-point block, a button
@@ -52,16 +52,17 @@ func TestScrollToStartPutsAnElementAtTheTopOfTheView(t *testing.T) {
 	l, low := startPage(t)
 	l.doc.ScrollIntoView(low)
 	l.frames(2)
-	assert.InDelta(t, 330, low.Box().Y, 1e-3, "ScrollIntoView still scrolls by the least: the window is 360 high")
+	assert.InDelta(t, 330, l.doc.BorderBox(low).Y, 1e-3,
+		"ScrollIntoView still scrolls by the least: the window is 360 high")
 
 	l.doc.ScrollToStart(low)
 	l.frames(2)
-	assert.InDelta(t, 0, low.Box().Y, 1e-3)
+	assert.InDelta(t, 0, l.doc.BorderBox(low).Y, 1e-3)
 	assert.Equal(t, geom.V2(0, 1000), l.doc.Scroll(l.doc.HTML()))
 
 	l.doc.ScrollToStart(low)
 	l.frames(2)
-	assert.InDelta(t, 0, low.Box().Y, 1e-3, "asked again, it stays")
+	assert.InDelta(t, 0, l.doc.BorderBox(low).Y, 1e-3, "asked again, it stays")
 }
 
 func TestScrollToStartStopsAtTheEndOfTheScroll(t *testing.T) {
@@ -70,7 +71,7 @@ func TestScrollToStartStopsAtTheEndOfTheScroll(t *testing.T) {
 		css.CSS("body { margin: 0; }")}, html.Div(css.Style("height: 1000px")), last)
 	l.doc.ScrollToStart(last)
 	l.frames(2)
-	assert.InDelta(t, 320, last.Box().Y, 1e-3, "the page ends at the window's bottom, 360 down")
+	assert.InDelta(t, 320, l.doc.BorderBox(last).Y, 1e-3, "the page ends at the window's bottom, 360 down")
 }
 
 func TestScrollToStartGoesThroughEveryScrollerRoundTheElement(t *testing.T) {
@@ -84,7 +85,7 @@ func TestScrollToStartGoesThroughEveryScrollerRoundTheElement(t *testing.T) {
 	s.w.RunFrames(2)
 	assert.InDelta(t, 300, s.scrolled(), 1e-3, "the list ends there")
 	assert.InDelta(t, 60, s.outerScrolled(), 1e-3, "and the outer box brings the item to its own top")
-	assert.InDelta(t, s.outer.Box().Y, s.items[9].Box().Y, 1e-3)
+	assert.InDelta(t, s.doc.BorderBox(s.outer).Y, s.doc.BorderBox(s.items[9]).Y, 1e-3)
 }
 
 func TestScrollToStartLeavesTheOtherAxisToTheNearestEdge(t *testing.T) {
@@ -113,9 +114,9 @@ func TestScrollToStartWaitsForAnElementLaidOutLater(t *testing.T) {
 	sc.Append(added, html.Div(css.Style("height: 400px")))
 	l.doc.ScrollToStart(added)
 	l.frames(3)
-	assert.InDelta(t, sc.Box().Y, added.Box().Y, 1e-3)
+	assert.InDelta(t, l.doc.BorderBox(sc).Y, l.doc.BorderBox(added).Y, 1e-3)
 
 	l.doc.ScrollToStart(html.Div())
 	l.frames(2)
-	assert.InDelta(t, sc.Box().Y, added.Box().Y, 1e-3, "an element of no Document scrolls nothing")
+	assert.InDelta(t, l.doc.BorderBox(sc).Y, l.doc.BorderBox(added).Y, 1e-3, "an element of no Document scrolls nothing")
 }

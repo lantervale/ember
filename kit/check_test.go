@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -29,7 +30,7 @@ func TestClickingTheBoxOrItsTextTogglesIt(t *testing.T) {
 	require.NotNil(t, box)
 	s.click(box)
 	assert.True(t, s.doc.Checked(box))
-	s.clickAt(geom.V2(c.Box().X+c.Box().W-4, c.Box().Center().Y))
+	s.clickAt(geom.V2(s.doc.BorderBox(c).X+s.doc.BorderBox(c).W-4, s.doc.BorderBox(c).Center().Y))
 	assert.False(t, s.doc.Checked(box), "the text is its label")
 	assert.Len(t, *changes, 2)
 	assert.Same(t, box, (*changes)[0].Node)
@@ -56,8 +57,8 @@ func TestACheckIsEmberUIsSixteenPointBoxAndItsText(t *testing.T) {
 	c := kit.Check("Solid")
 	l := kit.Label("Solid")
 	show(t, c, l)
-	box := kit.CheckBox(c).Box()
+	box := dom.BorderBoxOf(kit.CheckBox(c))
 	assert.Equal(t, float32(16), box.W)
 	assert.Equal(t, float32(16), box.H)
-	assert.InDelta(t, 16+8+l.Box().W, c.Box().W, 0.5, "the box, 8 points, then the text")
+	assert.InDelta(t, 16+8+dom.BorderBoxOf(l).W, dom.BorderBoxOf(c).W, 0.5, "the box, 8 points, then the text")
 }

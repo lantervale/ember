@@ -30,7 +30,7 @@ func (d *Document) resolvedPseudo(n *Node, pseudo, name string) (string, bool) {
 	}
 
 	b := d.tree.Of[g]
-	size := g.Box()
+	size := dom.BorderBoxOf(g)
 	if st.BoxSizing != computed.BorderBox {
 		size.W -= b.Border.Horizontal() + b.Padding.Horizontal()
 		size.H -= b.Border.Vertical() + b.Padding.Vertical()

@@ -32,7 +32,7 @@ func main() {
 	kit.SortedBy(d, table, 0, false)
 	d.SetSelected(kit.TableGrid(table), 25)
 	d.Layout(geom.V2(412, 232))
-	head := kit.TableGrid(table).Children()[0].Box()
-	dom.Data(table).SetScroll(geom.V2(0, rows[25].Box().Y-head.Y-head.H))
+	head := dom.BorderBoxOf(kit.TableGrid(table).Children()[0])
+	dom.Data(table).SetScroll(geom.V2(0, dom.BorderBoxOf(rows[25]).Y-head.Y-head.H))
 	pages.Run(d, 412, 232)
 }
