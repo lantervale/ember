@@ -677,7 +677,7 @@ func TestAnIframeTakenOutOfItsDocumentLetsGoOfTheOneItShowed(t *testing.T) {
 		remove func(p *framePage, around *ui.Node)
 	}{
 		{"the element", func(p *framePage, _ *ui.Node) { p.slot.Remove() }},
-		{"an element around it", func(p *framePage, around *ui.Node) { around.Remove() }},
+		{"an element around it", func(_ *framePage, around *ui.Node) { around.Remove() }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := newFramePage(t)
