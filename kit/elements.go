@@ -59,8 +59,12 @@ func newLine(args ...ui.Arg) *ui.Node { return doing(lineName, ui.EditLine(), ar
 func newArea(args ...ui.Arg) *ui.Node { return doing(areaName, ui.EditText(), args) }
 
 // newTick is a kit-tick, a box in a line that is checked and unchecked, its mark drawn by
-// the engine.
-func newTick(args ...ui.Arg) *ui.Node { return doing(checkName, ui.Check(), args) }
+// the engine. Its look is the whole style of its control, built on tickStyle.
+func newTick(look *style.Style, args ...ui.Arg) *ui.Node {
+	own := []ui.Arg{ui.BaseStyle(look)}
+
+	return doing(checkName, ui.Check(), append(own, args...))
+}
 
 // newLabel is a kit-caption, a text that names a control and passes it its click.
 func newLabel(args ...ui.Arg) *ui.Node { return doing(labelName, ui.Labels(), args) }

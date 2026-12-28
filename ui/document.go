@@ -683,18 +683,13 @@ func (d *Document) style() {
 	defer d.styled(d.begin("style", ""))
 	d.take()
 	d.pin()
-	if dom.Data(d.html).Dirty == 0 {
-		// Nothing was added or changed: only the controls' own state can
-		// have moved, so sync those and leave the rest of the tree.
-		d.syncControls()
+	if restructured(d.html) {
+		d.collectAll()
 	} else {
-		d.controls, d.forms = d.controls[:0], d.forms[:0]
-		d.choices.imgs, d.choices.stale = d.choices.imgs[:0], true
-		d.prioritized = d.prioritized[:0]
-		d.html.Walk(func(n *Node) bool {
-			d.collect(n)
-			return !n.IsText()
-		})
+		d.syncControls()
+	}
+	if dom.Data(d.html).Dirty != 0 {
+		d.choices.stale = true
 	}
 	d.validate()
 	if dom.Data(d.html).Dirty == 0 {
@@ -739,6 +734,29 @@ func (d *Document) noteImg(n *Node) {
 	if s := dom.ChosenSource(n); s != nil && dom.Data(s).Dirty&dom.DirtyStyle != 0 {
 		dom.Data(n).Dirty |= dom.DirtyStyle | dom.DirtyLayout
 	}
+}
+
+// restructured reports whether n, or a node below, changed its children, an attribute or
+// its behaviour since css last ran: nothing else changes what collect lists. It looks
+// where the marks lead alone.
+func restructured(n *Node) bool {
+	dirty := dom.Data(n).Dirty
+	if dirty&dom.DirtyTree != 0 {
+		return true
+	}
+	return dirty&dom.DirtyDescendant != 0 && slices.ContainsFunc(n.Children(), restructured)
+}
+
+// collectAll lists the controls, forms and pictures of the tree anew.
+func (d *Document) collectAll() {
+	d.controls, d.forms = d.controls[:0], d.forms[:0]
+	d.choices.imgs = d.choices.imgs[:0]
+	d.prioritized = d.prioritized[:0]
+
+	d.html.Walk(func(n *Node) bool {
+		d.collect(n)
+		return !n.IsText()
+	})
 }
 
 // collect notes what the walk of a changed tree finds n to be, a control,

@@ -88,7 +88,8 @@ func (s *Set) Warnings() []error {
 
 // installedFamily is the family name draws with, its faces added the
 // first time: a family the set already has in another case, else the
-// machine's.
+// machine's. What is measured stays: a text that names the family had it
+// looked up then. Fallback alone finds a family no text named.
 func (s *Set) installedFamily(name string) string {
 	if family, ok := s.named[name]; ok {
 		return family
@@ -99,6 +100,8 @@ func (s *Set) installedFamily(name string) string {
 		if !s.has(family) {
 			for _, f := range in.faces {
 				s.faces = append(s.faces, &Face{Family: family, Weight: f.weight, Italic: f.italic, file: f})
+			}
+			if family == goMono {
 				s.forget()
 			}
 		}

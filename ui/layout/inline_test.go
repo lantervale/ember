@@ -505,8 +505,7 @@ func TestTextUnderDisplayNoneHasNoBoxes(t *testing.T) {
 		nested))
 	tr := lay(el(dom.Div, block, hidden), 200)
 	for _, n := range []*dom.Node{span, nested} {
-		assert.Zero(t, tr.Of[n].Size, "a span under display: none")
-		assert.Empty(t, tr.Of[n].Fragments)
+		assert.Nil(t, tr.Of[n], "a span under display: none")
 	}
 }
 

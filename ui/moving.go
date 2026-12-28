@@ -3,29 +3,44 @@ package ui
 import (
 	"iter"
 
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// moving are the elements whose shown values move in this frame, and the blocks that cut
-// one of them: such a block is not in its box, and fades with it.
+// moving are the elements whose shown values move in this frame, and those they hold and do
+// not draw.
 func (d *Document) moving() iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
 		for n := range d.trans.Moving() {
-			if !yield(n) || !d.eachBlockIn(n, yield) {
+			if !d.withHeld(n, yield) {
 				return
 			}
 		}
 	}
 }
 
-// eachBlockIn calls yield with the blocks that cut n, until it answers false.
-func (d *Document) eachBlockIn(n *Node, yield func(*Node) bool) bool {
-	b := d.boxOf(n)
-	if b == nil || b.Parts == nil {
-		return true
+// withHeld calls yield with n, then with the elements an inline n holds and does not draw,
+// which fade with it (box.Box.Held), until it answers false.
+func (d *Document) withHeld(n *Node, yield func(*Node) bool) bool {
+	if !yield(n) {
+		return false
 	}
-	for _, block := range b.Parts.Blocks {
-		if !yield(block.Node) {
+	st := dom.Data(n).Shown
+
+	return st == nil || st.Display != computed.Inline || d.eachHeld(n, yield)
+}
+
+// eachHeld calls yield with what is drawn in n and Held, through the inline elements in n
+// and those of no box, until it answers false.
+func (d *Document) eachHeld(n *Node, yield func(*Node) bool) bool {
+	for c := range dom.Drawn(n) {
+		if b := d.boxOf(c); b != nil && b.Held && !yield(c) {
+			return false
+		}
+		st := dom.Data(c).Shown
+		through := st != nil && (st.Display == computed.Inline || st.Display == computed.Contents)
+		if through && !d.eachHeld(c, yield) {
 			return false
 		}
 	}

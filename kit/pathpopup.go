@@ -19,7 +19,7 @@ import (
 // with the folders it shows.
 func PathPopUp(path string, args ...ui.Arg) *ui.Node {
 	p := newPress(
-		buttonStyle,
+		pathPopUpStyle,
 		ui.Class("kit-button", "kit-menu-button", "kit-path-pop-up"),
 		ui.Attr("aria-haspopup", "menu"),
 		ui.Attr("data-name", "path"),
@@ -73,15 +73,53 @@ func SetFolder(p *ui.Node, path string) {
 	}
 	p.SetAttr("data-path", path)
 	p.Append(
-		newText(
-			ui.Class("kit-folder-glyph"),
-			newText(ui.Class("kit-folder-tab")),
-			newText(ui.Class("kit-folder-body")),
-		),
-		newText(ui.Class("kit-path-label"), newText(ui.Class("kit-path-name"), ui.Text(names[0])),
-			newText(ui.Class("kit-path-rest"), ui.Text(rest))),
-		newText(ui.Class("kit-pop-up-chevron"), ui.Attr("aria-hidden", "true"), ui.Text("▾")),
+		folderGlyph(),
+		newPathLabel(names[0], rest),
+		newChevron(),
 		menu,
+	)
+}
+
+// newPathLabel is the folder name, then rest, the folders above it.
+func newPathLabel(name, rest string) *ui.Node {
+	return newText(
+		ui.Class("kit-path-label"),
+		ui.BaseStyle(pathLabelStyle),
+		newText(
+			ui.Class("kit-path-name"),
+			ui.BaseStyle(pathNameStyle),
+			ui.Text(name),
+		),
+		newText(
+			ui.Class("kit-path-rest"),
+			ui.BaseStyle(pathRestStyle),
+			ui.Text(rest),
+		),
+	)
+}
+
+func newChevron() *ui.Node {
+	return newText(
+		ui.Class("kit-pop-up-chevron"),
+		ui.BaseStyle(chevronStyle),
+		ui.Attr("aria-hidden", "true"),
+		ui.Text("▾"),
+	)
+}
+
+// folderGlyph is a folder drawn as tall as the text beside it.
+func folderGlyph() *ui.Node {
+	return newText(
+		ui.Class("kit-folder-glyph"),
+		ui.BaseStyle(folderGlyphStyle),
+		newText(
+			ui.Class("kit-folder-tab"),
+			ui.BaseStyle(folderTabStyle),
+		),
+		newText(
+			ui.Class("kit-folder-body"),
+			ui.BaseStyle(folderBodyStyle),
+		),
 	)
 }
 

@@ -210,9 +210,10 @@ type Box struct {
 	Discarded bool
 	// Option is the position option an element placed by its anchors took, nil for others.
 	Option *PositionOption
-	// Cuts marks a block that cuts the inline elements holding it in parts. Its box is
-	// not in theirs, yet it fades with them, as Chrome fades it.
-	Cuts bool
+	// Held marks a box an inline element holds and does not draw: a block that cuts the
+	// element, an absolute box, a float. It is drawn in the box round the element, and
+	// fades with the element all the same (HeldIn).
+	Held bool
 	// Stacked marks a block a positioned inline element cut round it holds: it stacks
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
@@ -255,16 +256,16 @@ type ColumnRow struct {
 }
 
 // Parts are the boxes that draw an inline element blocks cut in parts, behind one pointer
-// as few boxes have any, and Blocks those of the blocks.
+// as few boxes have any.
 type Parts struct {
-	Boxes, Blocks []*Box
+	Boxes []*Box
 }
 
-// HeldIn are the inline elements the block b cuts: those between it and the box it is drawn
-// in. None for any other box.
+// HeldIn are the inline elements that hold b: those between it and the box it is drawn in,
+// the innermost first. None for a box that is not Held.
 func (b *Box) HeldIn() iter.Seq[*dom.Node] {
 	return func(yield func(*dom.Node) bool) {
-		if !b.Cuts {
+		if !b.Held {
 			return
 		}
 

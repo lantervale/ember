@@ -106,13 +106,7 @@ func shown(nodes ...*ui.Node) (*ui.Document, *platform.Window, *world.World) {
 		style.Color(style.RGBA(255, 255, 255, 0.5)),
 	)
 
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(style.Sheet("driving", list, long, card)),
 	)
 	for _, node := range nodes {

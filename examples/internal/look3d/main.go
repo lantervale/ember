@@ -22,7 +22,6 @@ import (
 	"github.com/lantervale/ember/camera"
 	ecolor "github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/mesh"
 	"github.com/lantervale/ember/platform"
@@ -147,13 +146,7 @@ func label(text string) *ui.Document {
 		style.Top(style.Px(16)),
 	)
 
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(style.Sheet("page", seeThrough, tag)),
 	)
 	doc.Body().Append(kit.Label(text, ui.Class("tag")))

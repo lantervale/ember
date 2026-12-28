@@ -82,6 +82,18 @@ var (
 	ButtonTextShadowColor = style.Custom("button-text-shadow-color", style.RGBA(0, 0, 0, 0.8))
 )
 
+// The colours of a switch.
+//
+//nolint:gochecknoglobals // as the palette
+var (
+	// SwitchColor is the track of a switch that is off, --switch-color. On, it is
+	// AccentColor.
+	SwitchColor = style.Custom("switch-color", style.Hex("#3a332c"))
+
+	// SwitchKnobColor is its knob, --switch-knob-color.
+	SwitchKnobColor = style.Custom("switch-knob-color", style.Hex("#f4ede4"))
+)
+
 // The colours of a table's rows.
 //
 //nolint:gochecknoglobals // as the palette

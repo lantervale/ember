@@ -23,7 +23,7 @@ ember is a Go game engine on its own ECS. Read this page first, then the referen
 - **Options, not structs.** Constructors take options (`platform.Size(640, 360)`, `twod.At(x, y)`); every option has a getter of the same name, setters exist where change at run time is meant.
 - **`Add` returns the parent**, so windows, twod entities and ui containers chain: `win.Add(doc)`, `ember.New().AddEntities(win)`.
 - **ui reacts by callbacks** on the element (`ui.OnClick(fn)`), not by reading `ui.Clicked` events in a loop.
-- **`ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` goes first** in `ui.NewDocument`, what elements look like before any sheet; then `kit.Theme()`, then the game's own sheet: `ui.Styles(style.Sheet(…))`, its rules in Go. `css.CSS` and `css.Stylesheet` read CSS text instead, and link the parser (6 MB).
+- **`kit.NewDocument(options…)` makes a screen's Document**: it gives `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` and `kit.Theme()` first, then the game's own sheet: `ui.Styles(style.Sheet(…))`, its rules in Go. `ui.NewDocument` is for a Document with another look or none. `css.CSS` and `css.Stylesheet` read CSS text instead, and link the parser (6 MB).
 - **A plain div takes `OnClick` only with `ui.TabIndex(0)`**; controls, canvases, labels and summaries take it as they are.
 - **A `html.Canvas` (a HUD widget only) draws again only after `doc.Invalidate(node)`**; a twod entity's `Draw` runs every frame.
 - **Input is read in `PreUpdate` or `Update`**; `Pressed` is true for one frame, `Down` while held.
@@ -56,7 +56,6 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
@@ -138,13 +137,7 @@ func main() {
 	win := platform.NewWindow(platform.Title("skeleton"), platform.Size(640, 360), platform.FixedSize())
 	game := &Game{}
 	board := twod.Build(&Board{Item: twod.Base(), game: game}, "board", twod.At(64, 52))
-	hud := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	hud := kit.NewDocument(
 		ui.Styles(page()),
 	)
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
