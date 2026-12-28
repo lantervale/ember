@@ -7,7 +7,6 @@ package main
 
 import (
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -63,13 +62,7 @@ type screen struct {
 }
 
 func newScreen() *screen {
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(page()),
 	)
 
