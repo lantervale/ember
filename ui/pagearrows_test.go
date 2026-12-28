@@ -75,12 +75,12 @@ func TestTheArrowsMoveTheFocusInAProgram(t *testing.T) {
 	}
 }
 
-// framedPage is page shown in an iframe between two buttons of screen, inPage focused in it, and
-// what presses a key there.
-func framedPage(t *testing.T, screen, page *ui.Document, inPage *ui.Node) (beside *ui.Node, press func(k input.Key)) {
+// framedPage shows page in an iframe between two buttons of screen, inPage focused in it, and is
+// the button after it and what presses a key there.
+func framedPage(t *testing.T, screen, page *ui.Document, inPage *ui.Node) (*ui.Node, func(k input.Key)) {
 	t.Helper()
 	before := html.Button(ui.Text("before"))
-	beside = html.Button(ui.Text("beside"))
+	beside := html.Button(ui.Text("beside"))
 	screen.Body().Append(
 		before,
 		html.Iframe(page, ui.Guarded()),
@@ -90,7 +90,7 @@ func framedPage(t *testing.T, screen, page *ui.Document, inPage *ui.Node) (besid
 	win.Add(screen)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(3)
-	press = func(k input.Key) {
+	press := func(k input.Key) {
 		win.Input().SetKey(k, true)
 		w.RunFrames(1)
 		win.Input().SetKey(k, false)
