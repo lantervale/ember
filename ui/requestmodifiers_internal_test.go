@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"golang.org/x/image/font/gofont/gobold"
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/platform"
@@ -111,4 +112,39 @@ func TestADataURLWithModifiersIsReadWithoutTheFetcher(t *testing.T) {
 
 	assert.Empty(t, r.asked)
 	assert.Empty(t, d.Warnings())
+}
+
+// A font's fetcher is handed the modifiers of its src, and the font asked for in two
+// ways is asked for twice: a face whose integrity() does not match may fail alone.
+func TestAFontFetcherIsHandedTheModifiersOfASrc(t *testing.T) {
+	const sheet = `
+		@font-face { font-family: Plain; src: url(a.ttf); }
+		@font-face { font-family: Asked; src: url("a.ttf" cross-origin(anonymous) integrity("sha384-x")) format("truetype"); }
+		#plain { font-family: Plain; }
+		#asked { font-family: Asked; }
+	`
+	asked := RequestModifiers{CrossOrigin: CrossOriginAnonymous, Integrity: "sha384-x"}
+	var got []RequestModifiers
+	fetch := func(url, _ string, modifiers RequestModifiers) ([]byte, func() ([]byte, error)) {
+		assert.Equal(t, "a.ttf", url)
+		got = append(got, modifiers)
+		if modifiers == asked {
+			return nil, func() ([]byte, error) { return nil, errors.New("its content does not match") }
+		}
+
+		return gobold.TTF, nil
+	}
+	d := usualDocument(FetchFonts(fetch), sheetText(sheet))
+	plain, other := Span(ID("plain"), Text(wrapped)), Span(ID("asked"), Text(wrapped))
+	bare := Span(Text(wrapped))
+	d.Body().Append(Div(plain), Div(other), Div(bare))
+
+	landAll(d)
+
+	assert.ElementsMatch(t, []RequestModifiers{{}, asked}, got)
+	assert.NotEqual(t, bare.Box().W, plain.Box().W, "in its font")
+	assert.Equal(t, bare.Box().W, other.Box().W, "its font failed")
+	if assert.Len(t, d.Warnings(), 1) {
+		assert.Contains(t, d.Warnings()[0].Error(), "font a.ttf: its content does not match")
+	}
 }
