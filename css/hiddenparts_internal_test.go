@@ -57,6 +57,9 @@ func leftover(n *dom.Node, hidden bool) string {
 	}
 
 	hides := hidden || !n.IsText() && data.Style.Display == computed.DisplayNone
+	if hides && (data.AskedBelow() != nil || data.InheritedBelow() != nil) {
+		return n.TagName() + "#" + n.ID() + " keeps what its children asked, and hides them"
+	}
 	for _, kid := range n.Children() {
 		if left := leftover(kid, hides); left != "" {
 			return left

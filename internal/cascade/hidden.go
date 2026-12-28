@@ -168,6 +168,8 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 			dom.Data(k).Style = nil
 			forgetChildren(dom.Data(k))
 		}
+		// The first of the path asked the element that hides it.
+		forgetChildren(dom.Data(hiding))
 	}()
 	for i := len(path) - 1; i >= 0; i-- {
 		t.placeOne(path[i])
