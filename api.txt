@@ -6765,31 +6765,21 @@ ui: func (*Node) Children() []*Node
 ui: func (*Node) Classes() []string
 ui: func (*Node) Descendants() iter.Seq[*Node]
 ui: func (*Node) ExactNames() bool
-ui: func (*Node) Forget()
-ui: func (*Node) Generated() bool
 ui: func (*Node) HasClass(c string) bool
 ui: func (*Node) ID() string
-ui: func (*Node) IDHash() uint32
 ui: func (*Node) Index() int
 ui: func (*Node) InsertBefore(node, before *Node)
 ui: func (*Node) IsText() bool
 ui: func (*Node) Markup() string
 ui: func (*Node) Parent() *Node
-ui: func (*Node) Pseudo() Pseudo
 ui: func (*Node) Remove()
 ui: func (*Node) RemoveAttr(name string)
 ui: func (*Node) RemoveClass(c string)
 ui: func (*Node) SetAttr(name, value string)
-ui: func (*Node) SetBehaviour(b Behaviour)
 ui: func (*Node) SetExactNames(exact bool)
-ui: func (*Node) SetGenerated(children []*Node)
 ui: func (*Node) SetID(id string)
 ui: func (*Node) SetMarkup(markup string)
-ui: func (*Node) SetShadow(text string, placeholder bool)
-ui: func (*Node) SetState(f State, on bool)
-ui: func (*Node) SetStyled(declarations any, count, beforeText int)
 ui: func (*Node) SetText(s string)
-ui: func (*Node) State() State
 ui: func (*Node) Style() string
 ui: func (*Node) Tag() Tag
 ui: func (*Node) TagName() string
