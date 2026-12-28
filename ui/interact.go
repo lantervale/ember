@@ -52,6 +52,10 @@ type interaction struct {
 	// two in turn, so the focus reads the last while the next is made.
 	candidates []candidate
 	shows      []*Node
+	// asking are the elements of a page with autofocus, whether they take the focus or not,
+	// and autofocusOver whether the page's one chance to give it went (autofocusPage).
+	asking        []*Node
+	autofocusOver bool
 	// radios are the named radio inputs of that walk, in tree order, group
 	// the buffer their groups are read in, and grouped counts the walks of
 	// the tree a radio's group was read by, for tests.
@@ -521,12 +525,14 @@ func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
 		d.radios, d.group = d.radios[:0], d.group[:0]
+		d.asking = d.asking[:0]
 		dom.WalkShown(d.html, d.found)
 		forgetPast(d.candidates)
 		forgetPast(d.shows)
 		forgetPast(d.shortcutItems)
 		forgetPast(d.radios)
 		forgetPast(d.group)
+		forgetPast(d.asking)
 		d.restructure = false
 	}
 	for _, n := range d.shows {
@@ -561,7 +567,11 @@ func (d *Document) retarget() {
 	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
-	d.autofocus(autofocused)
+	if d.browserPage() {
+		d.autofocusPage()
+	} else {
+		d.autofocus(autofocused)
+	}
 	d.focusPending()
 	d.targeted = true
 }
@@ -618,6 +628,9 @@ func (d *Document) found(n *Node) bool {
 	if isTab(n) || d.resetField(n) != nil {
 		d.shows = append(d.shows, n)
 	}
+	if d.browserPage() && !d.autofocusOver && has(n, "autofocus") {
+		d.asking = append(d.asking, n)
+	}
 	if i, ok := focusable(n); ok {
 		d.candidates = append(d.candidates, candidate{
 			n:         n,
@@ -643,6 +656,37 @@ func (d *Document) autofocus(targets []*Node) {
 		dom.Data(n).SetAutofocused(true)
 		if d.focused() == nil {
 			d.focus.Set(n, true)
+		}
+	}
+}
+
+// autofocusPage is autofocus for a page written for a browser, which gives the focus by itself
+// once: to the first element that came into the page with autofocus and can take it, unless
+// something has the focus by then or the page was opened at a place in it. Each has its chance at
+// the first frame that finds it, whether it can take the focus then or not.
+//
+// A page framed in another gets none: a browser gives it to one of the same origin alone, and a
+// Document does not know of origins.
+func (d *Document) autofocusPage() {
+	if d.autofocusOver || d.framed != nil && d.framed.host.browserPage() {
+		return
+	}
+
+	for _, n := range d.asking {
+		if dom.Data(n).Autofocused() {
+			continue
+		}
+		if d.focused() != nil || d.pendingFocus != nil || d.fragment != nil {
+			d.autofocusOver, d.asking = true, nil
+
+			return
+		}
+
+		dom.Data(n).SetAutofocused(true)
+		if d.moveFocus(func() bool { return d.focus.Set(n, true) }) {
+			d.autofocusOver, d.asking = true, nil
+
+			return
 		}
 	}
 }

@@ -77,7 +77,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `:not()`, `:is()`, `:where()` | a list of selectors: `:is()` and `:not()` weigh as their most specific one, `:where()` nothing; a selector `:is()` or `:where()` cannot read is left out of its list, as in Chrome |
 | `:has()` | relative selectors from the element: `.card:has(img)`, `li:has(> a)`, `h2:has(+ p)`, `:has(~ .x)`, weighing as their most specific one. As in Chrome, a `:has()` in another, a pseudo-element or an empty one drops the rule; a change below or after an element restyles it where its `:has()` reads what changed (decision [0113](../99-decisions/0113-has-flags-its-anchors-before-the-cascade.md)), and a `:has()` above the subject (`.card:has(:hover) .label`) restyles its subjects alone, not the whole subtree (decision [0290](../99-decisions/0290-a-has-above-the-subject-restyles-its-subjects.md)) |
 | `&`, `:scope` | in a nested rule, the rule it stands in, weighing as `:is()` of its list ([nesting](#nesting-and-scope)); `:scope` is an `@scope`'s root, weighing as a class, and the root element elsewhere, as `&` outside any rule |
-| `:link`, `:any-link`, `:visited` | an element with an `href`; nothing is visited, ui keeping no history, so a `:visited` rule is kept and matches nothing |
+| `:link`, `:any-link`, `:visited` | an `a` or an `area` with an `href`, as in a browser, and no other element that has one; nothing is visited, ui keeping no history, so a `:visited` rule is kept and matches nothing |
 | `::before`, `::after`, `::marker`, `::first-line`, `::first-letter`, `::placeholder`, `::selection`, `::backdrop` | pseudo-elements, last in their selector: `li:nth-child(2)::before`, `a:hover::after` ([below](#pseudo-elements)) |
 
 ## Values
