@@ -13,7 +13,8 @@ func isAnnotation(n *node) bool {
 // alignRuby is align for line l of a ruby's base or annotation, by its ruby-align: where it
 // starts in free room, and how much each of its places (spreadOn) takes. space-around leaves
 // at each end half of what a place takes, and what Chrome makes of it in two cases: an
-// annotation has at most its font size there, and a base in a justified block nothing.
+// annotation has at most its font size there, and a base in a justified block nothing. An
+// annotation of a text-align of its own keeps it under space-around.
 func (c *inlineContent) alignRuby(
 	st *computed.Computed,
 	l line,
@@ -24,11 +25,15 @@ func (c *inlineContent) alignRuby(
 		return alignOffset(computed.Start.Resolve(dir), free, c.unit), 0
 	}
 
+	around := st.RubyAlign == computed.RubySpaceAround
+	if side, own := c.ownSide(st); around && own {
+		return alignOffset(side.Resolve(dir), free, c.unit), 0
+	}
+
 	places := 0
 	if st.RubyAlign != computed.RubyCenter {
 		places = c.spreadOn(l)
 	}
-	around := st.RubyAlign == computed.RubySpaceAround
 	flush := around && c.baseOfJustified()
 
 	switch {
@@ -49,6 +54,16 @@ func (c *inlineContent) alignRuby(
 	}
 
 	return ends / 2, (free - ends) / float32(places)
+}
+
+// ownSide is the side the text-align of an annotation of style st sets it on, false for a
+// base and for an annotation that text-align leaves to ruby-align: at the start, as Chrome's
+// sheet has it, or justified.
+func (c *inlineContent) ownSide(st *computed.Computed) (computed.TextAlign, bool) {
+	side := lastLineAlign(st)
+	left := st.TextAlign == computed.Start || st.TextAlign == computed.Justify || side == computed.Justify
+
+	return side, isAnnotation(c.owner) && !left
 }
 
 // baseOfJustified reports whether c is the base of a ruby in a block of text-align: justify.
