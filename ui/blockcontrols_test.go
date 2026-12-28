@@ -31,6 +31,6 @@ func TestABlockControlIsAsWideAsInline(t *testing.T) {
 		)
 		doc.Layout(geom.V2(500, 400))
 
-		assert.InDelta(t, inline.Box().W, block.Box().W, 0.01, name)
+		assert.InDelta(t, doc.BorderBox(inline).W, doc.BorderBox(block).W, 0.01, name)
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
@@ -84,7 +85,7 @@ func (s *shown) element(t *testing.T, label string) automation.Element {
 	return automation.Element{}
 }
 
-func (s *shown) click(n *ui.Node) { s.clickAt(n.Box().Center()) }
+func (s *shown) click(n *ui.Node) { s.clickAt(s.doc.BorderBox(n).Center()) }
 
 // clickAt clicks the left button at p.
 func (s *shown) clickAt(p geom.Vec2) {
@@ -141,8 +142,8 @@ func TestADisabledButtonIsNeverClicked(t *testing.T) {
 func TestAButtonsSizeIsItsTextAndEmberUIsPadding(t *testing.T) {
 	b, l := kit.Button("Save"), kit.Label("Save")
 	show(t, b, l)
-	assert.InDelta(t, l.Box().W+2*10+2, b.Box().W, 0.5, "10 each side and a 1 px border")
-	assert.InDelta(t, l.Box().H+2*4+2, b.Box().H, 0.5, "4 above and below and a 1 px border")
+	assert.InDelta(t, dom.BorderBoxOf(l).W+2*10+2, dom.BorderBoxOf(b).W, 0.5, "10 each side and a 1 px border")
+	assert.InDelta(t, dom.BorderBoxOf(l).H+2*4+2, dom.BorderBoxOf(b).H, 0.5, "4 above and below and a 1 px border")
 }
 
 func TestKitControlsShowTheHandAndFieldsTheText(t *testing.T) {
@@ -153,7 +154,7 @@ func TestKitControlsShowTheHandAndFieldsTheText(t *testing.T) {
 		button: platform.CursorHand, off: platform.CursorArrow, check: platform.CursorHand,
 		slider: platform.CursorHand, field: platform.CursorText,
 	} {
-		s.in.SetMouse(n.Box().Center())
+		s.in.SetMouse(s.doc.BorderBox(n).Center())
 		s.frames(2)
 		assert.Equal(t, want, s.win.Cursor(), "%v", n.Classes())
 	}

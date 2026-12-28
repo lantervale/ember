@@ -22,6 +22,18 @@ func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	return d.shownAt(content), true
 }
 
+// BorderBox is n's border box after the last layout, in the Document's points, before the
+// window's zoom: what a browser's getBoundingClientRect gives. It is empty for a node that is
+// not laid out, is not shown, or is not in the Document. BoxOf gives the content box, in the
+// window's points.
+func (d *Document) BorderBox(n *Node) geom.Rect {
+	if n == nil || !d.holds(n) {
+		return geom.Rect{}
+	}
+
+	return dom.BorderBoxOf(n)
+}
+
 // contentBox is n's content box in the Document's points, false as BoxOf is.
 func (d *Document) contentBox(n *Node) (geom.Rect, bool) {
 	if d.tree == nil || n == nil {
@@ -34,7 +46,7 @@ func (d *Document) contentBox(n *Node) (geom.Rect, bool) {
 	if undisplayed(n) || !d.holds(n) {
 		return geom.Rect{}, false
 	}
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	l, t := b.Border.Left+b.Padding.Left, b.Border.Top+b.Padding.Top
 	w := r.W - l - b.Border.Right - b.Padding.Right
 	h := r.H - t - b.Border.Bottom - b.Padding.Bottom

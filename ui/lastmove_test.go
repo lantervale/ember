@@ -25,7 +25,7 @@ func (l *live) letGoAt(at geom.Vec2) {
 func TestASliderTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 	r := html.Input(ui.Attr("type", "range"), ui.Value("50"))
 	l := liveDoc(t, r)
-	box := r.Box()
+	box := l.doc.BorderBox(r)
 	l.press(box.Center())
 
 	l.letGoAt(geom.V2(box.X+box.W, box.Center().Y))
@@ -36,7 +36,7 @@ func TestASliderTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 func TestAScrollbarTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 	list := tall()
 	l := liveDoc(t, list)
-	box := list.Box()
+	box := l.doc.BorderBox(list)
 	thumb := geom.V2(box.X+box.W-4, box.Y+6)
 	l.press(thumb)
 
@@ -63,9 +63,9 @@ func TestADragTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 		ui.OnDrop(func() { drops++ }),
 	)
 	l := liveDoc(t, card, slot)
-	l.press(card.Box().Center())
+	l.press(l.doc.BorderBox(card).Center())
 
-	l.letGoAt(slot.Box().Center())
+	l.letGoAt(l.doc.BorderBox(slot).Center())
 
 	assert.Equal(t, 1, drops)
 	assert.Zero(t, clicks)
@@ -75,16 +75,16 @@ func TestADragTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 func TestAResizerTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 	box := html.Div(css.Style("width: 100px; height: 60px; overflow: hidden; resize: both"))
 	l := liveDoc(t, box)
-	at := box.Box()
+	at := l.doc.BorderBox(box)
 	corner := geom.V2(at.X+at.W-4, at.Y+at.H-4)
 	l.press(corner)
 
 	l.letGoAt(corner.Add(geom.V2(40, 30)))
-	assert.Equal(t, geom.V2(140, 90), geom.V2(box.Box().W, box.Box().H))
+	assert.Equal(t, geom.V2(140, 90), geom.V2(l.doc.BorderBox(box).W, l.doc.BorderBox(box).H))
 
 	l.win.Input().SetMouse(corner)
 	l.frames(2)
-	assert.InDelta(t, 140, box.Box().W, 0.01, "and then the corner is let go of")
+	assert.InDelta(t, 140, l.doc.BorderBox(box).W, 0.01, "and then the corner is let go of")
 }
 
 func TestASelectionTakesTheMoveThatCameWithTheRelease(t *testing.T) {
@@ -100,7 +100,7 @@ func TestASelectionTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 func TestAWindowTakesTheMoveThatCameWithTheRelease(t *testing.T) {
 	w, bar, _ := win()
 	l := windowDoc(t, w)
-	from := bar.Box().Center()
+	from := l.doc.BorderBox(bar).Center()
 	l.press(from)
 
 	l.letGoAt(from.Add(geom.V2(50, 60)))
@@ -123,7 +123,7 @@ func TestAFingerThatMovedAndLiftedInOneSlowFrameScrolls(t *testing.T) {
 	const moved, seconds = 70, 0.2
 	s := newScroller(t)
 	finger := s.finger()
-	finger.down(s.items[1].Box().Center())
+	finger.down(s.doc.BorderBox(s.items[1]).Center())
 
 	finger.lift(geom.V2(0, -moved), seconds)
 	s.w.RunFrames(1)
@@ -137,7 +137,7 @@ func TestAFingerThatMovedAndLiftedInOneSlowFrameScrolls(t *testing.T) {
 func TestAFingerThatRestedWithNoFrameDrawnThrowsNothing(t *testing.T) {
 	s := newScroller(t)
 	finger := s.finger()
-	finger.down(s.items[1].Box().Center())
+	finger.down(s.doc.BorderBox(s.items[1]).Center())
 	finger.move(geom.V2(0, -10), 4)
 	scrolled := s.scrolled()
 

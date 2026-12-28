@@ -67,7 +67,7 @@ func TestAHiddenElementAmongLinesIsNotThere(t *testing.T) {
 
 	require.Len(t, want, len(asked))
 	for i, n := range asked {
-		at := n.Box()
+		at := d.BorderBox(n)
 		got := [4]float32{at.X, at.Y, at.W, at.H}
 		assert.InDeltaSlice(t, want[i][:], got[:], 0.1, names[i])
 	}

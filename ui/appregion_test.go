@@ -153,12 +153,14 @@ func TestAHeaderPadsItselfByEnvTitleBarArea(t *testing.T) {
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
-	assert.Equal(t, geom.Rect{X: 78, W: 310, H: 28}, bar.Box(), "between the system's buttons, as tall as its bar")
-	assert.Equal(t, geom.V2(10, 0), geom.V2(safe.Box().W, safe.Box().H), "no notch, no keyboard: 0px")
+	assert.Equal(t, geom.Rect{X: 78, W: 310, H: 28}, doc.BorderBox(bar),
+		"between the system's buttons, as tall as its bar")
+	assert.Equal(t, geom.V2(10, 0), geom.V2(doc.BorderBox(safe).W, doc.BorderBox(safe).H), "no notch, no keyboard: 0px")
 
 	win.SyncTitleBar(platform.TitleBarArea{})
 	w.RunFrames(2)
-	assert.Equal(t, geom.Rect{Y: 5, W: 100, H: 40}, bar.Box(), "fullscreen, the values are undefined: the fallbacks")
+	assert.Equal(t, geom.Rect{Y: 5, W: 100, H: 40}, doc.BorderBox(bar),
+		"fullscreen, the values are undefined: the fallbacks")
 }
 
 func TestNoneInADragRegionTakesItsBoxOut(t *testing.T) {

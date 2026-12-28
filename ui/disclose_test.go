@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -55,18 +56,18 @@ func TestAPressOnItsDiscloserOpensAndClosesADisclosure(t *testing.T) {
 		n := fold(head, inside, ui.OnToggle(func() { toggled++ }))
 		l := liveDoc(t, n)
 		assert.False(t, l.doc.Open(n))
-		assert.Positive(t, head.Box().H)
-		assert.Zero(t, inside.Box().H, "closed")
+		assert.Positive(t, l.doc.BorderBox(head).H)
+		assert.Zero(t, l.doc.BorderBox(inside).H, "closed")
 
 		l.clickAt(head)
 		assert.True(t, l.doc.Open(n))
-		assert.Positive(t, inside.Box().H)
+		assert.Positive(t, l.doc.BorderBox(inside).H)
 		assert.True(t, l.doc.Focused(head))
 		assert.Equal(t, []*ui.Node{head}, l.clicks)
 
 		l.key(input.KeyEnter)
 		assert.False(t, l.doc.Open(n), "Enter")
-		assert.Zero(t, inside.Box().H)
+		assert.Zero(t, l.doc.BorderBox(inside).H)
 
 		l.key(input.KeySpace)
 		assert.True(t, l.doc.Open(n), "Space")
@@ -81,14 +82,14 @@ func TestAClosedDisclosureHidesEverythingButItsFirstDiscloser(t *testing.T) {
 		shown := html.Div(css.Style("display: block !important"), ui.Text("inside"))
 		n := fold(first, ui.Text("bare text"), second, shown)
 		l := liveDoc(t, n)
-		assert.InDelta(t, first.Box().H, n.Box().H, 0.01, "its bare text takes no room")
-		assert.Zero(t, second.Box().H)
-		assert.Zero(t, shown.Box().H, "whatever its display")
+		assert.InDelta(t, l.doc.BorderBox(first).H, l.doc.BorderBox(n).H, 0.01, "its bare text takes no room")
+		assert.Zero(t, l.doc.BorderBox(second).H)
+		assert.Zero(t, l.doc.BorderBox(shown).H, "whatever its display")
 
 		l.doc.SetOpen(n, true)
 		l.frames(2)
-		assert.Positive(t, second.Box().H)
-		assert.Positive(t, shown.Box().H)
+		assert.Positive(t, l.doc.BorderBox(second).H)
+		assert.Positive(t, l.doc.BorderBox(shown).H)
 	})
 }
 
@@ -167,7 +168,7 @@ func TestDiscloseReadsBackAndGivesNoLook(t *testing.T) {
 	bare := ui.Element("x-bare", ui.Discloser(), ui.Text("Well"))
 	word := html.Span(ui.Text("Well"))
 	liveDoc(t, html.Div(bare), html.Div(word))
-	assert.InDelta(t, word.Box().W, bare.Box().W, 0.01, "no triangle")
+	assert.InDelta(t, dom.BorderBoxOf(word).W, dom.BorderBoxOf(bare).W, 0.01, "no triangle")
 }
 
 func TestADiscloserWithNothingToOpenOnlyClicks(t *testing.T) {
@@ -217,20 +218,20 @@ func TestTheBareTextFollowsSetOpenAndTheOpenAttribute(t *testing.T) {
 				bare := n.Children()[1]
 				after := html.Div(ui.Text("after"))
 				l := liveDoc(t, n, after)
-				closed := after.Box().Y
+				closed := l.doc.BorderBox(after).Y
 
 				for range 2 {
 					set(l, n, true)
 					l.frames(2)
 					assert.True(t, l.doc.Open(n))
 					assert.NotEmpty(t, l.doc.TextRects(bare, 0, 5), "open")
-					assert.Greater(t, after.Box().Y, closed)
+					assert.Greater(t, l.doc.BorderBox(after).Y, closed)
 
 					set(l, n, false)
 					l.frames(2)
 					assert.False(t, l.doc.Open(n))
 					assert.Empty(t, l.doc.TextRects(bare, 0, 5), "closed")
-					assert.InDelta(t, closed, after.Box().Y, 0.01)
+					assert.InDelta(t, closed, l.doc.BorderBox(after).Y, 0.01)
 				}
 			})
 		}
@@ -285,13 +286,13 @@ func TestASummaryStandsFirstWhereverItIsWritten(t *testing.T) {
 	below := html.Button(ui.Text("Below"))
 	n := html.Details(ui.Text("\n"), html.Div(above), head, html.Div(below))
 	l := liveDoc(t, n)
-	assert.Zero(t, above.Box().H, "closed")
-	top := head.Box().Y
+	assert.Zero(t, l.doc.BorderBox(above).H, "closed")
+	top := l.doc.BorderBox(head).Y
 
 	l.clickAt(head)
-	assert.InDelta(t, top, head.Box().Y, 0.01, "the summary stays")
-	assert.Greater(t, above.Box().Y, head.Box().Y)
-	assert.Greater(t, below.Box().Y, above.Box().Y)
+	assert.InDelta(t, top, l.doc.BorderBox(head).Y, 0.01, "the summary stays")
+	assert.Greater(t, l.doc.BorderBox(above).Y, l.doc.BorderBox(head).Y)
+	assert.Greater(t, l.doc.BorderBox(below).Y, l.doc.BorderBox(above).Y)
 
 	for _, next := range []*ui.Node{above, below} {
 		l.key(input.KeyTab)
@@ -304,16 +305,16 @@ func TestASummaryFollowsTheChangesRoundIt(t *testing.T) {
 	text := html.P(ui.Text("Bring three buckets."))
 	n := html.Details(ui.Open(), text, first)
 	l := liveDoc(t, n)
-	assert.Greater(t, text.Box().Y, first.Box().Y)
+	assert.Greater(t, l.doc.BorderBox(text).Y, l.doc.BorderBox(first).Y)
 
 	second := html.Summary(ui.Text("Second"))
 	n.Append(second)
 	l.frames(2)
-	assert.Greater(t, second.Box().Y, text.Box().Y, "a second one stands where it is written")
+	assert.Greater(t, l.doc.BorderBox(second).Y, l.doc.BorderBox(text).Y, "a second one stands where it is written")
 
 	first.Remove()
 	l.frames(2)
-	assert.Greater(t, text.Box().Y, second.Box().Y, "now the first")
+	assert.Greater(t, l.doc.BorderBox(text).Y, l.doc.BorderBox(second).Y, "now the first")
 }
 
 func TestANeutralDisclosureKeepsTheOrderItIsWrittenIn(t *testing.T) {
@@ -321,5 +322,5 @@ func TestANeutralDisclosureKeepsTheOrderItIsWrittenIn(t *testing.T) {
 	head := neutralDiscloser(ui.Text("The old well"))
 	liveDoc(t, neutralDisclosure(ui.Open(), text, head))
 
-	assert.Greater(t, head.Box().Y, text.Box().Y)
+	assert.Greater(t, dom.BorderBoxOf(head).Y, dom.BorderBoxOf(text).Y)
 }

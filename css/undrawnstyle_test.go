@@ -49,5 +49,5 @@ func TestAScriptAnswersForItsStyle(t *testing.T) {
 	assert.NotEqual(t, "#ff0000", asked("color"))
 
 	d.Layout(geom.V2(400, 300))
-	assert.Zero(t, script.Box())
+	assert.Zero(t, d.BorderBox(script))
 }

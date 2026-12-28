@@ -25,20 +25,20 @@ func TestWhatACanvasAFrameOrAnSvgHoldsIsInTheTreeAndNotDrawn(t *testing.T) {
 			box := element(dom.Div, Class("box"), holder, after)
 			d.Body().Append(box)
 			d.Layout(size)
-			alone, below := holder.Box(), after.Box()
+			alone, below := d.BorderBox(holder), d.BorderBox(after)
 			require.Positive(t, alone.W)
 
 			inner := element(dom.Div, Text("no canvas here"))
 			holder.Append(inner)
 			assert.Zero(t, dom.Data(holder).Dirty&dom.DirtyLayout, "nothing to lay out again")
 			d.Layout(size)
-			assert.Equal(t, alone.X-5, holder.Box().X, "it is not empty")
-			assert.Equal(t, below, after.Box())
+			assert.Equal(t, alone.X-5, d.BorderBox(holder).X, "it is not empty")
+			assert.Equal(t, below, d.BorderBox(after))
 			assertCovered(t, d, inner)
 
 			inner.AddClass("on")
 			d.Layout(size)
-			assert.Equal(t, alone.X-5+9, holder.Box().X, "a :has() reads what it holds")
+			assert.Equal(t, alone.X-5+9, d.BorderBox(holder).X, "a :has() reads what it holds")
 
 			holder.Append(after)
 			d.Layout(size)
@@ -46,7 +46,7 @@ func TestWhatACanvasAFrameOrAnSvgHoldsIsInTheTreeAndNotDrawn(t *testing.T) {
 
 			box.Append(after)
 			d.Layout(size)
-			assert.Equal(t, below.W-9, after.Box().W, "shown again outside")
+			assert.Equal(t, below.W-9, d.BorderBox(after).W, "shown again outside")
 		})
 	}
 }
@@ -54,7 +54,7 @@ func TestWhatACanvasAFrameOrAnSvgHoldsIsInTheTreeAndNotDrawn(t *testing.T) {
 func assertCovered(t *testing.T, d *Document, n *Node) {
 	t.Helper()
 	data := dom.Data(n)
-	assert.Zero(t, n.Box())
+	assert.Zero(t, d.BorderBox(n))
 	assert.Nil(t, data.Style)
 	assert.Nil(t, data.Placed)
 	assert.Zero(t, data.Dirty)

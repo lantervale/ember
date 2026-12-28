@@ -50,7 +50,7 @@ func TestADocumentShowsWebPPicturesByWhatTheyHold(t *testing.T) {
 	sized := func() bool {
 		d.Layout(geom.V2(400, 200))
 		for _, door := range doors {
-			if door.Box().W != 30 || door.Box().H != 20 {
+			if d.BorderBox(door).W != 30 || d.BorderBox(door).H != 20 {
 				return false
 			}
 		}
@@ -83,7 +83,7 @@ func TestAFetchedAnimatedWebPLandsAsAPicture(t *testing.T) {
 	d.Body().Append(img)
 	landed := func() bool {
 		d.Layout(geom.V2(400, 200))
-		return img.Box().W > 16
+		return d.BorderBox(img).W > 16
 	}
 	require.Eventually(t, landed, 5*time.Second, 5*time.Millisecond)
 	assert.Empty(t, d.Warnings())

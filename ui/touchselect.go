@@ -190,7 +190,7 @@ func (d *Document) placeHandles() {
 // none.
 func (d *Document) handleAt(at geom.Vec2) int {
 	for i, h := range d.touchSel.handles {
-		if h != nil && h.Box().Contains(at) {
+		if h != nil && dom.BorderBoxOf(h).Contains(at) {
 			return i + 1
 		}
 	}

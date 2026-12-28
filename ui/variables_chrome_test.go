@@ -127,7 +127,7 @@ func TestVariablesSettleAsChromesProperties(t *testing.T) {
 			}
 			width, err := strconv.ParseFloat(strings.TrimSuffix(styles[3]["width"], "px"), 64)
 			require.NoError(t, err)
-			assert.InDelta(t, width, p.inner.Box().W, 0.01, "the inner box's width")
+			assert.InDelta(t, width, p.doc.BorderBox(p.inner).W, 0.01, "the inner box's width")
 		})
 	}
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -45,8 +46,8 @@ func TestChoosingAnItemByKeysChangesThePopUp(t *testing.T) {
 func TestAPopUpIsEmberUIsButtonWithItsChevron(t *testing.T) {
 	p := kit.PopUp(0, shapes())
 	show(t, p)
-	assert.InDelta(t, 25, p.Box().H, 0.5, "a 13-point line, 4 padding, a border")
+	assert.InDelta(t, 25, dom.BorderBoxOf(p).H, 0.5, "a 13-point line, 4 padding, a border")
 	wide := kit.PopUp(0, []string{"Rectangle with a long name"})
 	show(t, wide)
-	assert.Greater(t, wide.Box().W, p.Box().W, "as wide as its widest item and the chevron's room")
+	assert.Greater(t, dom.BorderBoxOf(wide).W, dom.BorderBoxOf(p).W, "as wide as its widest item and the chevron's room")
 }

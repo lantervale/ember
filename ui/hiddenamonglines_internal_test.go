@@ -26,7 +26,7 @@ func TestAHiddenElementBreaksNoLineBesideABlock(t *testing.T) {
 
 		d.Layout(size)
 
-		assert.Equal(t, before.Box().Y, after.Box().Y, name)
-		assert.Equal(t, before.Box().X+before.Box().W, after.Box().X, name)
+		assert.Equal(t, d.BorderBox(before).Y, d.BorderBox(after).Y, name)
+		assert.Equal(t, d.BorderBox(before).X+d.BorderBox(before).W, d.BorderBox(after).X, name)
 	}
 }

@@ -94,7 +94,7 @@ func TestAViewportScrollsAsFarAsChromes(t *testing.T) {
 			got := ui.ScrollSize(d, d.HTML())
 			assert.InDelta(t, want[0], got.X, 1, "scrollWidth (Chrome %v)", want)
 			assert.InDelta(t, want[1], got.Y, 1, "scrollHeight (Chrome %v)", want)
-			assert.InDelta(t, want[5], -d.HTML().Box().Y, 1, "scrolled to its end (Chrome %v)", want)
+			assert.InDelta(t, want[5], -d.BorderBox(d.HTML()).Y, 1, "scrolled to its end (Chrome %v)", want)
 		})
 	}
 }

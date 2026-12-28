@@ -176,7 +176,7 @@ func TestAPageWithScriptsIsAsOneWithHiddenElementsInTheirPlace(t *testing.T) {
 
 			for i, n := range page.all {
 				at := fmt.Sprintf("seed %d, step %d, %s %d", seed, step, n.TagName(), i)
-				require.Equal(t, like.all[i].Box(), n.Box(), at)
+				require.Equal(t, dom.BorderBoxOf(like.all[i]), dom.BorderBoxOf(n), at)
 				if !page.neverDraws(n) {
 					continue
 				}
@@ -205,9 +205,9 @@ func TestOnlyAnElementOfAPageIsNeverDrawn(t *testing.T) {
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.Positive(t, own.Box().W)
-	assert.Positive(t, fed.Box().W)
-	assert.Zero(t, read.Box())
+	assert.Positive(t, d.BorderBox(own).W)
+	assert.Positive(t, d.BorderBox(fed).W)
+	assert.Zero(t, d.BorderBox(read))
 }
 
 func TestAScriptAddedLaysNothingOutAgain(t *testing.T) {

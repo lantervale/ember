@@ -74,8 +74,8 @@ func TestWillChangeHoldsPlacedBoxesAsInChrome(t *testing.T) {
 		if s.display == "table-row" || s.display == "inline" {
 			continue // Chrome's hold some of them, ember's none yet, as with a real transform or filter
 		}
-		assert.InDelta(t, want[2*i], boxes[2*i].Box().X, uichrome.Tolerance, "fixed in %+v", s)
-		assert.InDelta(t, want[2*i+1], boxes[2*i+1].Box().X, uichrome.Tolerance, "absolute in %+v", s)
+		assert.InDelta(t, want[2*i], d.BorderBox(boxes[2*i]).X, uichrome.Tolerance, "fixed in %+v", s)
+		assert.InDelta(t, want[2*i+1], d.BorderBox(boxes[2*i+1]).X, uichrome.Tolerance, "absolute in %+v", s)
 	}
 }
 

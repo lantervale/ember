@@ -68,8 +68,8 @@ func TestKeyframesInContainerUnitsFollowTheirContainer(t *testing.T) {
 					doc.Layout(geom.V2(1000, 800))
 
 					before, _ := css.ComputedPseudoValue(doc, pseudo, "before", "width")
-					assert.InDelta(t, plain.Box().W, moving.Box().W, 0.01, size)
-					assert.Equal(t, fmt.Sprintf("%vpx", plain.Box().W), before, "::before, %s", size)
+					assert.InDelta(t, doc.BorderBox(plain).W, doc.BorderBox(moving).W, 0.01, size)
+					assert.Equal(t, fmt.Sprintf("%vpx", doc.BorderBox(plain).W), before, "::before, %s", size)
 				}
 			})
 		}
@@ -129,9 +129,9 @@ func TestKeyframesInContainerUnitsFollowAnotherContainer(t *testing.T) {
 	alike := func(want float32, when string) {
 		t.Helper()
 		if want > 0 {
-			assert.InDelta(t, want, plain.Box().W, 0.01, when)
+			assert.InDelta(t, want, l.doc.BorderBox(plain).W, 0.01, when)
 		}
-		assert.InDelta(t, plain.Box().W, moving.Box().W, 0.01, when)
+		assert.InDelta(t, l.doc.BorderBox(plain).W, l.doc.BorderBox(moving).W, 0.01, when)
 	}
 
 	l.frames(1)
@@ -146,7 +146,7 @@ func TestKeyframesInContainerUnitsFollowAnotherContainer(t *testing.T) {
 	for frame := range 30 {
 		l.frames(1)
 		alike(0, fmt.Sprintf("a container that grows, frame %d", frame))
-		widths[moving.Box().W] = true
+		widths[l.doc.BorderBox(moving).W] = true
 	}
 	assert.Greater(t, len(widths), 20, "the container's animation resizes it at each frame")
 

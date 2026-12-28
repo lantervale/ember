@@ -74,7 +74,7 @@ func TestARightClickRunsItsElementsOnContextMenuThenItsAncestors(t *testing.T) {
 	l := liveDoc(t, row)
 	var h heard
 
-	h.press(l, input.MouseRight, leaf.Box().Center())
+	h.press(l, input.MouseRight, l.doc.BorderBox(leaf).Center())
 	h.release(l, input.MouseRight)
 	assert.Equal(t, []string{"slot", "row"}, order, "innermost first, as a DOM contextmenu bubbles")
 	require.Len(t, h.contexts, 1, "one World event")
@@ -82,7 +82,7 @@ func TestARightClickRunsItsElementsOnContextMenuThenItsAncestors(t *testing.T) {
 	assert.Empty(t, l.clicks, "a right click isn't a click")
 
 	order = nil
-	h.press(l, input.MouseRight, leaf.Box().Center(), other.Box().Center())
+	h.press(l, input.MouseRight, l.doc.BorderBox(leaf).Center(), l.doc.BorderBox(other).Center())
 	h.release(l, input.MouseRight)
 	assert.Empty(t, order, "pressed on one element and released on another, it is no right click")
 }
@@ -103,7 +103,7 @@ func slots(t *testing.T) (*live, *ui.Node, *ui.Node, *ui.Node, *[]ui.Event) {
 func TestAPressMovedUnderFourPointsOnADraggableStaysAClick(t *testing.T) {
 	l, source, _, _, got := slots(t)
 	var h heard
-	at := source.Box().Center()
+	at := l.doc.BorderBox(source).Center()
 	h.press(l, input.MouseLeft, at, at.Add(geom.V2(3, 0)))
 	_, dragging := source.Attr("data-dragging")
 	assert.False(t, dragging, "3 points isn't a drag")
@@ -117,7 +117,7 @@ func TestAPressMovedUnderFourPointsOnADraggableStaysAClick(t *testing.T) {
 func TestASlotDraggedOntoATargetIsDroppedThere(t *testing.T) {
 	l, source, target, _, got := slots(t)
 	var h heard
-	from, to := source.Box().Center(), target.Box().Center()
+	from, to := l.doc.BorderBox(source).Center(), l.doc.BorderBox(target).Center()
 	h.press(l, input.MouseLeft, from, from.Add(geom.V2(6, 0)), to)
 	_, dragging := source.Attr("data-dragging")
 	_, over := target.Attr("data-drag-over")
@@ -143,7 +143,7 @@ func TestASlotDraggedOntoATargetIsDroppedThere(t *testing.T) {
 func TestEscapeCancelsADragAndIsNoBack(t *testing.T) {
 	l, source, target, _, got := slots(t)
 	var h heard
-	from, to := source.Box().Center(), target.Box().Center()
+	from, to := l.doc.BorderBox(source).Center(), l.doc.BorderBox(target).Center()
 	h.press(l, input.MouseLeft, from, from.Add(geom.V2(6, 0)), to)
 	in := l.win.Input()
 	in.SetKey(input.KeyEscape, true)
@@ -163,8 +163,8 @@ func TestEscapeCancelsADragAndIsNoBack(t *testing.T) {
 func TestADragReleasedOverNoTargetIsCancelled(t *testing.T) {
 	l, source, _, gap, _ := slots(t)
 	var h heard
-	from := source.Box().Center()
-	h.press(l, input.MouseLeft, from, from.Add(geom.V2(6, 0)), gap.Box().Center())
+	from := l.doc.BorderBox(source).Center()
+	h.press(l, input.MouseLeft, from, from.Add(geom.V2(6, 0)), l.doc.BorderBox(gap).Center())
 	h.release(l, input.MouseLeft)
 	assert.Empty(t, h.drops)
 	assert.Equal(t, []ui.DragEnded{{Source: source}}, h.ends)

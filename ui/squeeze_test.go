@@ -37,7 +37,7 @@ func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
 	d.Body().Append(html.Div(ui.Class("body"), g, html.Div(css.Style("height: 400px; flex: none"))))
 	d.Layout(geom.V2(640, 360))
 	for i := 1; i < len(fields); i++ {
-		above, below := fields[i-1].Box(), fields[i].Box()
+		above, below := d.BorderBox(fields[i-1]), d.BorderBox(fields[i])
 		assert.InDelta(t, above.Y+above.H+4, below.Y, 0.01,
 			"row %d starts a gap under the field above, the grid not squeezed to its labels", i)
 	}

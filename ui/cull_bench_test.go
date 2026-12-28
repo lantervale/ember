@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -189,7 +190,7 @@ func hoverPage(tb testing.TB, sections int, raised bool) (*world.World, *platfor
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(3)
-	ui.ScrollTo(doc, doc.HTML(), geom.V2(0, links[0].Box().Y-100))
+	ui.ScrollTo(doc, doc.HTML(), geom.V2(0, doc.BorderBox(links[0]).Y-100))
 	w.RunFrames(2)
 
 	return w, win, links
@@ -209,7 +210,7 @@ func BenchmarkLongPageHoverFrame(b *testing.B) {
 			w, win, links := hoverPage(b, 1000, page.raised)
 			at := [2]geom.Vec2{}
 			for i, link := range links {
-				r := link.Box()
+				r := dom.BorderBoxOf(link)
 				at[i] = geom.V2(r.X+r.W/2, r.Y+r.H/2)
 			}
 			vertices := 0

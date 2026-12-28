@@ -31,7 +31,7 @@ func BenchmarkTableScrolling(b *testing.B) {
 		content, _ := list(15000)
 		sc := kit.Scroll(css.Style("height: 400px"), content)
 		f := frame(sc)
-		f.run(b, wheeling(f, sc.Box().Center()))
+		f.run(b, wheeling(f, f.doc.BorderBox(sc).Center()))
 	})
 	b.Run("table/5000", func(b *testing.B) {
 		var rows []*ui.Node
@@ -42,6 +42,6 @@ func BenchmarkTableScrolling(b *testing.B) {
 			kit.TableColumn("Size", kit.ColumnWidth(70), kit.ColumnAlign("right")),
 			kit.TableColumn("Kind", kit.ColumnWidth(90))}, rows, css.Style("height: 400px; width: 500px"))
 		f := frame(t)
-		f.run(b, wheeling(f, t.Box().Center()))
+		f.run(b, wheeling(f, f.doc.BorderBox(t).Center()))
 	})
 }

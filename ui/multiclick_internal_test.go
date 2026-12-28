@@ -33,7 +33,7 @@ func clicking(t *testing.T, field *Node) clicker {
 func (c clicker) at(i int, dx float32, line int) geom.Vec2 {
 	c.t.Helper()
 	b := c.d.tree.Of[c.field]
-	r, content := c.field.Box(), b.ContentRect()
+	r, content := c.d.BorderBox(c.field), b.ContentRect()
 	if a, ok := c.m.Layout.(*area); ok {
 		row := a.Row(line)
 		return geom.V2(r.X+content.X+row.X+c.m.Layout.X(i)+dx, r.Y+content.Y+row.Y+row.H/2)

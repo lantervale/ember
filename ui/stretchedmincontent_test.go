@@ -63,7 +63,7 @@ func TestAColumnFlexItemsContentMinHeightIsMeasuredAtItsStretchedWidth(t *testin
 
 			d.Layout(geom.V2(800, 600))
 
-			box := picture.Box()
+			box := d.BorderBox(picture)
 			assert.Equal(t, c.want, geom.V2(box.W, box.H))
 		})
 	}

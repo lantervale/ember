@@ -19,18 +19,18 @@ type element struct {
 // padding included.
 func (e element) size(doc *ui.Document) (int, int) {
 	doc.Layout(geom.V2(float32(e.w), 4000))
-	return e.w, int(math.Ceil(float64(bottom(doc.Body()))))
+	return e.w, int(math.Ceil(float64(bottom(doc, doc.Body()))))
 }
 
-// bottom is the lowest edge of n and everything under it.
-func bottom(n *ui.Node) float32 {
-	b := n.Box()
+// bottom is the lowest edge of n, a node of doc, and everything under it.
+func bottom(doc *ui.Document, n *ui.Node) float32 {
+	b := doc.BorderBox(n)
 	low := b.Y + b.H
 	if b.H == 0 {
 		low = 0
 	}
 	for _, c := range n.Children() {
-		low = max(low, bottom(c))
+		low = max(low, bottom(doc, c))
 	}
 	return low
 }

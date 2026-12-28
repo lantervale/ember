@@ -59,14 +59,14 @@ i { display: block; width: 1px; height: 1px; }
 func (p *snapPage) at() float32 { return p.doc.Scroll(p.list).Y }
 
 func (p *snapPage) wheel(d geom.Vec2) {
-	p.in.SetMouse(p.list.Box().Center())
+	p.in.SetMouse(p.doc.BorderBox(p.list).Center())
 	p.w.RunFrames(1)
 	p.in.AddWheel(d)
 	p.w.RunFrames(1)
 }
 
 func (p *snapPage) trackpad(d geom.Vec2) {
-	p.in.SetMouse(p.list.Box().Center())
+	p.in.SetMouse(p.doc.BorderBox(p.list).Center())
 	p.w.RunFrames(1)
 	p.in.AddPreciseWheel(d)
 	p.w.RunFrames(1)
@@ -128,7 +128,7 @@ func TestPageKeysSnapAPageAheadAndGlide(t *testing.T) {
 
 func TestAClickHeldOnTheTrackSnapsOnceLetGo(t *testing.T) {
 	p := newSnapPage(t, "#list { scroll-snap-type: y mandatory; }")
-	l := p.list.Box()
+	l := p.doc.BorderBox(p.list)
 	p.in.SetMouse(geom.V2(l.X+l.W-5, l.Y+l.H-5))
 	p.w.RunFrames(1)
 	p.in.SetMouseButton(input.MouseLeft, true)
@@ -359,7 +359,7 @@ i { display: block; width: 1px; height: 1px; }
 	doc.SetScroll(g, geom.V2(280, 210))
 	w.RunFrames(2)
 	assert.Equal(t, geom.V2(300, 200), doc.Scroll(g))
-	mark := func(n *ui.Node) geom.Vec2 { b := n.Children()[0].Box(); return geom.V2(b.W, b.H) }
+	mark := func(n *ui.Node) geom.Vec2 { b := doc.BorderBox(n.Children()[0]); return geom.V2(b.W, b.H) }
 	assert.Equal(t, geom.V2(1, 1), mark(row), "the row, first at 200 on y, is aligned on y alone")
 	assert.Equal(t, geom.V2(2, 2), mark(cell), "the cell at 200 too is snapped on both")
 }
@@ -448,21 +448,21 @@ func TestScrollStateAnswersSnappedAndScrolled(t *testing.T) {
 	snapped := func() []float32 {
 		var out []float32
 		for _, l := range p.labels[:4] {
-			out = append(out, l.Box().W+l.Box().H*10)
+			out = append(out, p.doc.BorderBox(l).W+p.doc.BorderBox(l).H*10)
 		}
 		return out
 	}
 	assert.Equal(t, []float32{12, 21, 21, 21}, snapped(), "the first item is snapped at the first layout")
-	assert.InDelta(t, 5, mark.Box().W, 0.01, "nothing scrolled by the user yet")
+	assert.InDelta(t, 5, p.doc.BorderBox(mark).W, 0.01, "nothing scrolled by the user yet")
 	p.doc.SetScroll(p.list, geom.V2(0, 70))
 	p.w.RunFrames(2)
 	assert.Equal(t, []float32{21, 12, 21, 21}, snapped(), "the second, once scrolled to it")
-	assert.InDelta(t, 5, mark.Box().W, 0.01, "SetScroll is no relative scroll")
+	assert.InDelta(t, 5, p.doc.BorderBox(mark).W, 0.01, "SetScroll is no relative scroll")
 	p.doc.ScrollBy(p.list, geom.V2(0, 10))
 	p.w.RunFrames(2)
-	assert.InDelta(t, 3, mark.Box().W, 0.01, "ScrollBy down")
+	assert.InDelta(t, 3, p.doc.BorderBox(mark).W, 0.01, "ScrollBy down")
 	p.wheel(geom.V2(0, -1))
 	p.w.RunFrames(40)
-	assert.InDelta(t, 4, mark.Box().W, 0.01, "the wheel up")
+	assert.InDelta(t, 4, p.doc.BorderBox(mark).W, 0.01, "the wheel up")
 	require.Empty(t, p.doc.Warnings())
 }

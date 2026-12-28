@@ -35,7 +35,7 @@ func TestAnEmOfAKeyframeIsOfTheFontShown(t *testing.T) {
 
 			ember.New().AddEntities(win).RunFrames(2)
 
-			assert.InDelta(t, c.want, moved.Box().W, 0.01)
+			assert.InDelta(t, c.want, d.BorderBox(moved).W, 0.01)
 		})
 	}
 }
