@@ -11,7 +11,7 @@ import "iter"
 // ask once for a loop over them, which may take them out as it goes:
 //
 //	for _, c := range n.Children() {
-//		n.Remove(c)
+//		c.Remove()
 //	}
 func (n *Node) Children() []*Node {
 	if n.first == nil {

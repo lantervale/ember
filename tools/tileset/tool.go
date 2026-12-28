@@ -365,7 +365,7 @@ func (t *Tool) menus() *ui.Node {
 // Save as… and Quit.
 func (t *Tool) fillFile() {
 	for _, c := range slices.Clone(t.file.Children()) {
-		t.file.Remove(c)
+		c.Remove()
 	}
 	t.file.Append(t.items["open"])
 	t.file.Append(t.recentItems...)
@@ -459,7 +459,7 @@ func (t *Tool) welcomeCard() *ui.Node {
 // fillWelcome lists the tilesets opened last on the start card.
 func (t *Tool) fillWelcome() {
 	for _, c := range slices.Clone(t.welcomeList.Children()) {
-		t.welcomeList.Remove(c)
+		c.Remove()
 	}
 	clear(t.welcomeRows)
 	others := t.others()

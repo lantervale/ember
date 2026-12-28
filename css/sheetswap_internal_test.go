@@ -36,7 +36,7 @@ func TestASheetThatGoesWithWhatItReadUnstylesWhatItStyled(t *testing.T) {
 		},
 		"the element before": {
 			".first ~ p b { color: #f00 }",
-			func(list, first *dom.Node) { list.Remove(first) },
+			func(_, first *dom.Node) { first.Remove() },
 		},
 	} {
 		first, held := el(dom.P, "", "first"), el(dom.B, "")

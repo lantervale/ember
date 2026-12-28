@@ -223,7 +223,7 @@ func bulletStyles() []*Rule {
 	return []*Rule{
 		bullet("disc", "•"),
 		bullet("circle", "◦"),
-		bullet("square", "▪"),
+		bullet("square", "■"),
 		bullet("disclosure-open", "▾"),
 		bullet("disclosure-closed", "▸"),
 	}

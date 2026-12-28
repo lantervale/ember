@@ -311,7 +311,7 @@ func TestASummaryFollowsTheChangesRoundIt(t *testing.T) {
 	l.frames(2)
 	assert.Greater(t, second.Box().Y, text.Box().Y, "a second one stands where it is written")
 
-	n.Remove(first)
+	first.Remove()
 	l.frames(2)
 	assert.Greater(t, text.Box().Y, second.Box().Y, "now the first")
 }

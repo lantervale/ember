@@ -21,12 +21,16 @@ type Rule struct {
 	From, To string
 	// Names are the names moved, each with what it is called in To. A method
 	// is written Type.Method, and becomes a function given its receiver
-	// first. A rule without names moves the folder.
+	// first. A rule without names, nor OnArgument, moves the folder.
 	Names map[string]string
 	// Common are the methods whose name others have too. In a page, which
 	// is read without types, one is only taken for the rule's when it is
 	// called on something named after its type: sheet.Text().
 	Common []string
+	// OnArgument are the methods, each written Type.Method, that took one value and are
+	// now called on it: parent.Remove(child) is child.Remove(). They stay in From, and the
+	// rule names no To.
+	OnArgument []string
 	// Merge is set for a folder that goes into a package that exists.
 	Merge *Merge
 }
@@ -82,18 +86,24 @@ type symbol struct{ path, name string }
 type moves struct {
 	symbols map[symbol]symbol
 	folders []Rule
+	// onArgument are the methods now called on what they took.
+	onArgument map[symbol]bool
 	// left are the packages names leave.
 	left map[string]bool
 }
 
 func movesOf(rules []Rule) moves {
 	all := moves{
-		symbols: map[symbol]symbol{},
-		left:    map[string]bool{},
+		symbols:    map[symbol]symbol{},
+		onArgument: map[symbol]bool{},
+		left:       map[string]bool{},
 	}
 	for _, r := range rules {
 		if r.wholeFolder() {
 			all.folders = append(all.folders, r)
+		}
+		for _, method := range r.OnArgument {
+			all.onArgument[symbol{r.From, method}] = true
 		}
 		for from, to := range r.Names {
 			all.left[r.From] = true
@@ -143,7 +153,7 @@ func (m moves) method(name string) bool {
 	return false
 }
 
-func (r Rule) wholeFolder() bool { return len(r.Names) == 0 }
+func (r Rule) wholeFolder() bool { return len(r.Names) == 0 && len(r.OnArgument) == 0 }
 
 // folder is where the package at importPath goes with its folder, or the
 // folder it is under.

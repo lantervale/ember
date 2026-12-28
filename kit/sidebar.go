@@ -47,7 +47,7 @@ func SetSection(sidebar *ui.Node, title string, items ...*ui.Node) {
 		return
 	}
 	after := slices.Clone(secs[i+1:])
-	sidebar.Remove(secs[i])
+	secs[i].Remove()
 	sidebar.Append(fresh)
 	sidebar.Append(after...)
 }

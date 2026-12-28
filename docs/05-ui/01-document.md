@@ -266,7 +266,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `for d := range n.Descendants()` | all that `n` holds, at any depth, in the order of the page: elements and texts, which `d.IsText()` tells apart. The page may change as it goes: a node taken out before its turn is passed over |
 | `n.Children()` | its children, in a slice of your own |
 | `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. `InsertBefore` puts it exactly there, where `Append` gives a row of a table its `tbody` |
-| `n.Remove(child)` | takes a child out |
+| `n.Remove()` | takes it out of where it is, with all it holds; it can be put back |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
 | `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |
@@ -414,6 +414,30 @@ doc := ui.NewDocument(
 | `web.Fonts(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Images`: a font over `web.MaxFontBytes` (16 MB) or slower than `web.Timeout` is an error. It passes over the modifiers too |
 | `doc.FontsLoading()` | how many fonts are on their way |
 | `doc.FontsReady(families, weight, italic, text)`, `doc.LoadFonts(…)` | whether that text waits for no font, and the same after asking for those it needs: what a browser's `document.fonts.check` and `load` answer |
+
+A font a program holds in memory needs no fetcher: `ui.FontFace(family, files, file)` gives it to the Document under a family name, in Go, and `style.FontFamily` names it. No CSS text and no import of `css`:
+
+[main.go](../../examples/66-font-in-go/main.go)
+
+```
+go run ./examples/66-font-in-go
+```
+
+A font the program does not hold, or one that a sheet's `@font-face` names, goes to `ui.FetchFonts`. Its function is called on the frame, in the middle of a layout, so it must not wait: the bytes it holds come back at once as the first value, and anything slower is the second, a function ember calls off the frame.
+
+```go
+func fonts(url, sheet string, modifiers ui.RequestModifiers) ([]byte, func() ([]byte, error)) {
+	if url == "silk.ttf" {
+		return silkscreen, nil
+	}
+
+	return nil, func() ([]byte, error) {
+		return nil, fmt.Errorf("no font %q", url)
+	}
+}
+```
+
+A face is written as CSS text for now, so a program that fetches fonts imports `css`.
 
 ### Which file, and when
 

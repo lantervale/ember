@@ -164,7 +164,7 @@ func TestAChangeOfATextNodeMakesNoRarePart(t *testing.T) {
 	block.Append(text)
 	text.SetText("two")
 	block.SetAttr("class", "a")
-	block.Remove(text)
+	text.Remove()
 
 	assert.Nil(t, Data(block).rare)
 	assert.Nil(t, Data(text).rare)

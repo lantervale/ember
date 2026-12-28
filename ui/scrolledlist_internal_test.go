@@ -18,7 +18,7 @@ func TestAScrollerThatLeftIsLetGoThoughNothingAsksForTheList(t *testing.T) {
 	d.SetScroll(list, geom.V2(0, 40))
 	assert.Equal(t, []*Node{list}, d.moved, "listed once")
 
-	d.Body().Remove(list)
+	list.Remove()
 	d.stepScrolls()
 	assert.Empty(t, d.moved)
 	assert.False(t, dom.Data(list).Moved())

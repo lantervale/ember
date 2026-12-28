@@ -16,7 +16,7 @@ func TestANodeMovedToAnotherDocumentKeepsTheBoxItsNewOneGaveIt(t *testing.T) {
 	moved := html.Div(css.Style("width: 50px; height: 20px"))
 	from.Body().Append(moved)
 	from.Layout(geom.V2(200, 100))
-	from.Body().Remove(moved)
+	moved.Remove()
 	to.Body().Append(moved)
 	to.Layout(geom.V2(200, 100))
 	from.Layout(geom.V2(200, 100))

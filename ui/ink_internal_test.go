@@ -195,7 +195,7 @@ func changeInk(r *rand.Rand, d *Document, texts, blocks []*Node, size *geom.Vec2
 		return fmt.Sprintf("text %d", at)
 	case k == 6:
 		if block.Parent() != nil {
-			d.Body().Remove(block)
+			block.Remove()
 			return "a block removed"
 		}
 		d.Body().Append(block)
@@ -214,7 +214,7 @@ func changeInk(r *rand.Rand, d *Document, texts, blocks []*Node, size *geom.Vec2
 		return "a scroll of a block"
 	case k == 11:
 		first := block.Children()[0]
-		block.Remove(first)
+		first.Remove()
 		block.Append(first)
 		return "what a block holds first put last"
 	default:

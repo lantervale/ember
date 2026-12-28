@@ -129,11 +129,11 @@ func TestARememberedSizeIsForgotten(t *testing.T) {
 	sizeOf(doc, target)
 	ui.Rendered(doc)
 	target.AddClass("skipped")
-	doc.Body().Remove(target)
+	target.Remove()
 	doc.Body().Append(target)
 	assert.Equal(t, geom.V2(100, 50), sizeOf(doc, target), "kept, put back before a rendering")
 
-	doc.Body().Remove(target)
+	target.Remove()
 	ui.Rendered(doc)
 	doc.Body().Append(target)
 	assert.Equal(t, geom.V2(1, 2), sizeOf(doc, target), "forgotten, out of the Document as a rendering ended")

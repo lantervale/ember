@@ -242,7 +242,12 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 	}
 	size := geom.V2(400, 300)
 	srv, requests := uichrome.Serve(t, build(), files, 0)
-	s := uichrome.Open(t, srv.URL, size, 1)
+	s := uichrome.Open(t, "about:blank", size, 1)
+	s.FastConnection()
+	s.Navigate(srv.URL)
+	var connection string
+	s.Eval(`navigator.connection.effectiveType`, &connection)
+	require.Equal(t, "4g", connection, "on a slower one Chrome loads from further away")
 	settle := func() []string {
 		s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 300))))`, nil)
 		got := slices.Clone(requests())
