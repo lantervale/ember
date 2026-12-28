@@ -1909,6 +1909,9 @@ type Image struct {
 	// Fades are a cross-fade()'s pictures, in order, none for any other
 	// image.
 	Fades []Fade
+	// Filters are the filters of a filter() the picture is shown through,
+	// none for any other image.
+	Filters []Filter
 	// Fallback is the colour an image() shows while its picture is not
 	// there, as a gradient of that one colour; nil for none.
 	Fallback *Gradient

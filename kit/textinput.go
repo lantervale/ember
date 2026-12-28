@@ -11,7 +11,13 @@ import (
 // holding text. the old ember/ui's options are args here: Password, Search,
 // ReadOnly, MaxLength, and ui.Placeholder.
 func TextInput(text string, args ...ui.Arg) *ui.Node {
-	return newLine(append([]ui.Arg{ui.Type("text"), ui.Class("kit-text-input"), ui.Value(text)}, args...)...)
+	own := []ui.Arg{
+		ui.Type("text"),
+		ui.Class("kit-text-input"),
+		ui.Value(text),
+	}
+
+	return newLine(textInputStyle, append(own, args...)...)
 }
 
 // Password hides a TextInput's text behind bullets and never copies it.
@@ -20,7 +26,12 @@ func Password() ui.Arg { return ui.Type("password") }
 // Search makes a TextInput a search field: "Search" while it is empty
 // unless a placeholder says otherwise, and Escape empties it.
 func Search() ui.Arg {
-	return args{ui.Type("search"), ui.Class("kit-search"), ui.Placeholder("Search")}
+	return args{
+		ui.Type("search"),
+		ui.Class("kit-search"),
+		ui.BaseStyle(searchStyle),
+		ui.Placeholder("Search"),
+	}
 }
 
 // args are several args given as one.
@@ -46,9 +57,19 @@ func MaxLength(n int) ui.Arg { return ui.Attr("maxlength", strconv.Itoa(n)) }
 // input's id, else its placeholder's slug, else "kit-search". args go on the
 // input; the button clears the input beside it, by its id when args give one.
 func SearchField(text string, args ...ui.Arg) *ui.Node {
-	in := TextInput(text, append([]ui.Arg{Search()}, args...)...)
-	clearButton := newPress(pressStyle, ui.Type("reset"), ui.Class("kit-search-clear"), ui.Attr("aria-label", "clear"),
-		ui.TabIndex(-1), ui.Text("×"))
+	own := []ui.Arg{
+		Search(),
+		ui.BaseStyle(clearableStyle),
+	}
+	in := TextInput(text, append(own, args...)...)
+	clearButton := newPress(
+		searchClearStyle,
+		ui.Type("reset"),
+		ui.Class("kit-search-clear"),
+		ui.Attr("aria-label", "clear"),
+		ui.TabIndex(-1),
+		ui.Text("×"),
+	)
 	if in.ID() != "" {
 		clearButton.SetAttr("aria-controls", in.ID())
 	}
@@ -62,7 +83,14 @@ func SearchField(text string, args ...ui.Arg) *ui.Node {
 	if name == "" {
 		name = "search"
 	}
-	return newText(ui.Class("kit-search-field"), ui.Attr("data-name", name), in, clearButton)
+
+	return newText(
+		ui.Class("kit-search-field"),
+		ui.BaseStyle(searchFieldStyle),
+		ui.Attr("data-name", name),
+		in,
+		clearButton,
+	)
 }
 
 // SearchInput is a SearchField's input, whose value and events the

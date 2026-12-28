@@ -399,7 +399,8 @@ func (i *Image) equal(o *Image) bool {
 	sameSource := i.Source == o.Source && i.Text == o.Text
 	sameSize := i.Density == o.Density && i.Slice == o.Slice
 	return sameSource && sameSize && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
-		i.Fallback.equal(o.Fallback) && sameSliceFunc(i.Fades, o.Fades, (*Fade).equal)
+		i.Fallback.equal(o.Fallback) && sameSliceFunc(i.Fades, o.Fades, (*Fade).equal) &&
+		sameSlice(i.Filters, o.Filters)
 }
 
 func (g *Gradient) equal(o *Gradient) bool {

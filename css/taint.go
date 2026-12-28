@@ -38,7 +38,7 @@ func anyTainted(v []Component) bool {
 
 // urlTainted reports whether a url in v is read from a tainted part:
 // a url token or a url() or src() function tainted or holding a taint,
-// or a string of image-set() or image() tainted; under marks v as
+// or a string of image-set(), image() or filter() tainted; under marks v as
 // inside a tainted component.
 func urlTainted(v []Component, under bool) bool {
 	for _, c := range v {
@@ -52,7 +52,7 @@ func urlTainted(v []Component, under bool) bool {
 			if inside || anyTainted(c.Args) {
 				return true
 			}
-		case c.Kind == Function && (isImageSet(c) || isFn(c, "image")):
+		case c.Kind == Function && (isImageSet(c) || isFn(c, "image") || isFilterImage(c)):
 			if stringTainted(c.Args, inside) {
 				return true
 			}

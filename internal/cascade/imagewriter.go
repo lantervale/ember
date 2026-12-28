@@ -43,6 +43,8 @@ type ImageElement interface {
 	values.ElementUnits
 	// Length is a specified length worked out on the element.
 	Length(s values.Size) computed.Length
+	// Filters are filter functions worked out on the element.
+	Filters(list []values.Filter) []computed.Filter
 	// CurrentColor is the element's colour.
 	CurrentColor() color.Color
 	// Dark says whether the element draws in the dark scheme.
