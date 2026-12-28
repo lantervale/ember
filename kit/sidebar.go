@@ -13,7 +13,11 @@ import (
 // Enter, a double click or South emit ui.Submitted. Class "kit-places" is
 // The old ember/ui's file-dialog look.
 func Sidebar(sections ...*ui.Node) *ui.Node {
-	s := newBox(ui.Class("kit-sidebar"), ui.Attr("role", "listbox"))
+	s := newBox(
+		ui.Class("kit-sidebar"),
+		ui.BaseStyle(sidebarStyle),
+		ui.Attr("role", "listbox"),
+	)
 	s.Append(sections...)
 	return s
 }
@@ -21,9 +25,19 @@ func Sidebar(sections ...*ui.Node) *ui.Node {
 // SidebarSection is a sidebar's section: title, shown in capitals, then
 // items; no title, no heading.
 func SidebarSection(title string, items ...*ui.Node) *ui.Node {
-	sec := newBox(ui.Class("kit-sidebar-section"), ui.Attr("role", "group"), ui.Attr("aria-label", title))
+	sec := newBox(
+		ui.Class("kit-sidebar-section"),
+		ui.BaseStyle(sidebarSectionStyle),
+		ui.Attr("role", "group"),
+		ui.Attr("aria-label", title),
+	)
 	if title != "" {
-		sec.Append(newBox(ui.Class("kit-sidebar-title"), ui.Text(title)))
+		heading := newBox(
+			ui.Class("kit-sidebar-title"),
+			ui.BaseStyle(sidebarTitleStyle),
+			ui.Text(title),
+		)
+		sec.Append(heading)
 	}
 	sec.Append(items...)
 	return sec
@@ -32,8 +46,14 @@ func SidebarSection(title string, items ...*ui.Node) *ui.Node {
 // SidebarItem is a sidebar's place reading text; args go on it, such as
 // an Icon before the text.
 func SidebarItem(text string, args ...ui.Arg) *ui.Node {
-	return newBox(append([]ui.Arg{ui.Class("kit-sidebar-item"), ui.Attr("role", "option"),
-		newText(ui.Class("kit-sidebar-label"), ui.Text(text))}, args...)...)
+	own := []ui.Arg{
+		ui.Class("kit-sidebar-item"),
+		ui.BaseStyle(sidebarItemStyle),
+		ui.Attr("role", "option"),
+		newText(ui.Class("kit-sidebar-label"), ui.Text(text)),
+	}
+
+	return newBox(append(own, args...)...)
 }
 
 // SetSection replaces sidebar's section titled title with one of items,

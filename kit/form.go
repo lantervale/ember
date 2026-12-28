@@ -28,7 +28,12 @@ func Field(label string, field *ui.Node) *ui.Node {
 	if control.ID() == "" {
 		control.SetID(automation.Slug(label))
 	}
-	text := newLabel(ui.Class("kit-label", "kit-form-label"), ui.For(control.ID()), ui.Text(label))
+	text := newLabel(
+		ui.Class("kit-label", "kit-form-label"),
+		ui.BaseStyle(labelStyle),
+		ui.For(control.ID()),
+		ui.Text(label),
+	)
 	return newBox(ui.Class("kit-form-row"), text, field)
 }
 
