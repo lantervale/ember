@@ -966,6 +966,9 @@ func trackSize(c Component) error {
 }
 
 func checkTracks(v []Component) error {
+	if len(v) == 0 {
+		return errors.New("expected tracks")
+	}
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return nil
 	}
