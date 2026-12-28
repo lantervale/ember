@@ -4,10 +4,6 @@ import (
 	"slices"
 	"unicode"
 	"unicode/utf8"
-
-	"golang.org/x/image/font"
-	"golang.org/x/image/font/sfnt"
-	"golang.org/x/image/math/fixed"
 )
 
 // Glyph is a glyph of a shaped run, in the font's units.
@@ -199,7 +195,6 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 	}
 	b.substitute()
 	b.hideIgnorables()
-	ppem := fixed.I(int(f.upem))
 	for i := range b.glyphs {
 		g := &b.glyphs[i]
 		if a, ok := b.advance(g.ID); ok {
@@ -216,13 +211,7 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 		b.run(l)
 	}
 	if p.KernTable() {
-		for i := 1; i < len(b.glyphs); i++ {
-			k, err := f.src.Kern(&f.buf, sfnt.GlyphIndex(b.glyphs[i-1].ID), sfnt.GlyphIndex(b.glyphs[i].ID), ppem,
-				font.HintingNone)
-			if err == nil {
-				b.glyphs[i-1].Advance += int32(k >> 6)
-			}
-		}
+		b.kernByTable()
 	}
 	switch p.shaper { //nolint:exhaustive // the shapers that zero marks late
 	case defaultShaper, arabicShaper, thaiShaper, hebrewShaper:

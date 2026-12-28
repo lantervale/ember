@@ -2517,6 +2517,7 @@ func (p *painter) fragment(at geom.Vec2, f *box.Fragment, st *computed.Computed,
 	if c, ok := p.fonts.(capsFonts); ok {
 		font = c.Caps(font, shown)
 	}
+	font.Backwards = true
 	runs := font.SmallCaps(shown)
 	if runs == nil {
 		runs = []computed.CapsRun{{Text: shown, Font: font}}

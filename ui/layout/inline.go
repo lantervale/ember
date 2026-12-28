@@ -791,7 +791,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 		if whole && c.amid(fonts, k) {
 			lead, before := beside(c.pieces, k, -1, p.whole)
 			trail, after := beside(c.pieces, k, 1, p.whole)
-			w := wf.AdvanceAmid(r.st.Font, text, lead, trail, before, after)
+			w := wf.AdvanceAmid(c.fontOf(p), text, lead, trail, before, after)
 			p.width = w + r.st.SpacingAfter(c.textBefore(k), text)
 			p.unmeasured = false
 			if p.unspaced {
@@ -804,7 +804,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 			continue
 		}
 		if p.unmeasured {
-			p.width = advance(fonts, r.st, text) + r.st.SpacingAfter(c.textBefore(k), text)
+			p.width = c.advanceOf(p, text) + r.st.SpacingAfter(c.textBefore(k), text)
 			p.unmeasured = false
 			if p.unspaced {
 				p.width -= r.st.WordGap()
@@ -825,10 +825,34 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 		// break-all is measured within it.
 		rs := []rune(r.text)
 		from, to := min(int(p.at), len(rs)), min(int(end), len(rs))
-		own := cf.AdvanceIn(r.st.Font, text, string(rs[max(0, from-contextRunes):from]),
+		own := cf.AdvanceIn(c.fontOf(p), text, string(rs[max(0, from-contextRunes):from]),
 			string(rs[to:min(len(rs), to+contextRunes)]))
-		p.width += cf.AdvanceIn(r.st.Font, text, before, after) - own
+		p.width += cf.AdvanceIn(c.fontOf(p), text, before, after) - own
 	}
+}
+
+// fontOf is the font piece p is measured in.
+func (c *inlineContent) fontOf(p *piece) computed.Font {
+	return shownFont(c.runs[p.run].st, p.level)
+}
+
+// shownFont is st's font for text at a bidi level, an odd one shown from
+// its last character to its first.
+func shownFont(st *computed.Computed, level bidi.Level) computed.Font {
+	font := st.Font
+	font.Backwards = level%2 == 1
+
+	return font
+}
+
+// advanceOf is advance for the text of piece p.
+func (c *inlineContent) advanceOf(p *piece, text string) float32 {
+	st := c.runs[p.run].st
+	if st.Stands() {
+		return advance(c.fonts, st, text)
+	}
+
+	return c.fonts.Advance(c.fontOf(p), text)
 }
 
 // markLigated marks space k, shaped between lead and trail, ligated where a ligature
@@ -847,8 +871,7 @@ func (c *inlineContent) markLigated(fonts box.Fonts, k int, lead, trail, before,
 	if next == len(c.pieces) || c.pieces[next].run != p.run {
 		return
 	}
-	font := c.runs[p.run].st.Font
-	if _, starts := cf.Carets(font, unshown(p.text), lead, trail, before, after); starts[0] {
+	if _, starts := cf.Carets(c.fontOf(p), unshown(p.text), lead, trail, before, after); starts[0] {
 		return
 	}
 	prev := k - 1
@@ -861,7 +884,7 @@ func (c *inlineContent) markLigated(fonts box.Fonts, k int, lead, trail, before,
 	w := c.pieces[prev]
 	wLead, wBefore := beside(c.pieces, prev, -1, w.whole)
 	wTrail, wAfter := beside(c.pieces, prev, 1, w.whole)
-	_, starts := cf.Carets(c.runs[w.run].st.Font, unshown(w.text), wLead, wTrail, wBefore, wAfter)
+	_, starts := cf.Carets(c.fontOf(&w), unshown(w.text), wLead, wTrail, wBefore, wAfter)
 	p.ligated = !slices.Contains(starts[1:len(starts)-1], true)
 }
 
@@ -908,6 +931,30 @@ func (c *inlineContent) shapingRuns() {
 			}
 		case newline, atomic, marker, tab:
 			open = false
+		}
+	}
+	c.leaveEndSpaces()
+}
+
+// leaveEndSpaces takes the spaces that collapse at the content's end and before a forced
+// break out of the text shaped as one: Chrome removes them before it shapes, so the word
+// they follow is not kerned with them.
+func (c *inlineContent) leaveEndSpaces() {
+	atEnd := true
+	for k := len(c.pieces) - 1; k >= 0; k-- {
+		p := &c.pieces[k]
+		switch p.kind {
+		case newline:
+			atEnd = true
+		case word, atomic, marker, tab:
+			atEnd = false
+		case gap:
+			if !atEnd || !collapses(c.runs[p.run].st.WhiteSpace) || p.wide {
+				atEnd = false
+				continue
+			}
+			p.whole = 0
+		case edge, breakHere, emergency, anchor, softHyphen:
 		}
 	}
 }
@@ -1543,7 +1590,7 @@ func (c *inlineContent) graphemes(fonts box.Fonts, st *computed.Computed, i int,
 	var starts []bool
 	cf, carets := fonts.(box.CaretFonts)
 	if carets = carets && !st.Stands() && unshown(s) == s; carets {
-		xs, starts = cf.Carets(st.Font, s, "", "", "", "")
+		xs, starts = cf.Carets(shownFont(st, level), s, "", "", "", "")
 	}
 	first := len(c.pieces)
 	spaced := spacedEnds(c.textBefore(first), s)
@@ -2653,10 +2700,9 @@ func (c *inlineContent) cutStartOf(k int) float32 {
 		return p.cutStart
 	}
 	wf, _ := c.fonts.(box.WholeFonts)
-	r := c.runs[p.run]
 	lead, before := beside(c.pieces, k, -1, p.whole)
 	trail, after := beside(c.pieces, k, 1, p.whole)
-	p.cutStart = wf.AdvanceAmid(r.st.Font, unshown(p.text), "", trail, before+lead, after) - p.shaped
+	p.cutStart = wf.AdvanceAmid(c.fontOf(p), unshown(p.text), "", trail, before+lead, after) - p.shaped
 	p.cutLater = false
 
 	return p.cutStart

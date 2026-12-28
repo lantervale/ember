@@ -83,7 +83,7 @@ func (c *inlineContent) splitStart(k int) float32 {
 		return 0
 	}
 
-	font := c.runs[p.run].st.Font
+	font := c.fontOf(p)
 
 	return fonts.AdvanceAmid(font, p.text, "", trail, lead, "") - width
 }
@@ -101,7 +101,7 @@ func (c *inlineContent) cutEndOf(k int) float32 {
 		return 0
 	}
 
-	font := c.runs[p.run].st.Font
+	font := c.fontOf(p)
 
 	return fonts.AdvanceAmid(font, p.text, lead, "", "", trail) - width
 }

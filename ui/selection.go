@@ -305,7 +305,9 @@ func (d *Document) edges(m *runMap, b *box.Box, k int) []float32 {
 	if st.Mode.Vertical() {
 		length = frag.Rect.H
 	}
-	carets, _ := d.fonts.Carets(st.Font, text, frag.Lead, frag.Trail, frag.Before, frag.After)
+	font := st.Font
+	font.Backwards = frag.RTL
+	carets, _ := d.fonts.Carets(font, text, frag.Lead, frag.Trail, frag.Before, frag.After)
 	advance := func(_, n int) float32 { return carets[n] }
 	switch {
 	case st.Combine && st.Mode.Vertical():
