@@ -543,13 +543,17 @@ func bodyOf(root *dom.Node) *dom.Node {
 }
 
 // build makes the node of an element and its subtree, nil for display: contents (whose
-// children the parent takes).
+// children the parent takes). One of display: none has a node and an empty box, and what it
+// holds has neither: it has no style.
 func (t *tree) build(e *dom.Node, parent *node) *node {
 	if n := t.kept(e, parent); n != nil {
 		t.adopt(n, parent)
 		return n
 	}
 	n := t.element(e, parent)
+	if n.box.Style.Display == computed.DisplayNone {
+		return n
+	}
 	if n.ranged() {
 		n.natural = rangeNatural(n.box.Style)
 	}
@@ -1818,7 +1822,7 @@ func firstLine(b *box.Box, at geom.Vec2) (box.Fragment, geom.Vec2, bool) {
 // keepLayout places every box without rounding. In a kept layout a node untouched by
 // this one, laid and placed as the last one left it, is still: its subtree stands as the
 // last placing left it, and the passes after leave it alone.
-func (t *tree) keepLayout(n *node) { t.keepIn(n, point{}, false) }
+func (t *tree) keepLayout(n *node) { t.keepIn(n, point{}) }
 
 // stillAt reports whether n, placed at at as laid u, is still in this layout, and
 // notes both for the next.
@@ -1836,9 +1840,7 @@ func (n *node) moved() {
 	n.at = point{none, none}
 }
 
-// keepIn is keepLayout under a display: none ancestor when hidden, where out-of-flow
-// boxes take their parent's place too, as no containing block places them.
-func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
+func (t *tree) keepIn(n *node, cumulative point) {
 	u := n.laid()
 	at := point{cumulative.x + n.unrounded.location.x, cumulative.y + n.unrounded.location.y}
 	if t.stillAt(n, at, u) {
@@ -1850,18 +1852,17 @@ func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
 	if n.frag != nil {
 		n.frag = nil
 	}
-	hidden = hidden || n.st.Display == computed.DisplayNone
-	if n.columns != nil && !hidden {
+	if n.columns != nil && n.st.Display != computed.DisplayNone {
 		t.keepColumns(n)
 		return
 	}
 	for _, c := range n.kids {
-		if hidden || !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
-			t.keepIn(c, n.absolute, hidden)
+		if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
+			t.keepIn(c, n.absolute)
 		}
 	}
 	for _, c := range n.hoisted {
-		t.keepIn(c, n.absolute, hidden)
+		t.keepIn(c, n.absolute)
 		if !c.still {
 			t.strayUnder(n, c)
 		}
