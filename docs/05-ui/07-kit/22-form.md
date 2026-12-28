@@ -21,6 +21,8 @@ kit.SetFieldWidth(settings, 120) // every field 120 points; 0 stretches them aga
 kit.FieldLabel(field)            // the label of field's row
 ```
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. So does a width a program gives a field.
+
 | CSS | |
 |---|---|
 | `.kit-form` | the grid of labels beside fields |
