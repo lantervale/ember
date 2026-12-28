@@ -40,7 +40,7 @@ func (x *index) indexCounted(sel selectors.Selector, ri int) {
 	selectors.CountedReads(sel, func(on []*selectors.Compound) {
 		compound := on[len(on)-1]
 		read := countedRead{
-			states:  compound.StatesRead(),
+			states:  selectors.StatesRead(compound),
 			on:      on,
 			subject: selectors.SubjectCompound(sel),
 			rule:    ri,
@@ -51,7 +51,7 @@ func (x *index) indexCounted(sel selectors.Selector, ri int) {
 			read.keys = append(read.keys, k)
 		}
 		selectors.Keys(*compound, add)
-		if compound.HoldsHas() {
+		if selectors.HoldsHas(compound) {
 			add(":has")
 		}
 

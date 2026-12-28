@@ -380,7 +380,7 @@ func (x *index) indexHas(sel selectors.Selector, needs []uint32, ri int) {
 			selectors.CountedReads(r, func(on []*selectors.Compound) {
 				counted := on[len(on)-1]
 				selectors.Keys(*counted, func(k string) { x.hasAway[k] = true })
-				x.hasAwayStates |= counted.StatesRead()
+				x.hasAwayStates |= selectors.StatesRead(counted)
 			})
 			x.hasStates |= h.states
 			x.has = append(x.has, h)

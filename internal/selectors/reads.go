@@ -27,7 +27,7 @@ func readsFrom(s Selector, outer []*Compound, apart, beside bool,
 		if i < len(s.combinators) {
 			on, away, before = on[len(outer):], true, s.combinators[i].Sibling()
 		}
-		states := c.StatesRead()
+		states := StatesRead(c)
 		for j := range c.pseudos {
 			p := &c.pseudos[j]
 			for _, n := range p.Nested() {
@@ -41,7 +41,7 @@ func readsFrom(s Selector, outer []*Compound, apart, beside bool,
 }
 
 // StatesRead are the states c's own pseudo-classes test, not those of the selectors they hold.
-func (c *Compound) StatesRead() dom.State {
+func StatesRead(c *Compound) dom.State {
 	var states dom.State
 	for i := range c.pseudos {
 		states |= c.pseudos[i].StatesRead()
@@ -51,7 +51,7 @@ func (c *Compound) StatesRead() dom.State {
 }
 
 // HoldsHas reports whether c has a :has() of its own.
-func (c *Compound) HoldsHas() bool {
+func HoldsHas(c *Compound) bool {
 	return slices.ContainsFunc(c.pseudos, func(p PseudoClass) bool { return p.kind == KindHas })
 }
 
