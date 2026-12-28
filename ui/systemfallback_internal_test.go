@@ -48,17 +48,17 @@ func TestWithoutTheSystemFallbackIdeographsAreMissing(t *testing.T) {
 	d, han, _ := fallingBack(t, ideographs(t), false)
 	f := dom.Data(han).Style.Font
 	assert.False(t, d.face(f).Draws(twoIdeographs))
-	assert.NotEqual(t, float32(32), han.Box().W)
+	assert.NotEqual(t, float32(32), d.BorderBox(han).W)
 }
 
 func TestTheSystemFallbackLaysOutAndDrawsWithTheMachinesFace(t *testing.T) {
 	d, han, mixed := fallingBack(t, ideographs(t), true)
 	f := dom.Data(han).Style.Font
-	assert.InDelta(t, 32, han.Box().W, 0.01, "two ideographs an em wide")
+	assert.InDelta(t, 32, d.BorderBox(han).W, 0.01, "two ideographs an em wide")
 	tf := d.face(f)
 	assert.True(t, tf.Draws(twoIdeographs), "paint draws them with the face layout measured")
 	assert.False(t, tf.Draws("한"), "the machine's faces draw only what layout gave them")
-	assert.Greater(t, mixed.Box().W, float32(16))
+	assert.Greater(t, d.BorderBox(mixed).W, float32(16))
 	assert.Empty(t, d.Warnings())
 }
 

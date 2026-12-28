@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -53,7 +54,7 @@ func TestASliderStepsWithinItsRangeByTheArrows(t *testing.T) {
 func TestAClickPutsTheSliderThere(t *testing.T) {
 	sl := kit.Slider(0, kit.Step(1))
 	s := show(t, sl)
-	r := sl.Box()
+	r := s.doc.BorderBox(sl)
 	s.clickAt(geom.V2(r.X+0.75*r.W, r.Y+r.H/2))
 	v, err := strconv.ParseFloat(s.doc.Value(sl), 64)
 	require.NoError(t, err)
@@ -63,15 +64,15 @@ func TestAClickPutsTheSliderThere(t *testing.T) {
 func TestASliderIsEmberUIsSize(t *testing.T) {
 	sl := kit.Slider(50)
 	show(t, sl)
-	assert.Equal(t, float32(160), sl.Box().W)
-	assert.Equal(t, float32(20), sl.Box().H)
+	assert.Equal(t, float32(160), dom.BorderBoxOf(sl).W)
+	assert.Equal(t, float32(20), dom.BorderBoxOf(sl).H)
 }
 
 func TestDraggingASliderMovesItAndChangesItOnRelease(t *testing.T) {
 	sl := kit.Slider(0, kit.Step(1))
 	s := show(t, sl)
 	changed := watch[ui.Changed](s)
-	r := sl.Box()
+	r := s.doc.BorderBox(sl)
 	s.in.SetMouse(geom.V2(r.X+0.2*r.W, r.Y+r.H/2))
 	s.frames(1)
 	s.in.SetMouseButton(input.MouseLeft, true)
@@ -91,7 +92,7 @@ func TestDraggingASliderMovesItAndChangesItOnRelease(t *testing.T) {
 func TestADraggedSliderPaintsTheFrame(t *testing.T) {
 	sl := kit.Slider(0, kit.Step(1))
 	s := show(t, sl)
-	r := sl.Box()
+	r := s.doc.BorderBox(sl)
 	s.in.SetMouse(geom.V2(r.X+0.2*r.W, r.Y+r.H/2))
 	s.frames(1)
 	s.in.SetMouseButton(input.MouseLeft, true)

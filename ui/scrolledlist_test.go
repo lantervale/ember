@@ -14,7 +14,7 @@ func TestADocumentListsWhatScrolledInTheOrderItFirstDid(t *testing.T) {
 	s := newScroller(t, ui.InstantScrolls())
 	assert.Empty(t, s.doc.Scrolled(), "nothing scrolled yet")
 
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, 1))
 	assert.Equal(t, []*ui.Node{s.list}, s.doc.Scrolled())
 
 	s.doc.SetScroll(s.outer, geom.V2(0, 5))
@@ -31,7 +31,7 @@ func TestAScrollIsUnderWayUntilItsGlideEnds(t *testing.T) {
 	s := newScroller(t)
 	assert.False(t, s.doc.ScrollUnderWay(s.list))
 
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.AddWheel(geom.V2(0, 1))
 	s.w.RunFrames(1)
@@ -44,7 +44,7 @@ func TestAScrollIsUnderWayUntilItsGlideEnds(t *testing.T) {
 
 func TestAScrollIsUnderWayUntilATrackpadsGestureEnds(t *testing.T) {
 	s := newScroller(t)
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.AddPreciseWheel(geom.V2(0, 2.5))
 	s.w.RunFrames(1)
@@ -55,7 +55,7 @@ func TestAScrollIsUnderWayUntilATrackpadsGestureEnds(t *testing.T) {
 
 func TestAScrollIsUnderWayWhileItsThumbIsHeldStill(t *testing.T) {
 	s := newScroller(t)
-	list := s.list.Box()
+	list := s.doc.BorderBox(s.list)
 	grab := geom.V2(list.X+list.W-5, list.Y+9)
 	s.in.SetMouse(grab)
 	s.w.RunFrames(1)

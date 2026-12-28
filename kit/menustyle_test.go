@@ -66,8 +66,8 @@ func TestASubmenuStandsBesideItsItem(t *testing.T) {
 	inner.SetAttr("open", "")
 	show(t, menu)
 
-	assert.InDelta(t, sub.Box().X+sub.Box().W, inner.Box().X, 2)
-	assert.Less(t, inner.Box().Y, sub.Box().Y)
+	assert.InDelta(t, dom.BorderBoxOf(sub).X+dom.BorderBoxOf(sub).W, dom.BorderBoxOf(inner).X, 2)
+	assert.Less(t, dom.BorderBoxOf(inner).Y, dom.BorderBoxOf(sub).Y)
 }
 
 func TestAClosedOrHiddenPartOfAMenuShowsNothing(t *testing.T) {
@@ -81,9 +81,9 @@ func TestAClosedOrHiddenPartOfAMenuShowsNothing(t *testing.T) {
 	d.Body().Append(closed, open)
 	d.Layout(geom.V2(300, 300))
 
-	assert.Zero(t, closed.Box(), "closed, given a display by the program")
-	assert.Zero(t, hidden.Box(), "hidden")
-	assert.NotZero(t, open.Box())
+	assert.Zero(t, d.BorderBox(closed), "closed, given a display by the program")
+	assert.Zero(t, d.BorderBox(hidden), "hidden")
+	assert.NotZero(t, d.BorderBox(open))
 }
 
 func TestAProgramAlwaysChangesAMenuItemUnderThePointer(t *testing.T) {

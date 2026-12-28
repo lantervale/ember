@@ -87,7 +87,7 @@ func TestWhatStandsUnderContentsIsTheItemItIsInChrome(t *testing.T) {
 			continue
 		}
 
-		got := n.Box()
+		got := d.BorderBox(n)
 		assert.InDeltaSlice(
 			t,
 			want[i].Place[:],

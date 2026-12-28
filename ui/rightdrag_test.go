@@ -125,12 +125,12 @@ func TestARightDragBeginsOnlyWhereALeftOneWould(t *testing.T) {
 	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, p, html.P(link), fixed)
 	in := l.win.Input()
 
-	box := link.Box()
+	box := l.doc.BorderBox(link)
 	rightDrag(in, l.frames, geom.V2(box.X+2, box.Y+box.H/2), geom.V2(box.X+60, box.Y+box.H/2))
 	assert.True(t, l.doc.Selection().Empty(), "a link keeps the pointer")
 	assert.Equal(t, []*ui.Node{link}, heard.contexts)
 
-	box = fixed.Box()
+	box = l.doc.BorderBox(fixed)
 	rightDrag(in, l.frames, geom.V2(box.X+2, box.Y+box.H/2), geom.V2(box.X+60, box.Y+box.H/2))
 	assert.True(t, l.doc.Selection().Empty())
 	assert.Equal(t, []*ui.Node{link, fixed}, heard.contexts)
@@ -168,7 +168,8 @@ func TestARightDragPastAScrollersEdgeScrollsIt(t *testing.T) {
 	l.frames(30)
 	in.SetMouseButton(input.MouseRight, false)
 	l.frames(2)
-	assert.Greater(t, scroller.Box().Y-first.Box().Y, float32(20), "held below the scroller, it scrolls")
+	assert.Greater(t, l.doc.BorderBox(scroller).Y-l.doc.BorderBox(first).Y, float32(20),
+		"held below the scroller, it scrolls")
 	assert.Greater(t, len(l.doc.Selection().Text), len("a line of text\n\na line"), "and the selection follows")
 	assert.Len(t, heard.selected, 1)
 	assert.Empty(t, heard.contexts)

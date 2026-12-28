@@ -185,7 +185,7 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 	place := func() {
 		d.Layout(size)
 		for i, tip := range placed {
-			from, at := pages[i].Box(), tip.Box()
+			from, at := d.BorderBox(pages[i]), d.BorderBox(tip)
 			got[i] = append(got[i], math.Round(float64(at.X-from.X)), math.Round(float64(at.Y-from.Y)),
 				math.Round(float64(at.W)))
 		}

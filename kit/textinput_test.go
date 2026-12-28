@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -69,8 +70,9 @@ func TestAReadOnlyInputIsNotEditable(t *testing.T) {
 func TestATextInputIsALineAndEmberUIsPadding(t *testing.T) {
 	in, l := kit.TextInput("Ag"), kit.Label("Ag")
 	show(t, in, l)
-	assert.InDelta(t, l.Box().H+10, in.Box().H, 0.5, "a line and 5 above and below, as the old ember/ui")
-	assert.Equal(t, float32(200), in.Box().W)
+	assert.InDelta(t, dom.BorderBoxOf(l).H+10, dom.BorderBoxOf(in).H, 0.5,
+		"a line and 5 above and below, as the old ember/ui")
+	assert.Equal(t, float32(200), dom.BorderBoxOf(in).W)
 }
 
 func TestEscapeLeavesAPlainTextInput(t *testing.T) {
@@ -107,8 +109,10 @@ func TestASearchFieldsClearButtonEmptiesIt(t *testing.T) {
 	s := show(t, field)
 	changes := watch[ui.Changed](s)
 	assert.Equal(t, automation.RoleButton, s.element(t, "clear").Role)
-	assert.Greater(t, clearButton.Box().X, in.Box().X+in.Box().W/2, "at the field's right, inside it")
-	assert.Less(t, clearButton.Box().X+clearButton.Box().W, in.Box().X+in.Box().W)
+	assert.Greater(t, s.doc.BorderBox(clearButton).X, s.doc.BorderBox(in).X+s.doc.BorderBox(in).W/2,
+		"at the field's right, inside it")
+	assert.Less(t, s.doc.BorderBox(clearButton).X+s.doc.BorderBox(clearButton).W,
+		s.doc.BorderBox(in).X+s.doc.BorderBox(in).W)
 
 	s.click(in)
 	s.click(clearButton)
@@ -116,7 +120,7 @@ func TestASearchFieldsClearButtonEmptiesIt(t *testing.T) {
 	require.NotEmpty(t, *changes)
 	assert.Same(t, in, (*changes)[len(*changes)-1].Node)
 	assert.True(t, s.doc.Focused(in), "the focus stays in the field")
-	assert.Zero(t, clearButton.Box().W, "shown only while there is text")
+	assert.Zero(t, s.doc.BorderBox(clearButton).W, "shown only while there is text")
 }
 
 func TestEachSearchFieldsClearButtonClearsItsOwnField(t *testing.T) {

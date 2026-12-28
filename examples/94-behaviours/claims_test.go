@@ -50,7 +50,7 @@ func (s *stage) frames(n int) {
 
 func (s *stage) click(n *ui.Node) {
 	in := s.win.Input()
-	in.SetMouse(n.Box().Center())
+	in.SetMouse(s.doc.BorderBox(n).Center())
 	s.w.RunFrames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	s.w.RunFrames(1)

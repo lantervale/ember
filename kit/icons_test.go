@@ -39,12 +39,12 @@ func TestAnIconDrawsInItsFontAtItsElementsSize(t *testing.T) {
 	d.Body().Append(html.Div(small), html.Div(big), html.Div(label))
 	d.Layout(geom.V2(400, 300))
 	assert.Empty(t, d.Warnings())
-	assert.InDelta(t, 15, small.Box().W, 0.01, "the test font's glyphs are one em wide, at the theme's 15px")
-	assert.InDelta(t, 30, big.Box().W, 0.01)
+	assert.InDelta(t, 15, d.BorderBox(small).W, 0.01, "the test font's glyphs are one em wide, at the theme's 15px")
+	assert.InDelta(t, 30, d.BorderBox(big).W, 0.01)
 	icon := label.Children()[0]
 	assert.Equal(t, "", icon.Text())
 	assert.Equal(t, "Save", label.Text(), "the icon, then the text")
-	assert.Greater(t, label.Box().W, icon.Box().W+15, "room for the gap and Save")
+	assert.Greater(t, d.BorderBox(label).W, d.BorderBox(icon).W+15, "room for the gap and Save")
 }
 
 func TestAnUnknownIconAddsNothingAndWarns(t *testing.T) {

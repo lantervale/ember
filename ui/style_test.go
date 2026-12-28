@@ -181,7 +181,7 @@ func TestTheProgramAlwaysWinsOverABaseStyle(t *testing.T) {
 			assert.Equal(t, redShown, backgroundOf(t, doc, n))
 			dom.SetState(n, dom.Hover, true)
 			assert.Equal(t, redShown, backgroundOf(t, doc, n), "hovered")
-			assert.InDelta(t, 40, n.Box().W, 0.01, "what the program says nothing of stays")
+			assert.InDelta(t, 40, doc.BorderBox(n).W, 0.01, "what the program says nothing of stays")
 		})
 	}
 }
@@ -235,7 +235,7 @@ func TestOfTwoBaseStylesTheLaterWinsPropertyByProperty(t *testing.T) {
 	doc.Body().Append(n)
 
 	assert.Equal(t, redShown, backgroundOf(t, doc, n))
-	assert.InDelta(t, 40, n.Box().W, 0.01, "the first one's width")
+	assert.InDelta(t, 40, doc.BorderBox(n).W, 0.01, "the first one's width")
 }
 
 func TestAStyleBuildsOnAnother(t *testing.T) {
@@ -246,7 +246,7 @@ func TestAStyleBuildsOnAnother(t *testing.T) {
 	doc.Body().Append(n)
 
 	assert.Equal(t, blueShown, backgroundOf(t, doc, n))
-	assert.InDelta(t, 90, n.Box().W, 0.01)
+	assert.InDelta(t, 90, doc.BorderBox(n).W, 0.01)
 	dom.SetState(n, dom.Hover, true)
 	assert.Equal(t, goldShown, backgroundOf(t, doc, n))
 }
@@ -279,8 +279,8 @@ func TestAValueItsPropertyRefusesIsLeftOutOfAStyleWithAWarning(t *testing.T) {
 	doc.Body().Append(n)
 	doc.Layout(geom.V2(640, 400))
 
-	assert.InDelta(t, 624, n.Box().W, 0.01, "the width of the page")
-	assert.InDelta(t, 20, n.Box().H, 0.01)
+	assert.InDelta(t, 624, doc.BorderBox(n).W, 0.01, "the width of the page")
+	assert.InDelta(t, 20, doc.BorderBox(n).H, 0.01)
 	assert.Contains(t, fmt.Sprint(doc.Warnings()), "width")
 }
 

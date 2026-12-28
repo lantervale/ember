@@ -81,7 +81,7 @@ func TestABoxGivesAFixedOneBackOnceItsStyleIsTakenOff(t *testing.T) {
 			places := func(written string) [2]geom.Vec2 {
 				box.SetAttr("style", written)
 				doc.Layout(geom.V2(400, 300))
-				a, b := fixed.Box(), absolute.Box()
+				a, b := doc.BorderBox(fixed), doc.BorderBox(absolute)
 
 				return [2]geom.Vec2{geom.V2(a.X, a.Y), geom.V2(b.X, b.Y)}
 			}

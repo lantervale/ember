@@ -36,7 +36,7 @@ func (d *Document) resolvedOrigin(n *Node, name string) (string, bool) {
 	if name == propTransformOrigin {
 		origin = st.TransformOrigin
 	}
-	border := n.Box()
+	border := dom.BorderBoxOf(n)
 	x := pixelsOf(resolvedLength(origin.Width, border.W))
 	y := pixelsOf(resolvedLength(origin.Height, border.H))
 	text := x + " " + y

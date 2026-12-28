@@ -22,14 +22,14 @@ func TestAFloatInAFlexItemStandsAsBeforeWhenFlexComesBack(t *testing.T) {
 	d.Body().Append(holder)
 	d.Layout(size)
 	words := func() geom.Rect { return d.tree.Of[item.Children()[0]].Rect() }
-	first, stood := float.Box(), words()
+	first, stood := d.BorderBox(float), words()
 
 	holder.RemoveClass("flex")
 	d.Layout(size)
-	assert.NotEqual(t, first, float.Box(), "beside the words, where there is room")
+	assert.NotEqual(t, first, d.BorderBox(float), "beside the words, where there is room")
 
 	holder.AddClass("flex")
 	d.Layout(size)
-	assert.Equal(t, first, float.Box())
+	assert.Equal(t, first, d.BorderBox(float))
 	assert.Equal(t, stood, words())
 }

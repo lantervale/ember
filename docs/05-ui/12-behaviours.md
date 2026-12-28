@@ -166,7 +166,7 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 
 - `overflow: hidden` cuts a line longer than its box and has it follow the caret. `cursor: text` shows the text pointer. Both are an `input`'s own look, so your sheet says them.
 - It shows its value, never its children: an icon or a clear button goes beside it.
-- Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
+- Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container, where an `input` stays as wide as it is inline.
 - `:required`, `:optional`, `:enabled`, `:read-only`, `:read-write` and `:dir()` match it as they match an `input`.
 
 ### A number

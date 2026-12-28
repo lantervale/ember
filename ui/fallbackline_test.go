@@ -40,6 +40,6 @@ span { display: inline-block; font: 24px Deva, Mono; }`))
 		return d.FontsLoading() == 0
 	}, 5*time.Second, 5*time.Millisecond)
 	d.Layout(size)
-	assert.InDelta(t, 32, deva1.Box().H, 0.01, "Devanagari alone")
-	assert.InDelta(t, 33, hello.Box().H, 0.01, "Latin from Go Mono")
+	assert.InDelta(t, 32, d.BorderBox(deva1).H, 0.01, "Devanagari alone")
+	assert.InDelta(t, 33, d.BorderBox(hello).H, 0.01, "Latin from Go Mono")
 }

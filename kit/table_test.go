@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -31,7 +32,7 @@ func TestATableSelectsSortsAndActivatesRows(t *testing.T) {
 	changes, submits := watch[ui.Changed](s), watch[ui.Submitted](s)
 
 	assert.Equal(t, "kit-right", kit.CellOf(walls, 1).Classes()[0], "a column's alignment reaches its cells")
-	assert.GreaterOrEqual(t, kit.CellOf(walls, 1).Box().W, float32(70))
+	assert.GreaterOrEqual(t, s.doc.BorderBox(kit.CellOf(walls, 1)).W, float32(70))
 
 	s.click(walls)
 	require.Len(t, *changes, 1)
@@ -52,7 +53,7 @@ func TestATableSelectsSortsAndActivatesRows(t *testing.T) {
 func TestATableWithoutHeader(t *testing.T) {
 	table := kit.Table([]*ui.Node{kit.TableColumn("Name")}, []*ui.Node{kit.TableRow("one")}, kit.NoHeader())
 	show(t, table)
-	assert.Zero(t, kit.TableGrid(table).Children()[0].Box().H, "its titles are hidden")
+	assert.Zero(t, dom.BorderBoxOf(kit.TableGrid(table).Children()[0]).H, "its titles are hidden")
 }
 
 func TestSortedByOrdersATableAndShowsItsArrow(t *testing.T) {
@@ -74,9 +75,9 @@ func TestATablesTitlesAreSeparatedAndKeepTheirColumns(t *testing.T) {
 	table := kit.Table([]*ui.Node{name, size}, []*ui.Node{row})
 	css.SetStyle(table, "width: 300px")
 	show(t, table)
-	assert.Equal(t, size.Box().X, kit.CellOf(row, 1).Box().X, "a title stands over its column")
-	assert.Equal(t, size.Box().W, kit.CellOf(row, 1).Box().W)
-	assert.Equal(t, float32(70), size.Box().W, "a sized column keeps its width, separator included")
+	assert.Equal(t, dom.BorderBoxOf(size).X, dom.BorderBoxOf(kit.CellOf(row, 1)).X, "a title stands over its column")
+	assert.Equal(t, dom.BorderBoxOf(size).W, dom.BorderBoxOf(kit.CellOf(row, 1)).W)
+	assert.Equal(t, float32(70), dom.BorderBoxOf(size).W, "a sized column keeps its width, separator included")
 }
 
 func TestCellOfAndAlignmentFollowASpanningCell(t *testing.T) {
@@ -132,7 +133,7 @@ func TestBelowPutsATablesCaptionUnderItsRows(t *testing.T) {
 	d := usual.Document(kit.Theme())
 	d.Body().Append(kit.Table([]*ui.Node{kit.TableColumn("Name")}, rows, caption))
 	d.Layout(geom.V2(400, 300))
-	assert.Greater(t, caption.Box().Y, rows[0].Box().Y)
+	assert.Greater(t, d.BorderBox(caption).Y, d.BorderBox(rows[0]).Y)
 }
 
 func TestATablesTitlesAreNoRowWhateverTheyAreMadeOf(t *testing.T) {

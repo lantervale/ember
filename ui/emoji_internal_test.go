@@ -34,11 +34,11 @@ func TestAnEmojiIsOneEmWideAndDrawsAsAPicture(t *testing.T) {
 	word := Span(styleText("font-size: 20px"), Text("a"+fire+"b"))
 	d.Body().Append(Div(pic), Div(word))
 	d.Layout(geom.V2(400, 300))
-	assert.InDelta(t, 20, pic.Box().W, 0.01, "one em at 20px")
+	assert.InDelta(t, 20, d.BorderBox(pic).W, 0.01, "one em at 20px")
 	a := Span(styleText("font-size: 20px"), Text("ab"))
 	d.Body().Append(Div(a))
 	d.Layout(geom.V2(400, 300))
-	assert.InDelta(t, a.Box().W+20, word.Box().W, 0.01, "text on either side keeps its own width")
+	assert.InDelta(t, d.BorderBox(a).W+20, d.BorderBox(word).W, 0.01, "text on either side keeps its own width")
 
 	st := dom.Data(pic).Style
 	assert.True(t, d.face(st.Font).Draws(fire), "paint's face draws it")

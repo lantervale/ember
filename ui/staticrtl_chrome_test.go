@@ -88,7 +88,7 @@ func TestAPositionedInlineStandsWhereItsTextHasGotToEitherWay(t *testing.T) {
 		for !holder.HasClass("holder") {
 			holder = holder.Parent()
 		}
-		from, at := holder.Box(), e.Box()
+		from, at := d.BorderBox(holder), d.BorderBox(e)
 		got := []float64{math.Round(float64(at.X - from.X)), math.Round(float64(at.Y - from.Y))}
 		assert.Equal(t, want[i], got, names[i])
 	}

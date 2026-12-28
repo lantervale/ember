@@ -43,7 +43,7 @@ func hoverDoc(t *testing.T, sheet string) *hovering {
 func (h *hovering) over(n *ui.Node) {
 	at := geom.V2(500, 300)
 	if n != nil {
-		at = n.Box().Center()
+		at = dom.BorderBoxOf(n).Center()
 	}
 	h.win.Input().SetMouse(at)
 	h.frames(2)
@@ -152,9 +152,10 @@ a:hover, .row:hover { background-color: #eee; }
 		return ui.Restyled(l.doc) - before
 	}
 	row := list.Children()[3]
-	assert.Equal(t, 4, move(row.Box().Center()), "the row, the list, body and html, of 4,500 elements")
-	assert.Equal(t, 2, move(list.Children()[5].Box().Center()), "the row left and the row entered")
-	assert.Equal(t, 4, move(side.Box().Center()), "the row and the list left, the side and its item entered or reached")
+	assert.Equal(t, 4, move(l.doc.BorderBox(row).Center()), "the row, the list, body and html, of 4,500 elements")
+	assert.Equal(t, 2, move(l.doc.BorderBox(list.Children()[5]).Center()), "the row left and the row entered")
+	assert.Equal(t, 4, move(l.doc.BorderBox(side).Center()),
+		"the row and the list left, the side and its item entered or reached")
 	assert.True(t, red(side.Children()[0]))
 	assert.Equal(t, 4, move(geom.V2(-10, -10)), "the side, body and html left, and the side's item")
 }
@@ -172,9 +173,11 @@ func TestThePointerOverAKitScreenRestylesOnlyWhatIsUnderIt(t *testing.T) {
 		return ui.Restyled(l.doc) - before
 	}
 	rows := list.Children()
-	move(rows[0].Children()[0].Box().Center())
+	move(l.doc.BorderBox(rows[0].Children()[0]).Center())
 	const chain = 8
 	assert.LessOrEqual(t, move(geom.V2(-10, -10)), chain, "the pointer gone: what was under it, of 1,800 elements")
-	assert.LessOrEqual(t, move(rows[1].Children()[2].Box().Center()), chain, "over a check: what is under it, and its box")
-	assert.LessOrEqual(t, move(rows[2].Children()[0].Box().Center()), 2*chain, "over another row: those left and entered")
+	assert.LessOrEqual(t, move(l.doc.BorderBox(rows[1].Children()[2]).Center()), chain,
+		"over a check: what is under it, and its box")
+	assert.LessOrEqual(t, move(l.doc.BorderBox(rows[2].Children()[0]).Center()), 2*chain,
+		"over another row: those left and entered")
 }

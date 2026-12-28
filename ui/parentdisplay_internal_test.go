@@ -74,7 +74,7 @@ func TestAChildsDisplayFollowsItsParents(t *testing.T) {
 				assert.Equal(t, wanted.Display, style.Display, at)
 				assert.Equal(t, wanted.Float, style.Float, at)
 				assert.Equal(t, wanted.TablePart, style.TablePart, at)
-				assert.Equal(t, want[i].Box(), n.Box(), at)
+				assert.Equal(t, dom.BorderBoxOf(want[i]), dom.BorderBoxOf(n), at)
 			}
 		}
 	}

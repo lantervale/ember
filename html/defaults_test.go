@@ -2,6 +2,7 @@ package html_test
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -125,7 +126,8 @@ func (s *samples) add(tag dom.Tag, attributes []string) {
 	s.doc.Body().Append(element)
 }
 
-// addNested are the elements whose look reads what they stand in.
+// addNested are the elements whose look reads what they stand in, in one order for every
+// Document: a tree shares its line with the elements before it.
 func (s *samples) addNested() {
 	trees := map[string][]dom.Tag{
 		"lists":    {dom.Ul, dom.Ol, dom.Menu, dom.Ul, dom.Li},
@@ -138,9 +140,9 @@ func (s *samples) addNested() {
 		"headings": {dom.Section, dom.Article, dom.H1},
 		"code":     {dom.Pre, dom.Code, dom.Kbd},
 	}
-	for name, tags := range trees {
+	for _, name := range slices.Sorted(maps.Keys(trees)) {
 		parent := s.doc.Body()
-		for depth, tag := range tags {
+		for depth, tag := range trees[name] {
 			element := dom.NewElement(tag)
 			s.elements[fmt.Sprint(name, depth, tag)] = element
 			parent.Append(element)

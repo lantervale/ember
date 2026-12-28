@@ -146,7 +146,9 @@ func (x *ctx) LeftUnder(name string, d *rules.Declaration, keyword rules.Keyword
 	x.varsKeyed = false
 	for at, a := range slices.Backward(x.list) {
 		if a.Decl == d {
-			return rolledBackBy(x.list, at, name, keyword)
+			left, _ := rolledBackBy(x.list, at, name, keyword)
+
+			return left
 		}
 	}
 

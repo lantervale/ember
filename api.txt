@@ -1048,7 +1048,6 @@ dom: func (*Node) Apply(parent *Node)
 dom: func (*Node) Attr(name string) (string, bool)
 dom: func (*Node) Attrs() []Attr
 dom: func (*Node) Behaviour() Behaviour
-dom: func (*Node) Box() geom.Rect
 dom: func (*Node) ByID(id string) *Node
 dom: func (*Node) Children() []*Node
 dom: func (*Node) Classes() []string
@@ -6693,6 +6692,7 @@ ui: func (*Document) Animate(n *Node, frames []style.Keyframe, timing style.Timi
 ui: func (*Document) AnimatedPictures() PicturePlay
 ui: func (*Document) Blur()
 ui: func (*Document) Body() *Node
+ui: func (*Document) BorderBox(n *Node) geom.Rect
 ui: func (*Document) BoxOf(n *Node) (geom.Rect, bool)
 ui: func (*Document) BoxRects(n *Node) []geom.Rect
 ui: func (*Document) BoxesOf(n *Node) (Boxes, bool)
@@ -6825,7 +6825,6 @@ ui: func (*Node) Apply(parent *Node)
 ui: func (*Node) Attr(name string) (string, bool)
 ui: func (*Node) Attrs() []Attr
 ui: func (*Node) Behaviour() Behaviour
-ui: func (*Node) Box() geom.Rect
 ui: func (*Node) ByID(id string) *Node
 ui: func (*Node) Children() []*Node
 ui: func (*Node) Classes() []string

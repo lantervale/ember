@@ -166,7 +166,7 @@ func TestAnSVGIsNoPictureUntilItsFormatIsImported(t *testing.T) {
 	d.Layout(geom.V2(200, 100))
 	assert.Nil(t, d.vector("star.svg"))
 	assert.Nil(t, d.image("star.svg"))
-	assert.Equal(t, geom.V2(16, 16), geom.V2(icon.Box().W, icon.Box().H), "a broken image's icon, as before")
+	assert.Equal(t, geom.V2(16, 16), geom.V2(d.BorderBox(icon).W, d.BorderBox(icon).H), "a broken image's icon, as before")
 	require.Len(t, d.Warnings(), 1)
 	assert.Contains(t, d.Warnings()[0].Error(), "unknown format")
 }
@@ -191,9 +191,10 @@ func TestWhatAVectorPictureAsksForIsWhatLayoutAndPaintSizeItBy(t *testing.T) {
 	both, shape, none := Img(Attr("src", "both.shapes")), Img(Attr("src", "shape.shapes")), Img(Attr("src", "none.shapes"))
 	d.Body().Append(Div(styleText("width: 200px"), both, shape, none))
 	d.Layout(geom.V2(400, 600))
-	assert.Equal(t, geom.V2(40, 20), geom.V2(both.Box().W, both.Box().H))
-	assert.Equal(t, geom.V2(200, 100), geom.V2(shape.Box().W, shape.Box().H), "proportions alone: its block's width")
-	assert.Equal(t, geom.V2(300, 150), geom.V2(none.Box().W, none.Box().H))
+	assert.Equal(t, geom.V2(40, 20), geom.V2(d.BorderBox(both).W, d.BorderBox(both).H))
+	assert.Equal(t, geom.V2(200, 100), geom.V2(d.BorderBox(shape).W, d.BorderBox(shape).H),
+		"proportions alone: its block's width")
+	assert.Equal(t, geom.V2(300, 150), geom.V2(d.BorderBox(none).W, d.BorderBox(none).H))
 }
 
 func TestAVectorPictureIsDrawnAtTheSizeItShowsTimesThePixelRatio(t *testing.T) {
@@ -302,7 +303,7 @@ func TestAVectorPictureThatCannotBeReadOrDrawnIsABrokenImageWithAWarning(t *test
 	d.Body().Append(bad, blank)
 	frames := shown(d)
 	assert.Nil(t, d.vector("bad.shapes"))
-	assert.Equal(t, geom.V2(16, 16), geom.V2(bad.Box().W, bad.Box().H), "a broken image's icon")
+	assert.Equal(t, geom.V2(16, 16), geom.V2(d.BorderBox(bad).W, d.BorderBox(bad).H), "a broken image's icon")
 	frames(5)
 	assert.Len(t, readShapes(shapesFile("blank")).sizes(), 1, "one that can't be drawn is tried once")
 	require.Len(t, d.Warnings(), 2)
@@ -337,7 +338,7 @@ func TestAFetchedVectorPictureIsReadAndDrawnOffTheFrame(t *testing.T) {
 		frames(1)
 	}
 	frames(3)
-	assert.Equal(t, geom.V2(40, 20), geom.V2(img.Box().W, img.Box().H), "laid out again once it is read")
+	assert.Equal(t, geom.V2(40, 20), geom.V2(d.BorderBox(img).W, d.BorderBox(img).H), "laid out again once it is read")
 	v := d.vectors["https://art.test/icon"]
 	require.NotNil(t, v)
 	assert.Empty(t, v.rasters, "the frames that ask for it don't wait for it")

@@ -27,9 +27,9 @@ func TestTheGenericFamiliesDrawWithTheFacesTheProgramNames(t *testing.T) {
 
 	l.frames(1)
 
-	mono := serif.Box().W
-	assert.Greater(t, mono, sans.Box().W, "serif draws in Go Mono, wider than Go's i")
-	assert.InDelta(t, mono, initial.Box().W, 0.01)
+	mono := l.doc.BorderBox(serif).W
+	assert.Greater(t, mono, l.doc.BorderBox(sans).W, "serif draws in Go Mono, wider than Go's i")
+	assert.InDelta(t, mono, l.doc.BorderBox(initial).W, 0.01)
 	family, _ := css.ComputedValue(l.doc, initial, "font-family")
 	assert.Equal(t, `"Go Mono"`, family)
 }
@@ -42,7 +42,7 @@ func TestTheGenericFamiliesAreGoByDefault(t *testing.T) {
 
 	l.frames(1)
 
-	assert.InDelta(t, sans.Box().W, serif.Box().W, 0.01)
+	assert.InDelta(t, l.doc.BorderBox(sans).W, l.doc.BorderBox(serif).W, 0.01)
 }
 
 // A browser's page that names no family draws in the initial one.

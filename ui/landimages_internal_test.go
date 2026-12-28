@@ -400,14 +400,14 @@ func TestAnotherPictureFromAScriptLaysOutItsPath(t *testing.T) {
 	lays, _ = a.land("b.png")
 	assert.Equal(t, 1, lays)
 	a.matchesFresh("b.png landed")
-	assert.InDelta(t, 60, live.Box().W, 0.01)
+	assert.InDelta(t, 60, a.d.BorderBox(live).W, 0.01)
 
 	live.SetAttr("src", "a.png")
 	src = "a.png"
 	lays, _ = a.layout()
 	assert.Equal(t, 1, lays, "a picture it already has")
 	a.matchesFresh("a.png again")
-	assert.InDelta(t, 120, live.Box().W, 0.01)
+	assert.InDelta(t, 120, a.d.BorderBox(live).W, 0.01)
 }
 
 func TestAPictureInGeneratedContentLaysOutItsPath(t *testing.T) {

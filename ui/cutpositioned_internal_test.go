@@ -15,8 +15,8 @@ func TestAPositionedElementAfterTheLastBlockOfAnInlineHasAPlace(t *testing.T) {
 	d.Body().Append(Span(block, placed))
 	d.Layout(geom.V2(400, 300))
 
-	below := block.Box().Y + block.Box().H
-	assert.Equal(t, geom.Rect{X: block.Box().X, Y: below, W: 30, H: 10}, placed.Box())
+	below := d.BorderBox(block).Y + d.BorderBox(block).H
+	assert.Equal(t, geom.Rect{X: d.BorderBox(block).X, Y: below, W: 30, H: 10}, d.BorderBox(placed))
 }
 
 func TestAPositionedElementMovesWithTheRelativeInlineItIsIn(t *testing.T) {
@@ -36,7 +36,7 @@ func TestAPositionedElementMovesWithTheRelativeInlineItIsIn(t *testing.T) {
 		d.Body().Append(in)
 		d.Layout(geom.V2(400, 300))
 
-		return placed.Box()
+		return d.BorderBox(placed)
 	}
 
 	near := func() *Node { return Span(Class("near")) }

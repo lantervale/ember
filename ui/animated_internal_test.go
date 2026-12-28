@@ -46,7 +46,7 @@ func TestAnAnimatedPictureMovesWithTheClockForEveryElementShowingIt(t *testing.T
 	a, b := Img(Attr("src", "walk.flip")), Div(styleText("background-image: url(walk.flip); width: 8px; height: 8px"))
 	d.Body().Append(a, b)
 	d.Layout(geom.V2(200, 100))
-	assert.Equal(t, geom.V2(4, 2), geom.V2(a.Box().W, a.Box().H), "sized by its frames")
+	assert.Equal(t, geom.V2(4, 2), geom.V2(d.BorderBox(a).W, d.BorderBox(a).H), "sized by its frames")
 	tex := d.image("walk.flip")
 	require.NotNil(t, tex)
 	assert.Equal(t, uint8(0x10), grey(tex.Image))
@@ -80,7 +80,7 @@ func TestAFetchedAnimationIsDecodedOffTheFrameAndPlays(t *testing.T) {
 	d.Layout(geom.V2(200, 100))
 	d.fetching.Wait()
 	d.Layout(geom.V2(200, 100))
-	assert.Equal(t, geom.V2(4, 2), geom.V2(img.Box().W, img.Box().H))
+	assert.Equal(t, geom.V2(4, 2), geom.V2(d.BorderBox(img).W, d.BorderBox(img).H))
 	d.clock = 0
 	d.paintImage("https://art.test/walk.flip")
 	d.animate()

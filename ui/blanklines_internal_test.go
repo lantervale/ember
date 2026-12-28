@@ -33,7 +33,7 @@ func TestAPressOnABlankLinePutsTheCaretThere(t *testing.T) {
 			shown := textOf(d.machine(field))
 
 			for i := range shown.Layout.Lines() {
-				at := geom.V2(field.Box().X+5, field.Box().Y+float32(i*line+line/2))
+				at := geom.V2(d.BorderBox(field).X+5, d.BorderBox(field).Y+float32(i*line+line/2))
 				in.SetMouse(at)
 				w.RunFrames(60)
 				in.SetMouseButton(input.MouseLeft, true)

@@ -426,6 +426,9 @@ func build(doc *document, p *Picture) error {
 	if p.ViewBox.Empty() {
 		b.vw, b.vh = p.Size()
 	}
+	if !p.viewport.Empty() {
+		b.vw, b.vh = p.viewport.W, p.viewport.H
+	}
 	b.base = style{
 		fill: paintSpec{kind: paintColor, c: color.NRGBA{A: 255}}, color: p.currentColor,
 		fillOpacity: 1, strokeOpacity: 1, width: 1, miter: 4, fontSize: 16, linearFilters: true,

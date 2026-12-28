@@ -152,7 +152,7 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 	w.RunFrames(2)
 	got := map[string]float32{}
 	for _, f := range lateFaces {
-		got[f.id()] = d.ByID(f.id()).Box().W
+		got[f.id()] = d.BorderBox(d.ByID(f.id())).W
 	}
 	return got
 }
