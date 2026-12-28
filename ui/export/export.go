@@ -258,17 +258,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	if s := dom.Data(n).Scroll(); s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
 	}
-	if sel := d.Selection(); !sel.Empty() {
-		if sel.Anchor.Node.Parent() == n {
-			write("data-ember-anchor", place(d, sel.Anchor))
-		}
-		if sel.Focus.Node.Parent() == n {
-			write("data-ember-focus", place(d, sel.Focus))
-		}
-	}
-	if from, to := d.SelectionRange(n); (from != to || from != 0) && (d.Focused(n) || hasAttr(n, "autofocus")) {
-		write("data-ember-field-selection", fmt.Sprintf("%d %d", from, to))
-	}
+	selectionMarks(d, n, write)
 	if style := liveStyle(d, n); style != "" {
 		write("style", inline(d, style, nil))
 	}
@@ -312,6 +302,22 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	}
 	if focusedOnlyByEmber(n) {
 		write("tabindex", "0")
+	}
+}
+
+// selectionMarks says which end of the page's selection is in n, and what is selected in n,
+// a field.
+func selectionMarks(d *ui.Document, n *dom.Node, write func(name, value string)) {
+	if sel := d.Selection(); !sel.Empty() {
+		if sel.Anchor.Node.Parent() == n {
+			write("data-ember-anchor", place(d, sel.Anchor))
+		}
+		if sel.Focus.Node.Parent() == n {
+			write("data-ember-focus", place(d, sel.Focus))
+		}
+	}
+	if from, to := d.SelectionRange(n); (from != to || from != 0) && (d.Focused(n) || hasAttr(n, "autofocus")) {
+		write("data-ember-field-selection", fmt.Sprintf("%d %d", from, to))
 	}
 }
 
