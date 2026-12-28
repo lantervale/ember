@@ -135,6 +135,7 @@ func SetBehaviour(n *Node, b Behaviour) {
 	}
 
 	n.behaviour = b
+	n.changed(Behaves)
 	n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 }
 
