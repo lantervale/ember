@@ -164,15 +164,26 @@ func SubMenu(text string, items ...*ui.Node) *ui.Node {
 // menubar holding MenuBarItems, one Tab stop, the arrows moving along it
 // and between its open menus, a hovered item switching the open one.
 func MenuBar(items ...*ui.Node) *ui.Node {
-	b := newBox(ui.Class("kit-menu-bar"), ui.Attr("role", "menubar"))
-	b.Append(items...)
-	return b
+	bar := newBox(
+		ui.Class("kit-menu-bar"),
+		ui.BaseStyle(menuBarStyle),
+		ui.Attr("role", "menubar"),
+	)
+	bar.Append(items...)
+
+	return bar
 }
 
 // MenuBarItem is a menu bar's title, such as File, opening menu under it.
 func MenuBarItem(title string, menu *ui.Node) *ui.Node {
-	return newText(ui.Class("kit-menu-bar-item"), ui.Attr("role", "menuitem"), ui.Attr("aria-haspopup", "menu"),
-		ui.Text(title), menu)
+	return newText(
+		ui.Class("kit-menu-bar-item"),
+		ui.BaseStyle(menuBarItemStyle),
+		ui.Attr("role", "menuitem"),
+		ui.Attr("aria-haspopup", "menu"),
+		ui.Text(title),
+		menu,
+	)
 }
 
 // MenuButton is a kit Button opening menu under it, as a pop-up menu.

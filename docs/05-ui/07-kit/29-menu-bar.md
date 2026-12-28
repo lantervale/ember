@@ -19,6 +19,16 @@ Its menus are [Menus](28-menu.md): one Tab stop, the arrows move along the bar a
 |---|---|
 | `ui.Clicked{Node}` | an item of its menus chosen; Node is the item |
 
+## Its look
+
+What a program writes wins over the look of the bar and of its titles: any rule of its sheets, any class, or `ui.Styled`. The bar is drawn from `kit.ButtonColor` and `kit.LightTextColor`, the title under the pointer, or whose menu is open, from `kit.HoverColor` and `kit.AccentColor`:
+
+```go
+blue := style.Set(kit.ButtonColor, style.Hex("#1f2a38"))
+bar := kit.MenuBar(file, edit)
+ui.SetStyled(bar, blue)
+```
+
 | CSS | |
 |---|---|
 | `.kit-menu-bar` | the bar |
