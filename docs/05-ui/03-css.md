@@ -333,6 +333,7 @@ A float leaves the flow for the left or right edge of its container, and the lin
 - A container is only as tall as its flow: give it `display: flow-root` (or an `overflow` other than visible) to hold its floats; such a block, like a picture, a control or a table, also stands beside the floats before it and never under them.
 - `display: table` on an element that is no `table` makes such a block too, as narrow as its content unless it has a width ([decision 0094](../99-decisions/0094-display-table-off-a-table-is-a-block-that-shrinks-and-holds-its-floats.md)): the empty `::after { content: ""; display: table; clear: both }` that old sheets end a container of floats with holds them, and `display: table; margin: 0 auto` centres a block of unknown width; `inline-table` is an `inline-block`.
 - Its rows and cells are not read: `display: table-row`, `table-cell` and the others are refused.
+- An `input`, a `textarea`, a `select` or a `button` that is a block, or `display: flex` or `grid`, is as wide as it is inline unless it has a width, as in Chrome. `width: 100%` has it fill its container, `width: stretch` less its margins.
 - Floats paint over the backgrounds of the blocks after them and under their text.
 - A float is a block whatever its `display`, and one in a flex or grid container is an item like the others.
 - A float written inside a paragraph's text, after some of it, stands on the line it is written in when it fits beside what comes before it there, the rest of the line going round it, and below that line otherwise, as in Chrome ([decision 0194](../99-decisions/0194-a-float-after-text-is-placed-as-its-lines-are-broken.md)).
@@ -646,7 +647,7 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 .title { line-clamp: 1; }
 ```
 
-`width: stretch` and `height: stretch` fill the containing block less the box's margins, where `auto` would shrink a table, a float, an inline block or an absolutely positioned box to its content; a height stretches only in a containing block whose height is known. So do `stretch` in `min-width`, `max-width`, `min-height`, `max-height` and `flex-basis`, a flex item's stretch filling its container (then growing and shrinking as any item), a grid item's its area; on a table cell or a column, `stretch` is `auto`, as in Chrome. Under [browser sheets](#browser-sheets) Chrome's `-webkit-fill-available` is read as `stretch`.
+`width: stretch` and `height: stretch` fill the containing block less the box's margins, where `auto` would shrink a table, a form control, a float, an inline block or an absolutely positioned box to its content; a height stretches only in a containing block whose height is known. So do `stretch` in `min-width`, `max-width`, `min-height`, `max-height` and `flex-basis`, a flex item's stretch filling its container (then growing and shrinking as any item), a grid item's its area; on a table cell or a column, `stretch` is `auto`, as in Chrome. Under [browser sheets](#browser-sheets) Chrome's `-webkit-fill-available` is read as `stretch`.
 
 ### Balanced and pretty lines
 
