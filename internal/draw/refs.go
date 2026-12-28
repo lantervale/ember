@@ -278,7 +278,8 @@ func (c *List) SameDrawingInside(a, b, end Mark, within float32, inside geom.Rec
 // and its vertices brought into r: a solid drawn past r on one side and
 // further on the other shows the same in r. One that r and its own clip leave
 // nothing of, as a line of text that ends at their edge, is left out: a
-// paint may draw it or not. What a vertex carries besides
+// paint may draw it or not; and a clip that cuts nothing of one says
+// nothing of it. What a vertex carries besides
 // its position stays, so a shade or a picture reaching differently past r
 // still differs.
 func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
@@ -293,8 +294,14 @@ func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
 		} else {
 			t.b.Clip, t.b.Clipped = r, true
 		}
-		if seen := intersect(t.bounds(), t.b.Clip); seen.W <= tol || seen.H <= tol {
+		all := t.bounds()
+		seen := intersect(all, t.b.Clip)
+		if seen.W <= tol || seen.H <= tol {
 			continue
+		}
+		if all.W-seen.W <= tol && all.H-seen.H <= tol {
+			// a drawing moved takes its clips along, where they cut nothing of it
+			t.b.Clip = r
 		}
 		for i := range t.v {
 			t.v[i].Pos.X = min(max(t.v[i].Pos.X, r.X), r.X+r.W)

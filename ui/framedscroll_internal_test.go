@@ -146,3 +146,33 @@ func TestAScrollOfAFramedPageDrawsNoneOfItAgain(t *testing.T) {
 
 	assert.Greater(t, first, still, "the first scroll draws a screen ahead")
 }
+
+// TestWhatSlidesInAFrameIsCutByWhatIsRoundTheFrame slides a wide track in a page whose iframe
+// is cut by a box smaller than itself: it ends at the box's edge at each frame. The check of
+// kept frames has the page in the iframe painted each time, so what shows is read instead.
+func TestWhatSlidesInAFrameIsCutByWhatIsRoundTheFrame(t *testing.T) {
+	rounds := map[string]string{
+		"cut":       ".around { overflow: hidden; width: 120px; height: 90px; }",
+		"cut round": ".around { overflow: hidden; width: 120px; height: 90px; border-radius: 20px; }",
+		"shaped":    ".around { width: 220px; clip-path: inset(0 100px 0 0); }",
+	}
+	for name, round := range rounds {
+		t.Run(name, func(t *testing.T) {
+			page := framedPage(`
+				.track { width: 130px; height: 40px; margin: 5px; transition: transform 0.3s linear; }
+				.track { background: linear-gradient(red, blue); }
+				.track.on { transform: translateX(30px); }
+			`)
+			track := Div(Class("track"))
+			page.Body().InsertBefore(track, page.Body().Children()[0])
+			_, _, win, w := framingIn(round, page)
+			track.AddClass("on")
+
+			for range 20 {
+				w.RunFrames(1)
+				shown := shownOf(draw.FrontFor(w, win).Flat())
+				assert.InDelta(t, 120, shown.X+shown.W, 0.01, "the edge of what is round the frame")
+			}
+		})
+	}
+}

@@ -981,9 +981,6 @@ func rootOf(b *box.Box) *dom.Node {
 	return n
 }
 
-// straight reports whether a rectangle is one under xf too, its sides along the axes.
-func straight(xf geom.Transform2D) bool { return xf.X.Y == 0 && xf.Y.X == 0 }
-
 // drawFrame has m draw what an iframe shows over c, its content box, and cuts it to cut.
 func (p *painter) drawFrame(m *control.Canvas, c, cut geom.Rect) {
 	tc, onto := p.s.(*twod.Canvas)

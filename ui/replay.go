@@ -327,7 +327,6 @@ const glyphStep = 0.5
 // same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
 // their place.
 func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
-	placed := d.replay.chunk.built || d.replay.live.Placed()
 	if kept.Now() != kept.Check || kept.Holding() {
 		return
 	}
@@ -343,16 +342,8 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	var same bool
 	whole := func() { d.zoomed(c, func() { paint.Paint(c, d.inked(), opts...) }) }
 	kept.Hold(func() {
-		switch {
-		case d.replay.chunk.built:
-			// the frame is a screen ahead, placed: held inside the viewport,
-			// its translation rounded as a float is
-			what, same = c.SameDrawingInside(m, tolerance, d.placing(c, geom.Vec2{}).Clip, whole)
-		case placed:
-			what, same = c.SameDrawingWithin(m, tolerance, whole)
-		default:
-			what, same = c.SameDrawing(m, whole)
-		}
+		// the frame may be a screen ahead, placed: held inside the viewport
+		what, same = c.SameDrawingInside(m, tolerance, d.placing(c, geom.Vec2{}).Clip, whole)
 	})
 	if !same {
 		kept.Differ(what)

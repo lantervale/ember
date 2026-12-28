@@ -859,6 +859,10 @@ func (p *painter) uncut(k *chunk, by geom.Vec2) bool {
 		// its own ink says nothing of what stands otherwise in it
 		return false
 	}
+	if dom.Data(rootOf(b)).Clipped() {
+		// the clips round the iframe the page is in are not known here
+		return false
+	}
 
 	under := k.part.xf.Mul(k.part.local)
 	ink := geom.Rect{X: k.part.e.at.X + b.Ink.X, Y: k.part.e.at.Y + b.Ink.Y, W: b.Ink.W, H: b.Ink.H}
