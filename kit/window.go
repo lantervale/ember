@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Window is a dialog of class "kit-window" drawn in the game window, a title
@@ -34,7 +35,10 @@ func Window(title string, args ...ui.Arg) *ui.Node {
 			body.Append(n)
 		}
 	}
-	w := newDialog(ui.Class("kit-window"))
+	w := newDialog(
+		ui.Class("kit-window"),
+		ui.BaseStyle(windowStyle),
+	)
 	if title != "" {
 		w.SetAttr("aria-label", title)
 	}
@@ -66,17 +70,39 @@ func Window(title string, args ...ui.Arg) *ui.Node {
 }
 
 func windowBar(title string) *ui.Node {
-	return newBox(ui.Class("kit-window-bar"), ui.Attr("data-window-bar", ""), windowLights(),
-		newText(ui.Class("kit-window-title"), ui.Text(title)))
+	heading := newText(
+		ui.Class("kit-window-title"),
+		ui.BaseStyle(windowTitleStyle),
+		ui.Text(title),
+	)
+
+	return newBox(
+		ui.Class("kit-window-bar"),
+		ui.BaseStyle(windowBarStyle),
+		ui.Attr("data-window-bar", ""),
+		windowLights(),
+		heading,
+	)
 }
 
 func windowLights() *ui.Node {
-	lights := newText(ui.Class("kit-window-lights", "own-height"))
-	for _, action := range []string{"close", "minimise", "zoom"} {
-		lights.Append(newPress(pressStyle, ui.Class("kit-light", "kit-"+action), ui.Attr("data-window-action", action),
-			ui.Attr("aria-label", action)))
-	}
-	return lights
+	return newText(
+		ui.Class("kit-window-lights", "own-height"),
+		ui.BaseStyle(windowLightsStyle),
+		windowLight("close", closeLightStyle),
+		windowLight("minimise", minimiseLightStyle),
+		windowLight("zoom", zoomLightStyle),
+	)
+}
+
+// windowLight is the light that does action to its window.
+func windowLight(action string, look *style.Style) *ui.Node {
+	return newPress(
+		look,
+		ui.Class("kit-light", "kit-"+action),
+		ui.Attr("data-window-action", action),
+		ui.Attr("aria-label", action),
+	)
 }
 
 // Toolbar is a Window's toolbar, the old ember/ui's Window.Toolbar: a row of class "kit-toolbar"
