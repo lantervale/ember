@@ -30,7 +30,7 @@ func TestAnAnimationStacksItsElementAsInChrome(t *testing.T) {
 		{"opacity", "1", "0.5"}, {"scale", "none", "1"}, {"rotate", "none", "1deg"}, {"translate", "none", "0px"},
 		{"transform", "none", "scale(1)"}, {"filter", "none", "blur(0px)"}, {"backdrop-filter", "none", "blur(0px)"},
 		{"clip-path", "none", "inset(0px)"}, {"mask-image", "none", "linear-gradient(black, black)"},
-		{"mix-blend-mode", "normal", "multiply"}, {"isolation", "auto", "isolate"}, {"z-index", "auto", "1"},
+		{"perspective", "none", "100px"}, {"mix-blend-mode", "normal", "multiply"}, {"isolation", "auto", "isolate"}, {"z-index", "auto", "1"},
 		{"color", "red", "blue"},
 	}
 	var sheet strings.Builder

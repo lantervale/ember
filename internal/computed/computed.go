@@ -2424,7 +2424,7 @@ func (s *Computed) HoldsFixed() bool {
 		return false
 	}
 
-	return s.Transformed() || s.givesPerspective() || will&WillTransform != 0 || s.containsPlaced()
+	return s.Transformed() || s.GivesPerspective() || will&WillTransform != 0 || s.containsPlaced()
 }
 
 // HoldsAbsolute reports whether the element is the containing block of its absolute
@@ -2433,9 +2433,9 @@ func (s *Computed) HoldsAbsolute() bool {
 	return s.Position != Static || s.WillChange.Does&WillPosition != 0 || s.HoldsFixed()
 }
 
-// givesPerspective reports a perspective other than none, which is Auto where nothing says
+// GivesPerspective reports a perspective other than none, which is Auto where nothing says
 // it and None where a sheet does.
-func (s *Computed) givesPerspective() bool {
+func (s *Computed) GivesPerspective() bool {
 	return s.Perspective.Kind != Auto && s.Perspective.Kind != None
 }
 

@@ -1330,10 +1330,12 @@ func startsContext(st *computed.Computed) bool {
 		st.BlendMode != computed.BlendNormal || st.Isolate || st.Stacks || st.StacksByWillChange()
 }
 
-// stacks is startsContext for b, of style st, which does so too by a transform, where one
-// applies to it, and by its z-index alone where it is an item of a flex or grid container.
+// stacks is startsContext for b, of style st, which does so too by a transform or a
+// perspective, where they apply to it, and by its z-index alone where it is an item of a flex or grid container.
 func stacks(b *box.Box, st *computed.Computed) bool {
-	return startsContext(st) || st.Transformed() && b.Transformable() || !st.ZAuto && isItem(b)
+	inSpace := (st.Transformed() || st.GivesPerspective()) && b.Transformable()
+
+	return startsContext(st) || inSpace || !st.ZAuto && isItem(b)
 }
 
 // isItem reports a box a flex or grid container lays out.
