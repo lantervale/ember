@@ -736,3 +736,15 @@ func TestATableOfNoTagIsCopiedInRowsAndColumns(t *testing.T) {
 
 	assert.Equal(t, "a1\tb1\na2\tb2", l.doc.Selection().Text)
 }
+
+func TestASelectionAfterAControlTakesTheLettersUnderThePointer(t *testing.T) {
+	before, text := html.P(ui.Text("漢字仮\u2069")), html.P(ui.Text("\u2069漢字仮"))
+	l := selectableDoc(t, "", before, text)
+	require.NotEmpty(t, l.doc.TextRects(textOf(before), 0, 1), "the line of the same length is measured first")
+
+	box := text.Box()
+	sign := l.doc.TextRects(textOf(text), 3, 4)[0].W
+	l.dragged(geom.V2(box.X+0.5, box.Y+10), geom.V2(box.X+2*sign, box.Y+10))
+
+	assert.Equal(t, "\u2069漢字", l.doc.Selection().Text)
+}
