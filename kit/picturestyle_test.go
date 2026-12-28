@@ -23,7 +23,7 @@ func TestAProgramAlwaysChangesAnIconOrAPicture(t *testing.T) {
 		want     string
 	}{
 		"an icon": {
-			func(args ...ui.Arg) *ui.Node { return kit.NewIcon(set, "save", args...) },
+			func(args ...ui.Arg) *ui.Node { return kit.NewIcon(set, "square", args...) },
 			style.FontWeight(style.WeightBold), "font-weight", "700",
 		},
 		"an image that keeps its aspect": {
@@ -67,7 +67,7 @@ func TestAProgramAlwaysChangesAnIconOrAPicture(t *testing.T) {
 
 func TestAnIconIsUprightAndRegularInAnyText(t *testing.T) {
 	set := testIcons(t)
-	label := kit.Label("Save", kit.Icon(set, "save"), ui.Class("kit-bold", "kit-italic"))
+	label := kit.Label("Save", kit.Icon(set, "square"), ui.Class("kit-bold", "kit-italic"))
 	icon := label.Children()[0]
 	s := show(t, label)
 
