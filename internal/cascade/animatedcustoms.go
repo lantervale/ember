@@ -17,18 +17,31 @@ import (
 // with the element's others, so a chain or a cycle is one as anywhere else. A
 // registered one has a value between two keyframes', which the others read.
 
-// settlePasses is how many times the keyframes are worked out again for one
+// settlePasses bounds how many times the keyframes are worked out again for one
 // Compute: an element's, then those reading what it set, then its children's.
-// One left out by it follows at the next Compute.
-const settlePasses = 8
+// One left out by it, under as many that each read their parent's, follows at the
+// next Compute.
+const settlePasses = 64
+
+// steadyTurns is how many turns an element's keyframes take to settle besides one
+// for each custom property they set: the first, those reading them, the font they
+// give, and what is measured in it.
+const steadyTurns = 4
 
 // settle works the animations out and restyles what they set, again while that
 // gave an element whose keyframes set or read a custom property another style.
 func (t *Transitions) settle(restyle func()) {
-	for range settlePasses {
+	for _, a := range t.anims {
+		a.turns = 0
+	}
+	t.settling = true
+	defer func() { t.settling = false }()
+
+	for t.rounds = 0; t.rounds < settlePasses; {
 		if !t.animate() {
 			return
 		}
+		t.rounds++
 		restyle()
 		if !t.unsettled() {
 			return
@@ -46,6 +59,34 @@ func (t *Transitions) unsettled() bool {
 	}
 
 	return false
+}
+
+// turned counts that the keyframes of n, running, are worked out once more, and has
+// a be looped once that is more than their custom properties account for with the
+// parent as it was: a registered one in em that gives the font its size, two that
+// read each other. They take their initial value then, as in Chrome, where nothing
+// would stop them growing.
+func (t *Transitions) turned(n *dom.Node, a *nodeAnims, running []*animation) {
+	var under *computed.Computed
+	if n != t.root {
+		under = dom.Data(n.Parent()).Style
+	}
+	if under != a.under {
+		a.under, a.turns = under, 0
+	}
+	a.turns++
+
+	set := map[string]bool{}
+	for _, an := range running {
+		an.declares(func(d *rules.Declaration) bool {
+			if isCustom(d) {
+				set[d.Name()] = true
+			}
+
+			return false
+		})
+	}
+	a.looped = a.turns > len(set)+steadyTurns
 }
 
 func isCustom(d *rules.Declaration) bool { return strings.HasPrefix(d.Name(), "--") }
@@ -112,11 +153,15 @@ func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) *computed.
 
 // stackCustom puts on over what an animation gives the custom property name, at e
 // between two of its keyframes, in place of what those before it gave. An implicit
-// keyframe gives the element's own.
-func (t *Transitions) stackCustom(over []override, name string, from, to key, e float32) []override {
+// keyframe gives the element's own. With looped, a registered one has its initial
+// value.
+func (t *Transitions) stackCustom(over []override, name string, from, to key, e float32, looped bool) []override {
 	over = slices.DeleteFunc(over, func(o override) bool { return o.custom == name })
 	if t.registered(name) {
 		given := t.customOverride(name, from.s, to.s, e)
+		if looped {
+			given = t.initialOverride(name)
+		}
 		given.yields = true
 
 		return append(over, given)
@@ -131,6 +176,14 @@ func (t *Transitions) stackCustom(over []override, name string, from, to key, e 
 	}
 
 	return append(over, override{index: -1, custom: name, decl: nearer.decl, yields: true})
+}
+
+// initialOverride gives the registered custom property name its initial value.
+func (t *Transitions) initialOverride(name string) override {
+	initials := t.env.props.InheritedCustoms(computed.Customs{}, true)
+	initial, set := initials.Get(name)
+
+	return override{index: -1, custom: name, value: initial.Value, unset: !set}
 }
 
 // standOnBase has the implicit keyframes of over, on an element whose animations set

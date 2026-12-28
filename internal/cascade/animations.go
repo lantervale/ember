@@ -53,6 +53,13 @@ type nodeAnims struct {
 	// varied is set when a keyframe sets or reads a custom property: what
 	// it gives may change with the element's (settle).
 	varied bool
+	// under is the parent's style its keyframes were last worked out under, turns
+	// how many times in this Compute since that changed, and looped is set once
+	// they are more than its custom properties account for: one of them comes back
+	// to itself, through the font or another (turned).
+	under  *computed.Computed
+	turns  int
+	looped bool
 }
 
 type animation struct {
@@ -321,17 +328,19 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	running := slices.Concat(next, a.scripted)
 	moving := slices.ContainsFunc(running, setsCustom)
 	a.varied = moving || slices.ContainsFunc(running, readsLate)
+	t.turned(n, a, running)
 	for _, an := range running {
-		t.resolve(n, an, moving)
+		t.resolve(n, an, moving && !a.looped)
 	}
 	a.placed = t.env.placeRead
 }
 
 // recounted has the animations of n, worked out again, and of its
 // pseudo-elements matched again where a keyframe counts n's siblings: its
-// style may stay as it was when one comes or goes.
+// style may stay as it was when one comes or goes. None does while the animations
+// settle.
 func (t *Transitions) recounted(n *dom.Node) {
-	if len(t.anims) == 0 {
+	if len(t.anims) == 0 || t.settling {
 		return
 	}
 
@@ -572,7 +581,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			tr := &an.tracks[i]
 			from, to, e := tr.at(p)
 			if tr.custom != "" {
-				over = t.stackCustom(over, tr.custom, from, to, e)
+				over = t.stackCustom(over, tr.custom, from, to, e, a.looped)
 				continue
 			}
 			comp := composite{from.op, to.op}

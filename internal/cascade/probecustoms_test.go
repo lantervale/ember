@@ -377,3 +377,129 @@ func TestKeyframesReadTheRightCustomProperties(t *testing.T) {
 		})
 	}
 }
+
+// A registered property in a unit of the font it gives its element keeps its initial
+// value at every frame, as in Chrome: it does not grow from one to the next.
+func TestAPropertyThatGivesItsOwnFontSizeDoesNotGrow(t *testing.T) {
+	const sheet = `
+@property --size {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 7px;
+}
+
+@keyframes grows {
+	from {
+		--size: 1%[1]s;
+	}
+
+	to {
+		--size: 1.5%[1]s;
+	}
+}
+
+%[2]s {
+	font-size: var(--size);
+	animation: grows 4s linear;
+}
+`
+	cases := []struct{ unit, on string }{
+		{"em", ".box"},
+		{"ex", ".box"},
+		{"ch", ".box"},
+		{"lh", ".box"},
+		{"rem", "html"},
+	}
+	for _, c := range cases {
+		t.Run(c.unit+" on "+c.on, func(t *testing.T) {
+			tr, box, compute := animatedPage(t, fmt.Sprintf(sheet, c.unit, c.on))
+
+			for frame := range 60 {
+				tr.Step(1.0 / 60)
+				compute()
+
+				require.InDelta(t, 7, dom.Data(box).Shown.Font.Size, 0.001, "frame %d", frame)
+			}
+		})
+	}
+}
+
+// Animations settle in as few rounds as what they read needs, at every frame: one
+// where the keyframes read nothing that moves, though they count the element's
+// siblings, two where they read what another animation sets.
+func TestAnimationsSettleInFewRounds(t *testing.T) {
+	const frames = `
+@property --n {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 0;
+}
+
+@keyframes placed {
+	from {
+		--n: sibling-index();
+		top: calc(10px * sibling-index());
+	}
+
+	to {
+		--n: 9;
+		top: 90px;
+	}
+}
+
+@keyframes moves {
+	from {
+		width: var(--u);
+	}
+
+	to {
+		width: 90px;
+	}
+}
+
+@keyframes sets {
+	from {
+		--n: 0;
+	}
+
+	to {
+		--n: 90;
+	}
+}
+
+@keyframes reads {
+	from, to {
+		width: calc(var(--n) * 1px);
+	}
+}
+`
+	cases := map[string]struct {
+		declared string
+		rounds   int
+	}{
+		"keyframes that read what stands": {
+			declared: "--u: 10px; animation: moves 10s linear;",
+			rounds:   1,
+		},
+		"keyframes that count siblings": {
+			declared: "animation: placed 10s linear;",
+			rounds:   1,
+		},
+		"keyframes that read what another sets": {
+			declared: "animation: sets 10s linear, reads 10s linear;",
+			rounds:   2,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			tr, _, compute := animatedPage(t, frames+".box { "+c.declared+" }")
+
+			for frame := range 5 {
+				tr.Step(0.5)
+				compute()
+
+				assert.LessOrEqual(t, tr.Rounds(), c.rounds, "frame %d", frame)
+			}
+		})
+	}
+}
