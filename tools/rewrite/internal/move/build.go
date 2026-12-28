@@ -6,7 +6,6 @@ import (
 	"go/build"
 	"go/build/constraint"
 	"io/fs"
-	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -104,9 +103,8 @@ func mayName(path string, text []byte, rules []Rule) bool {
 		if strings.HasSuffix(folder, "/"+packageName(r.From)) || bytes.Contains(text, []byte(r.From)) {
 			return true
 		}
-		calls := slices.AppendSeq(slices.Clone(r.OnArgument), maps.Keys(r.OnBeside))
-		for _, name := range calls {
-			if _, method, _ := strings.Cut(name, "."); bytes.Contains(text, []byte("."+method+"(")) {
+		for _, name := range r.calls() {
+			if _, method, _ := strings.Cut(name, "."); bytes.Contains(text, []byte("."+method)) {
 				return true
 			}
 		}
