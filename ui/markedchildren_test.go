@@ -205,7 +205,7 @@ func TestAMarkedElementTakenOutIsLetGo(t *testing.T) {
 			return weak.Make(row)
 		}()
 		l.frames(2)
-		list.AddClass("a") // what was drawn last is kept until something else is
+		l.doc.Body().Append(html.P(ui.Text("new"))) // what the last layout dropped is kept until the next
 		l.frames(2)
 		runtime.GC()
 		runtime.GC()
