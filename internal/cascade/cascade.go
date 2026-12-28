@@ -249,6 +249,14 @@ type index struct {
 	hasAwayStates dom.State
 	// empty is set once a selector reads :empty.
 	empty bool
+	// styleText is set when a selector reads [style] on another element than its subject.
+	styleText bool
+}
+
+// readsAway reports whether a selector reads k, a dom.Pipeline.Changed key, on another
+// element than its subject.
+func (x *index) readsAway(k string) bool {
+	return x.above[k] || x.subjects[k] != nil || x.beside[k] || x.hasKeys[k] || x.hasAway[k]
 }
 
 // hasRead is a :has() of a rule: an element having what on names may
@@ -462,6 +470,7 @@ func newIndex(s *rules.Sheet) any {
 			x.inheriting.learn(d.Name(), d.MayInherit())
 		}
 	}
+	x.styleText = x.readsAway(dom.StyleChanged)
 
 	return x
 }
