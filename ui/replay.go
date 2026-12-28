@@ -257,12 +257,9 @@ func count(c *twod.Canvas, name string) {
 	}
 }
 
-// replayAround replays the last frame round the live parts it drew in
-// their place, covered, each drawn again in its gap (decision 0166),
-// reporting whether it did: not when the frame was kept whole.
-func (d *Document) replayAround(c *twod.Canvas) bool { return d.replayAroundAt(c, twod.Placing{}) }
-
-// replayAroundAt is replayAround with the parts placed by p.
+// replayAroundAt replays the last frame, placed by p, round the live parts
+// it drew in their place, covered, each drawn again in its gap (decision
+// 0166), reporting whether it did: not when the frame was kept whole.
 func (d *Document) replayAroundAt(c *twod.Canvas, p twod.Placing) bool {
 	if d.replay.fill == nil {
 		d.replay.fill = func(i int) {

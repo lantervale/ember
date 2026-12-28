@@ -941,17 +941,19 @@ func (p *painter) canvasAt(e entry, m *control.Canvas, c geom.Rect) {
 }
 
 // frameCut is what shows of c, the content box of the iframe b, in the surface's pixels: its
-// part in every clip round it. False where a clip or c is no rectangle there, turned,
-// rounded or of a shape, where they are in a picture, and where the surface has a clip that
-// isn't the painter's. Nor where c reaches past the window: a picture of what the iframe
-// shows would be cut there (inPicture), and the iframe's own page can't tell.
+// part in every clip round it. False where the page b shows is to be drawn under those clips:
+//   - one is no rectangle there, turned, rounded or of a shape, or not the painter's own;
+//   - they are in a picture;
+//   - c is scaled: a scroll is no whole number of pixels there, and text is placed on them;
+//   - c reaches past the window: a picture of the page would be cut there (inPicture), and
+//     the page can't tell.
 func (p *painter) frameCut(b *box.Box, c geom.Rect) (geom.Rect, bool) {
 	if p.pictures > 0 || p.floor != nil || dom.Data(rootOf(b)).Clipped() {
 		return geom.Rect{}, false
 	}
 
 	xf := p.s.Transform()
-	if !straight(xf) {
+	if !straight(xf) || xf.X != p.base.X || xf.Y != p.base.Y {
 		return geom.Rect{}, false
 	}
 	cut := draw.Bounds(xf, c)
@@ -959,11 +961,11 @@ func (p *painter) frameCut(b *box.Box, c geom.Rect) (geom.Rect, bool) {
 		return geom.Rect{}, false
 	}
 	for k := p.clip; k != nil; k = k.parent {
-		xf := p.shifted(k)
-		if k.shape != nil || k.radii != (radii{}) || !straight(xf) {
+		under := p.shifted(k)
+		if k.shape != nil || k.radii != (radii{}) || !straight(under) {
 			return geom.Rect{}, false
 		}
-		cut = draw.Intersect(cut, draw.Bounds(xf, k.rect))
+		cut = draw.Intersect(cut, draw.Bounds(under, k.rect))
 	}
 
 	return cut, true

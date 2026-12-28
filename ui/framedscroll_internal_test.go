@@ -1,0 +1,148 @@
+package ui
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui/internal/kept"
+	"github.com/lantervale/ember/world"
+)
+
+// framedPage is a page of 60 rows with a sheet of its own, some of its rows of the class
+// apart and longer than their height.
+func framedPage(sheet string) *Document {
+	page := usualDocument(ScrollingViewport(), sheetText(`
+		body { margin: 0; }
+		p { margin: 0; height: 30px; }
+	`+sheet))
+	for i := range 60 {
+		row := P(Text(fmt.Sprintf("row %d of the page", i)))
+		if i%7 == 3 {
+			row.AddClass("apart")
+			row.Append(Div(Text("more of it")), Div(Text("and more")))
+		}
+		page.Body().Append(row)
+	}
+
+	return page
+}
+
+// framingIn shows page in an iframe of a box, on a page that scrolls, in a 300 by 260 window.
+func framingIn(sheet string, page *Document) (*Document, *Node, *platform.Window, *world.World) {
+	host := usualDocument(ScrollingViewport(), sheetText(`
+		body { margin: 0; }
+		iframe { display: block; border: 0; width: 200px; height: 150px; margin: 10px; }
+		.room { height: 600px; }
+	`+sheet))
+	around := Div(Class("around"), Iframe(page), Div(Text("after")))
+	host.Body().Append(around, Div(Class("room")))
+	win := platform.NewWindow(platform.Size(300, 260))
+	win.Add(host)
+	w := ember.New().AddEntities(win)
+	win.Input().SetMouse(geom.V2(290, 250))
+	w.RunFrames(3)
+
+	return host, around, win, w
+}
+
+// TestAFramedPageScrollsAsAWholePaintOfIt scrolls a page in an iframe, the page round it and
+// the box round the iframe in turn, in frames cut, moved and drawn apart in many ways: each
+// frame shows what a page painted there does.
+func TestAFramedPageScrollsAsAWholePaintOfIt(t *testing.T) {
+	pages := map[string]string{
+		"plain":            "",
+		"sticky":           ".apart { position: sticky; top: 0; background: #ff0; }",
+		"fixed":            ".apart { position: fixed; top: 10px; left: 20px; background: #ff0; }",
+		"faint":            ".apart { opacity: 0.5; }",
+		"a context":        ".apart { position: relative; z-index: 1; background: #0ff; }",
+		"blurred":          ".apart { filter: blur(2px); background: #0ff; }",
+		"turned":           ".apart { transform: rotate(5deg); background: #0ff; }",
+		"fixed background": "body { background: linear-gradient(red, blue) fixed; }",
+		"scrollers":        ".apart { overflow: auto; height: 50px; }",
+	}
+	frames := map[string]string{
+		"plain":               "",
+		"rounded":             "iframe { border-radius: 20px; }",
+		"in a border":         "iframe { border: 7px solid red; padding: 5px; }",
+		"moved":               "iframe { transform: translate(13px, 9px); }",
+		"scaled":              "iframe { transform: scale(0.5); }",
+		"turned":              "iframe { transform: rotate(8deg); }",
+		"faint":               "iframe { opacity: 0.6; }",
+		"blurred":             "iframe { filter: blur(1px); }",
+		"zoomed":              "iframe { zoom: 1.5; }",
+		"cut":                 ".around { overflow: hidden; width: 150px; height: 90px; }",
+		"in a scroller":       ".around { overflow: auto; height: 120px; }",
+		"in a round scroller": ".around { overflow: auto; height: 120px; border-radius: 30px; }",
+		"in a turned box":     ".around { transform: rotate(6deg); }",
+		"in a moving box": `
+			@keyframes go { to { transform: translate(40px, 30px); } }
+			.around { animation: go 1s linear infinite; }`,
+		"across the low edge":  ".around { margin-top: 200px; }",
+		"in a box of its size": ".around { overflow: hidden; width: 220px; height: 170px; }",
+	}
+	for frame, round := range frames {
+		for inside, sheet := range pages {
+			t.Run(frame+", "+inside, func(t *testing.T) {
+				t.Cleanup(kept.Set(kept.Check, func(what string) { t.Error("a kept frame is not a whole one: " + what) }))
+				page := framedPage(sheet)
+				host, around, _, w := framingIn(round, page)
+
+				for i, y := range []float32{0, 37, 20.5, 300} {
+					ScrollTo(page, page.HTML(), geom.V2(0, y))
+					w.RunFrames(2)
+					ScrollTo(host, host.HTML(), geom.V2(0, float32(i*19)))
+					w.RunFrames(2)
+					ScrollTo(host, around, geom.V2(0, float32(i*13)))
+					w.RunFrames(2)
+				}
+			})
+		}
+	}
+}
+
+func TestAFrameInAFrameScrollsAsAWholePaintOfIt(t *testing.T) {
+	for _, round := range []string{"", "iframe { border-radius: 20px; }"} {
+		t.Run(round, func(t *testing.T) {
+			t.Cleanup(kept.Set(kept.Check, func(what string) { t.Error("a kept frame is not a whole one: " + what) }))
+			inner := framedPage(".apart { opacity: 0.5; }")
+			middle := framedPage("iframe { display: block; border: 0; width: 120px; height: 90px; }")
+			middle.Body().InsertBefore(Iframe(inner), middle.Body().Children()[0])
+			host, _, _, w := framingIn(round, middle)
+
+			for i, y := range []float32{0, 37, 20.5, 140, 0} {
+				ScrollTo(inner, inner.HTML(), geom.V2(0, y))
+				w.RunFrames(2)
+				ScrollTo(middle, middle.HTML(), geom.V2(0, float32(i*11)))
+				w.RunFrames(2)
+				ScrollTo(host, host.HTML(), geom.V2(0, float32(i*5)))
+				w.RunFrames(2)
+			}
+		})
+	}
+}
+
+// TestAScrollOfAFramedPageDrawsNoneOfItAgain holds the figure: a page in an iframe sends the
+// GPU as good as nothing for a scroll, once the first one had it drawn a screen ahead.
+func TestAScrollOfAFramedPageDrawsNoneOfItAgain(t *testing.T) {
+	page := framedPage("")
+	_, _, win, w := framingIn("", page)
+	drawn := func() int { return len(draw.FrontFor(w, win).Vertices) }
+	still := drawn()
+
+	ScrollTo(page, page.HTML(), geom.V2(0, 30))
+	w.RunFrames(1)
+	first := drawn()
+	for y := range 4 {
+		ScrollTo(page, page.HTML(), geom.V2(0, float32(30+8*(y+1))))
+		w.RunFrames(1)
+		assert.LessOrEqual(t, drawn(), 100, "the scrollbars, of %d vertices", still)
+	}
+
+	assert.Greater(t, first, still, "the first scroll draws a screen ahead")
+}
