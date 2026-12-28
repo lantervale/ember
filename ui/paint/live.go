@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/kept"
 )
 
 // LiveSet is what a paint drew apart from the rest of its drawing, a tree
@@ -111,6 +112,10 @@ type chunk struct {
 	rebuild bool
 	// outside is what the drawing round a stacking context took of it.
 	outside standing
+	// across and down are set on a placeable one under a clip of its page bounded that way: as
+	// the page scrolls the clip moves with it, and the box does not. scroll is the page's then.
+	across, down bool
+	scroll       geom.Vec2
 }
 
 // standing is what the drawing round a stacking context's box takes of the
@@ -483,6 +488,10 @@ func (p *painter) endStackGap(at stackAt) {
 		return
 	}
 	k.chunk = true
+	if k.placeable {
+		k.across, k.down = boundedClips(k.part.e.clip)
+		k.scroll = pageScroll(k.part.e.b)
+	}
 	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
 	k.part.e.cut = l.keep(k.part.e.cut, p.shift)
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
@@ -651,6 +660,30 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 	}
 }
 
+// pageScroll is how far the page b is in is scrolled.
+func pageScroll(b *box.Box) geom.Vec2 {
+	for b.Parent != nil {
+		b = b.Parent
+	}
+
+	return b.Scroll
+}
+
+// boundedClips reports whether a clip of the chain c but the viewport's is bounded across,
+// and whether one is down.
+func boundedClips(c *clip) (bool, bool) {
+	across, down := false, false
+	for ; c != nil; c = c.parent {
+		if c.by != nil && c.by.Kind == box.Viewport {
+			continue
+		}
+		across = across || c.rect.W < unbounded
+		down = down || c.rect.H < unbounded
+	}
+
+	return across, down
+}
+
 // gapsOf is where k's kids lie in its drawing, in a scratch slice read
 // before the next call.
 func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
@@ -665,7 +698,7 @@ func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
 // PlacesAll reports whether each of boxes is a chunk kept by reference,
 // which a replay draws again placed by its move: a frame in which only
 // they and the viewport's scroll moved places everything, painting
-// nothing.
+// nothing. Not one under a clip that scrolls away over it.
 func (l *LiveSet) PlacesAll(boxes []*box.Box) bool {
 	for _, b := range boxes {
 		if !l.places(b) {
@@ -679,7 +712,9 @@ func (l *LiveSet) places(b *box.Box) bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		if k.kept && k.part.e.b == b {
-			return true
+			by := pageScroll(b).Sub(k.scroll)
+
+			return !(k.across && by.X != 0 || k.down && by.Y != 0)
 		}
 	}
 	return false
@@ -730,6 +765,9 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 		move = move.Add(by)
 		placing := twod.Placing{Offset: move.Sub(node.moved), Clip: p.placedIn, Clipped: p.placedClipped}
 		set.placed = true
+		if !wholePixels(by) {
+			kept.Between()
+		}
 		under := func() {
 			p.shift = node.moved
 			p.use(nil)
@@ -808,6 +846,8 @@ func (p *painter) insideNow(b *box.Box) geom.Transform2D {
 // translation added to float positions, which a check holds within a
 // tolerance.
 func (l *LiveSet) Placed() bool { return l.placed }
+
+func wholePixels(by geom.Vec2) bool { return by == geom.V2(float32(int(by.X)), float32(int(by.Y))) }
 
 // uncut reports whether all that k's box draws lies in the window and in every clip round
 // it, where it was drawn and moved from there by by. The recording holds those clips, which
