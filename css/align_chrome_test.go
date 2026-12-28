@@ -60,6 +60,8 @@ func b2i(b bool) int {
 func alignWord(a computed.Align) string {
 	var b strings.Builder
 	switch {
+	case a.Position() == computed.AlignAnchorCenter:
+		// it keeps its overflow position, and computes without it
 	case a.Safe():
 		b.WriteString("safe ")
 	case a.Unsafe():

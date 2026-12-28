@@ -104,6 +104,9 @@ type oofAxis struct {
 	// in the cell's space, which an overflowing box is kept in; zero for
 	// the containing block itself.
 	outer span
+	// centre is where the middle of the box goes, that of the anchor anchor-center puts it
+	// on; none without one.
+	centre float32
 }
 
 func (a *oofAxis) startEdge() staticEdge {
@@ -218,17 +221,22 @@ func (a *oofAxis) position(s float32, margin span) float32 {
 	if !some(a.margin.start) || !some(a.margin.end) {
 		return r.start + margin.start
 	}
-	size := r.end - r.start
-	edge := a.alignment.physicalEdge(a.reversed)
-	var start float32
+	start := alignInLine(r, marginBox, a.alignment.physicalEdge(a.reversed))
+	centred := some(a.centre)
+	if centred {
+		start = a.centre - marginBox/2
+	}
+	fits := marginBox <= r.end-r.start
 	switch {
 	case a.unsafe:
-		start = alignInLine(r, marginBox, edge)
+	case centred && a.safe && a.reversed:
+		start = fmin(start, r.end-marginBox)
+	case centred && a.safe:
+		start = fmax(start, r.start)
+	case centred && fits:
+		start = fmax(fmin(start, r.end-marginBox), r.start)
+	case fits || a.alignment == oofNormal:
 	default:
-		if marginBox <= size || a.alignment == oofNormal {
-			start = alignInLine(r, marginBox, edge)
-			break
-		}
 		limit := span{fmin(r.start, 0), fmax(r.end, a.cbSize)}
 		if a.outer != (span{}) {
 			limit = span{fmin(r.start, a.outer.start), fmax(r.end, a.outer.end)}
@@ -241,7 +249,7 @@ func (a *oofAxis) position(s float32, margin span) float32 {
 			}
 		}
 		if marginBox <= limit.end-limit.start {
-			start = fmax(fmin(alignInLine(r, marginBox, edge), limit.end-marginBox), limit.start)
+			start = fmax(fmin(start, limit.end-marginBox), limit.start)
 		} else {
 			start = alignInLine(limit, marginBox, a.startEdge())
 		}
@@ -323,6 +331,7 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 	styleSize := resolveSize(st.Size, area).withAspectRatio(ratio).mAdd(adj)
 
 	justifySelf, alignSelf := sided(st.JustifySelf, n, c.cb, horizontal), sided(st.AlignSelf, n, c.cb, vertical)
+	centre := p.centredOn()
 	h := oofAxis{
 		cbSize: area.w, inset: span{inset.l, inset.r}, margin: span{margin.l, margin.r},
 		static:    staticPosition{area: span{c.x.area.start - offset.x, c.x.area.end - offset.x}, align: c.x.align},
@@ -330,6 +339,7 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		isInline:   true,
 		reversed:   c.cb != nil && c.cb.st.Dir == computed.RTL,
 		scrollAxis: scrollContainer(containerOverflow.Width), outer: p.outerSpan(true),
+		centre: centre.w,
 	}
 	v := oofAxis{
 		cbSize: area.h, inset: span{inset.t, inset.b}, margin: span{margin.t, margin.b},
@@ -338,6 +348,7 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		safe:       alignSelf.Safe(),
 		unsafe:     alignSelf.Unsafe(),
 		scrollAxis: scrollContainer(containerOverflow.Height), outer: p.outerSpan(false),
+		centre: centre.h,
 	}
 	stretchFit := size{h.stretchFitSize(), v.stretchFitSize()}
 	minSize := stretchedTo(resolveMinSize(st, area).withAspectRatio(ratio).mAdd(adj), st.MinSize, stretchFit).
