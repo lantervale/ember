@@ -66,7 +66,8 @@ func TestAPageChangedByInsertBeforeIsAsOneMadeSo(t *testing.T) {
 			_, fresh := page(made...)
 
 			for i, n := range list.Children() {
-				require.Equal(t, dom.BorderBoxOf(fresh.Children()[i]), dom.BorderBoxOf(n), "seed %d, step %d, row %d", seed, step, i)
+				want := dom.BorderBoxOf(fresh.Children()[i])
+				require.Equal(t, want, dom.BorderBoxOf(n), "seed %d, step %d, row %d", seed, step, i)
 			}
 		}
 	}
