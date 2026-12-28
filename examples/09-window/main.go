@@ -10,7 +10,6 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/camera"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -32,13 +31,7 @@ func main() {
 		selector.Tag("body"),
 		style.Padding(style.Px(16)),
 	)
-	label := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	label := kit.NewDocument(
 		ui.Styles(style.Sheet("page", padded)),
 	)
 	label.Body().Append(size)

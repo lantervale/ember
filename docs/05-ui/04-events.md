@@ -104,13 +104,7 @@ A `form` is submitted by its submit button, by Enter in its field, or by `doc.Re
 Text whose `user-select` allows it ([CSS](03-css.md#selecting-text)) is selected with the pointer, as in Chrome on macOS. A Document has one selection, apart from its fields' own.
 
 ```go
-doc := ui.NewDocument(
-	ui.Defaults(
-		html.Defaults(),
-		kit.Base(),
-		html.Controls(),
-	),
-	kit.Theme(),
+doc := kit.NewDocument(
 	css.CSS(`#letter { user-select: text; }`),
 )
 ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(doc.Selection().Text))) }).Apply(doc.Body())

@@ -42,12 +42,12 @@ func TestAChangeReadTwoPseudoClassesDeepRestyles(t *testing.T) {
 			sheets := []*Sheet{sheet(t, c.selector+" { margin-top: 8px }")}
 			tr := NewTransitions()
 			tr.Compute(page.root, sheets)
-			before := styleOf(page.label).Margin.Top.Px
+			before := tr.Element(page.label).Style().Margin.Top.Px
 
 			c.change(page)
 			tr.Compute(page.root, sheets)
 
-			if after := styleOf(page.label).Margin.Top.Px; before != 8 || after != 0 {
+			if after := tr.Element(page.label).Style().Margin.Top.Px; before != 8 || after != 0 {
 				t.Errorf("the label's margin is %v then %v, want 8 then 0", before, after)
 			}
 		})

@@ -50,6 +50,8 @@ func standIns(t *testing.T, text string) string {
 		"--window-edge":             "#0a0a0a",
 		"--button-color":            "#0b0b0b",
 		"--disabled-color":          "#0c0c0c",
+		"--switch-color":            "#121212",
+		"--switch-knob-color":       "#131313",
 		"--row-stripe-color":        "#0d0d0d",
 		"--row-hover-color":         "#0e0e0e",
 		"--row-selected-color":      "#0f0f0f",
