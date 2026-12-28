@@ -487,8 +487,8 @@ type Box struct {
 	// inline-level before it left the flow: its static position is where
 	// it would stand on its line, not below it.
 	StaticInline bool
-	// HoldsItems and HoldsRuby are set on a display: contents box whose children are flex or
-	// grid items, or are in a ruby, as those of the box it stands in.
+	// HoldsItems is set on a display: contents box whose children are flex or grid items, as
+	// those of the box it stands in, and HoldsRuby on one, or an inline box, in a ruby.
 	HoldsItems, HoldsRuby bool
 	// Float and Clear are float and clear; a float applies to a box in the
 	// flow of a block container, not to a flex or grid item or a box
