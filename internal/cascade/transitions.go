@@ -141,6 +141,8 @@ type nodeAnim struct {
 	// is set.
 	after  *computed.Computed
 	ending bool
+	// held is set while they have the element hold fixed boxes, which their end has it give back.
+	held bool
 	// customs are the transitions of custom properties, by name.
 	customs map[string]*run
 }
@@ -637,6 +639,9 @@ func (t *Transitions) Step(dt float32) bool {
 				restyle(n)
 			case r.over():
 				delete(a.runs, i)
+				if a.held {
+					restyle(n)
+				}
 			}
 		}
 		for _, r := range a.customs {
@@ -778,7 +783,8 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 	if a.ending = len(over) > 0; a.ending {
 		computed.Set(&a.after, next)
 	}
-	return over
+
+	return a.holding(over, next)
 }
 
 // replace puts nr in r's place as the transition of the longhand at
