@@ -1027,7 +1027,7 @@ func (t *Transitions) refresh() {
 		a.touched, a.carried, a.tinted = false, 0, false
 	}
 	for n, a := range t.anims {
-		if len(a.paints) > 0 && t.nodes[n] == nil {
+		if a.shows() && t.nodes[n] == nil {
 			t.nodes[n] = &nodeAnim{runs: map[int]*run{}}
 		}
 	}
@@ -1054,9 +1054,12 @@ func (t *Transitions) refresh() {
 	}
 }
 
+// shows reports whether a has something on Shown, which Style does not have.
+func (a *nodeAnims) shows() bool { return a != nil && (len(a.paints) > 0 || a.stacks) }
+
 // own reports whether n shows a transition or an animation of its own.
 func (t *Transitions) own(n *dom.Node, a *nodeAnim) bool {
-	return len(a.runs) > 0 || len(a.customs) > 0 || t.anims[n] != nil && len(t.anims[n].paints) > 0
+	return len(a.runs) > 0 || len(a.customs) > 0 || t.anims[n].shows()
 }
 
 // ownColor reports whether n shows a colour transition or animation of
@@ -1075,6 +1078,7 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 	var paints []paintValue
 	if an := t.anims[n]; an != nil {
 		paints = an.paints
+		a.shown.Stacks = an.stacks
 	}
 	if a.carried != 0 {
 		above := dom.Data(dom.DrawnIn(n)).Shown
