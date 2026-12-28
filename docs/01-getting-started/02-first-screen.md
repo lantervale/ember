@@ -49,7 +49,7 @@ The test builds the same screen in a window with no display, plays a person typi
 
 [main_test.go](../../examples/61-first-screen/main_test.go)
 
-`go test .` runs it. [Testing UI](../05-ui/09-walkthroughs/08-testing-ui.md) goes further.
+Save it beside `main.go`, as `main_test.go`, and `go test .` runs it. [Testing UI](../05-ui/09-walkthroughs/08-testing-ui.md) goes further.
 
 ## Try it
 
