@@ -678,7 +678,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	r.tries(x, c, casc, root)
 	byNode(c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
-	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
+	if _, shows := n.Attr("placeholder"); shows && (r.may(n, "placeholder") || saysOf(n, rules.PlaceholderPart)) {
 		r.ps = computed.Ensure(r.ps)
 		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder", r.ps); ok {
 			c.PlaceholderColor, c.HasPlaceholder = fadeColor(ph.Color, ph.Opacity), true
