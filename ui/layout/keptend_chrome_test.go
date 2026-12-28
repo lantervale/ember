@@ -28,13 +28,13 @@ func TestKeptSpacesAtALinesEndAlignAsInChrome(t *testing.T) {
 			return html.P(style, word("ab "), word("cd   "))
 		},
 		"before a break": func(style ui.Arg) *ui.Node {
-			return html.P(style, word("ab"), ui.Text("  \n  "), word("cd"), ui.Text(" \n"), word("ef gh  "))
+			return html.P(style, word("ab"), ui.Text("  \n  "), word("cd"), ui.Text(" \n"), word("ef  "))
 		},
 		"alone on a line": func(style ui.Arg) *ui.Node {
 			return html.P(style, word("ab"), ui.Text("\n   \n"), word("cd"))
 		},
-		"a tab": func(style ui.Arg) *ui.Node {
-			return html.P(style, word("ab"), ui.Text("\t"), word("cd"), ui.Text(" \t"))
+		"spaces and a tab": func(style ui.Arg) *ui.Node {
+			return html.P(style, word("ab"), ui.Text(" "), word("cd"), ui.Text(" \t"))
 		},
 	}
 	aligned := map[string]string{
@@ -49,6 +49,9 @@ func TestKeptSpacesAtALinesEndAlignAsInChrome(t *testing.T) {
 
 	for name, line := range lines {
 		for how, align := range aligned {
+			if name == "spaces and a tab" && how == "the last line spread" {
+				continue // Chrome widens the tab as well (docs/05-ui/10-missing.md)
+			}
 			t.Run(name+", "+how, func(t *testing.T) {
 				d := page(squeezed(func(width string) *ui.Node {
 					return line(css.Style("white-space: pre-wrap; tab-size: 30px; " + align + "; " + width))

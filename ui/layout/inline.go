@@ -4932,12 +4932,14 @@ func (p *piece) right() int32 {
 	return p.at + characters(p.text)
 }
 
-// keptRoom is the room the spaces kept at the end of l would take, whether they stand after
-// its last element or in it: none where an ideographic space ends them, which hangs with
-// them even where they fit.
-func (c *inlineContent) keptRoom(l line) float32 {
+// keptRoom is the room the spaces kept at the end of l, the last of its paragraph or one a
+// newline ends, take of free, whether they stand after its last element or in it: what
+// they fit in, hanging past it. They all hang where an ideographic space ends them, or
+// where the last of them, a run of spaces or of tabs, stands whole past the line's end,
+// as in Chrome.
+func (c *inlineContent) keptRoom(l line, free float32) float32 {
 	room := max(l.trail, l.hang)
-	if room == 0 {
+	if room == 0 || free <= 0 {
 		return 0
 	}
 
@@ -4945,13 +4947,38 @@ func (c *inlineContent) keptRoom(l line) float32 {
 	for last < len(c.pieces) && (c.pieces[last].kind == gap || c.pieces[last].kind == tab) {
 		last++
 	}
-	for last--; last > l.from && !c.spaceAt(last); last-- {
+	last--
+	for last > l.from && !c.spaceAt(last) {
+		last--
 	}
 	if c.alwaysHangs(last) {
 		return 0
 	}
 
-	return room
+	if past := room - free; past > 0 && past >= c.runOfSpaces(l, last) {
+		return 0
+	}
+
+	return min(room, free)
+}
+
+// runOfSpaces is how wide the run of spaces, or of tabs, that piece last ends is on l.
+func (c *inlineContent) runOfSpaces(l line, last int) float32 {
+	first := last
+	for first > l.from && c.pieces[first-1].kind == c.pieces[last].kind && c.pieces[first-1].run == c.pieces[last].run {
+		first--
+	}
+
+	walk := c.penOn(l, 0)
+	start := float32(0)
+	for k := l.from; k <= last; k++ {
+		at := walk.step(c.pieces[k], 0)
+		if k == first {
+			start = at
+		}
+	}
+
+	return walk.end() - start
 }
 
 // spaceAt reports whether piece i is a space or a tab, but for one that collapses.
@@ -4975,7 +5002,7 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 	before := float32(0)
 	if last || l.forced {
 		side = lastLineAlign(st)
-		kept := min(c.keptRoom(l), max(free, 0))
+		kept := c.keptRoom(l, free)
 		free -= kept
 		if dir == computed.RTL {
 			// they stand on the left of the text
