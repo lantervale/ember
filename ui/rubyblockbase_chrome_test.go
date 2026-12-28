@@ -3,6 +3,7 @@
 package ui_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/css"
@@ -94,5 +95,37 @@ func TestAnAnnotationStandsOnWhatItsBaseHoldsAsInChrome(t *testing.T) {
 			}
 			uichrome.MatchScaled(t, d, geom.V2(500, 400), 1)
 		})
+	}
+}
+
+// TestAnAnnotationOverNothingStandsOnTheLineAsInChrome lays rubies out whose base has
+// nothing in it, or that have none: the annotation stands on the line the ruby is in, as tall
+// as its block makes it, whatever the ruby's own line height.
+func TestAnAnnotationOverNothingStandsOnTheLineAsInChrome(t *testing.T) {
+	bases := map[string]func() []ui.Arg{
+		"no base": func() []ui.Arg { return nil },
+		"an empty box": func() []ui.Arg {
+			return []ui.Arg{html.Span(css.Style("display: inline-block; width: 30px"))}
+		},
+		"an empty box in smaller text": func() []ui.Arg {
+			return []ui.Arg{html.Rb(css.Style("font-size: 0"), html.Div(css.Style("width: 30px")))}
+		},
+	}
+	for name, base := range bases {
+		for _, class := range []string{"plain", "tall", "tall under"} {
+			t.Run(name+", "+class, func(t *testing.T) {
+				d := usual.Document(css.CSS(`
+					body { margin: 0; padding: 60px 8px; font-size: 20px; line-height: 20px; }
+					rt { font-size: 10px; }
+					.tall { line-height: 60px; }
+					.tall ruby { line-height: 0; }
+					.under { ruby-position: under; }
+				`))
+				ruby := html.Ruby(base()...)
+				ruby.Append(html.Rt(ui.Text("n")))
+				d.Body().Append(html.Div(ui.Class(strings.Fields(class)...), ruby))
+				uichrome.MatchScaled(t, d, geom.V2(500, 300), 1)
+			})
+		}
 	}
 }
