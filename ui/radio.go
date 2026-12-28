@@ -154,7 +154,7 @@ func (d *Document) radioArrow(n *Node, i control.Intent) bool {
 	}
 	for k := 1; k < len(group); k++ {
 		next := group[(at+step*k+len(group)*k)%len(group)]
-		if disabledField(next) || next.Box().W == 0 {
+		if disabledField(next) || dom.BorderBoxOf(next).W == 0 {
 			continue
 		}
 		d.moveFocus(func() bool { return d.focus.Set(next, true) })

@@ -128,6 +128,10 @@ type Picture struct {
 	transform Matrix
 	nesting   int
 	filters   *elementFilters
+	// doc is what the picture was built from, and viewport the size in CSS
+	// pixels it was built for, zero for the size it has of its own.
+	doc      *document
+	viewport Box
 }
 
 // Option sets how a picture is read.
@@ -156,10 +160,39 @@ func newPicture(data []byte, nesting int, opts ...Option) (*Picture, error) {
 	if err != nil {
 		return nil, err
 	}
+	p.doc = doc
 	if err = build(doc, p); err != nil {
 		return nil, err
 	}
 	return p, nil
+}
+
+// shownAt is p in a viewport of w×h CSS pixels: built again for that size
+// where p has neither a view box nor a size of its own along both axes, as
+// its percentages are then of the room it is shown in. p itself where they
+// are not, and where that can't be built.
+func (p *Picture) shownAt(w, h float64) *Picture {
+	if !p.ViewBox.Empty() || p.hasWidth && p.hasHeight || p.doc == nil {
+		return p
+	}
+
+	if p.hasWidth {
+		w = p.width
+	}
+	if p.hasHeight {
+		h = p.height
+	}
+	shown := &Picture{
+		currentColor: p.currentColor,
+		nesting:      p.nesting,
+		doc:          p.doc,
+		viewport:     Box{W: w, H: h},
+	}
+	if err := build(p.doc, shown); err != nil {
+		return p
+	}
+
+	return shown
 }
 
 // LoadPicture parses the SVG file name in fsys, such as an embed.FS.

@@ -33,7 +33,7 @@ func TestAPointerMoveAloneRepaintsNothing(t *testing.T) {
 
 	assert.Equal(t, was, repaintsIn(w), "nor on the next move")
 
-	in.SetMouse(button.Box().Center())
+	in.SetMouse(d.BorderBox(button).Center())
 	w.RunFrames(1)
 
 	assert.Equal(t, was+1, repaintsIn(w), "the button is hovered, its background changed")

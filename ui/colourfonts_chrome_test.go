@@ -65,7 +65,8 @@ span { display: inline-block; font: 24px First, monospace; }
 	landed(t, d, size)
 	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
-	assert.InDelta(t, d.ByID("first").Box().W, d.ByID("second").Box().W, 0.01, "a fragment picks no other font")
+	assert.InDelta(t, d.BorderBox(d.ByID("first")).W, d.BorderBox(d.ByID("second")).W, 0.01,
+		"a fragment picks no other font")
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 

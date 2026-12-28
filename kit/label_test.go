@@ -22,11 +22,11 @@ func TestALabelStaysOnOneLineUnlessItWraps(t *testing.T) {
 		html.Div(css.Style("width: 120px"), cut))
 	d.Layout(geom.V2(400, 300))
 
-	assert.Greater(t, one.Box().W, float32(120), "one line, past its box")
-	assert.Equal(t, float32(120), wrapped.Box().W)
-	assert.Greater(t, wrapped.Box().H, 2*one.Box().H, "several lines")
-	assert.Equal(t, float32(120), cut.Box().W)
-	assert.Equal(t, one.Box().H, cut.Box().H, "one line, cut")
+	assert.Greater(t, d.BorderBox(one).W, float32(120), "one line, past its box")
+	assert.Equal(t, float32(120), d.BorderBox(wrapped).W)
+	assert.Greater(t, d.BorderBox(wrapped).H, 2*d.BorderBox(one).H, "several lines")
+	assert.Equal(t, float32(120), d.BorderBox(cut).W)
+	assert.Equal(t, d.BorderBox(one).H, d.BorderBox(cut).H, "one line, cut")
 	assert.Equal(t, long, cut.Text(), "the text is whole; only its drawing is cut")
 	assert.Empty(t, d.Warnings())
 }

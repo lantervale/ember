@@ -86,19 +86,20 @@ span { font-family: Heavy, sans-serif; }`, From("https://fonts.test/site.css")))
 	boldP, boldSpan := P(Text(wrapped)), Span(Text("wide"))
 	bold.Body().Append(boldP, Div(boldSpan))
 	bold.Layout(page)
-	require.NotEqual(t, plainP.Box().H, boldP.Box().H, "the text must wrap elsewhere in the heavier face")
+	require.NotEqual(t, dom.BorderBoxOf(plainP).H, dom.BorderBoxOf(boldP).H,
+		"the text must wrap elsewhere in the heavier face")
 
 	assert.Empty(t, a.asked(), "no font is asked for before text is laid out")
 	d.Layout(page)
 	assert.Empty(t, d.Warnings(), "a font on its way is no warning")
-	assert.Equal(t, plainSpan.Box().W, span.Box().W, "the next family draws the text meanwhile")
-	assert.Equal(t, plainP.Box().H, p.Box().H)
+	assert.Equal(t, dom.BorderBoxOf(plainSpan).W, dom.BorderBoxOf(span).W, "the next family draws the text meanwhile")
+	assert.Equal(t, dom.BorderBoxOf(plainP).H, dom.BorderBoxOf(p).H)
 	assert.Equal(t, 1, d.FontsLoading())
 
 	d.pageFonts.Wait()
 	d.Layout(page)
-	assert.Equal(t, boldSpan.Box().W, span.Box().W, "measured again in the font that landed")
-	assert.Equal(t, boldP.Box().H, p.Box().H, "and wrapped again")
+	assert.Equal(t, dom.BorderBoxOf(boldSpan).W, dom.BorderBoxOf(span).W, "measured again in the font that landed")
+	assert.Equal(t, dom.BorderBoxOf(boldP).H, dom.BorderBoxOf(p).H, "and wrapped again")
 	assert.Zero(t, d.FontsLoading())
 
 	d.Layout(page)
@@ -170,7 +171,7 @@ func TestAFontThatFailsIsAWarningNamingItsAddressAndTheTextStays(t *testing.T) {
 	gone, broken := Span(Class("gone"), Text("text")), Span(Class("broken"), Text("text"))
 	d.Body().Append(Div(gone), Div(broken))
 	d.Layout(page)
-	before := gone.Box().W
+	before := d.BorderBox(gone).W
 	d.pageFonts.Wait()
 	d.Layout(page)
 	d.Layout(page)
@@ -185,8 +186,8 @@ func TestAFontThatFailsIsAWarningNamingItsAddressAndTheTextStays(t *testing.T) {
 		"ui: font https://fonts.test/broken.woff2: woff: the file ends early",
 		"ui: font https://fonts.test/page.woff: woff: not a font file",
 	}, warns)
-	assert.Equal(t, before, gone.Box().W, "the text stays in the next family")
-	assert.Equal(t, before, broken.Box().W)
+	assert.Equal(t, before, d.BorderBox(gone).W, "the text stays in the next family")
+	assert.Equal(t, before, d.BorderBox(broken).W)
 	assert.Len(t, a.asked(), 3, "each address is asked for once, the second of a list when the first fails")
 	assert.Zero(t, d.FontsLoading())
 }
@@ -204,8 +205,8 @@ func TestWOFFAndWOFF2FontsAreRead(t *testing.T) {
 		d.Body().Append(Div(web), Div(plain), Div(mono))
 		landAll(d)
 		assert.Empty(t, d.Warnings(), name)
-		assert.Equal(t, plain.Box().W, web.Box().W, "%s measures as the font it packs", name)
-		assert.NotEqual(t, mono.Box().W, web.Box().W, "%s: the text is still in the next family", name)
+		assert.Equal(t, d.BorderBox(plain).W, d.BorderBox(web).W, "%s measures as the font it packs", name)
+		assert.NotEqual(t, d.BorderBox(mono).W, d.BorderBox(web).W, "%s: the text is still in the next family", name)
 	}
 }
 
@@ -220,7 +221,7 @@ i::before { content: "\f002"; }`))
 	f := computed.Font{Family: []string{"Icons"}, Size: 16, Weight: 400}
 
 	d.Layout(page)
-	assert.Zero(t, icon.Box().W, "a character only a font on its way may draw takes no room")
+	assert.Zero(t, d.BorderBox(icon).W, "a character only a font on its way may draw takes no room")
 	assert.False(t, d.face(f).Draws(""))
 	waiting := d.face(f)
 
@@ -228,7 +229,7 @@ i::before { content: "\f002"; }`))
 	d.Layout(page)
 	assert.Empty(t, d.Warnings())
 	assert.InDelta(t, d.fonts.Advance(computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}, "?"),
-		icon.Box().W, 0.01, "the icon is the font's glyph: the fixture has Go's question mark there")
+		d.BorderBox(icon).W, 0.01, "the icon is the font's glyph: the fixture has Go's question mark there")
 	assert.True(t, d.face(f).Draws(""), "twod draws it with the font that landed")
 	assert.NotSame(t, waiting, d.face(f), "the face made before the font landed is not drawn with again")
 }
@@ -261,7 +262,7 @@ i { font-family: Icons; }`))
 	d.Body().Append(Div(icon))
 	landAll(d)
 	assert.Empty(t, d.Warnings())
-	assert.Positive(t, icon.Box().W)
+	assert.Positive(t, d.BorderBox(icon).W)
 }
 
 func TestAFontFaceWithNoFetcherIsAWarning(t *testing.T) {
@@ -293,14 +294,14 @@ func TestAStylesheetsFontsAreReadFromItsFilesInAnyFormat(t *testing.T) {
 	assert.Empty(t, d.Warnings())
 	regular := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
 	heavy := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 700}
-	assert.InDelta(t, d.fonts.Advance(regular, "text"), packed.Box().W, 0.02,
+	assert.InDelta(t, d.fonts.Advance(regular, "text"), d.BorderBox(packed).W, 0.02,
 		"a WOFF2 file of the sheet's files is read at once")
-	assert.InDelta(t, d.fonts.Advance(heavy, "A")+d.fonts.Advance(regular, "a"), ranged.Box().W, 0.02,
+	assert.InDelta(t, d.fonts.Advance(heavy, "A")+d.fonts.Advance(regular, "a"), d.BorderBox(ranged).W, 0.02,
 		"its unicode-range holds for a file too")
 	d.pageFonts.Wait()
 	d.Layout(page)
 	assert.Equal(t, []string{"ui/fonts/elsewhere.ttf"}, a.asked(), "a file the sheet's files lack is fetched")
-	assert.InDelta(t, d.fonts.Advance(heavy, "text"), elsewhere.Box().W, 0.02)
+	assert.InDelta(t, d.fonts.Advance(heavy, "text"), d.BorderBox(elsewhere).W, 0.02)
 }
 
 func TestATextFieldIsMeasuredAgainInTheFontThatLanded(t *testing.T) {

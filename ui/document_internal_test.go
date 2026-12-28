@@ -33,8 +33,8 @@ func TestLayoutSetsEveryElementsBox(t *testing.T) {
 	d.Body().Append(Div(styleText("padding: 10px"), p))
 	d.Layout(geom.V2(400, 300))
 
-	assert.Equal(t, geom.Rect{X: 23, Y: 23, W: 354, H: 30}, p.Box(), "inside body's 8px margin")
-	assert.Equal(t, float32(384), d.Body().Box().W)
+	assert.Equal(t, geom.Rect{X: 23, Y: 23, W: 354, H: 30}, d.BorderBox(p), "inside body's 8px margin")
+	assert.Equal(t, float32(384), d.BorderBox(d.Body()).W)
 	assert.Same(t, d.HTML(), d.Body().Parent())
 }
 
@@ -79,7 +79,7 @@ func TestAnUnchangedDocumentKeepsItsBoxes(t *testing.T) {
 	box.SetAttr("style", "height: 50px; overflow-y: scroll")
 	d.Layout(size)
 	assert.NotSame(t, tree, d.tree)
-	assert.Equal(t, float32(50), box.Box().H)
+	assert.Equal(t, float32(50), d.BorderBox(box).H)
 
 	tree = d.tree
 	d.Layout(geom.V2(500, 300))

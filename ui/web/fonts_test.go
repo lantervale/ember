@@ -105,9 +105,9 @@ func TestADocumentShowsTheFontsOfTheWeb(t *testing.T) {
 	d.Layout(size)
 	require.Eventually(t, func() bool {
 		d.Layout(size)
-		return d.FontsLoading() == 0 && spans["web"].Box().W == spans["plain"].Box().W
+		return d.FontsLoading() == 0 && d.BorderBox(spans["web"]).W == d.BorderBox(spans["plain"]).W
 	}, 5*time.Second, 5*time.Millisecond, "the WOFF2 font never measured as the font it packs")
-	assert.NotEqual(t, spans["mono"].Box().W, spans["web"].Box().W)
+	assert.NotEqual(t, d.BorderBox(spans["mono"]).W, d.BorderBox(spans["web"]).W)
 	assert.Empty(t, d.Warnings())
 	_, woff := asked.Load("/fonts/go-regular-latin.woff")
 	assert.False(t, woff, "the second of a src list is not asked for when the first is read")

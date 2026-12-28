@@ -20,6 +20,6 @@ func TestAStyleArgumentKeepsWhatEarlierArgumentsDeclared(t *testing.T) {
 	d := usual.Document(kit.Theme())
 	d.Body().Append(p)
 	d.Layout(geom.V2(640, 400))
-	assert.InDelta(t, 24, child.Box().X-p.Box().X, 1.5, "the padding stays beside the width")
-	assert.InDelta(t, 4, child.Box().Y-p.Box().Y, 1.5, "a later declaration wins")
+	assert.InDelta(t, 24, d.BorderBox(child).X-d.BorderBox(p).X, 1.5, "the padding stays beside the width")
+	assert.InDelta(t, 4, d.BorderBox(child).Y-d.BorderBox(p).Y, 1.5, "a later declaration wins")
 }

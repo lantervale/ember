@@ -45,8 +45,8 @@ func TestAPictureOnePressesIsAnElementThatPressesWithThePictureInIt(t *testing.T
 	assert.Equal(t, "picture", picture.Behaviour().String())
 }
 
-func pictureStage(nodes ...*ui.Node) {
-	stageWith([]ui.DocumentOption{ui.Images(sheets)}, nodes...)
+func pictureStage(nodes ...*ui.Node) *stage {
+	return stageWith([]ui.DocumentOption{ui.Images(sheets)}, nodes...)
 }
 
 func TestAPictureIsAsBigAsItsPictureOrWhatTheStyleGivesKeepingItsRatio(t *testing.T) {
@@ -58,19 +58,19 @@ func TestAPictureIsAsBigAsItsPictureOrWhatTheStyleGivesKeepingItsRatio(t *testin
 		ui.Attr("alt", "A panel"),
 		css.Style("width: 72px"),
 	)
-	pictureStage(natural, wide)
+	s := pictureStage(natural, wide)
 
-	assert.InDelta(t, 24, natural.Box().W, 0.01)
-	assert.InDelta(t, 24, natural.Box().H, 0.01)
-	assert.InDelta(t, 72, wide.Box().W, 0.01)
-	assert.InDelta(t, 72, wide.Box().H, 0.01, "its ratio is kept where one side is set")
+	assert.InDelta(t, 24, s.doc.BorderBox(natural).W, 0.01)
+	assert.InDelta(t, 24, s.doc.BorderBox(natural).H, 0.01)
+	assert.InDelta(t, 72, s.doc.BorderBox(wide).W, 0.01)
+	assert.InDelta(t, 72, s.doc.BorderBox(wide).H, 0.01, "its ratio is kept where one side is set")
 }
 
 func TestWhatIsInsideAPictureIsNotShown(t *testing.T) {
 	caption := html.Span(ui.Text("A long caption that would be wide"))
 	frame := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), caption)
-	pictureStage(frame)
+	s := pictureStage(frame)
 
-	assert.InDelta(t, 24, frame.Box().W, 0.01)
-	assert.Zero(t, caption.Box().W)
+	assert.InDelta(t, 24, s.doc.BorderBox(frame).W, 0.01)
+	assert.Zero(t, s.doc.BorderBox(caption).W)
 }

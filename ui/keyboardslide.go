@@ -4,6 +4,7 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 )
 
@@ -148,7 +149,7 @@ func (d *Document) writtenIn() (writing, bool) {
 		return writing{}, false
 	}
 
-	field := n.Box()
+	field := dom.BorderBoxOf(n)
 	line := d.lettersCaret(b, t.Layout, t.Caret())
 	line.X += field.X - b.Scroll.X
 	line.Y += field.Y - b.Scroll.Y

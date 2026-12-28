@@ -87,11 +87,11 @@ func TestAPositionedElementAmongTextsBreaksNoLine(t *testing.T) {
 	d.Layout(size)
 
 	for i, holder := range made {
-		from := holder.Box()
+		from := d.BorderBox(holder)
 		got := []float64{math.Round(float64(from.H))}
 		holder.Walk(func(n *ui.Node) bool {
 			if n != holder && !n.IsText() && n.Tag() == dom.Div {
-				at := n.Box()
+				at := d.BorderBox(n)
 				got = append(got, math.Round(float64(at.X-from.X)), math.Round(float64(at.Y-from.Y)))
 			}
 

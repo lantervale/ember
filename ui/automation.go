@@ -343,7 +343,7 @@ func (d *Document) record(c *twod.Canvas) {
 				rec.label,
 				rec.value,
 				rec.enabled,
-				d.toWindow(n.Box()),
+				d.toWindow(dom.BorderBoxOf(n)),
 				pointerActs(n, rec.acts)...,
 			)
 			c.SetFocused(false)
@@ -362,7 +362,7 @@ func (d *Document) eachSeen(f func(n *Node, leaf string, rec recorded)) {
 		if st := dom.Data(n).Style; st != nil && st.Display == computed.Contents {
 			return true
 		}
-		if n.Box() == (geom.Rect{}) && n != d.top() {
+		if dom.BorderBoxOf(n) == (geom.Rect{}) && n != d.top() {
 			return false
 		}
 		rec := d.recorded(n)
@@ -505,7 +505,7 @@ func (d *Document) act(n *Node, a *automation.Act, byPath func(string) *Node) {
 	case automation.ActSet:
 		d.actSet(n, m, a.Value)
 	case automation.ActContext:
-		d.events = append(d.events, ContextClicked{Node: n, At: n.Box().Center()})
+		d.events = append(d.events, ContextClicked{Node: n, At: dom.BorderBoxOf(n).Center()})
 	case automation.ActDrag:
 		id, _ := a.Value.(string)
 		if target := byPath(id); target != nil && handles(target, EventDrop) {

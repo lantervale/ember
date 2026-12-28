@@ -21,8 +21,8 @@ func TestAColorRectFillsItsBox(t *testing.T) {
 	d.Body().Append(html.Div(css.Style("width: 40px; height: 20px; display: flex"), r))
 	d.Layout(geom.V2(200, 100))
 	assert.Empty(t, d.Warnings())
-	assert.Equal(t, float32(40), r.Box().W)
-	assert.Equal(t, float32(20), r.Box().H, "stretched by its flex parent")
+	assert.Equal(t, float32(40), d.BorderBox(r).W)
+	assert.Equal(t, float32(20), d.BorderBox(r).H, "stretched by its flex parent")
 	assert.Equal(t, []string{"kit-color-rect", "swatch"}, r.Classes())
 }
 
@@ -39,12 +39,12 @@ func TestANinePatchKeepsItsMarginsAndHoldsItsChildrenInside(t *testing.T) {
 	empty := kit.NinePatch("panel.png", 8, 8, 8, 8, ui.Class("narrow"))
 	d.Body().Append(html.Div(css.Style("width: 120px"), p), html.Div(empty))
 	d.Layout(geom.V2(200, 100))
-	assert.Equal(t, float32(8), child.Box().X-p.Box().X, "left margin")
-	assert.Equal(t, float32(6), child.Box().Y-p.Box().Y, "top margin")
-	assert.Equal(t, float32(120), p.Box().W)
-	assert.Equal(t, 6+child.Box().H+4, p.Box().H, "its child and the top and bottom margins")
-	assert.Equal(t, float32(16), empty.Box().H, "never smaller than its margins")
-	assert.Equal(t, float32(16), empty.Box().W)
+	assert.Equal(t, float32(8), d.BorderBox(child).X-d.BorderBox(p).X, "left margin")
+	assert.Equal(t, float32(6), d.BorderBox(child).Y-d.BorderBox(p).Y, "top margin")
+	assert.Equal(t, float32(120), d.BorderBox(p).W)
+	assert.Equal(t, 6+d.BorderBox(child).H+4, d.BorderBox(p).H, "its child and the top and bottom margins")
+	assert.Equal(t, float32(16), d.BorderBox(empty).H, "never smaller than its margins")
+	assert.Equal(t, float32(16), d.BorderBox(empty).W)
 	assert.Empty(t, d.Warnings(), "the image is found")
 }
 
@@ -61,8 +61,9 @@ func TestAnImageIsAsLargeAsItsPictureUnlessStretched(t *testing.T) {
 	d.Body().Append(html.Div(natural), html.Div(wide), tile)
 	d.Layout(geom.V2(200, 200))
 	assert.Empty(t, d.Warnings())
-	assert.Equal(t, geom.Vec2{X: 24, Y: 24}, geom.Vec2{X: natural.Box().W, Y: natural.Box().H}, "its picture's size")
-	assert.Equal(t, geom.Vec2{X: 60, Y: 30}, geom.Vec2{X: wide.Box().W, Y: wide.Box().H})
-	assert.Equal(t, float32(60), tile.Box().W)
+	assert.Equal(t, geom.Vec2{X: 24, Y: 24}, geom.Vec2{X: d.BorderBox(natural).W, Y: d.BorderBox(natural).H},
+		"its picture's size")
+	assert.Equal(t, geom.Vec2{X: 60, Y: 30}, geom.Vec2{X: d.BorderBox(wide).W, Y: d.BorderBox(wide).H})
+	assert.Equal(t, float32(60), d.BorderBox(tile).W)
 	assert.Equal(t, []string{"kit-image", "wide", "kit-keep-aspect-centered"}, wide.Classes())
 }

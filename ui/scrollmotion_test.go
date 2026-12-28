@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ import (
 func notch(t *testing.T) float32 {
 	t.Helper()
 	s := newScroller(t, ui.InstantScrolls())
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, 1))
 	return s.scrolled()
 }
 
@@ -25,7 +26,7 @@ func TestANotchGlidesOnChromesWheelCurve(t *testing.T) {
 	d := notch(t)
 	require.Less(t, d, float32(120), "a notch short of 120 points glides for 12 frames")
 	s := newScroller(t)
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.AddWheel(geom.V2(0, 1))
 	s.w.RunFrames(1)
@@ -42,7 +43,7 @@ func TestANotchGlidesOnChromesWheelCurve(t *testing.T) {
 func TestNotchesInARowGoOnFromWhereTheGlideIsGoing(t *testing.T) {
 	d := notch(t)
 	s := newScroller(t)
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.AddWheel(geom.V2(0, 1))
 	s.w.RunFrames(4)
@@ -70,7 +71,7 @@ func TestKeysGlideForNineFrames(t *testing.T) {
 
 func TestATrackpadScrollsAtOnceByItsPoints(t *testing.T) {
 	s := newScroller(t)
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.AddPreciseWheel(geom.V2(0, 2.5))
 	s.w.RunFrames(1)
@@ -81,7 +82,7 @@ func TestInstantScrollsMoveAtOnce(t *testing.T) {
 	d := notch(t)
 	s := newScroller(t, ui.InstantScrolls())
 	assert.True(t, s.doc.InstantScrolls())
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.AddWheel(geom.V2(0, 1))
 	s.w.RunFrames(1)
@@ -114,7 +115,7 @@ func TestArrowsAndSpaceScrollAPageWithNothingFocused(t *testing.T) {
 	assert.InDelta(t, 0, p.scrolled(), 1e-3)
 
 	s := newScroller(t)
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(dom.BorderBoxOf(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.SetKey(input.KeyDown, true)
 	s.w.RunFrames(1)

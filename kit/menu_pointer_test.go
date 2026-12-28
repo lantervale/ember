@@ -52,11 +52,12 @@ func TestAMenuStaysOpenWhileThePointerWalksDownFromItsTitleToAnItem(t *testing.T
 	s.click(file)
 	require.True(t, opened(fileMenu))
 
-	from := file.Box().Center()
-	to := geom.V2(from.X, export.Box().Center().Y)
+	from := s.doc.BorderBox(file).Center()
+	to := geom.V2(from.X, s.doc.BorderBox(export).Center().Y)
 	if at, closed := glide(s, from, to, func() bool { return opened(fileMenu) }); closed {
-		t.Fatalf("the menu closed with the pointer at %v, between its title %v and its first item %v", at, file.Box(),
-			export.Box())
+		t.Fatalf("the menu closed with the pointer at %v, between its title %v and its first item %v", at,
+			s.doc.BorderBox(file),
+			s.doc.BorderBox(export))
 	}
 	pressHere(s)
 	assert.Equal(t, 1, ran, "the item under the pointer runs")
@@ -73,8 +74,8 @@ func TestAMenuStaysOpenWhileThePointerCrossesItsItemsDiagonally(t *testing.T) {
 	s.click(file)
 	require.True(t, opened(fileMenu))
 
-	from := file.Box().Center()
-	r := quit.Box()
+	from := s.doc.BorderBox(file).Center()
+	r := s.doc.BorderBox(quit)
 	to := geom.V2(r.X+r.W-6, r.Y+r.H/2)
 	if at, closed := glide(s, from, to, func() bool { return opened(fileMenu) }); closed {
 		t.Fatalf("the menu closed with the pointer at %v, crossing its items to %v", at, to)
@@ -108,12 +109,12 @@ func menuBarOf() (*ui.Node, *ui.Node, *ui.Node, *int) {
 func TestAPressOnAMenuTitleOpensItAndAReleaseOnAnItemChoosesIt(t *testing.T) {
 	file, fileMenu, export, ran := menuBarOf()
 	s := show(t, kit.MenuBar(file, kit.MenuBarItem("Edit", kit.Menu(kit.MenuItem("Undo")))))
-	s.in.SetMouse(file.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(file).Center())
 	s.frames(1)
 	hold(s)
 	require.True(t, opened(fileMenu), "open on the press, as macOS and Chrome do")
-	from := file.Box().Center()
-	if at, closed := glide(s, from, geom.V2(from.X, export.Box().Center().Y),
+	from := s.doc.BorderBox(file).Center()
+	if at, closed := glide(s, from, geom.V2(from.X, s.doc.BorderBox(export).Center().Y),
 		func() bool { return opened(fileMenu) }); closed {
 		t.Fatalf("dragging, the menu closed at %v", at)
 	}
@@ -138,7 +139,7 @@ func TestAPressReleasedOnItsMenuTitleLeavesTheMenuOpenForAClick(t *testing.T) {
 func TestAPressDraggedOffAMenuAndReleasedOnNothingClosesIt(t *testing.T) {
 	file, fileMenu, _, ran := menuBarOf()
 	s := show(t, kit.MenuBar(file))
-	s.in.SetMouse(file.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(file).Center())
 	s.frames(1)
 	hold(s)
 	require.True(t, opened(fileMenu))
@@ -152,18 +153,18 @@ func TestAPressDraggedOffAMenuAndReleasedOnNothingClosesIt(t *testing.T) {
 func TestASelectOpensOnAPressAndChoosesTheOptionReleasedOn(t *testing.T) {
 	pick := html.Select(html.Option(ui.Text("Box")), html.Option(ui.Text("Picture")), html.Option(ui.Text("None")))
 	s := show(t, pick)
-	s.in.SetMouse(pick.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(pick).Center())
 	s.frames(1)
 	hold(s)
 	require.True(t, selectOpen(s, pick), "open on the press")
-	r := pick.Box()
+	r := s.doc.BorderBox(pick)
 	s.in.SetMouse(geom.V2(r.X+10, r.Y+r.H+2*r.H+r.H/2))
 	s.frames(2)
 	letGo(s)
 	assert.Equal(t, "None", s.doc.Value(pick), "released on an option, it's chosen")
 	assert.False(t, selectOpen(s, pick))
 
-	s.in.SetMouse(pick.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(pick).Center())
 	s.frames(1)
 	hold(s)
 	letGo(s)
@@ -171,7 +172,7 @@ func TestASelectOpensOnAPressAndChoosesTheOptionReleasedOn(t *testing.T) {
 	s.click(pick)
 	assert.False(t, selectOpen(s, pick))
 
-	s.in.SetMouse(pick.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(pick).Center())
 	s.frames(1)
 	hold(s)
 	s.in.SetMouse(geom.V2(380, 280))

@@ -527,7 +527,7 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 	}
 	r := Report{Boxes: len(got)}
 	for i, n := range got {
-		g, w := n.Box(), want[i]
+		g, w := dom.BorderBoxOf(n), want[i]
 		delta := edgeDelta(g, w)
 		got, parts := cutParts(d, n, g), wantParts[i]
 		if len(got) != len(parts) {
@@ -563,14 +563,14 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 			name := path(n) + "::" + dom.PseudoOf(node).String()
 			w, ok := chromes[node]
 			if !ok {
-				t.Errorf("%s: ember has a box %v, Chrome none", name, node.Box())
+				t.Errorf("%s: ember has a box %v, Chrome none", name, dom.BorderBoxOf(node))
 				continue
 			}
 			r.Boxes++
-			delta := edgeDelta(node.Box(), w)
+			delta := edgeDelta(dom.BorderBoxOf(node), w)
 			r.MaxDelta = max(r.MaxDelta, delta)
 			if delta > tolerance {
-				t.Errorf("%s: ember %v, Chrome %v", name, node.Box(), w)
+				t.Errorf("%s: ember %v, Chrome %v", name, dom.BorderBoxOf(node), w)
 			}
 		}
 	}

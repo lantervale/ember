@@ -27,7 +27,7 @@ func TestTheOpenAttributeSetByThePageOpensADialog(t *testing.T) {
 	assert.True(t, l.doc.Open(dlg))
 	_, kept := dlg.Attr("open")
 	assert.True(t, kept, "ui keeps the page's attribute")
-	assert.Greater(t, inside.Box().W, float32(0), "drawn")
+	assert.Greater(t, l.doc.BorderBox(inside).W, float32(0), "drawn")
 	l.clickAt(inside)
 	assert.Contains(t, l.clicks, inside, "a press inside lands inside")
 	l.clickAt(outside)
@@ -49,7 +49,7 @@ func TestTheOpenAttributeRemovedByThePageClosesADialog(t *testing.T) {
 
 	assert.False(t, l.doc.Open(dlg))
 	assert.Empty(t, l.closed, "no Closed: the page closed it")
-	assert.Zero(t, dlg.Box().W)
+	assert.Zero(t, l.doc.BorderBox(dlg).W)
 	l.clickAt(outside)
 	assert.Contains(t, l.clicks, outside, "the page is no longer inert")
 }

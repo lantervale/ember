@@ -3,6 +3,7 @@ package kit_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,8 +19,8 @@ func TestAProgressShowsItsValueAsAPercentage(t *testing.T) {
 	assert.Equal(t, "30", v)
 	assert.Equal(t, "100", m)
 	assert.Equal(t, "30%", p.Text())
-	assert.Equal(t, float32(200), p.Box().W)
-	assert.Equal(t, float32(20), p.Box().H)
+	assert.Equal(t, float32(200), dom.BorderBoxOf(p).W)
+	assert.Equal(t, float32(20), dom.BorderBoxOf(p).H)
 }
 
 func TestARangedProgressCountsFromItsLowEnd(t *testing.T) {
@@ -45,8 +46,8 @@ func TestThePercentageSitsInTheMiddleOfTheBar(t *testing.T) {
 	p := kit.Progress(30)
 	show(t, p)
 	label := p.Children()[1]
-	assert.InDelta(t, p.Box().Center().X, label.Box().Center().X, 1)
-	assert.InDelta(t, p.Box().Center().Y, label.Box().Center().Y, 1)
+	assert.InDelta(t, dom.BorderBoxOf(p).Center().X, dom.BorderBoxOf(label).Center().X, 1)
+	assert.InDelta(t, dom.BorderBoxOf(p).Center().Y, dom.BorderBoxOf(label).Center().Y, 1)
 }
 
 func TestSetProgressMovesTheBarAndItsPercentage(t *testing.T) {

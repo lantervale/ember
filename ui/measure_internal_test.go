@@ -14,7 +14,7 @@ import (
 func measured(d *Document, n *Node) float32 {
 	d.Measure(page)
 
-	return n.Box().W
+	return d.BorderBox(n).W
 }
 
 func TestAFontThatArrivesBetweenTwoMeasuresWaitsForTheFrame(t *testing.T) {
@@ -35,9 +35,9 @@ span { font-family: Heavy, sans-serif; }`))
 
 	d.Layout(page)
 
-	assert.Greater(t, word.Box().W, before, "the frame's layout takes it in")
+	assert.Greater(t, d.BorderBox(word).W, before, "the frame's layout takes it in")
 	assert.Zero(t, d.FontsLoading())
-	assert.Equal(t, word.Box().W, measured(d, word), "and the measures after it have it")
+	assert.Equal(t, d.BorderBox(word).W, measured(d, word), "and the measures after it have it")
 }
 
 func TestAnImageThatArrivesBetweenTwoMeasuresWaitsForTheFrame(t *testing.T) {
@@ -57,7 +57,7 @@ func TestAnImageThatArrivesBetweenTwoMeasuresWaitsForTheFrame(t *testing.T) {
 
 	a.d.Layout(page)
 
-	assert.Equal(t, float32(90), shown.Box().W)
+	assert.Equal(t, float32(90), a.d.BorderBox(shown).W)
 	assert.Zero(t, a.d.ImagesLoading())
 }
 
@@ -76,7 +76,7 @@ func TestASheetThatArrivesBetweenTwoMeasuresWaitsForTheFrame(t *testing.T) {
 
 	d.Layout(page)
 
-	assert.Equal(t, float32(90), item.Box().W)
+	assert.Equal(t, float32(90), d.BorderBox(item).W)
 }
 
 func TestAMeasureAsksForTheImagesOfThePage(t *testing.T) {
@@ -89,7 +89,7 @@ func TestAMeasureAsksForTheImagesOfThePage(t *testing.T) {
 	d.fetching.Wait()
 	d.Layout(page)
 
-	assert.Equal(t, float32(90), shown.Box().W)
+	assert.Equal(t, float32(90), d.BorderBox(shown).W)
 }
 
 func TestAMeasureTakesInWhatAScriptChanged(t *testing.T) {
@@ -118,5 +118,5 @@ func TestAFrameAfterAMeasureOfAnotherSizeLaysOutAtItsOwn(t *testing.T) {
 	half := page.Scale(0.5)
 	d.Layout(half)
 
-	assert.Equal(t, half.X, item.Box().W)
+	assert.Equal(t, half.X, d.BorderBox(item).W)
 }

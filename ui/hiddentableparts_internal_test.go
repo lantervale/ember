@@ -30,7 +30,7 @@ func TestALinkInATablePartThatHidesTakesNoFocus(t *testing.T) {
 		d.Layout(size)
 		d.retarget()
 		require.Len(t, d.targets[d.flip], 1, part)
-		place := link.Box()
+		place := d.BorderBox(link)
 
 		hides := map[string]*Node{
 			"td":      cell,
@@ -48,7 +48,7 @@ func TestALinkInATablePartThatHidesTakesNoFocus(t *testing.T) {
 		d.Layout(size)
 		d.retarget()
 		assert.Len(t, d.targets[d.flip], 1, part)
-		assert.Equal(t, place, link.Box(), part)
+		assert.Equal(t, place, d.BorderBox(link), part)
 	}
 }
 
@@ -62,17 +62,17 @@ func TestATableThatHidStandsAsBefore(t *testing.T) {
 	d := usualDocument(sheetText(`.none { display: none; }`))
 	d.Body().Append(outer)
 	d.Layout(size)
-	place, inside := cell.Box(), held.Box()
+	place, inside := d.BorderBox(cell), d.BorderBox(held)
 	require.Positive(t, place.W)
 
 	for _, hides := range []*Node{table, outer} {
 		hides.AddClass("none")
 		d.Layout(size)
-		assert.Equal(t, geom.Rect{}, cell.Box())
+		assert.Equal(t, geom.Rect{}, d.BorderBox(cell))
 
 		hides.RemoveClass("none")
 		d.Layout(size)
-		assert.Equal(t, place, cell.Box())
-		assert.Equal(t, inside, held.Box())
+		assert.Equal(t, place, d.BorderBox(cell))
+		assert.Equal(t, inside, d.BorderBox(held))
 	}
 }

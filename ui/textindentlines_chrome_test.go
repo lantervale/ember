@@ -66,7 +66,8 @@ func TestAnIndentedLineTakesTheRoomItHas(t *testing.T) {
 	d.Layout(size)
 
 	for i, s := range samples {
-		got := [2]float32{float32(math.Round(float64(boxes[i].Box().W))), float32(math.Round(float64(boxes[i].Box().H)))}
+		got := [2]float32{float32(math.Round(float64(d.BorderBox(boxes[i]).W))),
+			float32(math.Round(float64(d.BorderBox(boxes[i]).H)))}
 		assert.Equal(t, want[i], got, "%+v", s)
 	}
 }

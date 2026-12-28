@@ -85,7 +85,7 @@ func TestAnInlineOfMixedDirectionsPlacesFromItsFirstLineToItsLast(t *testing.T) 
 	d.Layout(size)
 
 	for i, page := range pages {
-		from, at := page.Box(), tips[i].Box()
+		from, at := d.BorderBox(page), d.BorderBox(tips[i])
 		got := []float32{at.X - from.X, at.Y - from.Y, at.W, at.H}
 		assert.InDeltaSlice(t, want[i], got, 0.7, "%s: want %v, got %v", names[i], want[i], got)
 	}
