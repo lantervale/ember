@@ -924,6 +924,13 @@ func gridSlots(n *node, rows []*node, spans func(r *node, ci int) (int, int)) ([
 //
 //nolint:funlen,gocognit,gocyclo,cyclop,nestif // Chrome's table layout with spans in one pass, as its doc walks it
 func (t *tree) spanned(n *node, in input, rows []*node) output {
+	for _, r := range rows {
+		if r.row != nil {
+			// the cells leave the places the row placed them at
+			r.row.placed = false
+		}
+	}
+
 	st := n.st
 	tracks := n.tracks()
 	padding := edges(st.Padding, in.parent.w)
