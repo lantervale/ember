@@ -10594,6 +10594,7 @@ css/css-lists/content-property/marker-text-matches-disc.html ref
 css/css-lists/content-property/marker-text-matches-lower-greek.html ref
 css/css-lists/content-property/marker-text-matches-lower-latin.html ref
 css/css-lists/content-property/marker-text-matches-lower-roman.html ref
+css/css-lists/content-property/marker-text-matches-square.html ref
 css/css-lists/content-property/marker-text-matches-upper-latin.html ref
 css/css-lists/content-property/marker-text-matches-upper-roman.html ref
 css/css-lists/counter-003.html ref
