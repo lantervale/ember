@@ -532,6 +532,7 @@ func lerpShadows(a, b []computed.Shadow, t float32) ([]computed.Shadow, bool) {
 			X: lerpf(x.X, y.X, t), Y: lerpf(x.Y, y.Y, t),
 			Blur: max(lerpf(x.Blur, y.Blur, t), 0), Spread: lerpf(x.Spread, y.Spread, t),
 			Color: lerpColor(x.Color, y.Color, t), Inset: x.Inset,
+			CurrentColor: x.CurrentColor && y.CurrentColor,
 		}
 	}
 	return out, true

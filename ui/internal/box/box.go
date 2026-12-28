@@ -64,9 +64,8 @@ type Fragment struct {
 	// Unspaced is set when Text starts with a space that starts its block's
 	// text: word-spacing does not widen that one, as in Chrome.
 	Unspaced bool
-	// Style is the text's style on a first line a ::first-line styles,
-	// nil where the run's own draws it. Only a run's first fragments
-	// have one.
+	// Style is the text's style on a first line a ::first-line styles; nil
+	// where the run's own draws it, or for an ellipsis its block's.
 	Style *computed.Computed
 	// Before and After are the text of the paragraph round Text, which it
 	// is shaped between, where a letter of Text may join theirs; empty

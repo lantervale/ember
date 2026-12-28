@@ -27,10 +27,7 @@ func (p *painter) verticalText(e entry, alpha float32) {
 		line := f
 		line.Rect = geom.Rect{W: r.H, H: r.W}
 		line.Baseline = LineBaseline(mode, f)
-		st := shown(e.b)
-		if f.Style != nil {
-			st = f.Style
-		}
+		st := styleOf(e.b, &f)
 		sel, selected := lineSelection(parts, i, LineTurn(mode, r))
 		whole := *e.b
 		whole.Lines = []box.Fragment{line}
