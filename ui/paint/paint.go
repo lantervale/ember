@@ -1610,8 +1610,13 @@ func backdropOf(e entry, scale float32) (entry, bool) {
 }
 
 // gatherTop puts every box of the top layer under e into p.top, placed as
-// collect places children, whatever its ancestors paint.
+// collect places children, whatever its ancestors paint, but none under an
+// element that skips its contents.
 func (p *painter) gatherTop(e entry) {
+	if skipsContents(e.b) {
+		return
+	}
+
 	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
 		ce := entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, p.scale))}
