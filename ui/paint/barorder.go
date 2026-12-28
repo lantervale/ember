@@ -223,6 +223,7 @@ func (w *heldWalk) under(b *box.Box, around containing, past bool) {
 // take takes c, a child of b, after the boxes c holds, which come later.
 func (w *heldWalk) take(c, b *box.Box, around containing, past bool) {
 	st := shown(c)
+	around.absolute = around.absolute || c.InPositionedInline()
 	how, z := w.p.placingOf(c, st, b)
 	if how == standsNowhere {
 		return

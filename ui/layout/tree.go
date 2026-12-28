@@ -889,10 +889,11 @@ func (t *tree) buildItems(n *node, items []item) {
 			continue
 		}
 		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
-			run = t.floatAmong(n, run, it)
+			run = t.floatAmong(n, run, it, inFlow)
 			continue
 		}
-		if (!inFlexOrGrid || n.st.WebkitBox || n.slider) && !elementBlockLevel(it.element) {
+		if !inFlexOrGrid && placedAmong(st) ||
+			(!inFlexOrGrid || n.st.WebkitBox || n.slider) && !elementBlockLevel(it.element) {
 			run = append(run, it)
 			continue
 		}
@@ -926,11 +927,22 @@ func (n *node) noteFloats() {
 }
 
 // floatAmong takes the float it among n's inline content, of which run stands before it:
-// before the content, the text going on round it, when run is collapsible space alone,
-// else in run, placed among its lines.
-func (t *tree) floatAmong(n *node, run []item, it item) []item {
-	if !onlyCollapsibleSpace(run) {
+// before the content, the text going on round it, when run holds no line yet, else in run,
+// placed among its lines. As in Chrome, what run has out of the flow stands before the float
+// once n holds content in the flow, and on the line round it at n's start.
+func (t *tree) floatAmong(n *node, run []item, it item, inFlow bool) []item {
+	if !holdsNoLine(run) {
 		return append(run, it)
+	}
+	if inFlow {
+		run = slices.DeleteFunc(run, func(before item) bool {
+			if before.element == nil {
+				return false
+			}
+			n.kids = append(n.kids, t.build(before.element, n))
+
+			return true
+		})
 	}
 	k := t.build(it.element, n)
 	k.inLines = nil
@@ -1045,6 +1057,25 @@ func onlyCollapsibleSpace(run []item) bool {
 			return false
 		}
 	}
+	return true
+}
+
+// placedAmong reports an element of style st out of the flow: among inline content it
+// stands where its line has got to, whatever its display, and breaks none.
+func placedAmong(st *computed.Computed) bool {
+	return outOfFlow(st.Position) && st.Display != computed.DisplayNone
+}
+
+// holdsNoLine reports a run of white space that collapses away and of elements out of the
+// flow, which take no line by themselves.
+func holdsNoLine(run []item) bool {
+	for _, it := range run {
+		placed := it.element != nil && it.cut == nil && placedAmong(styleOf(it.element))
+		if !placed && !onlyCollapsibleSpace([]item{it}) {
+			return false
+		}
+	}
+
 	return true
 }
 

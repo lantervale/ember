@@ -16,6 +16,9 @@ func scrollContainers(b *box.Box) []*box.Box {
 			continue
 		}
 		if b.Kind != box.Viewport && unplaced != nil && !places(b.Style, unplaced) {
+			if placedByInline(b, unplaced) {
+				unplaced = nil
+			}
 			continue
 		}
 
@@ -24,12 +27,18 @@ func scrollContainers(b *box.Box) []*box.Box {
 			out = append(out, b)
 		}
 		unplaced = nil
-		if outOfFlow(b.Style) {
+		if outOfFlow(b.Style) && !placedByInline(b, b.Style) {
 			unplaced = b.Style
 		}
 	}
 
 	return out
+}
+
+// placedByInline reports whether an inline element round b is the containing block of a box
+// in b, or of b itself, of style st.
+func placedByInline(b *box.Box, st *computed.Computed) bool {
+	return st.Position == computed.Absolute && !st.InTopLayer() && b.InPositionedInline()
 }
 
 // scrollContainersRound are those of b without b itself.
