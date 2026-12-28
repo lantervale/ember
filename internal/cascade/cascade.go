@@ -884,15 +884,16 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 	}
 	m.custom = m.custom[:0]
 	f := properties.Flow{Mode: writingModeIn(list, parent.Mode), RTL: directionIn(list, parent.Dir) == computed.RTL}
-	reverts := false
+	reverts, customReverts := false, false
 	for k, a := range list {
 		d := a.Decl
 		if strings.HasPrefix(d.Name(), "--") {
 			m.custom = append(m.custom, d)
+			customReverts = customReverts || d.Keyword().RollsBack()
 			continue
 		}
 		reverts = reverts || d.Keyword().RollsBack()
-		if long, ok := properties.Shorthands[d.Name()]; ok {
+		if long, ok := properties.SetAtOnce(d.Name()); ok {
 			for _, l := range long {
 				l = f.Place(l, d)
 				if pseudo == "" || properties.TakesProperty(pseudo, l) {
@@ -913,7 +914,32 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 			}
 		}
 	}
+	if customReverts {
+		m.rollCustomsBack(list)
+	}
 	return cascaded{longhands: m.long, custom: m.custom, flow: f}
+}
+
+// rollCustomsBack puts what is left under it in the place of each custom property that a
+// revert or a revert-layer wins; one with nothing left is not set, and inherits.
+func (m *matcher) rollCustomsBack(list []applied) {
+	seen := map[string]bool{}
+	for at, a := range slices.Backward(list) {
+		name := a.Decl.Name()
+		if !strings.HasPrefix(name, "--") || seen[name] {
+			continue
+		}
+		seen[name] = true
+		if !a.Decl.Keyword().RollsBack() {
+			continue
+		}
+
+		m.custom = slices.DeleteFunc(m.custom, func(d *rules.Declaration) bool { return d.Name() == name })
+		left := rolledBack(list, at, name)
+		if left != nil {
+			m.custom = append(m.custom, left)
+		}
+	}
 }
 
 // writingModeIn is the writing-mode the last declaration of list sets,
@@ -921,7 +947,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMode {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].Decl
-		if d.Name() != computed.PropWritingMode {
+		if d.Name() != computed.PropWritingMode && d.Name() != properties.All {
 			continue
 		}
 		if d.Keyword() == rules.Initial {
@@ -986,6 +1012,10 @@ func survives(a, b applied) bool {
 }
 
 func setsLonghand(d *rules.Declaration, name string) bool {
+	if d.Name() == properties.All {
+		return properties.SetByAll(name)
+	}
+
 	return d.Name() == name || slices.Contains(properties.Shorthands[d.Name()], name)
 }
 

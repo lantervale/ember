@@ -193,6 +193,9 @@ func declare(list []Declared, d *Declaration) []Declared {
 	if strings.HasPrefix(d.Name(), "--") {
 		return list
 	}
+	if d.Name() == properties.All {
+		list = withoutSetByAll(list, d.Important())
+	}
 	at := -1
 	if long, whole := wholeShorthand(d.WrittenName()); whole {
 		for _, longhand := range long {
@@ -217,6 +220,13 @@ func declare(list []Declared, d *Declaration) []Declared {
 	}
 
 	return list
+}
+
+// withoutSetByAll is list without what an all of that importance sets again.
+func withoutSetByAll(list []Declared, important bool) []Declared {
+	return slices.DeleteFunc(list, func(d Declared) bool {
+		return properties.SetByAll(d.Name) && (important || !d.Important)
+	})
 }
 
 // cutShorthandHolding is a copy of list with a shorthand it holds whole that

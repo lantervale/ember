@@ -164,14 +164,14 @@ func valuesOf(
 		case borderSides[name] != nil:
 			width := borderSides[name](c)
 			out[name] = cascadedValue{text: pixels(float64(width)), declared: kw == ""}
+		case name == computed.PropFontSize:
+			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: kw == ""}
 		case kw != "" && isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(properties.Known[name].Initial)}
 		case kw != "" && colored[name] && properties.Known[name].Initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
 			out[name] = cascadedValue{text: initialTextOn(set.OwnInitial(), name)}
-		case name == computed.PropFontSize:
-			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == computed.PropOutlineWidth:
 			// snapped to device pixels as a border's, a width under one to one
 			x.placeRead(name, v)

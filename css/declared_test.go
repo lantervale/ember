@@ -373,3 +373,38 @@ func TestAShorthandOfOnePercentageFoldsAsAPercentage(t *testing.T) {
 	assert.Equal(t, []Declared{{Name: "border-radius", Value: "50%", Percent: true}}, alike)
 	assert.Equal(t, []Declared{{Name: "border-radius", Value: "20% 50% 50%"}}, apart)
 }
+
+// all takes out of a copy what it sets again, and what comes after it stays after it.
+func TestAllIsDeclaredWhole(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string][]Declared{
+		"all: UNSET": {{Name: "all", Value: "unset"}},
+		"color: red; margin: 1px; direction: rtl; all: unset; color: blue": {
+			{Name: "direction", Value: "rtl"}, {Name: "all", Value: "unset"}, {Name: "color", Value: "blue"},
+		},
+		"color: red !important; all: initial": {
+			{Name: "color", Value: "red", Important: true}, {Name: "all", Value: "initial"},
+		},
+		"color: red !important; all: initial !important": {{Name: "all", Value: "initial", Important: true}},
+		"all: initial; all: revert":                      {{Name: "all", Value: "revert"}},
+	} {
+		assert.Equal(t, want, declaredOfText(t, text), text)
+	}
+}
+
+func TestAScriptReadsAllBackWhole(t *testing.T) {
+	t.Parallel()
+
+	sheet, warns := Parse("t", "p { all: Revert-Layer; color: red }")
+	assert.Empty(t, warns)
+	declarations := sheet.Rules[0].Declarations()
+	assert.Equal(t, []Longhand{{Name: "all", Value: "revert-layer"}}, DeclaredLonghands(declarations[0]))
+}
+
+func TestATryRuleTakesNoAll(t *testing.T) {
+	t.Parallel()
+
+	_, warns := Parse("t", "@position-try --under { all: unset; top: 0 }")
+	assert.Len(t, warns, 1)
+}
