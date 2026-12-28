@@ -18,7 +18,7 @@ func hashesFollow(t *testing.T, n *dom.Node, after string) {
 		assert.Equal(t, dom.NameHash('a', a.Name), a.Hash, after)
 	}
 	if n.ID() != "" {
-		assert.Equal(t, dom.NameHash('i', n.ID()), n.IDHash(), after)
+		assert.Equal(t, dom.NameHash('i', n.ID()), dom.IDHash(n), after)
 	}
 }
 

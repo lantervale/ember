@@ -24,7 +24,7 @@ func TestThePointerHoversAndPressesARangesParts(t *testing.T) {
 .r::-webkit-slider-runnable-track { height: 8px; }
 .r::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -6px; }`)}, r)
 	l.frames(2)
-	parts := func() dom.State { return r.State() & (dom.PartHover | dom.PartActive) }
+	parts := func() dom.State { return dom.StateOf(r) & (dom.PartHover | dom.PartActive) }
 	// the thumb's middle at 20 of 100: 10 + 180 × 0.2 = 46 along, 10 down
 	l.moveTo(geom.V2(46, 10))
 	assert.Equal(t, dom.PartHover, parts(), "over the thumb")

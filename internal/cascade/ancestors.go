@@ -53,7 +53,7 @@ func (a *ancestors) push(n *dom.Node) {
 	a.top = n
 	a.add(dom.NameHash('t', n.TagName()))
 	if n.ID() != "" {
-		a.add(n.IDHash())
+		a.add(dom.IDHash(n))
 	}
 	for _, c := range dom.ClassesOf(n) {
 		a.add(c.Hash)

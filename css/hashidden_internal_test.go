@@ -39,7 +39,7 @@ func TestAChangeInAHiddenPartTurnsAHasOutside(t *testing.T) {
 		},
 		{
 			"a state",
-			func(row, _ *dom.Node) { row.SetState(dom.Hover, true) },
+			func(row, _ *dom.Node) { dom.SetState(row, dom.Hover, true) },
 			func(p *hiddenPage) bool { return styleOf(p.menu).Color == red },
 		},
 		{
@@ -112,7 +112,7 @@ func unstyleHidden(n *dom.Node, hidden bool) {
 	below := hidden || !n.IsText() && data.Style.Display == computed.DisplayNone
 	if hidden {
 		data.Style, data.Shown = nil, nil
-		data.Changed, data.StyledState = nil, n.State()
+		data.Changed, data.StyledState = nil, dom.StateOf(n)
 		data.Dirty = dom.DirtyStyle
 		data.SetHasAnswers(nil)
 	}

@@ -68,7 +68,7 @@ func (d *Document) ShowPopover(n, source *Node) {
 	}
 	d.openPopovers[n] = &popover{kind: kind, source: source}
 	dom.Data(n).SetTopLayer(control.NextLayer())
-	n.SetState(dom.PopoverOpen, true)
+	dom.SetState(n, dom.PopoverOpen, true)
 	d.events = append(d.events, Toggled{n})
 }
 
@@ -89,7 +89,7 @@ func (d *Document) HidePopover(n *Node) {
 		d.leavingTop = map[*Node]bool{}
 	}
 	d.leavingTop[n] = true
-	n.SetState(dom.PopoverOpen, false)
+	dom.SetState(n, dom.PopoverOpen, false)
 	d.events = append(d.events, Toggled{n})
 }
 

@@ -41,7 +41,7 @@ func TestACheckedCheckboxDrawsItsMarkInItsColour(t *testing.T) {
 	b := ctl(dom.Input, 16, 16, "type", "checkbox")
 	assert.Empty(t, paintOne(b).of("line"), "unchecked: no mark")
 
-	b.Node.SetState(dom.Checked, true)
+	dom.SetState(b.Node, dom.Checked, true)
 	lines := paintOne(b).of("line")
 	require.Len(t, lines, 2, "a tick is two strokes")
 	for _, l := range lines {
@@ -120,8 +120,8 @@ func TestARangesAccentIsShadedAsChromes(t *testing.T) {
 			pressed, hovered},
 		{"a press on the thumb", dom.Hover | dom.Active | dom.PartHover | dom.PartActive, pressed, pressed},
 	} {
-		b.Node.SetState(^dom.State(0), false)
-		b.Node.SetState(c.state, true)
+		dom.SetState(b.Node, ^dom.State(0), false)
+		dom.SetState(b.Node, c.state, true)
 		r := paintOne(b)
 		assert.Equal(t, c.fill, r.of("round")[1].Color, "%s: the fill", c.name)
 		assert.Equal(t, c.thumb, r.of("circle")[0].Color, "%s: the thumb", c.name)
@@ -245,7 +245,7 @@ func TestAFocusedTextInputDrawsItsSelectionUnderTheTextWithoutItsCaret(t *testin
 	opts := Controls(func(*dom.Node) any { return m })
 
 	assert.Empty(t, paintOne(b, opts).of("rect"), "unfocused: neither")
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	r := paintOne(b, opts)
 	rects := r.of("rect")
 	require.Len(t, rects, 1, "the selection, and no caret beside it, as Chrome")
@@ -279,7 +279,7 @@ func (bidiLine) Ranges(int, int, int) [][2]float32 { return [][2]float32{{10, 20
 func TestAFieldsSelectionIsDrawnInEachStretchItShowsIn(t *testing.T) {
 	b := ctl(dom.Input, 100, 20, "type", "text")
 	b.Append(text(0, 0, "abאבגדc", b.Style))
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	m := control.NewText("abאבגדc")
 	m.Layout = bidiLine{line{7}}
 	m.Editor.Select(1, 4)
@@ -294,7 +294,7 @@ func TestCaretColorAndSelectionColorPaintTheField(t *testing.T) {
 	b.Style.Color, b.Style.CaretColor, b.Style.CaretAuto = black, red, false
 	b.Style.SelectionColor, b.Style.HasSelection = blue, true
 	b.Append(text(0, 0, "hello", b.Style))
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	m := control.NewText("hello")
 	m.Layout = line{5}
 	m.Editor.Select(1, 3)
@@ -317,14 +317,14 @@ func TestCaretColorAndSelectionColorPaintTheField(t *testing.T) {
 func TestANeutralLinesCaretIsDrawn(t *testing.T) {
 	b := ctl(dom.Unknown, 100, 20)
 	b.Append(text(0, 0, "hello", b.Style))
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	m := control.NewText("hello")
 	m.Layout = line{5}
 	m.Editor.Place(3, false)
 	opts := Controls(func(*dom.Node) any { return m })
 	assert.Empty(t, paintOne(b, opts).of("rect"), "an element that edits nothing")
 
-	b.Node.SetBehaviour(dom.EditLine)
+	dom.SetBehaviour(b.Node, dom.EditLine)
 
 	rects := paintOne(b, opts).of("rect")
 	require.Len(t, rects, 1)
@@ -333,7 +333,7 @@ func TestANeutralLinesCaretIsDrawn(t *testing.T) {
 
 func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 	b := ctl(dom.Input, 100, 20, "type", "text")
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	m := control.NewText("x")
 	m.Layout = line{1}
 	m.SetReadOnly(true)
@@ -342,7 +342,7 @@ func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 
 func TestAModalDialogDimsTheWholeViewportBehindIt(t *testing.T) {
 	neutral := ctl(dom.Unknown, 100, 60)
-	neutral.Node.SetBehaviour(dom.OpensModal)
+	dom.SetBehaviour(neutral.Node, dom.OpensModal)
 
 	t.Run("dialog", func(t *testing.T) { dimsBehind(t, ctl(dom.Dialog, 100, 60)) })
 	t.Run("neutral", func(t *testing.T) { dimsBehind(t, neutral) })
@@ -387,7 +387,7 @@ func TestAModalDialogsBackdropTakesThePagesClicks(t *testing.T) {
 
 func TestTheCaretBlinksOnHalfSecondsLikeUIs(t *testing.T) {
 	b := ctl(dom.Input, 100, 20, "type", "text")
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	m := control.NewText("x")
 	m.Layout = line{1}
 	find := Controls(func(*dom.Node) any { return m })
@@ -441,7 +441,7 @@ func TestASwitchDrawsItsThumbAtTheEndItIsSetTo(t *testing.T) {
 	assert.Equal(t, float32(7), thumb[0].Radius, "inset 2 from the track")
 	assert.Equal(t, black, thumb[0].Color, "in the element's colour")
 
-	b.Node.SetState(dom.Checked, true)
+	dom.SetState(b.Node, dom.Checked, true)
 	on := paintOne(b).of("circle")
 	assert.Equal(t, geom.V2(10+32-9, 10+9), on[0].At, "on: at the end")
 	assert.Empty(t, paintOne(b).of("line"))
@@ -459,7 +459,7 @@ func TestALiveSetKeepsWhatTimeMoves(t *testing.T) {
 	var live LiveSet
 	paintOne(quiet, find, Live(&live))
 	assert.False(t, live.Any(), "an unfocused field")
-	quiet.Node.SetState(dom.Focus, true)
+	dom.SetState(quiet.Node, dom.Focus, true)
 	paintOne(quiet, find, Time(0.7), Live(&live))
 	assert.True(t, live.Any(), "a focused field's caret blinks, even while it is off")
 
@@ -475,7 +475,7 @@ func focusedField() (*box.Box, Option) {
 	b.Append(text(0, 0, "hello", b.Style))
 	m := control.NewText("hello")
 	m.Layout = line{5}
-	b.Node.SetState(dom.Focus, true)
+	dom.SetState(b.Node, dom.Focus, true)
 	return b, Controls(func(n *dom.Node) any {
 		if n == b.Node {
 			return m
@@ -619,7 +619,7 @@ func TestACheckedRadioDrawsItsDotInItsColour(t *testing.T) {
 	b := ctl(dom.Input, 16, 16, "type", "radio")
 	assert.Empty(t, paintOne(b).of("circle"), "unchecked: no dot")
 
-	b.Node.SetState(dom.Checked, true)
+	dom.SetState(b.Node, dom.Checked, true)
 	dots := paintOne(b).of("circle")
 	require.Len(t, dots, 1)
 	assert.Equal(t, black, dots[0].Color)
@@ -660,7 +660,7 @@ func drawnOps(b *box.Box) []op {
 func like(b *box.Box, does dom.Behaviour) *box.Box {
 	twin := *b
 	twin.Node = dom.NewNamedElement("x-gauge")
-	twin.Node.SetBehaviour(does)
+	dom.SetBehaviour(twin.Node, does)
 
 	for _, name := range []string{"min", "max", "value", "switch"} {
 		if v, given := b.Node.Attr(name); given {
@@ -691,9 +691,9 @@ func TestAnElementGivenACheckIsDrawnAsACheckboxWhereItsAppearanceIsAuto(t *testi
 	} {
 		t.Run(name, func(t *testing.T) {
 			input := ctl(dom.Input, 20, 20, attrs...)
-			input.Node.SetState(dom.Checked, true)
+			dom.SetState(input.Node, dom.Checked, true)
 			twin := like(input, dom.Check)
-			twin.Node.SetState(dom.Checked, true)
+			dom.SetState(twin.Node, dom.Checked, true)
 
 			assert.NotEmpty(t, drawnOps(input))
 			assert.Equal(t, drawnOps(input), drawnOps(twin))
@@ -731,7 +731,7 @@ func TestAnElementThatOnlyHoldsAValueIsLeftToItsRules(t *testing.T) {
 
 func TestATagWithALookOfItsOwnKeepsItWhateverItDoes(t *testing.T) {
 	button := ctl(dom.Button, 100, 20, "value", "50")
-	button.Node.SetBehaviour(dom.Range)
+	dom.SetBehaviour(button.Node, dom.Range)
 
 	assert.Empty(t, paintOne(button).of("circle"), "a button given a range is still a button")
 }

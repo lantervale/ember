@@ -14,7 +14,7 @@ import (
 func modal(id string) *dom.Node {
 	d := el(dom.Dialog, id)
 	d.SetAttr("open", "")
-	d.SetState(dom.Modal, true)
+	dom.SetState(d, dom.Modal, true)
 
 	return d
 }
@@ -50,7 +50,7 @@ dialog::backdrop { visibility: visible; width: 100px; height: 50px; background-c
 	assert.True(t, bd.Visible, "its own visibility over the element's")
 	assert.Equal(t, color.Hex("#008000"), bd.Background, "a custom property inherited from the dialog")
 	assert.Equal(t, "auto", bd.Overlay, "in the top layer")
-	assert.Equal(t, dom.Backdrop, dom.Data(boxed).Backdrop().Pseudo())
+	assert.Equal(t, dom.Backdrop, dom.PseudoOf(dom.Data(boxed).Backdrop()))
 
 	assert.Equal(t, computed.Absolute, backdropOf(static).Position, "static computes to absolute")
 	assert.Equal(t, computed.Absolute, backdropOf(rel).Position, "relative computes to absolute")
@@ -73,7 +73,7 @@ func TestOnlyAnElementOfTheTopLayerHasABackdrop(t *testing.T) {
 	assert.Nil(t, dom.Data(closed).Backdrop(), "closed")
 	require.NotNil(t, dom.Data(later).Backdrop())
 
-	later.SetState(dom.Modal, false)
+	dom.SetState(later, dom.Modal, false)
 	later.SetAttr("class", "x")
 	Compute(root, sheets)
 	assert.Nil(t, dom.Data(later).Backdrop(), "out of the top layer")

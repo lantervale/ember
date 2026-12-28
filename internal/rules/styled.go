@@ -146,11 +146,11 @@ func restyle(n *dom.Node, before, after []Piece) {
 func keep(n *dom.Node, typed typedStyle, beforeText int) {
 	switch {
 	case len(typed.pieces) > 0 || len(typed.bases) > 1:
-		n.SetStyled(&typed, len(typed.pieces), beforeText)
+		dom.SetStyled(n, &typed, len(typed.pieces), beforeText)
 	case len(typed.bases) == 1:
-		n.SetStyled(onlyBase{style: typed.bases[0]}, 0, 0)
+		dom.SetStyled(n, onlyBase{style: typed.bases[0]}, 0, 0)
 	default:
-		n.SetStyled(nil, 0, 0)
+		dom.SetStyled(n, nil, 0, 0)
 	}
 }
 

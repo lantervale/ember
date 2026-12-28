@@ -40,4 +40,7 @@ func TestAPositionedInlineAmongBlocksFollowsTextAlign(t *testing.T) {
 	first.RemoveClass("side")
 	holder.SetAttr("style", "text-indent: 40px")
 	assert.Equal(t, geom.V2(190, 20), place())
+
+	holder.SetAttr("style", "width: 100.015625px")
+	assert.Equal(t, geom.V2(50, 20), place(), "half of 6401 units is 3200")
 }

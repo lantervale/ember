@@ -44,7 +44,7 @@ func bench(d *ui.Document, w, h int) {
 		on := false
 		r := measure(func() {
 			on = !on
-			b.SetState(dom.Hover, on)
+			dom.SetState(b, dom.Hover, on)
 			d.Layout(size)
 		})
 		f.Hover = &r

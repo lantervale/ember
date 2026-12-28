@@ -126,7 +126,7 @@ func (r *restyler) annotationFirsts(k, block *dom.Node, line *computed.Computed,
 // underLine is the style of k, an inline element or a ::before or ::after
 // of n, on a first line: its own, inheriting from line, n's style there.
 func (r *restyler) underLine(n, k *dom.Node, line *computed.Computed, rem float32) *computed.Computed {
-	if p := k.Pseudo(); p != dom.NoPseudo {
+	if p := dom.PseudoOf(k); p != dom.NoPseudo {
 		if s := r.generated(n, line, rem, p.String()); s != nil {
 			return s
 		}
@@ -264,7 +264,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		relayout(n)
 	}
 	if dom.ChildCount(g) != 1 || dom.FirstChild(g).Text() != letter {
-		g.SetGenerated([]*dom.Node{dom.NewText(letter)})
+		dom.SetGenerated(g, []*dom.Node{dom.NewText(letter)})
 		relayout(n)
 	}
 	for k := range dom.ChildrenOf(g) {

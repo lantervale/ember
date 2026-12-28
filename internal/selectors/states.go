@@ -98,7 +98,7 @@ func editable(e *dom.Node) bool {
 func usable(e *dom.Node) bool {
 	_, ro := e.Attr("readonly")
 	_, off := e.Attr("disabled")
-	return !ro && !off && !e.State().Has(dom.Disabled)
+	return !ro && !off && !dom.StateOf(e).Has(dom.Disabled)
 }
 
 // dates are the types of input without a behaviour a value is typed in.

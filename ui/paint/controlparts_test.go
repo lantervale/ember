@@ -24,7 +24,7 @@ func styledPart(bg color.Color, set func(*computed.Computed)) *computed.Computed
 func TestAControlOfAppearanceNoneDrawsNoMark(t *testing.T) {
 	for _, typ := range []string{"checkbox", "radio"} {
 		b := ctl(dom.Input, 16, 16, "type", typ)
-		b.Node.SetState(dom.Checked, true)
+		dom.SetState(b.Node, dom.Checked, true)
 		b.Style.Appearance = computed.AppearanceNone
 		r := paintOne(b)
 		assert.Empty(t, r.of("line", "circle", "rect"), "%s: an empty box", typ)
@@ -34,7 +34,7 @@ func TestAControlOfAppearanceNoneDrawsNoMark(t *testing.T) {
 func TestACheckedControlOfItsOwnLookTakesItsAccent(t *testing.T) {
 	red, pale := color.Hex("#ee0044"), color.Hex("#ffee88")
 	b := ctl(dom.Input, 13, 13, "type", "checkbox")
-	b.Node.SetState(dom.Checked, true)
+	dom.SetState(b.Node, dom.Checked, true)
 	b.Style.Color, b.Style.AccentColor, b.Style.AccentAuto = white, red, false
 	r := paintOne(b)
 	fill := r.of("round")
@@ -46,11 +46,11 @@ func TestACheckedControlOfItsOwnLookTakesItsAccent(t *testing.T) {
 	b.Style.AccentColor = pale
 	assert.Equal(t, darkTick, paintOne(b).of("line")[0].Color, "a dark tick on a light one")
 
-	b.Node.SetState(dom.Checked, false)
+	dom.SetState(b.Node, dom.Checked, false)
 	assert.Empty(t, paintOne(b).of("round"), "unchecked, the box keeps its look")
 
 	radio := ctl(dom.Input, 16, 16, "type", "radio")
-	radio.Node.SetState(dom.Checked, true)
+	dom.SetState(radio.Node, dom.Checked, true)
 	radio.Style.AccentColor, radio.Style.AccentAuto = red, false
 	radio.Style.Border = computed.Sides[float32]{Top: 1, Right: 1, Bottom: 1, Left: 1}
 	r = paintOne(radio)

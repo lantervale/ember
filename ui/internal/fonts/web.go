@@ -699,7 +699,7 @@ func (s *Set) chainAdvance(ch *Chain, f computed.Font, text, before, after strin
 	run := s.run[:0]
 	flush := func() {
 		if of != nil && len(run) > 0 {
-			w += s.shaped(of, script, f.Features, run, ch.Instance(of), around(text, run, before, after), own) *
+			w += s.shaped(of, script, f, run, ch.Instance(of), around(text, run, before, after), own) *
 				f.Size * of.Look.adjust() / of.upem
 			s.tallyRun(f.Size*of.Look.adjust(), of.upem)
 		}
