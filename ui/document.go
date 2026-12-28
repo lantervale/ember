@@ -760,8 +760,8 @@ func restructured(n *Node) bool {
 	if dirty&dom.DirtyDescendant == 0 {
 		return false
 	}
-	for child := range dom.MarkedOf(n) {
-		if restructured(child) {
+	for marked := dom.MarkedOf(n); marked.More(); {
+		if restructured(marked.Child()) {
 			return true
 		}
 	}

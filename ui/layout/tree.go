@@ -219,8 +219,8 @@ func clean(n *dom.Node) {
 	below := d.Dirty&dom.DirtyDescendant != 0
 	d.Dirty &^= dom.DirtyLayout
 	if below {
-		for c := range dom.MarkedOf(n) {
-			clean(c)
+		for marked := dom.MarkedOf(n); marked.More(); {
+			clean(marked.Child())
 		}
 		for _, c := range dom.Carried(n) {
 			clean(c)

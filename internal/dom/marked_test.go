@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -28,7 +27,14 @@ func settledList(count int) (*Node, []*Node) {
 	return list, rows
 }
 
-func markedIn(n *Node) []*Node { return slices.Collect(MarkedOf(n)) }
+func markedIn(n *Node) []*Node {
+	var children []*Node
+	for marked := MarkedOf(n); marked.More(); {
+		children = append(children, marked.Child())
+	}
+
+	return children
+}
 
 func TestAParentOfManyListsItsMarkedChildrenOnce(t *testing.T) {
 	list, rows := settledList(100)
@@ -125,4 +131,28 @@ func TestTheFlagBelowIsWrittenHereAlone(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Greater(t, files, 500, "the module's files")
+}
+
+// A walk of the marked children asks for no memory, listed or not: a restyle makes one at
+// each parent it passes.
+//
+// Not parallel: AllocsPerRun refuses a parallel test.
+func TestAWalkOfTheMarkedChildrenAllocatesNothing(t *testing.T) {
+	many, rows := settledList(100)
+	rows[7].AddClass("a")
+	few, _ := settledList(10)
+
+	for _, list := range []*Node{many, few} {
+		seen := 0
+		allocated := testing.AllocsPerRun(20, func() {
+			for marked := MarkedOf(list); marked.More(); {
+				if !marked.Child().IsText() {
+					seen++
+				}
+			}
+		})
+
+		assert.Zero(t, allocated)
+		assert.Positive(t, seen)
+	}
 }

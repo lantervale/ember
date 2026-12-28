@@ -523,8 +523,8 @@ func (r *restyler) children(
 		}
 	}
 	if !force && !deep && deepFrom < 0 && r.markedAlone(n) {
-		for c := range dom.MarkedOf(n) {
-			if r.visit(c, parent, rem, false, false) {
+		for marked := dom.MarkedOf(n); marked.More(); {
+			if r.visit(marked.Child(), parent, rem, false, false) {
 				below = true
 			}
 		}
@@ -563,7 +563,8 @@ func (r *restyler) markedAlone(n *dom.Node) bool {
 	if !dom.ListsMarked(n) || len(r.reach) > 0 || len(r.named) > 0 {
 		return false
 	}
-	for c := range dom.MarkedOf(n) {
+	for marked := dom.MarkedOf(n); marked.More(); {
+		c := marked.Child()
 		if r.siblings && r.movesSiblings(c) || movedStates(c)&r.besideStates != 0 {
 			return false
 		}

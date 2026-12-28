@@ -1,7 +1,5 @@
 package dom
 
-import "iter"
-
 // A restyle and a layout go to the children that changed. Among many siblings the
 // parent lists those, so that one that changed does not cost a walk past all the
 // others. A parent with something marked below and no list has them all walked: one of
@@ -67,22 +65,44 @@ func ListsMarked(n *Node) bool {
 	return n.pipe.Dirty&DirtyTree == 0 && n.pipe.marked() != nil
 }
 
-// MarkedOf goes through the children of n that are marked, or have something marked below,
-// in no order, where n lists them, and through all of them in order where it does not.
-// Those marked meanwhile are not seen.
-func MarkedOf(n *Node) iter.Seq[*Node] {
-	if !ListsMarked(n) {
-		return ChildrenOf(n)
-	}
-	listed := n.pipe.marked()
+// Marked is a walk of the children of a node that are marked, or have something marked
+// below. It is a value and not a function to range over, which would go to the heap at each
+// parent a restyle passes: there are two ways through, chosen as it runs.
+//
+//	for marked := dom.MarkedOf(n); marked.More(); {
+//		visit(marked.Child())
+//	}
+type Marked struct {
+	listed []*Node
+	child  *Node
+}
 
-	return func(yield func(*Node) bool) {
-		for _, c := range listed {
-			if !yield(c) {
-				return
-			}
-		}
+// MarkedOf walks the marked children of n, in no order, where n lists them, and all of them in
+// order where it does not. Those marked meanwhile are not seen, and the child it stands at
+// may be taken out.
+func MarkedOf(n *Node) Marked {
+	if ListsMarked(n) {
+		return Marked{listed: n.pipe.marked()}
 	}
+
+	return Marked{child: n.first}
+}
+
+// More reports whether a child is left.
+func (m *Marked) More() bool { return m.child != nil || len(m.listed) > 0 }
+
+// Child is the next child.
+func (m *Marked) Child() *Node {
+	if c := m.child; c != nil {
+		m.child = c.next
+
+		return c
+	}
+
+	c := m.listed[0]
+	m.listed = m.listed[1:]
+
+	return c
 }
 
 func (p *Pipeline) marked() []*Node {

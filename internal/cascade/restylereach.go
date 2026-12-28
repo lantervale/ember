@@ -71,7 +71,8 @@ func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	if dirty&dom.DirtyDescendant == 0 {
 		return
 	}
-	for c := range dom.MarkedOf(n) {
+	for marked := dom.MarkedOf(n); marked.More(); {
+		c := marked.Child()
 		if !c.IsText() {
 			r.anchor(c, hidden && !kids)
 		}
