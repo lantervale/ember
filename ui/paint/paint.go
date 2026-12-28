@@ -549,6 +549,17 @@ func ahead(r geom.Rect, by geom.Vec2) geom.Rect {
 	return geom.Rect{X: r.X - by.X, Y: r.Y - by.Y, W: r.W + 2*by.X, H: r.H + 2*by.Y}
 }
 
+// reach is r, what the viewport shows of its page beside its bars, as far as the paint
+// draws ahead of it. A scroll is placed by up to a whole window, the bars' room included,
+// so a paint ahead reaches that far past the bars too.
+func (p *painter) reach(r geom.Rect) geom.Rect {
+	if p.ahead == (geom.Vec2{}) {
+		return r
+	}
+
+	return p.viewport
+}
+
 // scrollOf is how far b's content is scrolled as the paint draws it: a
 // viewport's on whole device pixels, as Chrome's compositor places a
 // scrolled layer, so that a scroll a recording is placed by moves it by
@@ -994,7 +1005,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 	inner := e.clip
 	if r, ok := clipRect(b, e.at); ok {
 		if b.Kind == box.Viewport {
-			r = ahead(r, p.ahead)
+			r = p.reach(r)
 		}
 		round, rr := clipRound(b, e.at)
 		inner = p.newClip(clip{rect: r, round: round, radii: rr, xf: p.s.Transform(), parent: e.clip, by: b})
