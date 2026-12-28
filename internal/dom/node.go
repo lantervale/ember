@@ -444,7 +444,7 @@ func (n *Node) Append(children ...*Node) {
 			continue
 		}
 		if c.parent != nil {
-			c.parent.Remove(c)
+			c.Remove()
 		}
 		n.linkLast(c)
 		c.enters(n)
@@ -476,7 +476,7 @@ func (n *Node) InsertBefore(child, before *Node) {
 	}
 
 	if child.parent != nil {
-		child.parent.Remove(child)
+		child.Remove()
 	}
 	n.moved(before.place())
 	n.linkBefore(child, before)
@@ -524,18 +524,20 @@ func impliedIn(parent, child Tag) (Tag, bool) {
 	return 0, false
 }
 
-// Remove takes a child out.
-func (n *Node) Remove(c *Node) {
-	if c == nil || c.parent != n || !IsChild(c) {
+// Remove takes the node out of its parent, with all it holds; nothing for one that has no
+// parent. It can be put back, or in another page.
+func (n *Node) Remove() {
+	if !IsChild(n) {
 		return
 	}
 
-	n.moved(c.place())
-	c.leaves(n)
-	n.unlink(c)
-	n.changed(Children)
-	n.mark(DirtyTree | DirtyLayout)
-	n.settle()
+	parent := n.parent
+	parent.moved(n.place())
+	n.leaves(parent)
+	parent.unlink(n)
+	parent.changed(Children)
+	parent.mark(DirtyTree | DirtyLayout)
+	parent.settle()
 }
 
 // settle keeps Empty in n's state as its children have it, flagging n

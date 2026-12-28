@@ -215,7 +215,7 @@ func TestAnElementKeepsWhetherItIsEmpty(t *testing.T) {
 	text.SetText("x")
 	assert.False(t, div.State().Has(Empty))
 	assert.Equal(t, DirtyState|DirtyDescendant, Data(div).Dirty, "a state css reads, with no style of its own to redo")
-	div.Remove(text)
+	text.Remove()
 	assert.True(t, div.State().Has(Empty))
 	div.Append(span)
 	assert.False(t, div.State().Has(Empty))

@@ -203,7 +203,7 @@ func randomChange(r *rand.Rand, root *dom.Node, away []*dom.Node) (string, []*do
 		out.AddClass(class)
 		return out.ID() + " out of the page gets " + class, away
 	case kind < 7 && n != root && n.Parent() != root && len(all) > 12:
-		n.Parent().Remove(n)
+		n.Remove()
 		return n.ID() + " out", append(away, n)
 	default:
 		added := el(dom.Span, "", randomClass(r))

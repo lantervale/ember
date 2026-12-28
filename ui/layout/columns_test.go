@@ -362,7 +362,7 @@ func TestARetainedLayoutMovesKeptTextToItsNewColumn(t *testing.T) {
 	tr := Layout(root, geom.V2(600, 600), ahemFonts{}, Retain(&keep))
 	assert.Equal(t, geom.Rect{X: 210, Y: 20, W: 190, H: 20}, tr.Of[b].Rect())
 	assert.Equal(t, []fragmentAt{{"H", 0, 0}, {"H", 0, 10}}, fragments(tr.Of[b]))
-	m.Remove(c)
+	c.Remove()
 	tr = Layout(root, geom.V2(600, 600), ahemFonts{}, Retain(&keep))
 	assert.Equal(t, geom.Rect{W: 190, H: 20}, tr.Of[a].Rect())
 	assert.Equal(t, geom.Rect{X: 210, W: 190, H: 20}, tr.Of[b].Rect(), "a kept paragraph follows the columns")

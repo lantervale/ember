@@ -110,7 +110,7 @@ input:not(:enabled) + p { color: #f00 }
 		{"an attribute", func(first, _ *dom.Node) { first.SetAttr("data-x", "") }, [4]bool{false, true, false, false}},
 		{"a child gone", func(first, a *dom.Node) {
 			first.AddClass("on")
-			a.Parent().Remove(a)
+			a.Remove()
 		}, [4]bool{false, true, false, false}},
 	}
 	for _, step := range steps {

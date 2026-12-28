@@ -233,7 +233,7 @@ func TestADragWhoseBoxGoesAsksForNoFrame(t *testing.T) {
 	now, _ := o.frame()
 	require.True(t, now)
 
-	o.doc.Body().Remove(box)
+	box.Remove()
 	o.w.RunFrames(3)
 	o.win.TakeFrameRequest()
 	now, _ = o.frame()

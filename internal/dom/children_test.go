@@ -43,7 +43,7 @@ func TestChildrenAreLinkedAsTheyWereChanged(t *testing.T) {
 			}
 			if r.IntN(3) == 0 {
 				if p := node.Parent(); p != nil {
-					p.Remove(node)
+					node.Remove()
 				}
 			} else {
 				parents[at].Append(node)
@@ -103,7 +103,7 @@ func TestANodeIsEmptiedByALoopOverItsChildren(t *testing.T) {
 	}
 
 	for _, c := range list.Children() {
-		list.Remove(c)
+		c.Remove()
 	}
 
 	assert.Empty(t, list.Children())
@@ -117,7 +117,7 @@ func TestAChildMayBeTakenOutWhileTheChildrenAreGoneThrough(t *testing.T) {
 	}
 
 	for c := range dom.ChildrenOf(list) {
-		list.Remove(c)
+		c.Remove()
 	}
 
 	assert.Empty(t, list.Children())
@@ -135,7 +135,7 @@ func TestWhatANodeCarriesIsNoneOfItsChildren(t *testing.T) {
 	assert.Nil(t, dom.NextSibling(tip))
 	assert.Nil(t, dom.PreviousSibling(tip))
 	assert.Nil(t, dom.NextSibling(child))
-	n.Remove(tip)
+	tip.Remove()
 	assert.Equal(t, []*dom.Node{tip}, dom.Carried(n), "Remove takes a child alone")
 }
 
@@ -193,7 +193,7 @@ func TestDescendantsAreInTheOrderOfThePage(t *testing.T) {
 	for n := range page.Descendants() {
 		seen = append(seen, n)
 		if n == one {
-			list.Remove(one)
+			one.Remove()
 		}
 	}
 	assert.Equal(t, []*dom.Node{list, one, two, last}, seen, "what one held is passed over")
@@ -218,4 +218,22 @@ func TestByIDLooksInWhatANodeHolds(t *testing.T) {
 	assert.Nil(t, list.ByID("list"), "not the node itself")
 	assert.Nil(t, page.ByID("none"))
 	assert.Nil(t, page.ByID(""), "a node without an id has none to find")
+}
+
+func TestRemoveTakesANodeOutWithAllItHolds(t *testing.T) {
+	t.Parallel()
+	page, list, item := dom.NewElement(dom.Main), dom.NewElement(dom.Ul), dom.NewElement(dom.Li)
+	list.Append(item)
+	page.Append(list)
+
+	list.Remove()
+	assert.Empty(t, page.Children())
+	assert.Nil(t, list.Parent())
+	assert.Equal(t, []*dom.Node{item}, list.Children())
+
+	list.Remove()
+	assert.Nil(t, list.Parent(), "it had none: nothing happens")
+
+	page.Append(list)
+	assert.Equal(t, []*dom.Node{list}, page.Children(), "put back")
 }

@@ -22,7 +22,7 @@ func TestALinkInATablePartThatHidesTakesNoFocus(t *testing.T) {
 		caption := element(dom.Caption, Text("a table"))
 		table := element(dom.Table, caption, body)
 		if part == "caption" {
-			cell.Remove(cell.Children()[0])
+			cell.Children()[0].Remove()
 			caption.Append(Div(link))
 		}
 		d := usualDocument(sheetText(`.none { display: none; }`))

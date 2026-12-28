@@ -231,7 +231,7 @@ func (v *inspectorDoc) showProperty(n *ui.Node, p propertyState) {
 // title, type, shape, place, size and a polygon's points.
 func (v *inspectorDoc) rebuildObjects(s inspectorState) {
 	for _, c := range slices.Clone(v.objects.Children()) {
-		v.objects.Remove(c)
+		c.Remove()
 	}
 	clear(v.objField)
 	clear(v.objRow)

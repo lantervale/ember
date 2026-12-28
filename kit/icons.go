@@ -132,7 +132,7 @@ func (a iconArg) Apply(n *ui.Node) {
 	}
 	kids := slices.Clone(n.Children())
 	for _, k := range kids {
-		n.Remove(k)
+		k.Remove()
 	}
 	n.Append(NewIcon(a.set, a.name, ui.Class("kit-before")))
 	n.Append(kids...)
@@ -143,7 +143,7 @@ func (a iconArg) Apply(n *ui.Node) {
 func SetText(n *ui.Node, text string) {
 	for _, c := range slices.Clone(n.Children()) {
 		if !c.HasClass("kit-icon") {
-			n.Remove(c)
+			c.Remove()
 		}
 	}
 	ui.Text(text).Apply(n)

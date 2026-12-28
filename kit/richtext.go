@@ -157,7 +157,7 @@ func (p *bbcode) closeTag(name string) bool {
 // and its shortcodes expanded if it expands them.
 func SetRich(n *ui.Node, text string) {
 	for _, c := range slices.Clone(n.Children()) {
-		n.Remove(c)
+		c.Remove()
 	}
 	appendBBCode(n, text)
 	if _, ok := n.Attr("data-shortcodes"); ok {
