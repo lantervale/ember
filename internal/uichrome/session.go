@@ -320,6 +320,24 @@ func (s *Session) Media(name, value string) {
 		"features": []map[string]string{{"name": name, "value": value}}}, nil)
 }
 
+// FastConnection has the page take its connection for a fast one, "4g", from its next load.
+// Chrome else judges it by itself, and on one it takes for slower it loads lazy pictures from
+// further away.
+func (s *Session) FastConnection() {
+	s.t.Helper()
+	const (
+		milliseconds   = 20 // with none, Chrome keeps its own judgement
+		bytesPerSecond = 10_000_000
+	)
+	s.call("Network.enable", nil, nil)
+	s.call("Network.emulateNetworkConditions", map[string]any{
+		"offline":            false,
+		"latency":            milliseconds,
+		"downloadThroughput": bytesPerSecond,
+		"uploadThroughput":   bytesPerSecond,
+	}, nil)
+}
+
 // Mouse sends Chrome's input a mouse event of kind (mousePressed,
 // mouseReleased, mouseMoved) at at, in the viewport's points: the left
 // button, a press or a release the clicks'th of a run, a move holding the
