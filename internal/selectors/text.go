@@ -247,11 +247,13 @@ func AnPlusB(a, b int) string {
 	return text
 }
 
+//nolint:gochecknoglobals // a fixed table
+var quotedEscapes = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+
 // Quoted is s as a CSS string in double quotes, its quotes and
 // backslashes escaped.
 func Quoted(s string) string {
-	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s)
-	return `"` + escaped + `"`
+	return `"` + quotedEscapes.Replace(s) + `"`
 }
 
 // matcherOf is the matcher CSS writes the comparison c with, none for the

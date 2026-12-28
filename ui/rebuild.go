@@ -17,7 +17,7 @@ import (
 func (d *Document) rebuilds(why string, animating bool) bool {
 	moved := d.replay.moving
 	d.replay.moving = d.replay.moving[:0]
-	for n := range d.trans.Moving() {
+	for n := range d.moving() {
 		d.replay.moving = append(d.replay.moving, n)
 	}
 	d.replay.rebuilt = false

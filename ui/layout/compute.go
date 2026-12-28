@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -375,7 +376,9 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	if ctx != nil {
 		placed, entered = ctx.bfc.floats.placed, ctx.y
 	}
+	laidOut := t.laidOut
 	if in.run == performLayout {
+		t.laidOut++
 		n.performed = t.gen
 		t.touch(n)
 		if done := t.timing(n); done != nil {
@@ -393,12 +396,20 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout {
 		t.oofLayout(n, &out)
+	} else if t.laidOut != laidOut {
+		// measuring n has laid out boxes in it (an inline block, to know its baseline):
+		// they no longer stand as its last layout left them
+		n.cache.hasFinal = false
 	}
 	if ctx != nil {
 		out.moved = ctx.y - entered
 	}
-	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
+	switch {
+	case !places && (ctx == nil || ctx.bfc.floats.placed == placed):
 		n.cache.store(key, out, floats)
+	case in.run == performLayout:
+		// what n holds stands as this layout left it, no longer as the one kept did
+		n.cache.hasFinal = false
 	}
 	return out
 }
@@ -496,6 +507,10 @@ func (t *tree) hidden(n *node) output {
 	n.cache.clear()
 	n.unrounded = placed{}
 	n.hoisted = nil
+	if n.row != nil {
+		// its cells lose their places, and are placed again when it shows
+		n.row.placed = false
+	}
 	t.touch(n)
 	in := input{
 		run:             performHiddenLayout,
@@ -509,7 +524,19 @@ func (t *tree) hidden(n *node) output {
 	for _, c := range n.kids {
 		t.computeChild(c, in)
 	}
+	if n.inline != nil {
+		for _, s := range n.inline.spans {
+			emptied(s.box)
+		}
+	}
 	return sizeOutput(size{})
+}
+
+// emptied takes the box of an inline element its size and its place: no line writes them
+// while it is hidden, and that of an element blocks cut goes round those of its parts.
+func emptied(b *box.Box) {
+	b.Pos, b.Size, b.Sticky = geom.Vec2{}, geom.Vec2{}, geom.Vec2{}
+	b.Unsettle()
 }
 
 // root lays out the root node in the viewport, Taffy's compute_root_layout.

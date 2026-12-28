@@ -65,6 +65,25 @@ func TestSpacesOfTextThatDoesNotWrapMatchChrome(t *testing.T) {
 	}
 }
 
+// TestASpaceAfterKeptOnesMatchesChrome holds the text after a space that follows spaces
+// kept by each white-space, at each width the line may break at.
+func TestASpaceAfterKeptOnesMatchesChrome(t *testing.T) {
+	for _, kept := range []string{"pre", "pre-wrap", "break-spaces", "nowrap"} {
+		t.Run(kept, func(t *testing.T) {
+			d := page(squeezed(func(width string) *ui.Node {
+				return html.P(
+					css.Style(width),
+					ui.Text("ab"),
+					html.Span(css.Style("background: #ddd; white-space: "+kept), ui.Text("c  ")),
+					html.Span(css.Style("background: #eee"), ui.Text(" de")),
+				)
+			})...)
+			r := uichrome.Match(t, d, geom.V2(800, 1800))
+			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+		})
+	}
+}
+
 func TestSpacesAtLineEdgesMatchChrome(t *testing.T) {
 	const padded = "padding: 0 5px; border: 1px solid #888; margin: 0 3px"
 	// Chrome gives a span that paints nothing of its own a rectangle per child on a line,

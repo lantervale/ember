@@ -27,7 +27,7 @@ func TestADescribedDeclarationReadsOnceAtParse(t *testing.T) {
 	width := declaration(t, "width: 2em")
 	placed, read := width.Specified()
 	require.True(t, read)
-	asRead, _ := readLength(items(sourceOf(&width).value)[0])
+	asRead, _ := readLength(items(sourceOf(&width).value())[0])
 	assert.Equal(t, asRead, placed)
 
 	margin := declaration(t, "margin-inline-start: 2em")

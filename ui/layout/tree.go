@@ -129,18 +129,24 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 	if len(written)+len(dropped) == len(out.Written)+len(out.Dropped) {
 		return out
 	}
-	out.Written, out.Dropped = out.Written[:0], out.Dropped[:0]
-	for _, k := range written {
-		if _, ok := out.Of[k]; ok && !slices.Contains(out.Written, k) {
-			out.Written = append(out.Written, k)
-		}
-	}
-	for _, k := range dropped {
-		if _, ok := out.Of[k]; !ok && !slices.Contains(out.Dropped, k) {
-			out.Dropped = append(out.Dropped, k)
-		}
-	}
+	out.Written = appendOnce(out.Written[:0], written, func(k *dom.Node) bool { return out.Of[k] != nil })
+	out.Dropped = appendOnce(out.Dropped[:0], dropped, func(k *dom.Node) bool { return out.Of[k] == nil })
+
 	return out
+}
+
+// appendOnce appends to list each of nodes that counts, once.
+func appendOnce(list, nodes []*dom.Node, counts func(*dom.Node) bool) []*dom.Node {
+	seen := make(map[*dom.Node]struct{}, len(nodes))
+	for _, k := range nodes {
+		if _, again := seen[k]; again || !counts(k) {
+			continue
+		}
+		seen[k] = struct{}{}
+		list = append(list, k)
+	}
+
+	return list
 }
 
 // layoutOnce lays root out once, and lists the elements whose scrollbar
@@ -267,6 +273,8 @@ type tree struct {
 	// regutter are the elements whose scrollbar gutter changed in this
 	// retained layout.
 	regutter []*dom.Node
+	// laidOut counts the nodes laid out, not measured.
+	laidOut int
 	// lookups, when set, counts the cache lookups of a layout, for tests.
 	lookups *int
 	// asciiFallback remembers, by style, whether ASCII text of it draws with a fallback
@@ -649,6 +657,33 @@ func (t *tree) place(k *dom.Node, b *box.Box) {
 	t.out.Written = append(t.out.Written, k)
 }
 
+// placeNodeless places e's box b where e has no node: an inline element, or display:
+// contents. The node it had as a block goes, with all it held: no other retires it, the
+// children of the element above being the same.
+func (t *tree) placeNodeless(e *dom.Node, b *box.Box) {
+	t.place(e, b)
+	t.leave(e)
+}
+
+// leftOut reports an element of display: none among a line's, which gets no box there, and
+// lets go of the node it had.
+func (t *tree) leftOut(e *dom.Node, st *computed.Computed) bool {
+	if st.Display != computed.DisplayNone {
+		return false
+	}
+	t.leave(e)
+
+	return true
+}
+
+// leave lets go of the node e had in the last layout, with all it held, where this one
+// builds none for it.
+func (t *tree) leave(e *dom.Node) {
+	if old := t.nodes[e]; old != nil {
+		t.gone = append(t.gone, old)
+	}
+}
+
 // keyed is a key of the tree's Of with the box a node wrote for it.
 type keyed struct {
 	key *dom.Node
@@ -668,6 +703,7 @@ func (t *tree) retire(old *node, kids bool) {
 			switch {
 			case k.box.Kind == box.AnonymousBlock:
 				t.retireInline(k)
+				t.replaced = append(t.replaced, k.contents...)
 				t.gone = append(t.gone, k.kids...)
 			case k.st.Float != computed.FloatNone:
 				// maybe a float from inside an inline element, no child of the element's
@@ -1060,7 +1096,7 @@ func (t *tree) lift(owner *node, items []item) []item {
 			continue
 		}
 		b := &box.Box{Kind: box.Element, Node: it.element, Style: styleOf(it.element)}
-		t.place(it.element, b)
+		t.placeNodeless(it.element, b)
 		cut := &cutInline{box: b}
 		owner.cuts = append(owner.cuts, cut)
 		owner.contents = append(owner.contents, keyed{it.element, b})
@@ -1087,14 +1123,15 @@ func (t *tree) lift(owner *node, items []item) []item {
 func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 	cb := size{n.final.size.w - n.final.padding.horizontal() - n.final.border.horizontal(), none}
 	moved := map[*box.Box]bool{}
+	holder := n.nearestElement()
 	for _, c := range n.cuts {
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil && b.Parent == n.box && !moved[b] {
 				moved[b] = true
 				b.Unsettle()
-				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), n.box.Node, cb))
-				b.Dim = dimOf(e, n.box.Node)
-				b.Stacked, b.StackZ = stackOf(e, n.box.Node)
+				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), holder, cb))
+				b.Cuts = true
+				b.Stacked, b.StackZ = stackOf(e, holder)
 			}
 		}
 	}
@@ -1128,21 +1165,16 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
-		c.box.Parts = &box.Parts{Boxes: c.parts}
+		parts := &box.Parts{Boxes: c.parts}
+		for _, e := range c.blocks {
+			if b := of[e]; b != nil {
+				parts.Blocks = append(parts.Blocks, b)
+			}
+		}
+		c.box.Parts = parts
 		c.box.Unsettle()
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}
-}
-
-// dimOf is the Dim of e's box, its inline ancestors' up to upTo fading it.
-func dimOf(e, upTo *dom.Node) float32 {
-	shown := float32(1)
-	for p := dom.DrawnIn(e); p != nil && p != upTo; p = dom.DrawnIn(p) {
-		if isInline(p) {
-			shown *= styleOf(p).Opacity
-		}
-	}
-	return 1 - shown
 }
 
 // stackOf is whether the nearest positioned inline element holding e below upTo stacks
@@ -1256,7 +1288,7 @@ func (t *tree) flatten(items []item, owner *node, c *dom.Node) []item {
 	}
 
 	b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
-	t.place(c, b)
+	t.placeNodeless(c, b)
 	owner.contents = append(owner.contents, keyed{c, b})
 
 	return append(items, t.boxed(owner, c)...)
@@ -1316,6 +1348,11 @@ func floatInside(e *dom.Node) bool {
 		}
 		st := styleOf(c)
 		switch {
+		case st.Display == computed.Contents:
+			// it has no box for a position or a float of its own
+			if floatInside(c) {
+				return true
+			}
 		case st.Display == computed.DisplayNone || outOfFlow(st.Position):
 		case st.Float != computed.FloatNone:
 			return true
@@ -1835,7 +1872,9 @@ func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
 	n.final.scrollbar = n.barRoom(n.final.scrollbar)
 	n.absolute = at
 	if n.frag != nil {
+		// columns cut it in the last layout: its lines are written where they stand without
 		n.frag = nil
+		n.performed = t.gen
 	}
 	hidden = hidden || n.st.Display == computed.DisplayNone
 	if n.columns != nil && !hidden {

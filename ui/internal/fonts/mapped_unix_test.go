@@ -12,17 +12,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestADiskThatCanBeWrittenIsNotReadOnly(t *testing.T) {
+func TestAFileThatCanBeWrittenMayBeCutShort(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "font.ttf")
 	require.NoError(t, os.WriteFile(path, []byte("font"), 0o644))
 	f, err := os.Open(path)
 	require.NoError(t, err)
 	defer f.Close()
 
-	assert.False(t, onReadOnlyDisk(f))
+	assert.False(t, staysWhole(f))
 }
 
-func TestTheDiskOfMacOSsOwnFontsIsReadOnly(t *testing.T) {
+func TestMacOSsOwnFontsStayWhole(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("only macOS keeps its fonts on a disk of their own")
 	}
@@ -30,5 +30,5 @@ func TestTheDiskOfMacOSsOwnFontsIsReadOnly(t *testing.T) {
 	require.NoError(t, err)
 	defer f.Close()
 
-	assert.True(t, onReadOnlyDisk(f))
+	assert.True(t, staysWhole(f))
 }

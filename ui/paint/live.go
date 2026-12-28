@@ -755,6 +755,12 @@ func (p *painter) outerNow(part livePart, moved geom.Vec2) geom.Transform2D {
 		now = now.Mul(st.TransformAt(at, a.Size))
 	}
 
+	if was == now {
+		// taken back and put again, it would be off by a rounding, and a clip met in it
+		// not known for one (view)
+		return part.xf
+	}
+
 	return part.xf.Mul(was.Inverse()).Mul(now)
 }
 

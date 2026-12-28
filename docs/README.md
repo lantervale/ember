@@ -6,7 +6,7 @@ Read the sections in order: each one builds on the ones before.
 
 1. [Getting started](01-getting-started/README.md): install, run an example, begin a program of your own, ship it.
    - [Hello cube](01-getting-started/01-hello-cube.md)
-   - A program of your own, from an empty folder: [A first screen](01-getting-started/02-first-screen.md), [Style in Go by example](01-getting-started/03-style-in-go.md), [Ship your program](01-getting-started/04-ship-your-program.md), [When something is wrong](01-getting-started/05-when-something-is-wrong.md)
+   - A program of your own, from an empty folder: [A first screen](01-getting-started/02-first-screen.md), [Style in Go by example](01-getting-started/03-style-in-go.md), [Ship your program](01-getting-started/04-ship-your-program.md), [When something is wrong](01-getting-started/05-when-something-is-wrong.md), [A first 2D game](01-getting-started/06-a-first-2d-game.md)
 2. [The World](02-world/README.md): entities, systems and the frame loop.
    - [Entities and systems](02-world/01-entities-and-systems.md)
    - [Resources](02-world/02-resources.md)

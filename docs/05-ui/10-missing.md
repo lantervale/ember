@@ -6,9 +6,9 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 53 |
+| [Text](#text) | 56 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
-| [Layout](#layout) | 51 |
+| [Layout](#layout) | 53 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
 | [Styles](#styles) | 109 |
 | [Windows](#windows) | 7 |
@@ -39,7 +39,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Missing | Today |
 |---|---|
 | `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
-| kept spaces (`pre-wrap`) after an ideographic space that collapsing text ends a line with, before a forced break | they hang only where they do not fit, and the ideographic space hangs apart from them; Chrome keeps the ideographic space's room where the kept ones do not reach the line's end (reftest hanging-whitespace-003) |
+| a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
+| the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |
 | `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
@@ -162,6 +163,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
 | a float of a line a `line-clamp` shows, reaching below its last line | drawn whole, where Chrome cuts it at the end of that line |
 | `line-clamp` or `-webkit-line-clamp` on a scroller itself | it scrolls to its last line shown alone, where Chrome counts the lines it hides too, which a page reads to tell that a text is cut |
+| a float among the words of a line, in columns | cut with them where the columns balance, where Chrome makes the columns as tall as if it could not be cut |
 | `column-height` and `column-wrap` (CSS Multi-column 2): columns of a set height, and the columns that do not fit going on in a new row of them | read, computed, interpolated and set by `columns`, but no column is cut by a height nor wrapped |
 
 ### Flex, grid and subgrid

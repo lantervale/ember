@@ -218,7 +218,7 @@ func (x *readBack) declaredValue(name string, d *Declaration) ([]Component, stri
 	if kw := globalKeyword(v); kw != "" {
 		return nil, kw
 	}
-	if hasVar(sourceOf(d).value) {
+	if sourceOf(d).substituted() {
 		if chk := checks[name]; chk != nil && chk(v) != nil {
 			return nil, kwUnset
 		}
