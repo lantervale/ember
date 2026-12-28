@@ -499,6 +499,11 @@ func switchThumb(d *ui.Document, n *dom.Node) string {
 const (
 	nativeClass = "-ember-native"
 	ownLookOn   = ":not([data-ember-bare])"
+
+	// plainClass is the one of a control's own frame, which goes too where the page sets
+	// its border or its background: data-ember-reframed on the page.
+	plainClass = "-ember-plain"
+	ownFrameOn = ":not([data-ember-bare], [data-ember-reframed])"
 )
 
 // marks writes the attributes standing for what ui's sheets read of n
@@ -512,6 +517,9 @@ func marks(n *dom.Node, write func(name, value string)) {
 	}
 	if bare(n) {
 		write("data-ember-bare", "")
+	}
+	if st := dom.Data(n).Style; st != nil && st.Reframed {
+		write("data-ember-reframed", "")
 	}
 	if dom.ListBox(n) {
 		write("data-ember-listbox", "")
@@ -527,7 +535,9 @@ func agentSheet(d *ui.Document) (string, error) {
 		return "", fmt.Errorf("export: the default look: %w", err)
 	}
 
-	sheet := strings.ReplaceAll(look, ":"+nativeClass, ownLookOn) + listTypes
+	look = strings.ReplaceAll(look, ":"+nativeClass, ownLookOn)
+	look = strings.ReplaceAll(look, ":"+plainClass, ownFrameOn)
+	sheet := look + listTypes
 	if !d.BrowserSheets() {
 		sheet += generatedBoxes
 	}

@@ -65,6 +65,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		// As the restyler matched n: the rules of the native look left out once its
 		// appearance is none, the base-select rules in for a select of that appearance.
 		in.m.bare = !st.Appearance.Native()
+		in.m.reframed = st.Reframed
 		in.m.baseSelect = n.Tag() == dom.Select && st.Appearance == computed.AppearanceBaseSelect
 	}
 	return in
@@ -228,7 +229,7 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 	in := t.inspect(n)
 	// The restyler matches a pseudo-element with the native look's rules in, whatever
 	// its element's appearance.
-	in.m.bare = false
+	in.m.bare, in.m.reframed = false, false
 	parent := dom.Data(n).Style
 	root := n
 	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {

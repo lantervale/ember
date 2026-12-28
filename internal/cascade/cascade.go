@@ -575,6 +575,9 @@ type matcher struct {
 	// bare leaves out the rules of a control's own look, for one whose
 	// appearance is none; native is set once such a rule matched.
 	bare, native bool
+	// reframed leaves out the rules of a control's own frame, for one whose
+	// border or background the page sets.
+	reframed bool
 	// baseSelect takes in the rules of a select of appearance base-select,
 	// left out otherwise.
 	baseSelect bool
@@ -782,7 +785,7 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		if was, ok := m.best[en.rule]; !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
 			m.best[en.rule] = rank
 		}
-		m.native = m.native || r.Look() == rules.NativeLook || selectors.OfNativeLook(sel)
+		m.native = m.native || ofNativeLook(sel, r.Look()) || ofPlainLook(sel, r.Look())
 	}
 }
 
@@ -817,7 +820,10 @@ func (m *matcher) active(sel selectors.Selector, look rules.Look) bool {
 	if selectors.PartStates(sel)&^m.part != 0 {
 		return false
 	}
-	if m.bare && (look == rules.NativeLook || selectors.OfNativeLook(sel)) {
+	if m.bare && ofNativeLook(sel, look) {
+		return false
+	}
+	if (m.bare || m.reframed) && ofPlainLook(sel, look) {
 		return false
 	}
 	if !m.baseSelect && (look == rules.BaseSelectLook || selectors.OfBaseSelect(sel)) {
@@ -831,6 +837,14 @@ func (m *matcher) active(sel selectors.Selector, look rules.Look) bool {
 	}
 	m.env.inactiveRead = true
 	return m.env.inactive
+}
+
+func ofNativeLook(sel selectors.Selector, look rules.Look) bool {
+	return look == rules.NativeLook || selectors.OfNativeLook(sel)
+}
+
+func ofPlainLook(sel selectors.Selector, look rules.Look) bool {
+	return look == rules.PlainLook || selectors.OfPlainLook(sel)
 }
 
 func (m *matcher) contained(r *rules.Rule, e *dom.Node) bool {
@@ -909,7 +923,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 	if reverts {
 		for i, d := range m.long {
 			if d != nil && d.Keyword().RollsBack() {
-				m.long[i] = rolledBack(list, m.at[i], properties.Order[i])
+				m.long[i], m.at[i] = rolledBack(list, m.at[i], properties.Order[i])
 			}
 		}
 	}
@@ -960,8 +974,8 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 // list[at], a revert or a revert-layer, is rolled back: the cascade of the
 // user agent's origin under a revert of the author's, of the layers
 // under its own for a revert-layer, nil when nothing is left, which
-// leaves the longhand unset.
-func rolledBack(list []applied, at int, name string) *rules.Declaration {
+// leaves the longhand unset; and its place in list.
+func rolledBack(list []applied, at int, name string) (*rules.Declaration, int) {
 	a := list[at]
 	for k := at - 1; k >= 0; k-- {
 		b := list[k]
@@ -972,9 +986,9 @@ func rolledBack(list []applied, at int, name string) *rules.Declaration {
 			a = b
 			continue
 		}
-		return b.Decl
+		return b.Decl, k
 	}
-	return nil
+	return nil, at
 }
 
 // survives reports whether b, ranked under a, is left by a's rollback.

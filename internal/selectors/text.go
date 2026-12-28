@@ -49,6 +49,9 @@ func Ending(s Selector) string {
 	if s.native {
 		b.WriteString(":" + NativeClass)
 	}
+	if s.plain {
+		b.WriteString(":" + PlainClass)
+	}
 	if s.baseSelect {
 		b.WriteString(":" + BaseSelectClass)
 	}

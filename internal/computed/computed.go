@@ -2063,6 +2063,9 @@ const (
 type Look struct {
 	// Appearance is appearance: whether a control keeps ui's own look.
 	Appearance Appearance
+	// Reframed is a control whose border or background the page sets: it draws no frame
+	// of its own.
+	Reframed bool
 	// Parts are a range's, a progress's or a meter's parts, nil where no
 	// sheet styles any.
 	Parts *ControlParts
