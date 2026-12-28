@@ -27,10 +27,9 @@ func readsFrom(s Selector, outer []*Compound, apart, beside bool,
 		if i < len(s.combinators) {
 			on, away, before = on[len(outer):], true, s.combinators[i].Sibling()
 		}
-		var states dom.State
+		states := c.StatesRead()
 		for j := range c.pseudos {
 			p := &c.pseudos[j]
-			states |= p.StatesRead()
 			for _, n := range p.Nested() {
 				readsFrom(n, on, away, before, add)
 			}
@@ -39,6 +38,21 @@ func readsFrom(s Selector, outer []*Compound, apart, beside bool,
 			add(on, states, before)
 		}
 	}
+}
+
+// StatesRead are the states c's own pseudo-classes test, not those of the selectors they hold.
+func (c *Compound) StatesRead() dom.State {
+	var states dom.State
+	for i := range c.pseudos {
+		states |= c.pseudos[i].StatesRead()
+	}
+
+	return states
+}
+
+// HoldsHas reports whether c has a :has() of its own.
+func (c *Compound) HoldsHas() bool {
+	return slices.ContainsFunc(c.pseudos, func(p PseudoClass) bool { return p.kind == KindHas })
 }
 
 // StatesRead is the state p itself tests.
@@ -67,6 +81,55 @@ func (p *PseudoClass) Nested() []Selector {
 		return nil
 	}
 	return p.sels
+}
+
+// CountedReads calls add for each compound that says which of its siblings an element is counted
+// among: those of the S of an :nth-child(… of S) or an :nth-last-child(… of S), wherever s holds
+// one. What such a compound reads on an element, when it changes, may move the count of every
+// sibling of it. on is that compound, after those holding it in a pseudo-class of theirs on the
+// same element.
+func CountedReads(s Selector, add func(on []*Compound)) {
+	for i := range s.compounds {
+		pseudos := s.compounds[i].pseudos
+		for j := range pseudos {
+			p := &pseudos[j]
+			for _, held := range p.Nested() {
+				if p.counts() {
+					countedFrom(held, nil, add)
+				}
+				CountedReads(held, add)
+			}
+		}
+	}
+}
+
+// countedFrom is CountedReads for s, an S or a selector the compounds outer hold in one: its
+// subject, and the compounds that stand on a sibling of its subject.
+func countedFrom(s Selector, outer []*Compound, add func(on []*Compound)) {
+	last := len(s.compounds) - 1
+	for i := last; i >= 0; i-- {
+		if i < last && !s.combinators[i].Sibling() {
+			return
+		}
+
+		c := &s.compounds[i]
+		on := []*Compound{c}
+		if i == last {
+			on = append(slices.Clip(outer), c)
+		}
+		add(on)
+
+		for j := range c.pseudos {
+			for _, held := range c.pseudos[j].Nested() {
+				countedFrom(held, on, add)
+			}
+		}
+	}
+}
+
+// counts reports whether p counts an element among those of its siblings a selector names.
+func (p *PseudoClass) counts() bool {
+	return (p.kind == KindNthChild || p.kind == KindNthLastChild) && len(p.sels) > 0
 }
 
 // within calls visit with each compound of the selectors the pseudo-classes of c hold
@@ -335,8 +398,12 @@ func hasFrom(s Selector, outer []*Compound, apart, beside bool,
 			if p.kind == KindHas {
 				add(on, p.sels, away, before)
 			}
+			holding := on
+			if p.counts() {
+				holding = nil // what it counts by is asked of the siblings too
+			}
 			for _, n := range p.Nested() {
-				hasFrom(n, on, away, before, add)
+				hasFrom(n, holding, away, before, add)
 			}
 		}
 	}

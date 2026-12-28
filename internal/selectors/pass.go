@@ -20,6 +20,8 @@ var pass = struct {
 	depth   int
 	answers map[hasKey]bool
 	places  map[*dom.Node]int
+	// counted are the children of an element that an :nth-child(… of S) counts, in order.
+	counted map[countKey]countedChildren
 	// restyled is the root of the tree whose elements keep their answers
 	// (KeepAnswers), nil for none.
 	restyled *dom.Node
@@ -45,6 +47,7 @@ func BeginPass() {
 	if pass.depth == 0 {
 		pass.answers = map[hasKey]bool{}
 		pass.places = map[*dom.Node]int{}
+		pass.counted = map[countKey]countedChildren{}
 	}
 	pass.depth++
 }
@@ -57,6 +60,7 @@ func EndPass() {
 	if pass.depth == 0 {
 		pass.answers = nil
 		pass.places = nil
+		pass.counted = nil
 	}
 }
 
@@ -73,8 +77,9 @@ func BeginRestyle() func() {
 	pass.Lock()
 	defer pass.Unlock()
 
-	answers, places := pass.answers, pass.places
+	answers, places, counted := pass.answers, pass.places, pass.counted
 	pass.answers, pass.places = map[hasKey]bool{}, map[*dom.Node]int{}
+	pass.counted = map[countKey]countedChildren{}
 	pass.depth++
 
 	return func() {
@@ -84,9 +89,10 @@ func BeginRestyle() func() {
 		defer pass.Unlock()
 
 		pass.answers, pass.places, pass.restyled = answers, places, nil
+		pass.counted = counted
 		pass.depth--
 		if pass.depth == 0 {
-			pass.answers, pass.places = nil, nil
+			pass.answers, pass.places, pass.counted = nil, nil, nil
 		}
 	}
 }

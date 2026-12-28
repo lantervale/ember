@@ -63,8 +63,9 @@ const (
 type PseudoClass struct {
 	kind  PseudoKind
 	state dom.State
-	// sels are what :not(), :is() and :where() were given, and :has()'s
-	// relative selectors, each led by a compound of KindScope.
+	// sels are what :not(), :is() and :where() were given, :has()'s
+	// relative selectors, each led by a compound of KindScope, and the S of
+	// an :nth-child(… of S) or an :nth-last-child(… of S), nil without one.
 	sels []Selector
 	// a and b are :nth-child(An+B)'s, and the other :nth-'s.
 	a, b int
@@ -87,6 +88,12 @@ func InState(state dom.State) PseudoClass { return PseudoClass{kind: KindState, 
 // Nth is the pseudo-class of the elements at the places a·n+b, counted as kind
 // has it.
 func Nth(kind PseudoKind, a, b int) PseudoClass { return PseudoClass{kind: kind, a: a, b: b} }
+
+// NthOf is Nth counted among the siblings that match one of sels, for a KindNthChild or a
+// KindNthLastChild. The element must match one too.
+func NthOf(kind PseudoKind, a, b int, sels []Selector) PseudoClass {
+	return PseudoClass{kind: kind, a: a, b: b, sels: sels}
+}
 
 // Holding is the pseudo-class given selectors: KindIs, KindWhere, KindNot, or
 // KindHas with Relative ones.
@@ -168,6 +175,11 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	case KindVisited, KindShadow:
 		return false
 	case KindNthChild:
+		if p.counts() {
+			place, _ := placeOf(p.sels, e, scope)
+
+			return nth(p.a, p.b, place)
+		}
 		return nth(p.a, p.b, childIndex(e))
 	case KindNot:
 		return !matchesAny(p.sels, e, scope)
@@ -178,6 +190,11 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	case KindOnlyChild:
 		return edgeChild(e, 1) && edgeChild(e, -1)
 	case KindNthLastChild:
+		if p.counts() {
+			_, fromLast := placeOf(p.sels, e, scope)
+
+			return nth(p.a, p.b, fromLast)
+		}
 		return nth(p.a, p.b, placeAmong(e, -1, false))
 	case KindFirstOfType:
 		return placeAmong(e, 1, true) == 1

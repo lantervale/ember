@@ -221,6 +221,10 @@ type index struct {
 	// siblings is set once a selector has such a combinator.
 	beside   map[string]bool
 	siblings bool
+	// counted are what the selectors read on an element to count its siblings
+	// (:nth-child(… of S)), and countedKeys the classes, ids and attributes of them.
+	counted     []countedRead
+	countedKeys map[string]bool
 	// places are the reads of a child's place among its siblings
 	// (:nth-child(), :last-child…) the selectors make above their
 	// subjects: adding or removing a child then restyles the subtrees of
@@ -256,7 +260,8 @@ type index struct {
 // readsAway reports whether a selector reads k, a dom.Pipeline.Changed key, on another
 // element than its subject.
 func (x *index) readsAway(k string) bool {
-	return x.above[k] || x.subjects[k] != nil || x.beside[k] || x.hasKeys[k] || x.hasAway[k]
+	return x.above[k] || x.subjects[k] != nil || x.beside[k] || x.countedKeys[k] ||
+		x.hasKeys[k] || x.hasAway[k]
 }
 
 // hasRead is a :has() of a rule: an element having what on names may
@@ -372,6 +377,11 @@ func (x *index) indexHas(sel selectors.Selector, needs []uint32, ri int) {
 					}
 				}
 			}
+			selectors.CountedReads(r, func(on []*selectors.Compound) {
+				counted := on[len(on)-1]
+				selectors.Keys(*counted, func(k string) { x.hasAway[k] = true })
+				x.hasAwayStates |= counted.StatesRead()
+			})
 			x.hasStates |= h.states
 			x.has = append(x.has, h)
 		}
@@ -434,7 +444,8 @@ func indexed(s *rules.Sheet) *index {
 // newIndex is the index of s.
 func newIndex(s *rules.Sheet) any {
 	x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
-		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, hinting: newHinting(s.Hints)}
+		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, countedKeys: map[string]bool{},
+		hinting: newHinting(s.Hints)}
 	for ri, r := range s.Rules {
 		for si, sel := range r.Selectors() {
 			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
@@ -446,6 +457,7 @@ func newIndex(s *rules.Sheet) any {
 				x.siblings = true
 				selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
 			}
+			x.indexCounted(sel, ri)
 			subject := selectors.SubjectCompound(sel)
 			selectors.StateReads(sel, func(on []*selectors.Compound, states dom.State, beside bool) {
 				x.reads = append(x.reads, stateRead{states: states, on: on, subject: subject, beside: beside, rule: ri})
