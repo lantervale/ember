@@ -75,7 +75,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 	}
 	t.placeNodeless(e, b)
 	first := len(c.runs)
-	inner := len(c.spans)
+	inner, begun := len(c.spans), c.begin()
 
 	lineSt := c.lineStyle(e, st)
 	children := t.drawn(c.owner, e)
@@ -114,7 +114,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 	for i := first; i < len(c.runs); i++ {
 		s.runs = append(s.runs, i)
 	}
-	c.hold(s, inner)
+	c.hold(s, inner, begun)
 }
 
 // rubyColumn is what the column of a pair of ruby is laid out by: its style on
@@ -356,26 +356,53 @@ func (t *tree) emDescent(f computed.Font) float32 {
 // style st laid out: its annotation and its base, each placed and with a
 // baseline.
 func (t *tree) stackedRuby(st *computed.Computed, items []*blockItem) bool {
-	if !t.rubyColumnStyles[st] || len(items) != 2 {
+	if !t.rubyColumnStyles[st] || len(items) == 0 || len(items) > 2 {
 		return false
+	}
+	for _, item := range items {
+		if item.final == nil {
+			return false
+		}
 	}
 	ann := items[0]
-	base := items[1]
-	if ann.final == nil || base.final == nil {
-		return false
-	}
 	e := ann.node.box.Node
-	if e == nil || !annotates(e) {
-		return false
+
+	return e != nil && annotates(e) && some(ann.baseline)
+}
+
+// rubyBase is where the base of a ruby column lies among its laid out items: its top, its
+// height and its baseline from the column's top, and how far it reaches over its baseline
+// and under it for its annotation (baseReach). A column without a base, or whose base has no
+// line, has them of nothing.
+type rubyBase struct {
+	top, height, baseline float32
+	over, under           float32
+}
+
+func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
+	if len(items) < 2 || !some(items[1].baseline) {
+		over, under := t.roundReach(items[0].node.parent)
+		at := items[0].final.location.y
+
+		return rubyBase{top: at, baseline: at, over: over, under: under}
 	}
 
-	return some(ann.baseline) && some(base.baseline)
+	base := items[1]
+	over, under := t.baseReach(base)
+
+	return rubyBase{
+		top:      base.final.location.y,
+		height:   base.final.size.h,
+		baseline: base.final.location.y + base.baseline,
+		over:     over,
+		under:    under,
+	}
 }
 
 // stackRuby is res, the blocks of a ruby column laid out one after the
 // other, with the annotation moved onto its base as Chrome sets it: the
-// bottom of its em box on the top of its base's, or under ruby-position:
-// under its top on the bottom of its base's, which may stand inside the
+// bottom of its em box on the top of its base (baseReach), or under ruby-position:
+// under its top on the bottom of its base, which may stand inside the
 // base's line. The column reaches from the higher of the base's top and
 // the annotation's em box's top down to the lower of their bottoms, so
 // the line grows by what the annotation's em box stands past it, its
@@ -387,29 +414,94 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 		return res
 	}
 	ann := items[0]
-	base := items[1]
+	base := t.rubyBaseOf(items)
 	f := ann.node.st.Font
 
 	above, below := annotationEdges(ann)
 
-	baseline := base.final.location.y + base.baseline
-	annBaseline := baseline - t.emAscent(st.Font) - below - t.emDescent(f)
+	annBaseline := base.baseline - base.over - below - t.emDescent(f)
 	if st.RubyPosition == computed.RubyUnder {
-		annBaseline = baseline + t.emDescent(st.Font) + above + t.emAscent(f)
+		annBaseline = base.baseline + base.under + above + t.emAscent(f)
 	}
 	annTop := annBaseline - t.emAscent(f) - above
-	top := min(annTop, base.final.location.y)
+	top := min(annTop, base.top)
 
 	ann.final.location.y = annBaseline - ann.baseline - top
-	base.final.location.y -= top
+	if len(items) == 2 {
+		items[1].final.location.y -= top
+	}
 
 	annBottom := annBaseline - top + t.emDescent(f) + below
-	baseBottom := base.final.location.y + base.final.size.h
+	baseBottom := base.top - top + base.height
 	res.height = max(annBottom, baseBottom)
 	res.firstBaseline = ann.final.location.y + ann.baseline
-	res.lastBaseline = base.final.location.y + base.baseline
+	res.lastBaseline = base.baseline - top
 
 	return res
+}
+
+// baseReach is how far the base of a ruby column, laid out, reaches over its baseline and
+// under it for its annotation, as in Chrome: to the em box of each of its texts, and to the
+// border box of each box in its line, or to the line itself, and that of the ruby, where
+// nothing in it has a size. It never ends on the other side of the baseline.
+func (t *tree) baseReach(base *blockItem) (float32, float32) {
+	over, under := t.roundReach(base.node.parent)
+	over = max(over, base.baseline)
+	under = max(under, base.final.size.h-base.baseline)
+	c := base.node.inline
+	if c == nil || len(c.broken) == 0 {
+		return over, under
+	}
+
+	first := c.broken[0]
+	t.lineBox(c, first) // it sets how far each run is shifted
+	sized := false
+	for _, p := range c.shown(first) {
+		up, down, ok := t.pieceReach(c, p)
+		if !ok {
+			continue
+		}
+		if !sized {
+			over, under = 0, 0
+			sized = true
+		}
+		over = max(over, up)
+		under = max(under, down)
+	}
+
+	return over, under
+}
+
+// roundReach is how far the line that the ruby column stands on reaches over its baseline and
+// under it, as tall as its block alone makes it.
+func (t *tree) roundReach(column *node) (float32, float32) {
+	block := column.parent
+	if block == nil || block.inline == nil {
+		return 0, 0
+	}
+	height, baseline := t.lineHeight(block.inline, block.inline.rootStyle())
+
+	return baseline, height - baseline
+}
+
+// pieceReach is how far the piece p of c reaches over the baseline of its line and under
+// it, false for one that shows no text and is no box with a size.
+func (t *tree) pieceReach(c *inlineContent, p piece) (float32, float32, bool) {
+	switch p.kind {
+	case word, gap, tab:
+		run := c.runs[p.run]
+
+		return t.emAscent(run.st.Font) - run.shift, t.emDescent(run.st.Font) + run.shift, true
+	case atomic:
+		run := c.runs[p.run]
+		a := run.atomic
+		over := a.baseline - run.shift
+
+		return over, a.height - over, a.height > 0
+	case edge, breakHere, emergency, softHyphen, marker, anchor, newline:
+	}
+
+	return 0, 0, false
 }
 
 // annotationEdges is the room the margin, border and padding of the annotation ann,

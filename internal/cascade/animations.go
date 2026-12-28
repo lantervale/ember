@@ -361,18 +361,20 @@ func inheritsInKeyframes(n *dom.Node, running []*animation) bool {
 // recounted has the animations of n, worked out again, and of its
 // pseudo-elements matched again where a keyframe reads what is not in its
 // style, which may stay as it was when that changes: when a sibling comes or
-// goes, or the container is resized. Nothing of it changes while the
-// animations settle.
+// goes, or the container is resized. While the animations settle only what the
+// parent has may change, as its own do.
 func (t *Transitions) recounted(n *dom.Node) {
-	if len(t.anims) == 0 || t.settling {
+	if len(t.anims) == 0 {
 		return
 	}
 
 	data := dom.Data(n)
 	for _, on := range [...]*dom.Node{n, data.Before, data.After} {
-		if a := t.anims[on]; a != nil && a.apart {
-			a.restyled = true
+		a := t.anims[on]
+		if a == nil || !a.apart || t.settling && a.under == t.styleAbove(on) {
+			continue
 		}
+		a.restyled = true
 	}
 }
 

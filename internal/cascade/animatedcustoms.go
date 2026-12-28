@@ -53,12 +53,21 @@ func (t *Transitions) settle(restyle func()) {
 // out may have others now.
 func (t *Transitions) unsettled() bool {
 	for _, a := range t.anims {
-		if a.restyled && a.varied {
+		if a.restyled && (a.varied || a.apart) {
 			return true
 		}
 	}
 
 	return false
+}
+
+// styleAbove is the style n inherits from, nil for the root.
+func (t *Transitions) styleAbove(n *dom.Node) *computed.Computed {
+	if n == t.root {
+		return nil
+	}
+
+	return dom.Data(n.Parent()).Style
 }
 
 // turned counts that the keyframes of n, running, are worked out once more, and has
@@ -67,11 +76,7 @@ func (t *Transitions) unsettled() bool {
 // read each other. They take their initial value then, as in Chrome, where nothing
 // would stop them growing.
 func (t *Transitions) turned(n *dom.Node, a *nodeAnims, running []*animation) {
-	var under *computed.Computed
-	if n != t.root {
-		under = dom.Data(n.Parent()).Style
-	}
-	if under != a.under {
+	if under := t.styleAbove(n); under != a.under {
 		a.under, a.turns = under, 0
 	}
 	a.turns++

@@ -71,3 +71,104 @@ func TestKeyframesFollowWhatTheyReadAsInChrome(t *testing.T) {
 		})
 	}
 }
+
+// A keyframe that inherits takes what the parent's animation gives it at that moment, from
+// the first layout on, through every element between. The answers are Chrome 158's.
+func TestKeyframesInheritWhatTheParentAnimates(t *testing.T) {
+	const sheet = `
+@keyframes moves {
+	from {
+		margin-left: 0px;
+	}
+
+	to {
+		margin-left: 40px;
+	}
+}
+
+@keyframes follows {
+	from {
+		margin-left: 0px;
+	}
+
+	to {
+		margin-left: inherit;
+	}
+}
+
+.moving {
+	animation: moves 1s linear -0.5s paused;
+}
+
+.following {
+	animation: follows 1s linear -0.5s paused;
+}
+`
+	page := func(classes ...string) (*ui.Document, *ui.Node, []*ui.Node) {
+		doc := usual.Document(css.CSS(sheet))
+		inner, outer := html.Div(ui.Class("following")), html.Div(ui.Class("following"))
+		outer.Append(inner)
+		parent := html.Div(ui.Class(classes...), outer)
+		doc.Body().Append(parent)
+		doc.Layout(geom.V2(400, 300))
+
+		return doc, parent, []*ui.Node{outer, inner}
+	}
+	margins := func(doc *ui.Document, nodes []*ui.Node) []string {
+		read := make([]string, len(nodes))
+		for i, n := range nodes {
+			read[i], _ = css.ComputedValue(doc, n, "margin-left")
+		}
+
+		return read
+	}
+
+	doc, _, following := page("moving")
+	assert.Equal(t, []string{"10px", "5px"}, margins(doc, following), "from the start")
+
+	doc, parent, following := page()
+	assert.Equal(t, []string{"0px", "0px"}, margins(doc, following), "a parent that is still")
+	parent.AddClass("moving")
+	doc.Layout(geom.V2(400, 300))
+	assert.Equal(t, []string{"10px", "5px"}, margins(doc, following), "once it moves")
+}
+
+// Keyframes in a unit of the window follow it though another element's keyframes read the
+// medium, which styles the whole page again.
+func TestKeyframesInWindowUnitsFollowBesideAMediaQuery(t *testing.T) {
+	doc := usual.Document(css.CSS(`
+@keyframes window {
+	from {
+		margin-left: 0px;
+	}
+
+	to {
+		margin-left: 10vw;
+	}
+}
+
+@keyframes medium {
+	to {
+		margin-left: if(media(min-width: 500px): 70px; else: 30px);
+	}
+}
+
+i {
+	display: block;
+	animation: window 1s linear -0.5s paused;
+}
+
+b {
+	animation: medium 1s linear -0.5s paused;
+}
+`))
+	moving := html.I()
+	doc.Body().Append(moving, html.B())
+
+	for width, want := range map[float32]string{400: "20px", 300: "15px", 700: "35px", 800: "40px"} {
+		doc.Layout(geom.V2(width, 300))
+		margin, _ := css.ComputedValue(doc, moving, "margin-left")
+
+		assert.Equal(t, want, margin, "%v wide", width)
+	}
+}
