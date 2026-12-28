@@ -15,23 +15,8 @@
   display: inline-block;
 }
 
-:where(kit-line),
-:where(kit-area),
 :where(kit-choice) {
   text-indent: 0;
-}
-
-:where(kit-line) {
-  align-content: center;
-  overflow: clip;
-  white-space: nowrap;
-  cursor: text;
-}
-
-:where(kit-area) {
-  overflow: auto;
-  white-space: pre-wrap;
-  cursor: text;
 }
 
 :where(kit-choice) {

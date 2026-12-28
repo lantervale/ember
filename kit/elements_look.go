@@ -57,32 +57,17 @@ func plainElementsLook() []rule {
 			shown(checkName),
 			shown(choiceName),
 		),
-		typed(named(lineName),
+		typed(named(choiceName),
 			style.TextIndent(style.Px(0)),
-		).also(
-			named(areaName),
-			named(choiceName),
 		),
 	}
 }
 
-// controlElementsLook is what a control starts from: a field its text cursor on one line,
-// a tick its mark, a dialog its place over the page, hidden while it is closed.
+// controlElementsLook is what a control starts from: a choice its text on one line, a dialog its place over the page, hidden while it is closed.
 func controlElementsLook() []rule {
 	open := selector.Any().Attr(selector.Attr("open"))
 
 	return []rule{
-		typed(named(lineName),
-			style.AlignContent(style.AlignCenter),
-			style.Overflow(style.OverflowClip),
-			style.WhiteSpace(style.WhiteSpaceNoWrap),
-			style.Cursor(style.CursorText),
-		),
-		typed(named(areaName),
-			style.Overflow(style.OverflowAuto),
-			style.WhiteSpace(style.WhiteSpacePreWrap),
-			style.Cursor(style.CursorText),
-		),
 		typed(named(choiceName),
 			style.BackgroundRepeat(style.NoRepeat),
 			style.AlignContent(style.AlignCenter),
