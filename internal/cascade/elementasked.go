@@ -19,6 +19,7 @@ func (x *ctx) Attribute(name string) (string, bool) {
 		return "", false
 	}
 	x.perNode = true
+	x.env.apartRead = true
 	x.late.unshared = true
 
 	return attributeNamed(x.node, name)
