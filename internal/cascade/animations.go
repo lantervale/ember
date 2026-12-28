@@ -47,9 +47,9 @@ type nodeAnims struct {
 	// animations were matched to it, and hidden when they were matched
 	// under display: none.
 	restyled, hidden bool
-	// placed is set when a keyframe read the element's place among its
-	// siblings, which moves without its style (recounted).
-	placed bool
+	// apart is set when a keyframe read what moves without the element's
+	// style: its place among its siblings, the size of a container (recounted).
+	apart bool
 	// varied is set when a keyframe sets or reads a custom property: what
 	// it gives may change with the element's (settle).
 	varied bool
@@ -326,7 +326,7 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	t.cancel(n, old)
 	a.list = next
 
-	t.env.placeRead = false
+	t.env.apartRead = false
 	running := slices.Concat(next, a.scripted)
 	moving := slices.ContainsFunc(running, setsCustom)
 	a.varied = moving || slices.ContainsFunc(running, readsLate)
@@ -334,12 +334,13 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	for _, an := range running {
 		t.resolve(n, an, moving && !a.looped)
 	}
-	a.placed = t.env.placeRead
+	a.apart = t.env.apartRead
 }
 
 // recounted has the animations of n, worked out again, and of its
-// pseudo-elements matched again where a keyframe counts n's siblings: its
-// style may stay as it was when one comes or goes. None does while the animations
+// pseudo-elements matched again where a keyframe counts n's siblings or
+// measures in its container: its style may stay as it was when a sibling comes
+// or goes, or the container is resized. Neither happens while the animations
 // settle.
 func (t *Transitions) recounted(n *dom.Node) {
 	if len(t.anims) == 0 || t.settling {
@@ -348,7 +349,7 @@ func (t *Transitions) recounted(n *dom.Node) {
 
 	data := dom.Data(n)
 	for _, on := range [...]*dom.Node{n, data.Before, data.After} {
-		if a := t.anims[on]; a != nil && a.placed {
+		if a := t.anims[on]; a != nil && a.apart {
 			a.restyled = true
 		}
 	}

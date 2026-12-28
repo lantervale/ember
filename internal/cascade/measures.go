@@ -63,9 +63,10 @@ type measures struct {
 	// mediaRead is set once an if() or a custom function answered a
 	// media query since the tree was last styled whole.
 	mediaRead bool
-	// placeRead is set once a value asked an element's place among its
-	// siblings: resolve reads it round the keyframes it works out.
-	placeRead bool
+	// apartRead is set once a value asked what moves without the element's
+	// style: its place among its siblings, the size of a container. The
+	// animations read it round the keyframes they work out.
+	apartRead bool
 	// viewportReaders are the elements whose style read a unit of the
 	// viewport since the tree was last styled whole, restyled alone when
 	// it resizes; viewportUnplaced is set when one was read for no
