@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
@@ -916,9 +917,89 @@ func (p *painter) canvasElement(e entry, c geom.Rect) {
 		return
 	}
 	if p.record(livePart{kind: liveCanvas, e: e, rect: c, timed: m.Live}, c) {
-		p.drawCanvas(m, p.canvasPlacement(e, c))
+		p.canvasAt(e, m, c)
 		p.endGap()
 	}
+}
+
+// canvasAt draws m, the machine of e, a canvas or an iframe of content box c. What an
+// iframe shows is drawn under no clip where it can be (frameCut), and cut after: it moves
+// what it drew as it scrolls, and a clip it was drawn under would move with it.
+func (p *painter) canvasAt(e entry, m *control.Canvas, c geom.Rect) {
+	if e.b.Node.Tag() != dom.Iframe {
+		p.drawCanvas(m, p.canvasPlacement(e, c))
+		return
+	}
+
+	cut, ok := p.frameCut(e.b, c)
+	dom.Data(e.b.Node).SetClipped(!ok)
+	if !ok {
+		p.drawCanvas(m, p.canvasPlacement(e, c))
+		return
+	}
+	p.drawFrame(m, c, cut)
+}
+
+// frameCut is what shows of c, the content box of the iframe b, in the surface's pixels: its
+// part in every clip round it. False where a clip or c is no rectangle there, turned,
+// rounded or of a shape, where they are in a picture, and where the surface has a clip that
+// isn't the painter's. Nor where c reaches past the window: a picture of what the iframe
+// shows would be cut there (inPicture), and the iframe's own page can't tell.
+func (p *painter) frameCut(b *box.Box, c geom.Rect) (geom.Rect, bool) {
+	if p.pictures > 0 || p.floor != nil || dom.Data(rootOf(b)).Clipped() {
+		return geom.Rect{}, false
+	}
+
+	xf := p.s.Transform()
+	if !straight(xf) {
+		return geom.Rect{}, false
+	}
+	cut := draw.Bounds(xf, c)
+	if !within(cut, draw.Bounds(p.base, p.window)) {
+		return geom.Rect{}, false
+	}
+	for k := p.clip; k != nil; k = k.parent {
+		xf := p.shifted(k)
+		if k.shape != nil || k.radii != (radii{}) || !straight(xf) {
+			return geom.Rect{}, false
+		}
+		cut = draw.Intersect(cut, draw.Bounds(xf, k.rect))
+	}
+
+	return cut, true
+}
+
+// rootOf is the root element of the page b is in.
+func rootOf(b *box.Box) *dom.Node {
+	n := b.Node
+	for p := n; p != nil; p = p.Parent() {
+		n = p
+	}
+
+	return n
+}
+
+// straight reports whether a rectangle is one under xf too, its sides along the axes.
+func straight(xf geom.Transform2D) bool { return xf.X.Y == 0 && xf.Y.X == 0 }
+
+// drawFrame has m draw what an iframe shows over c, its content box, and cuts it to cut.
+func (p *painter) drawFrame(m *control.Canvas, c, cut geom.Rect) {
+	tc, onto := p.s.(*twod.Canvas)
+	if !onto {
+		return
+	}
+	xf, size, clip := tc.Transform(), tc.Size(), p.clip
+
+	p.use(nil)
+	mark := tc.Mark()
+	tc.SetTransform(xf.Mul(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(c.X, c.Y)}))
+	tc.SetSize(geom.V2(c.W, c.H))
+	m.Draw(tc)
+	tc.CutSince(mark, cut)
+
+	tc.SetSize(size)
+	tc.SetTransform(xf)
+	p.use(clip)
 }
 
 // canvasPlacement is where the drawing of e, a canvas or an iframe of

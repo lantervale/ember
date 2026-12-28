@@ -110,6 +110,8 @@ type framing struct {
 	// entered is set when a Tab of host walked in: the Document, drawn
 	// later in the same frame, leaves that Tab alone.
 	entered bool
+	// scrolled is set at the first scroll of the Document's viewport.
+	scrolled bool
 }
 
 // frameDraw draws what the iframe n shows, its automation IDs under n's
@@ -126,6 +128,7 @@ func frameDraw(n *Node) func(c *twod.Canvas) {
 		}
 		prev := c.SetScope(nil)
 		c.SetScope(append(slices.Clone(prev), path...))
+		dom.Data(child.html).SetClipped(dom.Data(n).Clipped())
 		switch {
 		case kept.Holding() && child.drawHeld(c):
 		case dom.Data(n).Guarded():

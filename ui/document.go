@@ -1213,6 +1213,9 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	if !moved || d.reanchored(size) {
 		return
 	}
+	if viewportScrolled && d.framed != nil {
+		d.framed.scrolled = true
+	}
 	places := viewportScrolled && !scrollerMoved && !d.listOpen()
 	if places && d.chunked() && d.replay.live.PlacesAll(shifted) {
 		d.replay.scrolled = true

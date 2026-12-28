@@ -347,17 +347,30 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 // drawHeld draws d as a whole paint of the Document round it would, while
 // a check paints that one: what d last drew, replayed round its chunks.
 // False when d has no frame to replay here, to be drawn as any frame.
-func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
+func (d *Document) drawHeld(c *twod.Canvas) bool {
+	p, placed := d.placement(c)
 
-// chunked reports whether d's whole paints build a chunk: d is the
-// window's Document, its viewport scrolls, frames are kept, and the
-// last paint drew no background fixed to the viewport, which a chunk
-// placed by the scroll would move.
+	return placed && d.replayAroundAt(c, p)
+}
+
+// chunked reports whether d's whole paints build a chunk: d is drawn under
+// no clip, which would move with a chunk placed by the scroll, its viewport
+// scrolls, frames are kept, and the last paint drew no background fixed to
+// the viewport, which would move too. A Document in an iframe builds none
+// until its first scroll: many are never scrolled, and a chunk is drawn a
+// screen ahead.
 func (d *Document) chunked() bool {
-	scrolls := d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport
+	if d.framed != nil && !d.framed.scrolled {
+		return false
+	}
+	scrolls := d.unclipped() && d.tree != nil && d.tree.Root.Kind == box.Viewport
 
 	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed
 }
+
+// unclipped reports whether d is drawn under no clip: in its window, or in an iframe that
+// cuts it after (paint's frameCut).
+func (d *Document) unclipped() bool { return !dom.Data(d.html).Clipped() }
 
 // snappedScroll is the viewport's scroll as paint applies it, on device
 // pixels.
