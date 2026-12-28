@@ -13,7 +13,7 @@ import (
 func BenchmarkAnItemOfAMenu(b *testing.B) {
 	const count = 100
 	for name, change := range map[string]func(item *ui.Node, on bool){
-		"hovered": func(item *ui.Node, on bool) { item.SetState(dom.Hover, on) },
+		"hovered": func(item *ui.Node, on bool) { dom.SetState(item, dom.Hover, on) },
 		"checked": func(item *ui.Node, on bool) {
 			if on {
 				item.SetAttr("aria-checked", "true")

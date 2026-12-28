@@ -84,14 +84,14 @@ func TestAStyleHoldsInEachOfItsStates(t *testing.T) {
 			doc.Body().Append(n)
 
 			assert.Equal(t, blueShown, backgroundOf(t, doc, n))
-			n.SetState(dom.Hover, true)
+			dom.SetState(n, dom.Hover, true)
 			assert.Equal(t, goldShown, backgroundOf(t, doc, n), "hovered")
-			n.SetState(dom.Active, true)
+			dom.SetState(n, dom.Active, true)
 			assert.Equal(t, redShown, backgroundOf(t, doc, n), "pressed, which is written later")
 			n.SetAttr("disabled", "")
 			assert.Equal(t, greyShown, backgroundOf(t, doc, n), "disabled")
 			n.RemoveAttr("disabled")
-			n.SetState(dom.Hover|dom.Active, false)
+			dom.SetState(n, dom.Hover|dom.Active, false)
 			assert.Equal(t, blueShown, backgroundOf(t, doc, n), "as it was")
 		})
 	}
@@ -145,9 +145,9 @@ func TestAWhenInAnotherAsksForBothStates(t *testing.T) {
 	doc := usual.Document()
 	doc.Body().Append(n)
 
-	n.SetState(dom.Hover, true)
+	dom.SetState(n, dom.Hover, true)
 	assert.Equal(t, blueShown, backgroundOf(t, doc, n))
-	n.SetState(dom.Active, true)
+	dom.SetState(n, dom.Active, true)
 	assert.Equal(t, goldShown, backgroundOf(t, doc, n))
 }
 
@@ -179,7 +179,7 @@ func TestTheProgramAlwaysWinsOverABaseStyle(t *testing.T) {
 			doc.Body().Append(n)
 
 			assert.Equal(t, redShown, backgroundOf(t, doc, n))
-			n.SetState(dom.Hover, true)
+			dom.SetState(n, dom.Hover, true)
 			assert.Equal(t, redShown, backgroundOf(t, doc, n), "hovered")
 			assert.InDelta(t, 40, n.Box().W, 0.01, "what the program says nothing of stays")
 		})
@@ -247,7 +247,7 @@ func TestAStyleBuildsOnAnother(t *testing.T) {
 
 	assert.Equal(t, blueShown, backgroundOf(t, doc, n))
 	assert.InDelta(t, 90, n.Box().W, 0.01)
-	n.SetState(dom.Hover, true)
+	dom.SetState(n, dom.Hover, true)
 	assert.Equal(t, goldShown, backgroundOf(t, doc, n))
 }
 
@@ -260,8 +260,8 @@ func TestElementsOfOneStyleShareTheComputedOne(t *testing.T) {
 	doc := usual.Document()
 	doc.Body().Append(list)
 	keys := list.Children()
-	keys[1].SetState(dom.Hover, true)
-	keys[3].SetState(dom.Hover, true)
+	dom.SetState(keys[1], dom.Hover, true)
+	dom.SetState(keys[3], dom.Hover, true)
 
 	doc.Layout(geom.V2(640, 400))
 
@@ -346,10 +346,10 @@ func TestAVariableSetInAStateReachesTheControlAndItsParts(t *testing.T) {
 	doc.Body().Append(n)
 
 	assert.Equal(t, blueShown, backgroundOf(t, doc, part))
-	n.SetState(dom.Hover, true)
+	dom.SetState(n, dom.Hover, true)
 	assert.Equal(t, goldShown, backgroundOf(t, doc, n))
 	assert.Equal(t, goldShown, backgroundOf(t, doc, part))
-	n.SetState(dom.Hover, false)
+	dom.SetState(n, dom.Hover, false)
 	assert.Equal(t, blueShown, backgroundOf(t, doc, part))
 }
 
@@ -414,7 +414,7 @@ func BenchmarkAThousandButtons(b *testing.B) {
 			on := false
 			for b.Loop() {
 				on = !on
-				one.SetState(dom.Hover, on)
+				dom.SetState(one, dom.Hover, on)
 				doc.Layout(geom.V2(640, 400))
 			}
 		})

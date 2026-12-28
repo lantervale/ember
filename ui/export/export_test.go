@@ -150,7 +150,7 @@ func TestStatesTravelForChrome(t *testing.T) {
 	d := usual.Document(embercss.Stylesheet(fsys, "a.css"))
 	b := html.Button(ui.Text("x"))
 	d.Body().Append(b)
-	b.SetState(dom.Hover|dom.FocusVisible, true)
+	dom.SetState(b, dom.Hover|dom.FocusVisible, true)
 	got := written(t, d)
 	assert.Contains(t, got, `<button data-ember-hover="" data-ember-focus-visible="">`)
 	assert.Contains(t, got, `button:is(:hover, [data-ember-hover])`)
@@ -166,7 +166,7 @@ func TestTheTargetTheFocusWithinAndTheLanguageTravelForChrome(t *testing.T) {
 	f := html.Form(h)
 	d.Body().Append(f)
 	d.SetTarget(h)
-	f.SetState(dom.FocusWithin, true)
+	dom.SetState(f, dom.FocusWithin, true)
 	got := written(t, d)
 	assert.Contains(t, got, `<form data-ember-focus-within="">`)
 	assert.Contains(t, got, `<h2 data-ember-target="">`)
@@ -307,12 +307,12 @@ func TestARangeIsDrawnForChromeAsEmbersConventionHasIt(t *testing.T) {
 	assert.Contains(t, svg, `<rect x="7" y="7" width="25" height="6" rx="3" fill="#ff0000"`, "the fill to the value")
 	assert.Contains(t, svg, `<circle cx="32" cy="10" r="7" fill="#ff0000"`, "the thumb on the value in the accent")
 
-	r.SetState(dom.Hover|dom.PartHover, true)
+	dom.SetState(r, dom.Hover|dom.PartHover, true)
 	hovered := computed.AccentShade(color.Hex("#ff0000"), computed.ShadeHovered, false).Hex()
 	assert.Contains(t, svgOf(t, written(t, d)), `<circle cx="32" cy="10" r="7" fill="`+hovered+`"`,
 		"hovered: the accent's hovered shade")
 
-	r.SetState(dom.Hover|dom.PartHover, false)
+	dom.SetState(r, dom.Hover|dom.PartHover, false)
 	embercss.SetStyle(r, "writing-mode: vertical-lr; direction: rtl; width: 20px; height: 100px")
 	d.Layout(geom.V2(400, 300))
 	got = written(t, d)

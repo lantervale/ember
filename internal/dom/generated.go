@@ -28,19 +28,19 @@ func NewGenerated(origin *Node, p Pseudo) *Node {
 	return &Node{tag: Span, parent: origin, gen: p}
 }
 
-// Pseudo is the pseudo-element a generated node stands for, NoPseudo for
+// PseudoOf is the pseudo-element a generated node stands for, NoPseudo for
 // any other node.
-func (n *Node) Pseudo() Pseudo { return n.gen }
+func PseudoOf(n *Node) Pseudo { return n.gen }
 
 // Generated reports a generated node or one inside it.
-func (n *Node) Generated() bool {
+func Generated(n *Node) bool {
 	return n.gen != NoPseudo || n.parent != nil && n.parent.gen != NoPseudo
 }
 
 // Origin is the element a generated node, or a node inside one, was
 // generated for, and n itself for any other node.
 func Origin(n *Node) *Node {
-	for n != nil && n.Generated() {
+	for n != nil && Generated(n) {
 		n = n.parent
 	}
 	return n
@@ -49,7 +49,7 @@ func Origin(n *Node) *Node {
 // SetGenerated gives a generated node its children, the text and the
 // pictures of its content, without flagging anything: css flags what its
 // change asks for.
-func (n *Node) SetGenerated(children []*Node) {
+func SetGenerated(n *Node, children []*Node) {
 	for c := range ChildrenOf(n) {
 		n.unlink(c)
 	}

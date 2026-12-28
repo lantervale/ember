@@ -98,7 +98,7 @@ func (c Condition) Holds(n *dom.Node) bool {
 
 // HoldsAlone reports whether n is what c asks of the element itself, whatever its parent.
 func (c Condition) HoldsAlone(n *dom.Node) bool {
-	if !n.State().Has(c.State) {
+	if !dom.StateOf(n).Has(c.State) {
 		return false
 	}
 	for _, s := range c.Is {

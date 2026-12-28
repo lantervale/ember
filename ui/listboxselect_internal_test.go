@@ -53,7 +53,7 @@ func TestAListBoxsOptionsAreRowsOfThePage(t *testing.T) {
 	label := wand.Y - first.Y - first.H
 	assert.Greater(t, label, first.H, "the group's label a row of its own, content-box under the game's border-box")
 	assert.InDelta(t, 4*label+2, r.H, 0.01, "four rows as tall as the tallest, and the border")
-	assert.True(t, opts[2].State().Has(dom.Checked), "a selected option matches :checked")
+	assert.True(t, dom.StateOf(opts[2]).Has(dom.Checked), "a selected option matches :checked")
 }
 
 func TestAListBoxReadsAndSetsEverySelectedOption(t *testing.T) {

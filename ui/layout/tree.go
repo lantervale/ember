@@ -1316,7 +1316,7 @@ func closed(e *dom.Node) bool {
 	}
 	_, open := e.Attr("open")
 
-	return !open && !e.State().Has(dom.Open)
+	return !open && !dom.StateOf(e).Has(dom.Open)
 }
 
 // drawn lists all that is drawn in e.

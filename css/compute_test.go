@@ -198,7 +198,7 @@ button:last-child { order: 2 }
 		t.Errorf("first/last: %v %v", styleOf(b1).Order, styleOf(b2).Order)
 	}
 	before := styleOf(b2)
-	b1.SetState(dom.Hover, true)
+	dom.SetState(b1, dom.Hover, true)
 	Compute(root, sheets)
 	if styleOf(b1).Opacity != 1 {
 		t.Errorf("hover: %v", styleOf(b1).Opacity)
@@ -206,7 +206,7 @@ button:last-child { order: 2 }
 	if styleOf(b2) != before {
 		t.Error("b2 restyled though nothing changed for it")
 	}
-	b1.SetState(dom.Disabled, true)
+	dom.SetState(b1, dom.Disabled, true)
 	Compute(root, sheets)
 	if styleOf(b1).Opacity != 0.5 {
 		t.Errorf("hover but disabled: %v", styleOf(b1).Opacity)
@@ -571,8 +571,8 @@ func TestSwitchLook(t *testing.T) {
 		s.Color != hex("#767676") {
 		t.Errorf("switch off: %v %v %v %v", s.Size.Width, s.Background, s.Border.Top, s.Color)
 	}
-	sw.SetState(dom.Checked, true)
-	box.SetState(dom.Checked, true)
+	dom.SetState(sw, dom.Checked, true)
+	dom.SetState(box, dom.Checked, true)
 	Compute(root, nil)
 	if s := styleOf(sw); s.Background != hex("#0075ff") || s.Color != hex("#ffffff") {
 		t.Errorf("switch on: %v %v", s.Background, s.Color)
@@ -582,8 +582,8 @@ func TestSwitchLook(t *testing.T) {
 	}
 	sw.SetAttr("disabled", "")
 	box.SetAttr("disabled", "")
-	sw.SetState(dom.Disabled, true)
-	box.SetState(dom.Disabled, true)
+	dom.SetState(sw, dom.Disabled, true)
+	dom.SetState(box, dom.Disabled, true)
 	Compute(root, nil)
 	if s := styleOf(sw); s.Background != hex("#d1d1d1") || s.Color != hex("#f8f8f8") {
 		t.Errorf("switch on, disabled: %v %v", s.Background, s.Color)
@@ -1006,13 +1006,13 @@ func TestARadioIsChromesRoundThirteen(t *testing.T) {
 		s.BorderColor.Top != hex("#767676") {
 		t.Errorf("radio: %v %v %v", s.Size.Width, s.Size.Height, s.BorderColor.Top)
 	}
-	radio.SetState(dom.Checked, true)
+	dom.SetState(radio, dom.Checked, true)
 	Compute(root, nil)
 	if s := styleOf(radio); s.BorderColor.Top != hex("#0075ff") || s.Color != hex("#0075ff") {
 		t.Errorf("checked: %v %v", s.BorderColor.Top, s.Color)
 	}
 	radio.SetAttr("disabled", "")
-	radio.SetState(dom.Disabled, true)
+	dom.SetState(radio, dom.Disabled, true)
 	Compute(root, nil)
 	if s := styleOf(radio); s.Color != hex("#d1d1d1") || s.Background != hex("#f8f8f8") {
 		t.Errorf("checked, disabled (native Chrome's): %v %v", s.Color, s.Background)
@@ -1045,12 +1045,12 @@ func TestAStateChangeRestylesEveryDescendant(t *testing.T) {
 			if got := shown(); got != [3]bool{} {
 				t.Fatalf("before: %v", got)
 			}
-			lb.SetState(c.state, true)
+			dom.SetState(lb, c.state, true)
 			Compute(root, sheets)
 			if got := shown(); got != [3]bool{true, true, true} {
 				t.Errorf("on: child, grandchild, descendant shown %v", got)
 			}
-			lb.SetState(c.state, false)
+			dom.SetState(lb, c.state, false)
 			Compute(root, sheets)
 			if got := shown(); got != [3]bool{} {
 				t.Errorf("off: %v", got)

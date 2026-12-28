@@ -97,13 +97,13 @@ func TestAnElementWithoutAParentIsNotWhatIsAskedOfOne(t *testing.T) {
 	t.Parallel()
 	inHovered := rules.OfParent(rules.Condition{State: dom.Hover})
 	child, parent := dom.NewElement(dom.Div), dom.NewElement(dom.Div)
-	child.SetState(dom.Hover, true)
+	dom.SetState(child, dom.Hover, true)
 	assert.False(t, inHovered.Holds(child))
 
 	parent.Append(child)
 	assert.False(t, inHovered.Holds(child), "the parent is not hovered")
 
-	parent.SetState(dom.Hover, true)
+	dom.SetState(parent, dom.Hover, true)
 	assert.True(t, inHovered.Holds(child))
 	assert.False(t, inHovered.Holds(parent))
 }

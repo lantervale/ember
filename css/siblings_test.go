@@ -11,7 +11,7 @@ func TestSiblingsAndTheOtherSelectors(t *testing.T) {
 	p1, p2 := el(dom.P, "p1", "lead"), el(dom.P, "p2")
 	b := el(dom.Button, "b")
 	off := el(dom.Button, "off")
-	off.SetState(dom.Disabled, true)
+	dom.SetState(off, dom.Disabled, true)
 	link := el(dom.A, "link", "vector-icon", "mw-ui-icon-menu-progressive")
 	link.SetAttr("href", "https://Example.org/a.PDF")
 	link.SetAttr("lang", "fr-CA")
@@ -105,8 +105,12 @@ input:not(:enabled) + p { color: #f00 }
 		want [4]bool
 	}{
 		{"a class", func(first, _ *dom.Node) { first.AddClass("on") }, [4]bool{true, false, false, false}},
-		{"a state", func(first, _ *dom.Node) { first.SetState(dom.Checked, true) }, [4]bool{false, false, true, false}},
-		{"disabled", func(first, _ *dom.Node) { first.SetState(dom.Disabled, true) }, [4]bool{true, false, false, false}},
+		{"a state", func(first, _ *dom.Node) { dom.SetState(first, dom.Checked, true) }, [4]bool{false, false, true, false}},
+		{
+			"disabled",
+			func(first, _ *dom.Node) { dom.SetState(first, dom.Disabled, true) },
+			[4]bool{true, false, false, false},
+		},
 		{"an attribute", func(first, _ *dom.Node) { first.SetAttr("data-x", "") }, [4]bool{false, true, false, false}},
 		{"a child gone", func(first, a *dom.Node) {
 			first.AddClass("on")

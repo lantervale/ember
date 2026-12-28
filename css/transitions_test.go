@@ -289,13 +289,13 @@ func TestAStateChangeRestylesDescendantsOnlyWhenASelectorReadsIt(t *testing.T) {
 		tr := NewTransitions()
 		sheets := []*Sheet{sheet(t, c.src)}
 		tr.Compute(root, sheets)
-		item.SetState(dom.Hover, true)
+		dom.SetState(item, dom.Hover, true)
 		before := tr.Restyled()
 		tr.Compute(root, sheets)
 		if got := tr.Restyled() - before; got != c.restyled {
 			t.Errorf("%s: hovering .item restyled %d elements, want %d", c.src, got, c.restyled)
 		}
-		item.SetState(dom.Hover, false)
+		dom.SetState(item, dom.Hover, false)
 		tr.Compute(root, sheets)
 	}
 }
@@ -310,7 +310,7 @@ func TestAPaintOnlyChangeLeavesLayoutClean(t *testing.T) {
 	tr.Compute(root, sheets)
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 
-	item.SetState(dom.Hover, true)
+	dom.SetState(item, dom.Hover, true)
 	tr.Compute(root, sheets)
 	if dom.Data(item).Dirty&dom.DirtyLayout != 0 {
 		t.Error("a hover that only recolours flags layout")
@@ -322,7 +322,7 @@ func TestAPaintOnlyChangeLeavesLayoutClean(t *testing.T) {
 		t.Error("the hover style still applies")
 	}
 
-	item.SetState(dom.Focus, true)
+	dom.SetState(item, dom.Focus, true)
 	tr.Compute(root, sheets)
 	if dom.Data(item).Dirty&dom.DirtyLayout == 0 || dom.Data(root).Dirty&dom.DirtyDescendant == 0 {
 		t.Error("a focus that pads doesn't flag layout on its path")
