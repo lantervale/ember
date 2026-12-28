@@ -1848,7 +1848,9 @@ func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
 	n.final.scrollbar = n.barRoom(n.final.scrollbar)
 	n.absolute = at
 	if n.frag != nil {
+		// columns cut it in the last layout: its lines are written where they stand without
 		n.frag = nil
+		n.performed = t.gen
 	}
 	hidden = hidden || n.st.Display == computed.DisplayNone
 	if n.columns != nil && !hidden {
