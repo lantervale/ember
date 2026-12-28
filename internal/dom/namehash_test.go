@@ -8,21 +8,15 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// hashesFollow checks that the hashes n keeps are those of its names, in
-// their order.
+// hashesFollow checks that the hashes n keeps are those of its names.
 func hashesFollow(t *testing.T, n *dom.Node, after string) {
 	t.Helper()
-	classes := []uint32{}
-	attrs := []uint32{}
-	for _, c := range n.Classes() {
-		classes = append(classes, dom.NameHash('c', c))
+	for _, c := range dom.ClassesOf(n) {
+		assert.Equal(t, dom.NameHash('c', c.Name), c.Hash, after)
 	}
-	for _, a := range n.Attrs() {
-		attrs = append(attrs, dom.NameHash('a', a.Name))
+	for _, a := range dom.AttributesOf(n) {
+		assert.Equal(t, dom.NameHash('a', a.Name), a.Hash, after)
 	}
-
-	assert.Equal(t, classes, append([]uint32{}, n.ClassHashes()...), after)
-	assert.Equal(t, attrs, append([]uint32{}, n.AttrHashes()...), after)
 	if n.ID() != "" {
 		assert.Equal(t, dom.NameHash('i', n.ID()), n.IDHash(), after)
 	}
