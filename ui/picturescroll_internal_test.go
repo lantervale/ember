@@ -61,6 +61,37 @@ func TestAPictureScrolledIntoViewIsWhole(t *testing.T) {
 	}
 }
 
+// TestAPageThatIsOnePictureIsDrawnNoFurtherThanItsWindow scrolls a page with a blended
+// element, which makes it one picture: a paint a screen ahead would be thrown away.
+func TestAPageThatIsOnePictureIsDrawnNoFurtherThanItsWindow(t *testing.T) {
+	doc, _, w := tallPageStyled(t, `p:nth-child(7) { mix-blend-mode: multiply; }`)
+
+	for y := range 5 {
+		doc.setScroll(doc.scroller(doc.HTML()), geom.V2(0, float32(y+1)*9))
+		w.RunFrames(1)
+		assert.False(t, doc.replay.chunk.built)
+		assert.Zero(t, doc.replay.frame.Ahead, "scroll %d", y)
+	}
+}
+
+// TestAPageIsNotDrawnAheadAgainAndAgainForNothing scrolls a page with a text below the
+// window that its background is clipped to, a picture in the page itself, which only a paint
+// ahead meets: it is thrown away once, not at every other frame.
+func TestAPageIsNotDrawnAheadAgainAndAgainForNothing(t *testing.T) {
+	doc, _, w := tallPageStyled(t, `p:nth-child(12) { background: linear-gradient(red, blue) text; }`)
+
+	ahead := 0
+	for y := range 8 {
+		doc.setScroll(doc.scroller(doc.HTML()), geom.V2(0, float32(y+1)*9))
+		w.RunFrames(1)
+		if doc.replay.frame.Ahead != (geom.Vec2{}) {
+			ahead++
+		}
+	}
+
+	assert.LessOrEqual(t, ahead, 1)
+}
+
 // TestThePageRoundACutPictureIsMovedByAScroll counts the paints of a page with a blurred
 // element across the edge of the window: none for a scroll.
 func TestThePageRoundACutPictureIsMovedByAScroll(t *testing.T) {

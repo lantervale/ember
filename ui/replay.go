@@ -73,6 +73,8 @@ type replay struct {
 	// the chunk, when built, is placed again, nothing repainted.
 	scrolled bool
 	chunk    scrollChunk
+	// refused is the last chunk thrown away as it was built, for what a scroll may not move.
+	refused scrollChunk
 }
 
 // scrollChunk is what the last whole paint of a Document whose viewport scrolls
@@ -352,11 +354,25 @@ func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
 // chunked reports whether d's whole paints build a chunk: d is the
 // window's Document, its viewport scrolls, frames are kept, and the
 // last paint drew no background fixed to the viewport, which a chunk
-// placed by the scroll would move.
+// placed by the scroll would move. Nor is one built again near where one
+// was refused: what was in its way may lie past the window, where only a
+// paint ahead sees it.
 func (d *Document) chunked() bool {
 	scrolls := d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport
 
-	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed
+	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed && !d.refusedNear()
+}
+
+// refusedNear reports whether the last chunk refused was built less than half a screen from
+// where the viewport is scrolled.
+func (d *Document) refusedNear() bool {
+	k := &d.replay.refused
+	if !k.built {
+		return false
+	}
+	gone := d.snappedScroll().Sub(k.at)
+
+	return math.Abs(float64(gone.X)) < float64(k.ahead.X/2) && math.Abs(float64(gone.Y)) < float64(k.ahead.Y/2)
 }
 
 // snappedScroll is the viewport's scroll as paint applies it, on device
@@ -397,7 +413,9 @@ func (d *Document) placement(c *twod.Canvas) (twod.Placing, bool) {
 // holding a background fixed to the viewport: placed, it would move.
 func (d *Document) cutBuilt(c *twod.Canvas, m twod.Mark) {
 	c.CutSince(m, d.placing(c, geom.Vec2{}).Clip)
+	d.replay.refused = scrollChunk{}
 	if !d.replay.recorded || d.replay.frame.Fixed {
+		d.replay.refused = d.replay.chunk
 		d.replay.chunk = scrollChunk{}
 	}
 }
