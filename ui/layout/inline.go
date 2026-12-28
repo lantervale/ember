@@ -695,7 +695,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *com
 		t.breakStyles[st] = kept
 	}
 	b := &box.Box{Kind: box.Element, Node: e, Style: st}
-	t.place(e, b)
+	t.placeNodeless(e, b)
 	first := len(c.runs)
 	c.runs = append(c.runs,
 		&textRun{box: &box.Box{Kind: box.TextRun, Style: kept}, parent: b, st: kept, lineSt: kept, span: -1, text: "\n",
@@ -1354,7 +1354,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[in
 			from = n - 1
 			b.WriteRune(ch)
 			emit(gap)
-			afterSpace = ch == ' '
+			afterSpace = ch == ' ' && collapses(ws)
 		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse

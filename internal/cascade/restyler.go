@@ -352,12 +352,21 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	})
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
-	if below {
-		data.Dirty |= dom.DirtyDescendant
-	} else {
+
+	return laysOut(data, below)
+}
+
+// laysOut has the element of data keep whether something below it needs layout, and reports
+// whether that or itself does.
+func laysOut(data *dom.Pipeline, below bool) bool {
+	if !below {
 		data.Dirty &^= dom.DirtyDescendant
+
+		return data.Dirty&dom.DirtyLayout != 0
 	}
-	return below || data.Dirty&dom.DirtyLayout != 0
+	data.Dirty |= dom.DirtyDescendant
+
+	return true
 }
 
 // containerMoved reports whether the element became, or stopped being, a
