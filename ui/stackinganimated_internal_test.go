@@ -123,3 +123,39 @@ func TestAPausedAnimationLeavesThePageAtRest(t *testing.T) {
 		assert.True(t, d.replay.replayedLast, paused)
 	}
 }
+
+// TestAnAnimationThatEndsWhileAnotherRunsShowsItsEnd ends the clip of an element that holds
+// a box of a z-index, a fade still running after it: the element stacks no longer, so the
+// box comes over what covered it, each frame held to a whole paint.
+func TestAnAnimationThatEndsWhileAnotherRunsShowsItsEnd(t *testing.T) {
+	animations := map[string]string{
+		"clip-path": "from, to { clip-path: inset(0px); }",
+		"opacity":   "from, to { opacity: 0.5; }",
+	}
+	for name, frames := range animations {
+		t.Run(name, func(t *testing.T) {
+			t.Cleanup(kept.Set(kept.Check, func(string) { t.Error("a kept frame is not a whole one") }))
+			d := usualDocument(sheetText(`
+				@keyframes ends { ` + frames + ` }
+				@keyframes fades { from { opacity: 0; } to { opacity: 1; } }
+				body { margin: 0; }
+				.ends { animation: ends 0.2s; }
+				.in { position: relative; z-index: 1; height: 30px; background: red; }
+				.over { position: relative; margin-top: -20px; height: 30px; background: blue; }
+				.fades { animation: fades 5s; height: 30px; background: green; }
+			`))
+			ends := Div(Class("ends"), Div(Class("in")))
+			over := Div(Class("over"))
+			d.Body().Append(ends, over, Div(Class("fades")))
+			win := platform.NewWindow(platform.Size(300, 200))
+			win.Add(d)
+			w := ember.New().AddEntities(win)
+
+			w.RunFrames(3)
+			assert.Equal(t, over, d.ElementAt(geom.V2(20, 20)), "covered as the animation runs")
+
+			w.RunFrames(40)
+			assert.NotEqual(t, over, d.ElementAt(geom.V2(20, 20)), "over it once ended")
+		})
+	}
+}
