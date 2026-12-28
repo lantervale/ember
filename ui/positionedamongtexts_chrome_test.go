@@ -39,8 +39,10 @@ func TestAPositionedElementAmongTextsBreaksNoLine(t *testing.T) {
 		"text out text block", "text in text block", "text fixed text block", "block text in text", "block text out text",
 		"text in block", "text out block", "block text in", "block text out", "block in text", "block out text",
 		"text in out text block text", "text block in out block text", "word in word block", "in text block",
-		"out block", "in block text", "text left in text block", "block in left text", "block out left block",
-		"text in block in text", "text out text out text block", "span text block", "text span block",
+		"out block", "in block text", "text left in text block", "block in left text", "in left text block",
+		"out left text block", "in out left in text block", "block out left block",
+		"text block in left text", "block out in left text", "block in left block", "text in block in text",
+		"text out text out text block", "span text block", "text span block",
 	}
 	holders := []string{"", "positioned", "item", "item inside"}
 
