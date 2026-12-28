@@ -91,10 +91,13 @@ type picturePart struct {
 }
 
 // innerPart is of an element that holds a drawing or a Document of its own, of the root of a
-// Document, and of an element with a namespace ember does not know, or an attribute with one.
+// Document, of an element with a namespace ember does not know, or an attribute with one, of a
+// processing instruction and of a template.
 type innerPart struct {
 	namespace      string
 	namespaces     []string
+	target         string
+	content        *Node
 	canvas         any
 	frame          any
 	broken         error
@@ -660,6 +663,36 @@ func (p *Pipeline) Namespaces() []string {
 func (p *Pipeline) SetNamespaces(addresses []string) {
 	if p.keepsInner(len(addresses) > 0) {
 		p.rare.inner.namespaces = addresses
+	}
+}
+
+// Target is the name of a processing instruction (NewOfKind).
+func (p *Pipeline) Target() string {
+	if p.rare == nil || p.rare.inner == nil {
+		return ""
+	}
+
+	return p.rare.inner.target
+}
+
+func (p *Pipeline) SetTarget(name string) {
+	if p.keepsInner(name != "") {
+		p.rare.inner.target = name
+	}
+}
+
+// Content is the fragment a template holds, once it was asked for (ContentOf).
+func (p *Pipeline) Content() *Node {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.content
+}
+
+func (p *Pipeline) SetContent(fragment *Node) {
+	if p.keepsInner(fragment != nil) {
+		p.rare.inner.content = fragment
 	}
 }
 

@@ -22,8 +22,8 @@ type Node struct {
 	behaviour Behaviour
 	// gen is set on a generated node (NewGenerated).
 	gen Pseudo
-	// space is the namespace of an element (namespace.go).
-	space elementSpace
+	// is says what the node is, and of an element in which namespace (kind.go).
+	is    being
 	state State
 	// idHash is NameHash of the id, for the cascade's buckets.
 	idHash uint32
@@ -50,7 +50,7 @@ func NewElement(tag Tag) *Node {
 		pipe:  Pipeline{Dirty: DirtyStyle},
 	}
 	if tag == Svg {
-		n.space = inSVG
+		n.is = inSVG
 	}
 
 	return n
@@ -61,21 +61,21 @@ func NewElement(tag Tag) *Node {
 // HTML element it looks for the lowercase one. It does on an element that
 // is not HTML (NewElementNS) and on every element of an XML document, as
 // the program says (SetExactNames).
-func (n *Node) ExactNames() bool { return n.space != inHTML }
+func (n *Node) ExactNames() bool { return n.is != inHTML }
 
 // SetExactNames says whether the case of the attributes' names of an element
 // of HTML counts (ExactNames); attr() may then answer otherwise, so the style
 // is marked. On an element that is not HTML it always does.
 func (n *Node) SetExactNames(exact bool) {
-	space := inHTML
+	is := inHTML
 	if exact {
-		space = inXHTML
+		is = inXHTML
 	}
-	if n.space > inXHTML || n.space == space {
+	if n.is > inXHTML || n.is == is {
 		return
 	}
 
-	n.space = space
+	n.is = is
 	n.mark(DirtyStyle)
 }
 
@@ -89,8 +89,12 @@ func NewNamedElement(name string) *Node {
 }
 
 // TagName is the element's tag name as HTML writes it: its tag's, or an
-// Unknown element's own; "#text" for a text node.
+// Unknown element's own; "#text" for a text node. What is neither has the
+// name NewOfKind gave it, or one with a # too ("#comment").
 func (n *Node) TagName() string {
+	if n.is > inOther {
+		return n.nameOfKind()
+	}
 	if n.tag == Unknown {
 		return n.text
 	}
@@ -129,7 +133,7 @@ func (n *Node) Apply(parent *Node) { parent.Append(n) }
 
 // Text is a text node's text, or the text of an element's subtree.
 func (n *Node) Text() string {
-	if n.tag == TextTag {
+	if n.saysItsOwn() {
 		return n.text
 	}
 	var b strings.Builder
@@ -227,7 +231,7 @@ func (n *Node) Walk(fn func(*Node) bool) {
 // text node; an element holding only a text node has that node's text set,
 // so the same string again changes nothing.
 func (n *Node) SetText(s string) {
-	if n.tag == TextTag {
+	if n.saysItsOwn() {
 		if n.text != s {
 			flips := (n.text == "") != (s == "")
 			n.text = s
@@ -238,11 +242,12 @@ func (n *Node) SetText(s string) {
 		}
 		return
 	}
-	if n.count == 1 && n.first.tag == TextTag {
-		n.first.SetText(s)
+	if only := n.first; only != nil && only.next == nil && KindOf(only) == KindText {
+		only.SetText(s)
 		return
 	}
-	for c := range ChildrenOf(n) {
+	for n.first != nil {
+		c := n.first
 		c.leaves(n)
 		n.unlink(c)
 	}
@@ -278,6 +283,7 @@ func SetState(n *Node, f State, on bool) {
 // It panics when a child is nil, n itself or a node that holds n.
 func (n *Node) Append(children ...*Node) {
 	n.moved(int(n.count))
+	read := len(children) == 0
 	for i, c := range children {
 		if why := n.refuses(c); why != "" {
 			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is %s", n.TagName(), i+1, len(children), why))
@@ -295,8 +301,15 @@ func (n *Node) Append(children ...*Node) {
 			c.Remove()
 		}
 		n.linkLast(c)
+		if c.isAside() {
+			continue
+		}
 		c.enters(n)
 		c.mark(DirtyStyle)
+		read = true
+	}
+	if !read {
+		return
 	}
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
@@ -325,6 +338,11 @@ func (n *Node) InsertBefore(node, before *Node) {
 	}
 
 	node.Remove()
+	if node.isAside() {
+		n.linkBefore(node, before)
+
+		return
+	}
 	n.moved(before.place())
 	n.linkBefore(node, before)
 	node.enters(n)
@@ -344,6 +362,8 @@ func (n *Node) refuses(c *Node) string {
 		return "that " + n.TagName() + " itself"
 	case n.isIn(c):
 		return "a " + c.TagName() + " that holds it"
+	case c.is == aDocument || c.is == aFragment:
+		return "a " + c.TagName() + ", which is in no other node"
 	}
 
 	return ""
@@ -380,6 +400,11 @@ func (n *Node) Remove() {
 	}
 
 	parent := n.parent
+	if n.isAside() {
+		parent.unlink(n)
+
+		return
+	}
 	parent.moved(n.place())
 	n.leaves(parent)
 	WalkAll(parent)
@@ -394,7 +419,7 @@ func (n *Node) Remove() {
 // a selector reads :empty.
 func (n *Node) settle() {
 	empty := true
-	for c := n.first; c != nil && empty; c = c.next {
+	for c := FirstChild(n); c != nil && empty; c = NextSibling(c) {
 		empty = c.tag == TextTag && c.text == ""
 	}
 	if empty != n.state.Has(Empty) {
@@ -431,6 +456,9 @@ func (n *Node) moved(i int) {
 
 // changed notes keys among what changed for css, once each.
 func (n *Node) changed(keys ...string) {
+	if n.isAside() {
+		return
+	}
 	for _, k := range keys {
 		if !slices.Contains(n.pipe.Changed, k) {
 			n.pipe.Changed = append(n.pipe.Changed, k)
@@ -461,6 +489,9 @@ func Changes() uint64 { return changes.Load() }
 
 // mark flags the node and tells its ancestors a descendant changed.
 func (n *Node) mark(d Dirty) {
+	if n.isAside() {
+		return
+	}
 	if d&^DirtyLayout != 0 {
 		changes.Add(1)
 	}
