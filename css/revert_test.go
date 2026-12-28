@@ -3,6 +3,10 @@ package css //nolint:testpackage // uses the unexported test helpers (sheet, pag
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -60,4 +64,37 @@ func TestRevertLayerRollsBackToTheLayerBelow(t *testing.T) {
 	if s := styleOf(only); s.Padding.Left.Px != 40 {
 		t.Errorf("revert-layer in the first layer is revert: %+v", s.Padding.Left)
 	}
+}
+
+func TestAKeywordReachedThroughAVariableRollsBack(t *testing.T) {
+	low, high := el(dom.P, "low", "back"), el(dom.P, "high", "back")
+	outer := with(el(dom.Div, "outer"), low, high)
+	moving, important := el(dom.P, "moving"), el(dom.P, "important")
+	s, warns := asBrowser(`
+@layer base, theme, top;
+#outer { --empty: ; --x: outer; }
+@layer base { p { margin-top: 7px; --x: base; } p::before { content: "a"; color: rgb(1, 2, 3); } }
+@layer theme { #high { margin-top: 3px; --x: theme; } }
+@layer top {
+	.back { margin-top: var(--empty) revert-layer; --x: var(--none, revert-layer); }
+	p::before { color: var(--none, revert-layer); }
+	#important { margin-top: revert-layer !important; }
+}
+#important { margin-top: 5px; }
+#moving { animation: back 1s linear -0.5s paused; }
+@keyframes back { from, to { margin-top: var(--none, revert-layer); } }
+`)
+	require.Empty(t, warns)
+
+	Compute(page(outer, moving, important), []*Sheet{s})
+
+	// The two are declared alike by what wins, and differ by what is under it.
+	assert.InDelta(t, 7, styleOf(low).Margin.Top.Px, 0)
+	assert.InDelta(t, 3, styleOf(high).Margin.Top.Px, 0)
+	for p, want := range map[*dom.Node]string{low: "base", high: "theme"} {
+		x, _ := styleOf(p).Customs.Get("--x")
+		assert.Equal(t, want, customValueText(x.Value))
+	}
+	assert.Equal(t, color.Hex("#010203"), styleOf(dom.Data(low).Before).Color, "on a pseudo-element")
+	assert.InDelta(t, 7, styleOf(important).Margin.Top.Px, 0, "what is over its layer is left out too")
 }

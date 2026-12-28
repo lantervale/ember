@@ -3,6 +3,7 @@ package ui
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
@@ -21,6 +22,9 @@ func (d *Document) machine(n *Node) any {
 	}
 
 	m := newMachine(n)
+	if t := textOf(m); t != nil && d.browserPage() {
+		t.Editor.Place(0, false) // a browser's caret starts before the text the page gives
+	}
 	data.SetControl(m)
 
 	return m
@@ -120,13 +124,30 @@ func newNumber(n *Node, value string) *control.Number {
 	num := control.NewNumber(value)
 	num.Min = number(n, "min", math.NaN())
 	num.Max = number(n, "max", math.NaN())
-	num.Step = number(n, "step", 1)
-	if v, _ := n.Attr("step"); v == "any" {
-		num.Step = 0
-	}
+	num.Step = stepOf(n)
 	num.SetReadOnly(has(n, "readonly"))
 
 	return num
+}
+
+// anyStep reports whether n holds any value between its bounds: a step of "any".
+func anyStep(n *Node) bool {
+	step, _ := n.Attr("step")
+
+	return strings.EqualFold(step, "any")
+}
+
+// stepOf is the step n's attributes set, 0 for any value: 1 where they say none above zero, as in
+// HTML.
+func stepOf(n *Node) float64 {
+	if anyStep(n) {
+		return 0
+	}
+	if step := number(n, "step", 1); step > 0 {
+		return step
+	}
+
+	return 1
 }
 
 // newRange is the range n's attributes set, in its middle without a value.
@@ -134,9 +155,10 @@ func newRange(n *Node, disabled bool) *control.Range {
 	r := &control.Range{
 		Min:      number(n, "min", 0),
 		Max:      number(n, "max", 100),
-		Step:     number(n, "step", 1),
+		Step:     stepOf(n),
 		Disabled: disabled,
 	}
+	r.Max = max(r.Max, r.Min)
 
 	middle := r.Min + (r.Max-r.Min)/2
 	r.SetValue(number(n, "value", middle))
@@ -232,6 +254,7 @@ func textOf(m any) *control.Text {
 
 // sync shows n's machine in its state, attributes and shadow text.
 func (d *Document) sync(n *Node, m any) {
+	d.restated = true
 	disabled := disabledField(n)
 	dom.SetState(n, dom.Disabled, disabled)
 	switch m := m.(type) {

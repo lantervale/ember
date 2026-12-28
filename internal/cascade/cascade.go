@@ -221,6 +221,10 @@ type index struct {
 	// siblings is set once a selector has such a combinator.
 	beside   map[string]bool
 	siblings bool
+	// counted are what the selectors read on an element to count its siblings
+	// (:nth-child(… of S)), and countedKeys the classes, ids and attributes of them.
+	counted     []countedRead
+	countedKeys map[string]bool
 	// places are the reads of a child's place among its siblings
 	// (:nth-child(), :last-child…) the selectors make above their
 	// subjects: adding or removing a child then restyles the subtrees of
@@ -256,7 +260,8 @@ type index struct {
 // readsAway reports whether a selector reads k, a dom.Pipeline.Changed key, on another
 // element than its subject.
 func (x *index) readsAway(k string) bool {
-	return x.above[k] || x.subjects[k] != nil || x.beside[k] || x.hasKeys[k] || x.hasAway[k]
+	return x.above[k] || x.subjects[k] != nil || x.beside[k] || x.countedKeys[k] ||
+		x.hasKeys[k] || x.hasAway[k]
 }
 
 // hasRead is a :has() of a rule: an element having what on names may
@@ -372,6 +377,11 @@ func (x *index) indexHas(sel selectors.Selector, needs []uint32, ri int) {
 					}
 				}
 			}
+			selectors.CountedReads(r, func(on []*selectors.Compound) {
+				counted := on[len(on)-1]
+				selectors.Keys(*counted, func(k string) { x.hasAway[k] = true })
+				x.hasAwayStates |= selectors.StatesRead(counted)
+			})
 			x.hasStates |= h.states
 			x.has = append(x.has, h)
 		}
@@ -434,7 +444,8 @@ func indexed(s *rules.Sheet) *index {
 // newIndex is the index of s.
 func newIndex(s *rules.Sheet) any {
 	x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
-		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, hinting: newHinting(s.Hints)}
+		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, countedKeys: map[string]bool{},
+		hinting: newHinting(s.Hints)}
 	for ri, r := range s.Rules {
 		for si, sel := range r.Selectors() {
 			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
@@ -446,6 +457,7 @@ func newIndex(s *rules.Sheet) any {
 				x.siblings = true
 				selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
 			}
+			x.indexCounted(sel, ri)
 			subject := selectors.SubjectCompound(sel)
 			selectors.StateReads(sel, func(on []*selectors.Compound, states dom.State, beside bool) {
 				x.reads = append(x.reads, stateRead{states: states, on: on, subject: subject, beside: beside, rule: ri})
@@ -878,6 +890,9 @@ type cascaded struct {
 	flow properties.Flow
 	// selection is what the rules of the element's ::selection declare.
 	selection []*rules.Declaration
+	// list is all that was declared, the last the strongest: what a late value that
+	// turns out to be revert or revert-layer falls back on (ctx.LeftUnder).
+	list []applied
 }
 
 // cascade puts each longhand's winner at its place in order, under a
@@ -931,7 +946,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 	if customReverts {
 		m.rollCustomsBack(list)
 	}
-	return cascaded{longhands: m.long, custom: m.custom, flow: f}
+	return cascaded{longhands: m.long, custom: m.custom, flow: f, list: list}
 }
 
 // rollCustomsBack puts what is left under it in the place of each custom property that a
@@ -997,19 +1012,23 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 }
 
 // rolledBack is the declaration of the longhand name that wins once
-// list[at], a revert or a revert-layer, is rolled back: the cascade of the
-// user agent's origin under a revert of the author's, of the layers
-// under its own for a revert-layer, nil when nothing is left, which
-// leaves the longhand unset; and its place in list.
+// list[at], a revert or a revert-layer, is rolled back (survives), nil when
+// nothing is left, which leaves the longhand unset; and its place in list.
 func rolledBack(list []applied, at int, name string) (*rules.Declaration, int) {
+	return rolledBackBy(list, at, name, list[at].Decl.Keyword())
+}
+
+// rolledBackBy is rolledBack for list[at] rolled back by keyword, which it may say
+// itself or come to through a variable.
+func rolledBackBy(list []applied, at int, name string, keyword rules.Keyword) (*rules.Declaration, int) {
 	a := list[at]
 	for k := at - 1; k >= 0; k-- {
 		b := list[k]
-		if !setsLonghand(b.Decl, name) || !survives(a, b) {
+		if !setsLonghand(b.Decl, name) || !survives(a, b, keyword) {
 			continue
 		}
-		if b.Decl.Keyword().RollsBack() {
-			a = b
+		if own := b.Decl.Keyword(); own.RollsBack() {
+			a, keyword = b, own
 			continue
 		}
 		return b.Decl, k
@@ -1017,12 +1036,26 @@ func rolledBack(list []applied, at int, name string) (*rules.Declaration, int) {
 	return nil, at
 }
 
-// survives reports whether b, ranked under a, is left by a's rollback.
-func survives(a, b applied) bool {
-	if a.Decl.Keyword() == rules.RevertLayer && b.level == a.level && (b.layer != a.layer || b.Inline != a.Inline) {
+// survives reports whether b, ranked under a, is left once keyword rolls a back: what
+// the user agent declares, and under a revert-layer the layers below a's.
+func survives(a, b applied, keyword rules.Keyword) bool {
+	byAuthor := a.level == authorNormal || a.level == authorImportant
+	if byAuthor && b.level == agentNormal {
 		return true
 	}
-	return (a.level == authorNormal || a.level == authorImportant) && b.level == agentNormal
+
+	return keyword == rules.RevertLayer && b.level != agentNormal && a.layeredOver(b)
+}
+
+// layeredOver reports whether a's layer wins over b's: the style attribute over all, then
+// the rules in no layer. What is !important turns the layers round, but not what a
+// revert-layer goes back to.
+func (a applied) layeredOver(b applied) bool {
+	if a.Inline != b.Inline {
+		return a.Inline
+	}
+
+	return a.layer < b.layer
 }
 
 func setsLonghand(d *rules.Declaration, name string) bool {

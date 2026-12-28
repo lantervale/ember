@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // items drops whitespace between components; commas and '/' stay. A
@@ -41,8 +42,8 @@ func isWord(c Component, words ...string) bool {
 func isSlash(c Component) bool { return c.Kind == Delim && c.Text == "/" }
 
 // globalKeyword returns inherit, initial or unset when v is one alone;
-// revert and revert-layer, which the cascade rolls back where they win,
-// are unset wherever they are left (a keyframe, a var()).
+// revert and revert-layer, which the cascade rolls back where they win
+// (settledKeyword), are unset wherever they are left, as in a keyframe.
 func globalKeyword(v []Component) string {
 	v = items(v)
 	if len(v) != 1 {
@@ -55,6 +56,17 @@ func globalKeyword(v []Component) string {
 		return kwUnset
 	}
 	return ""
+}
+
+// settledKeyword is globalKeyword for a value an element settled, which revert and
+// revert-layer still roll back.
+func settledKeyword(v []Component) rules.Keyword {
+	keyword := globalKeyword(v)
+	if keyword == "" {
+		return rules.NoKeyword
+	}
+
+	return rules.KeywordNamed(strings.ToLower(items(v)[0].Text))
 }
 
 // hasVar reports whether cs has a function the cascade replaces on each
@@ -349,7 +361,7 @@ func checkContainerName(v []Component) error {
 		return nil
 	}
 	for _, c := range v {
-		if c.Kind != Ident || isWord(c, kwNone, "and", "or", "not", "default") || globalKeyword([]Component{c}) != "" {
+		if c.Kind != Ident || isWord(c, kwNone, "and", "or", "not") || cssWide(c.Text) {
 			return fmt.Errorf("container-name takes none or names, found %q", c.String())
 		}
 	}
@@ -601,6 +613,7 @@ var checks = map[string]check{
 	"text-wrap-mode":                single(words("wrap", "nowrap")),
 	propTextWrapStyle:               single(words("auto", "balance", "pretty", "stable")),
 	computed.PropHyphens:            single(words("manual", "none", "auto")),
+	computed.PropRubyAlign:          single(words("space-around", "space-between", kwCenter, kwStart)),
 	computed.PropRubyPosition:       single(words("over", "under")),
 	computed.PropHyphenateCharacter: single(either(words("auto"), quoted)),
 	computed.PropHyphenateChars:     checkHyphenateChars,
@@ -781,8 +794,7 @@ func checkTransitionProperty(v []Component) error {
 // transitionTarget is a name in transition-property: all, or any other, as in Chrome.
 // One no property has moves nothing.
 func transitionTarget(c Component) error {
-	isWhole := isWord(c, kwNone, "initial", "inherit", kwUnset, kwRevert, kwRevertLayer, "default")
-	if c.Kind == Ident && !isWhole {
+	if c.Kind == Ident && !isWord(c, kwNone) && !cssWide(c.Text) {
 		return nil
 	}
 
@@ -792,7 +804,7 @@ func transitionTarget(c Component) error {
 // keyframesName is an @keyframes name: an identifier other than none,
 // or a string.
 func keyframesName(c Component) error {
-	if c.Kind == String || c.Kind == Ident && !isWord(c, kwNone, "initial", "inherit", "unset", "default") {
+	if c.Kind == String || c.Kind == Ident && !isWord(c, kwNone) && !cssWide(c.Text) {
 		return nil
 	}
 	return fmt.Errorf("expected a keyframes name, found %q", c.String())
@@ -898,7 +910,7 @@ func checkGridLine(v []Component) error {
 
 // gridIdent reports a name a grid line or area may take.
 func gridIdent(c Component) bool {
-	return c.Kind == Ident && !isWord(c, "auto", "span", "inherit", "initial", kwUnset, "default")
+	return c.Kind == Ident && !isWord(c, "auto", "span") && !cssWide(c.Text)
 }
 
 func checkFontFamily(v []Component) error {

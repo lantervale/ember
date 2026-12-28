@@ -111,6 +111,9 @@ func (n *Node) place() int {
 // linkLast makes c the last child of n.
 func (n *Node) linkLast(c *Node) {
 	c.parent = n
+	if c.pipe.holds {
+		Hold(n)
+	}
 	n.count++
 	if n.first == nil {
 		n.first, c.before = c, c
@@ -125,6 +128,9 @@ func (n *Node) linkLast(c *Node) {
 // linkBefore makes c the child of n just before next.
 func (n *Node) linkBefore(c, next *Node) {
 	c.parent = n
+	if c.pipe.holds {
+		Hold(n)
+	}
 	n.count++
 	c.next, c.before = next, next.before
 	if n.first == next {
@@ -184,6 +190,9 @@ func (n *Node) ByID(id string) *Node {
 
 // unlink takes the child c out of n's children, and its box from it.
 func (n *Node) unlink(c *Node) {
+	if c.pipe.holds {
+		n.changed(HeldGone)
+	}
 	next := c.next
 	if n.first == c {
 		n.first = next

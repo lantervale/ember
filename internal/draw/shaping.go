@@ -94,6 +94,9 @@ func (f *Font) plan(face int, script shape.Tag, features string) *shape.Plan {
 // which it is shaped as one with.
 type round struct{ before, after, lead, trail string }
 
+// joins reports whether s is of a script whose letters join.
+func joins(s string) bool { return shape.Cursive(shape.Script(s)) }
+
 // items calls fn with what s is drawn as, shaped with features after
 // each face's own: each run of clusters one face draws shaped together,
 // a picture or a character no face has breaking the run. Text right to
@@ -312,22 +315,16 @@ func (f *Font) shapeRun(face int, run []pending, n int32, script shape.Tag, feat
 }
 
 // shaped is glyphs shaped by p, kept for the next time the same run, of
-// the same glyphs in the same clusters, is.
+// the same characters and glyphs in the same clusters, is.
 func (f *Font) shaped(p *shape.Plan, glyphs []shape.Glyph, ctx around) []shape.Glyph {
-	ids := f.ids[:0]
-	for i, g := range glyphs {
-		ids = append(ids, byte(g.ID>>8), byte(g.ID&0xff))
-		if i > 0 && g.Cluster == glyphs[i-1].Cluster {
-			ids = append(ids, 0)
-		}
-	}
 	if !p.Joins() {
 		ctx = around{}
 	}
-	ids = append(append(append(append(ids, 0xff), ctx.before...), 0xff), ctx.after...)
-	f.ids = ids
+	key := shape.AppendKey(f.key[:0], glyphs, ctx.before, ctx.after)
+	f.key = key
+
 	runs := f.shapedRuns[p]
-	if out, ok := runs[string(ids)]; ok {
+	if out, ok := runs[string(key)]; ok {
 		return out
 	}
 	out := p.ShapeIn(slices.Clone(glyphs), ctx.before, ctx.after)
@@ -337,7 +334,7 @@ func (f *Font) shaped(p *shape.Plan, glyphs []shape.Glyph, ctx around) []shape.G
 	if f.shapedRuns[p] == nil {
 		f.shapedRuns[p] = map[string][]shape.Glyph{}
 	}
-	f.shapedRuns[p][string(ids)] = out
+	f.shapedRuns[p][string(key)] = out
 	f.shapedCount++
 	return out
 }

@@ -80,12 +80,12 @@ func canvasText() values.ColourValue {
 }
 
 // currentColorMoving is how a colour that may be currentColor, marked by
-// f, moves: interpolated, two currentColors equal.
+// f, moves: interpolated, two currentColors equal, and the same between.
 func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) anim {
 	return anim{kind: interpolated, current: f,
 		lerp: func(dst, a, b *computed.Computed, t float32) bool {
 			*get(dst) = lerpColor(*get(a), *get(b), t)
-			dst.CurrentColor &^= f
+			dst.CurrentColor = dst.CurrentColor&^f | a.CurrentColor&b.CurrentColor&f
 			return true
 		},
 		equal: func(a, b *computed.Computed) bool {
@@ -98,6 +98,16 @@ func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Comput
 			return true
 		},
 	}
+}
+
+// followCurrent gives c, the colour of the element whose style s is, to all that s has
+// as currentColor: its colours, and those of its shadows, the filters' among them.
+func followCurrent(s *computed.Computed, c color.Color) {
+	s.FollowColor(c)
+	s.Shadows = followColor(s.Shadows, c)
+	s.TextShadows = followColor(s.TextShadows, c)
+	s.Filters = followFilterColor(s.Filters, c)
+	s.BackdropFilters = followFilterColor(s.BackdropFilters, c)
 }
 
 // followColor gives the shadows given as currentColor the element's colour c, in a copy
@@ -148,7 +158,7 @@ func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed)
 			}
 			dc, da := get(dst)
 			*dc, *da = lerpColor(*ca, *cb, t), false
-			dst.CurrentColor &^= f
+			dst.CurrentColor = dst.CurrentColor&^f | a.CurrentColor&b.CurrentColor&f
 			return true
 		},
 		equal: func(a, b *computed.Computed) bool {

@@ -16,9 +16,10 @@ import (
 // stop whose body rows the player selects (a tr outside thead and tfoot,
 // or an element of role row without a columnheader in it), the
 // selected one with aria-selected="true", those with aria-disabled="true"
-// dimmed and skipped. A click or Up, Down, Home and End select a row,
-// emitting Changed for the grid; Enter, Space, the pad's south button or
-// a double click activate the selection, emitting Submitted for it. A
+// dimmed and skipped. A click or Up, Down, Home, End, the pages and
+// the letters a row starts with select a row, emitting Changed for the grid; Enter, Space, the pad's south button or
+// a double click activate the selection, emitting Submitted for it. Up
+// from the first row goes to the titles that sort (titleIntent). A
 // header cell, a th or a columnheader, with aria-sort sorts the rows by its column when pressed,
 // ascending then reversed: by each cell's data-sort, else its text, as
 // numbers when both read as one, else ignoring case. The press emits
@@ -194,15 +195,9 @@ func (d *Document) gridClick(n *Node) bool {
 // gridIntent moves grid's selection for i, or activates it; false for
 // intents a grid doesn't take.
 func (d *Document) gridIntent(grid *Node, i control.Intent) bool {
-	var live []*Node
-	at := -1
-	for _, r := range gridRows(grid) {
-		if !ariaDisabled(r) {
-			if ariaSelected(r) {
-				at = len(live)
-			}
-			live = append(live, r)
-		}
+	live, at := picks(grid)
+	if i == control.Up && at <= 0 && d.focusTitles(grid) {
+		return true
 	}
 	if len(live) == 0 {
 		return i == control.Up || i == control.Down || i == control.Home || i == control.End
@@ -222,13 +217,13 @@ func (d *Document) gridIntent(grid *Node, i control.Intent) bool {
 		next = 0
 	case control.End:
 		next = len(live) - 1
-	case control.None, control.Back, control.Left, control.Right, control.PageUp, control.PageDown:
+	case control.PageUp, control.PageDown:
+		d.pagePick(grid, i == control.PageDown)
+		return true
+	case control.None, control.Back, control.Left, control.Right:
 		return false
 	}
-	if selectRow(grid, live[next]) {
-		d.fire(grid, control.Changed)
-	}
-	d.revealRow(grid, live[next])
+	d.pick(grid, live[next])
 	return true
 }
 
@@ -348,6 +343,22 @@ func firstCellText(row *Node, text func(*Node) string) string {
 	return ""
 }
 
+// stuckTitles is how much of its scroller grid's titles hide as they stick to its top.
+func (d *Document) stuckTitles(grid *Node) float32 {
+	height := float32(0)
+	grid.Walk(func(n *Node) bool {
+		if isTitle(n) && (inHead(n) || holdsTitles(n.Parent())) {
+			if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.Position == computed.Sticky {
+				height = max(height, b.Rect().H)
+			}
+		}
+
+		return !n.IsText()
+	})
+
+	return height
+}
+
 // revealRow scrolls the containers holding grid's row, as reveal does,
 // the innermost one's view starting below the grid's sticky header, so
 // the header never hides the row.
@@ -359,15 +370,7 @@ func (d *Document) revealRow(grid, row *Node) {
 	if b == nil {
 		return
 	}
-	header := float32(0)
-	grid.Walk(func(n *Node) bool {
-		if isTitle(n) && (inHead(n) || holdsTitles(n.Parent())) {
-			if hb := d.tree.Of[n]; hb != nil && hb.Style != nil && hb.Style.Position == computed.Sticky {
-				header = max(header, hb.Rect().H)
-			}
-		}
-		return !n.IsText()
-	})
+	header := d.stuckTitles(grid)
 	for i, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)

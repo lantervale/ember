@@ -41,9 +41,11 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/control-parts", 440, 280, 0.001},
 		{"./internal/pages/control-generated", 420, 280, 0.003},
 		{"./internal/pages/control-states", 440, 240, 0.001},
+		{"./internal/pages/clamped-line-ends", 740, 240, 0.0045},
 		{"./internal/pages/viewport-top", 320, 260, 0.0037},
 		{"./internal/pages/viewport-end", 320, 260, 0.0038},
 		{"./internal/pages/top-layer", 320, 240, 0.002},
+		{"./internal/pages/top-layer-blends", 400, 180, 0.0006},
 		{"./internal/pages/translated", 300, 200, 0.006},
 		{"./internal/pages/tooltip-placed", 320, 200, 0.005},
 		{"./internal/pages/details-closed", 240, 120, 0.006},
@@ -196,6 +198,7 @@ func TestFlaggedPagesLookLikeChrome(t *testing.T) {
 		feature string
 	}{
 		{"./internal/pages/line-clamp-past", 420, 360, 0.003, "CSSLineClamp"},
+		{"./internal/pages/line-clamp-floats", 720, 400, 0.003, "CSSLineClamp"},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
 			uichrome.WithinWith(t, c.pkg, c.w, c.h, c.mean, c.feature)

@@ -186,6 +186,7 @@ func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 		root = root.Parent()
 	}
 	set := &InspectedElement{c: dom.Data(n).Style.Clone(), casc: casc, above: above}
+	readInColour(set.c, dom.Data(n).Shown)
 	x := &set.x
 	*x = ctx{c: set.c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: in.m.env,
 		root: root == n, node: n, flow: casc.flow}
@@ -197,6 +198,17 @@ func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 	x.em, x.sized, x.lined = set.c.Font.Size, true, true
 	t.setUps[n] = set
 	return set
+}
+
+// readInColour gives c, a copy of a style to read values of, the colour of shown, the style
+// its element shows: what it has as currentcolor is read in it.
+func readInColour(c, shown *computed.Computed) {
+	if shown == nil || shown.Color == c.Color {
+		return
+	}
+	c.OwnText()
+	c.Color = shown.Color
+	followCurrent(c, shown.Color)
 }
 
 // shownCustoms are the custom properties shown, the style n shows,
@@ -261,6 +273,9 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 		box.display(false)
 	}
 	set := &InspectedElement{c: own.Clone(), above: StyledElement{t: t, n: n}}
+	if own.ColorInherited {
+		readInColour(set.c, dom.Data(n).Shown)
+	}
 
 	set.casc = in.m.cascadeFor(in.m.matchedFor(n, t.all, nil, pseudo), pseudo, parent)
 	set.x = ctx{
@@ -320,12 +335,12 @@ func shownOf(n *dom.Node) *computed.Computed {
 	return data.Style
 }
 
-// moving reports whether a transition or an animation of n moves the
-// longhand at place i of longhands.
+// moving reports whether a transition or an animation of n, or one it takes
+// the value of from above, moves the longhand at place i of longhands.
 func (t *Transitions) moving(n *dom.Node, i int) bool {
 	if t.animated(n, i) {
 		return true
 	}
 	a := t.nodes[n]
-	return a != nil && a.runs[i] != nil
+	return a != nil && (a.runs[i] != nil || a.carried&paintBits[i] != 0)
 }

@@ -18,7 +18,7 @@ func checkWillChange(v []Component) error {
 }
 
 func willChangeName(c Component) error {
-	reserved := isWord(c, kwAuto, kwNone, "all", propWillChange, "default") || globalKeyword([]Component{c}) != ""
+	reserved := isWord(c, kwAuto, kwNone, "all", propWillChange) || cssWide(c.Text)
 	if c.Kind == Ident && !reserved {
 		return nil
 	}

@@ -477,6 +477,9 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 	p.start(t.Root)
 	on, grouped := p.s.(Pictures)
 	if grouped = grouped && t.Grouped; grouped {
+		// the page is one picture, never one to place: said in each paint, or the next
+		// would draw a screen ahead for nothing
+		p.drewFixed()
 		on.BeginPicture()
 		p.pictures++
 		p.paged = true
@@ -546,6 +549,17 @@ func ahead(r geom.Rect, by geom.Vec2) geom.Rect {
 	return geom.Rect{X: r.X - by.X, Y: r.Y - by.Y, W: r.W + 2*by.X, H: r.H + 2*by.Y}
 }
 
+// reach is r, what the viewport shows of its page beside its bars, as far as the paint
+// draws ahead of it. A scroll is placed by up to a whole window, the bars' room included,
+// so a paint ahead reaches that far past the bars too.
+func (p *painter) reach(r geom.Rect) geom.Rect {
+	if p.ahead == (geom.Vec2{}) {
+		return r
+	}
+
+	return p.viewport
+}
+
 // scrollOf is how far b's content is scrolled as the paint draws it: a
 // viewport's on whole device pixels, as Chrome's compositor places a
 // scrolled layer, so that a scroll a recording is placed by moves it by
@@ -609,7 +623,7 @@ func (p *painter) canvasBackground(root *box.Box) {
 	}
 	p.canvas = src
 	st := shown(src)
-	mixing := p.beginLayers(st)
+	mixing := p.beginLayers(p.viewport, st)
 	defer mixing.end()
 	if st.Background.A > 0 {
 		p.s.Rect(p.viewport, st.Background)
@@ -703,6 +717,8 @@ type entry struct {
 	// bars is the order of the scrollbars of the context a box painted in
 	// its place belongs to, kept for when it is drawn again alone.
 	bars *barOrder
+	// cut is where a line clamp ends the floats of the flow b is in, nil out of one.
+	cut *clip
 }
 
 // layers are a stacking context's descendants in paint order.
@@ -989,7 +1005,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 	inner := e.clip
 	if r, ok := clipRect(b, e.at); ok {
 		if b.Kind == box.Viewport {
-			r = ahead(r, p.ahead)
+			r = p.reach(r)
 		}
 		round, rr := clipRound(b, e.at)
 		inner = p.newClip(clip{rect: r, round: round, radii: rr, xf: p.s.Transform(), parent: e.clip, by: b})
@@ -1009,7 +1025,12 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = append(run[:len(run):len(run)], extra)
 	}
 	see := p.sight(inner)
+	cut := p.clampCut(e, origin)
+	from := outer.marks()
 	items := b.Kind == box.Element && holdsItems(shown(b))
+	if items && b.Shuffled {
+		run = byOrder(run)
+	}
 	for _, c := range run {
 		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
 		if see.misses(c, at) {
@@ -1021,11 +1042,17 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		if st.TablePart == computed.TableCaption && shown(b).Table {
 			ce.clip = e.clip
 		}
+		if cut != nil {
+			p.cutByClamp(&ce, st, b, cut)
+		}
 		if c.Discarded {
 			p.collectPositioned(ce, outer)
 			continue
 		}
 		p.sortChild(ce, st, b, items, own, outer)
+	}
+	if b.Shuffled {
+		outer.inDocumentOrder(b, from)
 	}
 }
 
@@ -1082,11 +1109,8 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	case heldApart(c):
 		// it stacks inside the faint or masked element, a stacking context
 		return standsWhole, zOf(c)
-	case startsContext(st):
-		if st.ZAuto {
-			return standsWhole, 0
-		}
-		return standsWhole, st.ZIndex
+	case stacks(c, st):
+		return standsWhole, zIndexOf(c, st)
 	case c.Stacked:
 		// A block a positioned inline element holds stacks with it, as that element does.
 		return standsWhole, c.StackZ
@@ -1308,27 +1332,51 @@ func inkReach(st *computed.Computed) float32 {
 	return r
 }
 
-// startsContext reports whether a box paints as a stacking context: a
-// positioned one with a z-index, a fixed or sticky one whatever its
-// z-index, as Chrome's, or one less than opaque, transformed, clipped by
-// a clip-path, filtered, masked, mixed or isolated, or one whose will-change names one of these.
+// startsContext reports whether a box paints as a stacking context by its
+// style alone: a positioned one with a z-index, a fixed or sticky one
+// whatever its z-index, as Chrome's, or one less than opaque, clipped by a
+// clip-path, filtered, masked, mixed or isolated, or one whose will-change
+// names one of these, or that animates one.
 func startsContext(st *computed.Computed) bool {
 	return st.Position != computed.Static && !st.ZAuto || st.Position == computed.FixedPosition ||
-		st.Position == computed.Sticky || st.Opacity < 1 || st.Transformed() ||
+		st.Position == computed.Sticky || st.Opacity < 1 ||
 		!st.ClipPath.None() || len(st.Filters) > 0 || len(st.BackdropFilters) > 0 || st.Masked() ||
-		st.BlendMode != computed.BlendNormal || st.Isolate || st.StacksByWillChange()
+		st.BlendMode != computed.BlendNormal || st.Isolate || st.Stacks || st.StacksByWillChange()
+}
+
+// stacks is startsContext for b, of style st, which does so too by a transform or a
+// perspective, where they apply to it, and by its z-index alone where it is an item of a flex or grid container.
+func stacks(b *box.Box, st *computed.Computed) bool {
+	inSpace := (st.Transformed() || st.GivesPerspective()) && b.Transformable()
+
+	return startsContext(st) || inSpace || !st.ZAuto && isItem(b)
+}
+
+// isItem reports a box a flex or grid container lays out.
+func isItem(b *box.Box) bool {
+	return b.Parent != nil && b.Parent.Kind == box.Element && holdsItems(shown(b.Parent))
+}
+
+// zIndexOf is the z-index b, of style st, stacks at: 0 for auto, and for one that has neither
+// a position nor a container it is an item of, which it does not apply to.
+func zIndexOf(b *box.Box, st *computed.Computed) int {
+	if st.ZAuto || st.Position == computed.Static && !isItem(b) {
+		return 0
+	}
+
+	return st.ZIndex
 }
 
 // zOf is b's z-index, that of the inline element stacking it for a box one holds.
 func zOf(b *box.Box) int {
 	switch {
-	case b.Stacked && !startsContext(shown(b)):
+	case b.Stacked && !stacks(b, shown(b)):
 		return b.StackZ
 	case heldApart(b):
 		return heldZ(b)
 	}
 
-	return shown(b).ZIndex
+	return zIndexOf(b, shown(b))
 }
 
 // setsApart reports whether an inline element of style st is shown as one with the blocks it

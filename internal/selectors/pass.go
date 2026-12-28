@@ -20,6 +20,8 @@ var pass = struct {
 	depth   int
 	answers map[hasKey]bool
 	places  map[*dom.Node]int
+	// counted are the children of an element that an :nth-child(… of S) counts, in order.
+	counted map[countKey]countedChildren
 	// restyled is the root of the tree whose elements keep their answers
 	// (KeepAnswers), nil for none.
 	restyled *dom.Node
@@ -43,8 +45,7 @@ func BeginPass() {
 	defer pass.Unlock()
 
 	if pass.depth == 0 {
-		pass.answers = map[hasKey]bool{}
-		pass.places = map[*dom.Node]int{}
+		forget()
 	}
 	pass.depth++
 }
@@ -57,6 +58,7 @@ func EndPass() {
 	if pass.depth == 0 {
 		pass.answers = nil
 		pass.places = nil
+		pass.counted = nil
 	}
 }
 
@@ -66,15 +68,15 @@ func EndPass() {
 var restyling sync.Mutex
 
 // BeginRestyle is BeginPass for a restyle, which starts with no answer: one under way
-// around it may be of another document, changed since. It returns what ends it.
+// around it may be of another document, changed since. It returns what ends it. A pass still
+// open then, begun before it or during it by another document, goes on with no answer too.
 func BeginRestyle() func() {
 	restyling.Lock()
 
 	pass.Lock()
 	defer pass.Unlock()
 
-	answers, places := pass.answers, pass.places
-	pass.answers, pass.places = map[hasKey]bool{}, map[*dom.Node]int{}
+	forget()
 	pass.depth++
 
 	return func() {
@@ -83,12 +85,21 @@ func BeginRestyle() func() {
 		pass.Lock()
 		defer pass.Unlock()
 
-		pass.answers, pass.places, pass.restyled = answers, places, nil
+		pass.restyled = nil
 		pass.depth--
 		if pass.depth == 0 {
-			pass.answers, pass.places = nil, nil
+			pass.answers, pass.places, pass.counted = nil, nil, nil
+			return
 		}
+		forget()
 	}
+}
+
+// forget has the pass, which is locked, remember nothing yet.
+func forget() {
+	pass.answers = map[hasKey]bool{}
+	pass.places = map[*dom.Node]int{}
+	pass.counted = map[countKey]countedChildren{}
 }
 
 // fewSiblings is the family size up to which an element's place is

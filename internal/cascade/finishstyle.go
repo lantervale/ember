@@ -171,7 +171,7 @@ func (x *ctx) snapWidths() {
 	if c.RowRuleStyle != computed.BorderNone {
 		c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
 	}
-	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
+	c.OutlineOffset = x.env.snap(c.OutlineOffset, true)
 	c.BorderSpacing = [2]float32{x.env.layoutUnits(c.BorderSpacing[0]), x.env.layoutUnits(c.BorderSpacing[1])}
 }
 
@@ -207,8 +207,9 @@ func (x *ctx) display(root bool) {
 	}
 	if !root && c.Display == computed.Contents {
 		c.HoldsItems = blockifies(x.parent)
-		c.HoldsRuby = inlinifies(x.parent)
 	}
+	through := c.Display == computed.Contents || c.Display == computed.Inline && c.TablePart == computed.NoTablePart
+	c.HoldsRuby = !root && through && inlinifies(x.parent)
 }
 
 // webkitBox lays display: -webkit-box out as Chrome does: a vertical one
@@ -270,7 +271,8 @@ func showsMoreThanContents(n *dom.Node) bool {
 var unusualNames = []string{"audio", "embed", "frame", "frameset", "object", "video", "wbr"}
 
 // inlinifies reports a box of style parent whose children are laid out
-// inline-level, as CSS Ruby inlinifies them: a ruby and its annotations.
+// inline-level, as CSS Ruby inlinifies them: a ruby, its annotations and
+// the inline elements in them.
 func inlinifies(parent *computed.Computed) bool {
 	part := parent.Ruby
 

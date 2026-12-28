@@ -34,20 +34,20 @@ func placesOf(names ...string) []int {
 	return places
 }
 
-// frame is what draws a control's own border and background, by what takes it away.
-type frame uint8
+// controlFrame is what draws a control's own border and background, by what takes it away.
+type controlFrame uint8
 
 const (
 	// noFrame is an element whose own look, if it has one, always stays: a checkbox, a
 	// radio, a range, a file.
-	noFrame frame = iota
+	noFrame controlFrame = iota
 	// buttonFrame goes once the page sets a border or a background.
 	buttonFrame
 	// fieldFrame goes with a shadow too.
 	fieldFrame
 )
 
-func frameOf(n *dom.Node) frame {
+func frameOf(n *dom.Node) controlFrame {
 	switch n.Tag() { //nolint:exhaustive // the others have no frame of the engine's
 	case dom.Button:
 		return buttonFrame
@@ -62,7 +62,7 @@ func frameOf(n *dom.Node) frame {
 	}
 }
 
-func inputFrame(kind string) frame {
+func inputFrame(kind string) controlFrame {
 	switch kind {
 	case "checkbox", "radio", "range", "file", "image", "hidden":
 		return noFrame

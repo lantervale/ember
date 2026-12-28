@@ -13,7 +13,7 @@ type Value[Specified any] struct {
 // sibling functions, random(). For gives it there, a specified value or a
 // keyword of the cascade, never late again; false where it is invalid on
 // that element, and the property is then unset. revert and revert-layer
-// reached through a variable are Unset.
+// give the element what the cascade held under the declaration.
 type Late[Specified any] struct {
 	For func(el Element) (Value[Specified], bool)
 	// variables are the variables of Go it reads (LateOver).

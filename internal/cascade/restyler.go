@@ -62,6 +62,10 @@ type restyler struct {
 	// change of what an element reads there (movesSiblings) or of its
 	// parent's children restyles the elements after it and their subtrees.
 	siblings bool
+	// counted is set when some selector counts an element's siblings by what they are
+	// (index.counted): a change of that on one is looked for before its parent's children
+	// are visited (recounted).
+	counted bool
 	// places are the reads of a child's place the selectors make above
 	// their subjects (index.places).
 	places selectors.Places
@@ -130,7 +134,14 @@ type restyler struct {
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
 	over     func(n *dom.Node) []override
-	keyframe []rules.Declaration
+	keyframe []*rules.Declaration
+	// visited counts the nodes looked at, restyled or not.
+	visited int
+	// customs, when set, are the custom properties of the element worked
+	// out, in place of those its rules declare.
+	customs *computed.Customs
+	// tint is the colour a probed element shows in place of its own, nil for that.
+	tint *tint
 	// transit, when set, is told of the style worked out with its
 	// animations of every element that declares transitions or runs some
 	// (transits), and returns what its transitions set on it.
@@ -197,6 +208,7 @@ func (r *restyler) readSheets() {
 		r.firstLine = r.firstLine || x.pseudos["first-line"] != nil
 		r.firstLetter = r.firstLetter || x.pseudos["first-letter"] != nil
 		r.siblings = r.siblings || x.siblings
+		r.counted = r.counted || len(x.counted) > 0
 		r.places |= x.places
 		if x.lastOn.some() {
 			r.lastOn = append(r.lastOn, &x.lastOn)
@@ -314,6 +326,7 @@ func countsOn(key string) bool {
 // under n, those the selectors reading it on n can match (reach). Where n shows
 // nothing of what it holds, nothing under it has a style (unstyleBelow).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
+	r.visited++
 	data := dom.Data(n)
 	if n.IsText() {
 		return visitText(n, data, parent)
@@ -374,7 +387,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
 
-	return laysOut(data, below)
+	return laysOut(n, data, below)
 }
 
 // visitText gives the text node n the style of what it stands in, parent, and reports
@@ -389,13 +402,13 @@ func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool 
 
 // laysOut has the element of data keep whether something below it needs layout, and reports
 // whether that or itself does.
-func laysOut(data *dom.Pipeline, below bool) bool {
+func laysOut(n *dom.Node, data *dom.Pipeline, below bool) bool {
 	if !below {
-		data.Dirty &^= dom.DirtyDescendant
+		dom.ClearBelow(n)
 
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	data.Dirty |= dom.DirtyDescendant
+	dom.KeepBelow(n)
 
 	return true
 }
@@ -483,7 +496,8 @@ func (r *restyler) recountFor(tree bool, changed []string) {
 // reports whether one or a node below needs layout. What a sibling
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
-// a state.
+// a state. What an :nth-child(… of S) counts by, on one, restyles those in reach
+// before it too (recounted).
 //
 // changed is what changed on n (dom.Pipeline.Changed): a name n has just lost
 // counts as above them, so that what it styled is styled again.
@@ -500,12 +514,26 @@ func (r *restyler) children(
 		a.addChanged(changed)
 		defer a.pop()
 	}
+	if r.counted {
+		r.recounted(n)
+	}
+
 	below := false
 	for _, c := range dom.Carried(n) {
 		if r.visit(c, parent, rem, force, deep) {
 			below = true
 		}
 	}
+	if !force && !deep && deepFrom < 0 && r.markedAlone(n) {
+		for marked := dom.MarkedOf(n); marked.More(); {
+			if r.visit(marked.Child(), parent, rem, false, false) {
+				below = true
+			}
+		}
+
+		return below
+	}
+
 	place := -1
 	for c := range dom.ChildrenOf(n) {
 		place++
@@ -524,7 +552,27 @@ func (r *restyler) children(
 			r.reaches(c, beside, true)
 		}
 	}
+	// A child may have been restyled with no mark of its own, and be to lay out.
+	dom.WalkAll(n)
+
 	return below
+}
+
+// markedAlone reports whether the children of n that n lists as marked are all there is to
+// visit: nothing above has any other restyled, and no selector reads one of them from beside.
+// They are all asked before the first is visited, which forgets what changed on it.
+func (r *restyler) markedAlone(n *dom.Node) bool {
+	if !dom.ListsMarked(n) || len(r.reach) > 0 || len(r.named) > 0 {
+		return false
+	}
+	for marked := dom.MarkedOf(n); marked.More(); {
+		c := marked.Child()
+		if r.siblings && r.movesSiblings(c) || movedStates(c)&r.besideStates != 0 {
+			return false
+		}
+	}
+
+	return true
 }
 
 // restyle computes n's style again, and reports whether what its
@@ -660,6 +708,7 @@ func (r *restyler) takeCtx(x ctx) *ctx {
 	kept := c.kept
 	*c = x
 	c.kept = kept
+	c.tint = r.tint
 	return c
 }
 
@@ -679,7 +728,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	c := r.blank(parent)
 	setLanguage(c, n, parent, root)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
-		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars})
+		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars, shown: r.customs})
 	defer r.dropCtx()
 	casc, c.Reframed = r.ownLook(x, n, casc, inline, parent)
 	casc = r.baseSelect(x, n, casc, inline, parent)
@@ -851,8 +900,7 @@ func (r *restyler) transitOf(x *ctx, n *dom.Node) {
 // overKeyframe puts the keyframe's declarations in casc where no
 // !important one won, as animations stand in the cascade.
 func (r *restyler) overKeyframe(casc *cascaded) {
-	for i := range r.keyframe {
-		d := &r.keyframe[i]
+	for _, d := range r.keyframe {
 		if strings.HasPrefix(d.Name(), "--") {
 			if !slices.ContainsFunc(casc.custom,
 				func(c *rules.Declaration) bool { return c.Name() == d.Name() && c.Important() }) {

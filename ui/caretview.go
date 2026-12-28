@@ -3,13 +3,27 @@ package ui
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/textedit"
+	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// caretState is where a text field's caret was and how long its text.
+// caretState is where a text field's caret was, how much it had selected
+// and how long its text.
 type caretState struct {
-	n             *Node
-	caret, length int
+	n                       *Node
+	caret, selected, length int
+}
+
+// caretStateOf is where the caret of the field n, whose text is t, is now.
+func caretStateOf(n *Node, t *control.Text) caretState {
+	from, to := t.Editor.Selection()
+
+	return caretState{
+		n:        n,
+		caret:    t.Caret(),
+		selected: to - from,
+		length:   len(t.Drawn()),
+	}
 }
 
 // followCaret scrolls the focused text field's own content, never its
@@ -23,7 +37,7 @@ func (d *Document) followCaret(size geom.Vec2) {
 		d.caretSeen = caretState{}
 		return
 	}
-	now := caretState{n: n, caret: t.Caret(), length: len(t.Drawn())}
+	now := caretStateOf(n, t)
 	if now == d.caretSeen {
 		return
 	}

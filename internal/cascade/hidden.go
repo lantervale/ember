@@ -18,7 +18,7 @@ func (r *restyler) hide(n *dom.Node, data *dom.Pipeline, settled bool) {
 		forgetChildren(data)
 	}
 	data.Changed = data.Changed[:0]
-	data.Dirty &^= dom.DirtyDescendant
+	dom.ClearBelow(n)
 }
 
 // stylesAnew reports whether what n holds is to be styled again whatever changed in it: n
@@ -54,6 +54,7 @@ func (r *restyler) unstyle(n *dom.Node) {
 	data.Changed = data.Changed[:0]
 	data.Settle(false)
 	data.Dirty = 0
+	dom.ClearBelow(n)
 }
 
 // forget drops what styling the element n kept beside its style.
@@ -106,7 +107,7 @@ func (t *Transitions) hid(n *dom.Node) {
 		return
 	}
 	t.cancel(n, a.list)
-	a.list, a.paints, a.over = nil, nil, nil
+	a.list, a.paints, a.over, a.stacks = nil, nil, nil, false
 	if len(a.scripted) == 0 {
 		delete(t.anims, n)
 	}
@@ -184,7 +185,9 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 func (t *Transitions) placeOne(n *dom.Node) {
 	st := t.aside.styles[n]
 	if st == nil {
-		st = t.probeWith(n, nil, t.off, &t.aside.env)
+		// Nothing kept: what is read here is noted aside, and an element shown
+		// later that found the values kept would not note it for the document.
+		st = t.probeWith(n, nil, probing{off: t.off, env: &t.aside.env})
 		t.aside.styles[n] = st
 	}
 	dom.Data(n).Style = st

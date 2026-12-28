@@ -26,6 +26,12 @@ type Computed struct {
 	// unset, currentcolor or no declaration), so a parent's colour
 	// transition carries on to it.
 	ColorInherited bool
+	// PaintInherited are the longhands that only paint and that come from the parent by
+	// inherit, a bit each as the cascade numbers them: what moves there carries on to them.
+	PaintInherited uint16
+	// MixesCurrent are the longhands that read the element's colour in an expression, as a
+	// color-mix() or a gradient of currentcolor, a bit each as the cascade numbers them.
+	MixesCurrent uint32
 	// CurrentColor marks the colours that are currentColor, so they follow
 	// color, its transitions included.
 	CurrentColor CurrentColorFields
@@ -155,6 +161,8 @@ func (s *Computed) Assign(o *Computed) {
 		s.OwnRare()
 	}
 	s.ColorInherited = o.ColorInherited
+	s.PaintInherited = o.PaintInherited
+	s.MixesCurrent = o.MixesCurrent
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
 	s.Reads = o.Reads
@@ -201,6 +209,8 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.rare = nil
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
+	s.PaintInherited = 0
+	s.MixesCurrent = 0
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
 	s.Reads = nil
@@ -487,8 +497,8 @@ type Box struct {
 	// inline-level before it left the flow: its static position is where
 	// it would stand on its line, not below it.
 	StaticInline bool
-	// HoldsItems and HoldsRuby are set on a display: contents box whose children are flex or
-	// grid items, or are in a ruby, as those of the box it stands in.
+	// HoldsItems is set on a display: contents box whose children are flex or grid items, as
+	// those of the box it stands in, and HoldsRuby on one, or an inline box, in a ruby.
 	HoldsItems, HoldsRuby bool
 	// Float and Clear are float and clear; a float applies to a box in the
 	// flow of a block container, not to a flex or grid item or a box
@@ -679,6 +689,18 @@ func (b *Box) Clamp() (int, bool) {
 		return b.WebkitLineClamp, true
 	}
 	return 0, false
+}
+
+// KeepsFloats reports a box that holds the floats in it to itself, by its style alone: it
+// starts a block formatting context, in CSS's words.
+func (s *Computed) KeepsFloats() bool {
+	held := func(o Overflow) bool {
+		return o == Hidden || o == Scroll || o == OverflowAuto
+	}
+	scrolls := held(s.Overflow.Width) || held(s.Overflow.Height)
+
+	return scrolls || s.AlignContent != AlignNormal || s.FlowRoot || s.Table || s.Multicol() ||
+		s.ContainerType != ContainerNormal || s.LineClamp > 0 || s.ClampAuto
 }
 
 // ContainerType is container-type: whether an element is a query
@@ -1057,6 +1079,17 @@ type RubyPosition uint8
 const (
 	RubyOver RubyPosition = iota
 	RubyUnder
+)
+
+// RubyAlign is ruby-align: how the text of a ruby's base or annotation stands
+// in a column wider than it.
+type RubyAlign uint8
+
+const (
+	RubySpaceAround RubyAlign = iota
+	RubySpaceBetween
+	RubyCenter
+	RubyStart
 )
 
 // RubyPart is the part of a ruby an element's display makes it.
@@ -1654,6 +1687,8 @@ type Text struct {
 	// RubyPosition is ruby-position: a ruby's annotations over its bases
 	// or under them.
 	RubyPosition RubyPosition
+	// RubyAlign is ruby-align.
+	RubyAlign RubyAlign
 	// HyphenChar is hyphenate-character's string when HyphenChosen,
 	// else it is auto.
 	HyphenChar   string
@@ -2190,6 +2225,9 @@ type Look struct {
 	// Isolate is isolation: isolate, the element such a group.
 	BlendMode BlendMode
 	Isolate   bool
+	// Stacks has the element paint as a stacking context while an animation of what would
+	// make it one runs or waits to, whatever its value, as Chrome does (WillPaintApart).
+	Stacks bool
 	// BackfaceHidden is backface-visibility: hidden, computed and never
 	// drawn: ember draws 3D transforms flattened.
 	BackfaceHidden bool
@@ -2394,7 +2432,7 @@ func (s *Computed) HoldsFixed() bool {
 		return false
 	}
 
-	return s.Transformed() || s.givesPerspective() || will&WillTransform != 0 || s.containsPlaced()
+	return s.Transformed() || s.GivesPerspective() || will&WillTransform != 0 || s.containsPlaced()
 }
 
 // HoldsAbsolute reports whether the element is the containing block of its absolute
@@ -2403,9 +2441,9 @@ func (s *Computed) HoldsAbsolute() bool {
 	return s.Position != Static || s.WillChange.Does&WillPosition != 0 || s.HoldsFixed()
 }
 
-// givesPerspective reports a perspective other than none, which is Auto where nothing says
+// GivesPerspective reports a perspective other than none, which is Auto where nothing says
 // it and None where a sheet does.
-func (s *Computed) givesPerspective() bool {
+func (s *Computed) GivesPerspective() bool {
 	return s.Perspective.Kind != Auto && s.Perspective.Kind != None
 }
 
@@ -2557,6 +2595,7 @@ const (
 	EmphasisCurrent
 	CaretCurrent
 	AccentCurrent
+	BackgroundCurrent
 )
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
@@ -2575,10 +2614,17 @@ func (s *Computed) FollowColor(c color.Color) {
 		{ColumnRuleCurrent, &s.ColumnRuleColor}, {StrokeCurrent, &s.TextStroke.Color},
 		{RowRuleCurrent, &s.RowRuleColor}, {EmphasisCurrent, &s.EmphasisColor},
 		{CaretCurrent, &s.CaretColor}, {AccentCurrent, &s.AccentColor},
+		{BackgroundCurrent, &s.Background},
 	} {
 		if s.CurrentColor&f.field != 0 && *f.p != c {
 			*f.p = c
 		}
+	}
+	if s.AccentAuto && s.AccentColor != c {
+		s.AccentColor = c
+	}
+	if s.CaretAuto && s.CaretColor != c {
+		s.CaretColor = c
 	}
 	if s.CurrentColor&DecorationCurrent != 0 && s.TextFilled {
 		// Chrome draws a decoration of currentColor in the glyphs' fill.

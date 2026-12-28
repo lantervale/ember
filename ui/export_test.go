@@ -27,6 +27,9 @@ func LandImages(d *Document, size geom.Vec2) {
 	}
 }
 
+// Visited is how many nodes the restyles of d have looked at so far, restyled or not.
+func Visited(d *Document) int { return d.trans.Visited() }
+
 // Restyled is how many elements d has worked the style of out so far.
 func Restyled(d *Document) int { return d.trans.Restyled() }
 

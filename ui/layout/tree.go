@@ -117,9 +117,7 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 		}
 		for _, e := range again {
 			dom.Data(e).Dirty |= dom.DirtyLayout
-			for p := dom.DrawnIn(e); p != nil; p = dom.DrawnIn(p) {
-				dom.Data(p).Dirty |= dom.DirtyDescendant
-			}
+			dom.MarkAbove(e)
 		}
 	}
 	out.Anchored = out.Anchored[:0]
@@ -219,14 +217,15 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 func clean(n *dom.Node) {
 	d := dom.Data(n)
 	below := d.Dirty&dom.DirtyDescendant != 0
-	d.Dirty &^= dom.DirtyLayout | dom.DirtyDescendant
+	d.Dirty &^= dom.DirtyLayout
 	if below {
-		for c := range dom.ChildrenOf(n) {
-			clean(c)
+		for marked := dom.MarkedOf(n); marked.More(); {
+			clean(marked.Child())
 		}
 		for _, c := range dom.Carried(n) {
 			clean(c)
 		}
+		dom.ClearBelow(n)
 	}
 	if d.Before != nil {
 		clean(d.Before)
@@ -429,6 +428,9 @@ type node struct {
 	// holdsFloats is set when a float is among its kids or under one of them: laid out
 	// in its parent's formatting context, it places floats there each time.
 	holdsFloats bool
+	// floatsAhead is set where a float stands among its kids ahead of lines that hold what
+	// the document has before it.
+	floatsAhead bool
 	// inLines is the float's place among the lines of the content it is in, nil for a
 	// float before any.
 	inLines *lineFloat
@@ -440,6 +442,8 @@ type node struct {
 	// discarded is set when the node follows the last line a line-clamp shows.
 	clamp     clampOut
 	discarded bool
+	// cutsFloats is set on a box whose line-clamp has hidden lines (box.Box.CutsFloats).
+	cutsFloats bool
 	// option is the position option an element placed by its anchors took, nil for others.
 	option *box.PositionOption
 }
@@ -857,7 +861,7 @@ func (t *tree) buildItems(n *node, items []item) {
 		marked = nil
 		n.liftFloats(anon)
 		if content != nil {
-			content.unindented = inFlow
+			content.unindented, content.cap = inFlow, n.dropCap()
 			anon.inline = content
 			n.kids = append(n.kids, anon)
 			n.anonymous = true
@@ -889,7 +893,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			continue
 		}
 		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
-			run = t.floatAmong(n, run, it)
+			run = t.floatAmong(n, run, it, inFlow)
 			continue
 		}
 		if !inFlexOrGrid && placedAmong(it.element) ||
@@ -928,23 +932,28 @@ func (n *node) noteFloats() {
 
 // floatAmong takes the float it among n's inline content, of which run stands before it:
 // before the content, the text going on round it, when run holds no line yet, else in run,
-// placed among its lines. What run has out of the flow stands before the float, as it is
-// drawn before it.
-func (t *tree) floatAmong(n *node, run []item, it item) []item {
+// placed among its lines. As in Chrome, what run has out of the flow stands before the float
+// once n holds content in the flow, and on the line round it at n's start.
+func (t *tree) floatAmong(n *node, run []item, it item, inFlow bool) []item {
 	if !holdsNoLine(run) {
 		return append(run, it)
 	}
-	run = slices.DeleteFunc(run, func(before item) bool {
-		if before.element == nil {
-			return false
-		}
-		n.kids = append(n.kids, t.build(before.element, n))
+	if inFlow {
+		run = slices.DeleteFunc(run, func(before item) bool {
+			if before.element == nil {
+				return false
+			}
+			n.kids = append(n.kids, t.build(before.element, n))
 
-		return true
-	})
+			return true
+		})
+	}
+
 	k := t.build(it.element, n)
 	k.inLines = nil
 	n.kids = append(n.kids, k)
+	n.floatsAhead = n.floatsAhead || !onlyCollapsibleSpace(run)
+
 	return run
 }
 
@@ -1018,9 +1027,23 @@ func (n *node) liftFloats(anon *node) {
 			n.kids = append(n.kids, raisedRoom(anon, h))
 		}
 		n.kids = append(n.kids, k)
-		n.anonymous = true
+		n.anonymous, n.floatsAhead = true, true
 	}
 	anon.kids = kept
+}
+
+// dropCap is the drop cap that stands before n's lines, nil for none.
+func (n *node) dropCap() *node {
+	at := slices.IndexFunc(n.kids, func(k *node) bool {
+		letter := k.box.Node != nil && dom.Data(k.box.Node).Letter() != nil
+
+		return letter && k.st.Float != computed.FloatNone && k.st.InitialLetter.Size > 0
+	})
+	if at < 0 {
+		return nil
+	}
+
+	return n.kids[at]
 }
 
 // takePlaced moves to n what stands out of the flow in anon, an anonymous block of no line
@@ -1512,6 +1535,16 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 	n.placeCuts(t.out.Of)
 }
 
+// shuffled is box.Box.Shuffled for n's box.
+func (n *node) shuffled() bool {
+	if n.flexOrGrid() {
+		// the old box of -webkit-box paints its items as the document has them
+		return !n.st.WebkitBox && slices.ContainsFunc(n.kids, func(k *node) bool { return k.st.Order != 0 })
+	}
+
+	return n.floatsAhead || n.inline != nil && len(n.kids) > 0
+}
+
 // writeBox writes n's box from its final placement: its size and place in its parent's
 // box (placed), its edges, what it scrolls, its bars, tracks and columns. It leaves the
 // placement in the node's own frame, for what the node holds to be written in.
@@ -1557,7 +1590,9 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Scrollbar = endBars(b.Style, f.scrollbar)
 	b.Wrap = box.Edges{Top: n.captionRoom[0], Bottom: n.captionRoom[1]}
 	b.Cut = n.cut
+	b.Shuffled = n.shuffled()
 	b.Discarded = n.discarded
+	b.CutsFloats = n.cutsFloats
 	b.Option = n.option
 	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {

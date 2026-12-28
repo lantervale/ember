@@ -29,9 +29,11 @@ type ctx struct {
 	// inherited are the custom properties the element starts from, and
 	// reads the names of those its values asked for (Computed.Reads).
 	inherited computed.Customs
-	reads     []string
-	trans     values.Transitions
-	anims     values.Animations
+	// shown, when set, are the custom properties it has, already worked out.
+	shown *computed.Customs
+	reads []string
+	trans values.Transitions
+	anims values.Animations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
@@ -80,6 +82,12 @@ type ctx struct {
 	// flow is the cascade's: the writing-mode and direction the
 	// element's logical declarations are placed by.
 	flow properties.Flow
+	// asked is set once the longhand being settled read the element's colour in an
+	// expression, and tint is the colour the element shows in place of its own, nil for that.
+	asked bool
+	tint  *tint
+	// list is all that the cascade declares on the element (cascaded.list).
+	list []applied
 }
 
 // setLanguage gives c the element's language: its lang attribute, the
@@ -231,9 +239,11 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 		for i := range longhands {
 			x.applyLeading(i, casc, root, over)
 		}
+		x.does(over)
 		return
 	}
 	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
+	x.c.MixesCurrent = x.parent.MixesCurrent & mixesInherited
 	for i := range properties.Leading {
 		x.applyLeading(i, casc, root, over)
 	}
@@ -253,6 +263,14 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 			}
 			o.apply(x.c)
 		}
+	}
+	x.does(over)
+}
+
+// does has the element do what over says besides its longhands.
+func (x *ctx) does(over []override) {
+	for _, o := range over {
+		x.c.WillChange.Does |= o.does
 	}
 }
 
@@ -275,6 +293,11 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 		}
 	}
 	switch l.name {
+	case computed.PropColor:
+		if x.tint != nil {
+			x.c.OwnText()
+			x.c.Color = x.tint.now
+		}
 	case computed.PropFontSize:
 		x.em, x.sized = x.c.Font.Size, true
 		if root {
@@ -367,8 +390,11 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	into.Assign(base)
 	ps := into
 	ps.Opacity, ps.Content, ps.Background = 1, computed.Content{}, color.Color{}
-	ps.TextDecoration, ps.CurrentColor = computed.TextDecoration{}, ps.CurrentColor|computed.DecorationCurrent
+	ps.TextDecoration = computed.TextDecoration{}
+	ps.CurrentColor |= computed.DecorationCurrent
+	ps.CurrentColor &^= computed.BackgroundCurrent
 	ps.ColorInherited = true
+	ps.PaintInherited = 0
 	px := &ctx{c: ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}
 	px.customs(casc)
 	for i := range longhands {

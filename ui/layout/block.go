@@ -40,11 +40,6 @@ type blockItem struct {
 	baseline float32
 }
 
-func blockEstablishesBFC(st *computed.Computed) bool {
-	return isScrollContainer(st) || st.AlignContent != computed.AlignNormal || st.FlowRoot || st.Table || st.Multicol() ||
-		st.ContainerType != computed.ContainerNormal || st.LineClamp > 0 || st.ClampAuto
-}
-
 // ratioGrows reports a block whose height its aspect-ratio gives, its
 // height and min-height auto, and which is no scroll container: the
 // ratio's height is definite for what it holds, and its content may grow
@@ -92,7 +87,7 @@ func (t *tree) block(n *node, in input, ctx *blockContext) output {
 	}
 	sub := in
 	sub.known = styled
-	if ctx == nil || blockEstablishesBFC(st) {
+	if ctx == nil || st.KeepsFloats() {
 		ctx = newRootContext()
 	}
 	return t.blockInner(n, sub, ctx)
@@ -129,7 +124,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 		percentBasis.h = mMax(sz.h, minSize.h)
 	}
 	contentBoxSize := percentBasis.mSub(inset.sum())
-	newBFC := blockEstablishesBFC(st)
+	newBFC := st.KeepsFloats()
 	oof := outOfFlow(st.Position)
 	adjoin := [2]bool{
 		in.collapsible[0] && !newBFC && !oof && padding.t == 0 && border.t == 0,
@@ -170,6 +165,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 
 	clamp := clampFor(n, in.clamp)
 	if clamp.lines == computed.ClampByHeight {
+		clamp.byHeight = true
 		clamp.lines = linesHeld(or(known.h, maxSize.h), func(lines int) (float32, int) {
 			trial := clamp
 			trial.lines = lines
@@ -331,7 +327,10 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	if paddedOverflow(st) {
 		res.overflow = res.overflow.union(rect{r: rPadding.r, b: rPadding.b})
 	}
-	if lines, _ := st.Clamp(); lines != 0 && res.clamped && !isScrollContainer(st) {
+	lines, keeps := st.Clamp()
+	clamps := lines != 0 && res.clamped
+	n.cutsFloats = clamps && !keeps
+	if clamps && !isScrollContainer(st) {
 		// nothing past the clamp is scrolled to in the boxes above, as in Chrome; a scroller
 		// that clamps its own lines still scrolls to them all
 		end := fmax(final.h, res.height) - rBorder.vertical() - gutter.vertical()
@@ -493,7 +492,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		styledMin := ratioThrough(resolveMinSize(st, inner).mAdd(adj), ratio, through)
 		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
 		same := st.Display == computed.Block && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
-			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
+			!st.KeepsFloats() && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
 		stretchedMax := stretched(styledMax, st.MaxSize, st, inner)
 		items = append(items, blockItem{
@@ -912,7 +911,11 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			trimEnd:         trimmed.end,
 		}
 		if left > 0 && it.inSameBFC {
-			in.clamp = clampIn{lines: left, more: clamp.more || i < lastInFlow, hides: clamp.hides, bare: clamp.bare}
+			in.clamp = clamp
+			in.clamp.lines, in.clamp.more = left, clamp.more || i < lastInFlow
+			if i < lastInFlow {
+				in.clamp.beforeEmpty = clamp.byHeight && emptyAfter(items[i+1:])
+			}
 		}
 		if run == performLayout {
 			it.node.discarded = clamp.hides && some(clampEnd)
@@ -1257,6 +1260,22 @@ type lineFloatItem struct {
 	out    output
 	// hidden is set on one of a line past the last a line-clamp shows.
 	hidden bool
+}
+
+// emptyAfter reports whether the first of items in the flow is a block of no height that
+// holds nothing in the flow.
+func emptyAfter(items []*blockItem) bool {
+	for _, it := range items {
+		if outOfFlow(it.position) || it.float != computed.FloatNone {
+			continue
+		}
+		inFlow := func(k *node) bool { return !outOfFlow(k.st.Position) }
+
+		return it.node.inline == nil && it.pbSum.h == 0 && !(it.size.h > 0) && !(it.minSize.h > 0) &&
+			!slices.ContainsFunc(it.node.kids, inFlow)
+	}
+
+	return false
 }
 
 // hideFloats hides those of floats that stand on a line past the first shown.

@@ -112,6 +112,16 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 			float := html.Div(css.Style("float: left"), anchor())
 			return html.Div(ui.Class("list"), float, html.Div(ui.Text("b")), span, tall())
 		}},
+		{"a block in the inline", func(placing string, tip *ui.Node) *ui.Node {
+			block := html.Div(ui.Class("anchor"), css.Style("width: 60px"), ui.Text("bbb"))
+			span := html.Span(ui.Class(placing), ui.Text("aa "), block, tip)
+			return html.Div(ui.Class("list"), html.Div(span), tall())
+		}},
+		{"in an inline round the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text(" cc "), tip)
+			round := html.Span(ui.Class("positioned"), ui.Text("aa "), anchor(), span)
+			return html.Div(ui.Class("list"), html.Div(round), tall())
+		}},
 		{"in the paragraph before", func(placing string, tip *ui.Node) *ui.Node {
 			span := html.Span(ui.Class(placing), ui.Text("aa "), tip)
 			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), anchor()), html.Div(ui.Text("x "), span), tall())
@@ -134,6 +144,7 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 		"position-anchor: --a; top: anchor(bottom); left: anchor(right)",
 		"position-anchor: --a; position-area: bottom right",
 		"position-anchor: --a; position-area: top left",
+		"position-anchor: --a; justify-self: anchor-center; top: anchor(bottom); left: 0; right: 0",
 		"width: anchor-size(--a width); top: anchor(--a bottom)",
 	}
 

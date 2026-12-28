@@ -23,6 +23,8 @@ body := kit.Column(kit.Body(), music, effects)
 | `kit.Expand()` on a child | its size | grows into the room left |
 | `kit.Fill()` on a child | | stretched across |
 
+What a program writes wins over their look: any rule of its sheets, any class, or `ui.Styled`.
+
 | CSS | |
 |---|---|
 | `.kit-row`, `.kit-column` | flex, left to right or top to bottom, gap 4 |

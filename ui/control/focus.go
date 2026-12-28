@@ -73,14 +73,18 @@ func (f *Focus[K]) Set(k K, active bool) bool {
 func (f *Focus[K]) Blur() { f.at, f.active = -1, false }
 
 // Tab moves the focus to the next target in tab order, or the previous
-// when back, wrapping, within the innermost trap.
+// when back, wrapping, within the innermost trap. From a target out of
+// that order, a tabindex of -1, it goes to the nearest of it in tree order.
 func (f *Focus[K]) Tab(back bool) bool {
 	order := f.order()
 	if len(order) == 0 {
 		return false
 	}
 	i := slices.Index(order, f.at)
+	beside := f.beside(order, back)
 	switch {
+	case i < 0 && beside >= 0:
+		i = beside
 	case i < 0 && back:
 		i = len(order) - 1
 	case i < 0:
@@ -94,6 +98,26 @@ func (f *Focus[K]) Tab(back bool) bool {
 	return true
 }
 
+// beside is the place in order of the target nearest the focused one in tree order, after it or
+// before it when back; -1 with none there, or nothing focused.
+func (f *Focus[K]) beside(order []int, back bool) int {
+	if f.at < 0 {
+		return -1
+	}
+
+	best := -1
+	for place, i := range order {
+		if i == f.at || (i < f.at) != back {
+			continue
+		}
+		if best < 0 || (i > order[best]) == back {
+			best = place
+		}
+	}
+
+	return best
+}
+
 // Tabs reports whether Tab reaches a target.
 func (f *Focus[K]) Tabs() bool { return len(f.order()) > 0 }
 
@@ -102,10 +126,13 @@ func (f *Focus[K]) Tabs() bool { return len(f.order()) > 0 }
 func (f *Focus[K]) AtEdge(back bool) bool {
 	order := f.order()
 	i := slices.Index(order, f.at)
+	if i < 0 {
+		return f.at >= 0 && f.beside(order, back) < 0
+	}
 	if back {
 		return i == 0
 	}
-	return i >= 0 && i == len(order)-1
+	return i == len(order)-1
 }
 
 // order is the targets Tab reaches: positive tabindexes ascending, then

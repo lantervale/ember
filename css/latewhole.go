@@ -28,8 +28,8 @@ func lateWhole[Specified any](
 		if !ok {
 			return none, false
 		}
-		if keyword := globalKeyword(substituted); keyword != "" {
-			return rules.Value[Specified]{Keyword: rules.KeywordNamed(keyword)}, true
+		if keyword := settledKeyword(substituted); keyword != rules.NoKeyword {
+			return rules.Value[Specified]{Keyword: keyword}, true
 		}
 		specified, ok := readBy(grammar, read, substituted)
 

@@ -184,9 +184,7 @@ func relay(e *dom.Node) {
 	for ; p != nil && dom.Generated(e); e, p = p, p.Parent() {
 		dom.Data(p).Dirty |= dom.DirtyLayout
 	}
-	for ; p != nil; p = p.Parent() {
-		dom.Data(p).Dirty |= dom.DirtyDescendant
-	}
+	dom.MarkAbove(e)
 }
 
 // buildCanvas makes a canvas a replaced box of its width and height

@@ -108,7 +108,12 @@ func (p *PseudoClass) text() string {
 	case KindState:
 		return ":" + stateName(p.state)
 	case KindNthChild, KindNthLastChild, KindNthOfType, KindNthLastOfType:
-		return ":" + pseudoNames[p.kind] + "(" + AnPlusB(p.a, p.b) + ")"
+		counted := AnPlusB(p.a, p.b)
+		if p.counts() {
+			counted += " of " + p.selectorsText()
+		}
+
+		return ":" + pseudoNames[p.kind] + "(" + counted + ")"
 	case KindIs, KindWhere, KindNot, KindHas:
 		return ":" + pseudoNames[p.kind] + "(" + p.selectorsText() + ")"
 	case KindLang:

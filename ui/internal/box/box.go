@@ -64,9 +64,8 @@ type Fragment struct {
 	// Unspaced is set when Text starts with a space that starts its block's
 	// text: word-spacing does not widen that one, as in Chrome.
 	Unspaced bool
-	// Style is the text's style on a first line a ::first-line styles,
-	// nil where the run's own draws it. Only a run's first fragments
-	// have one.
+	// Style is the text's style on a first line a ::first-line styles; nil
+	// where the run's own draws it, or for an ellipsis its block's.
 	Style *computed.Computed
 	// Before and After are the text of the paragraph round Text, which it
 	// is shaped between, where a letter of Text may join theirs; empty
@@ -157,6 +156,10 @@ type Box struct {
 	// Blends and Backdrops are set with Ink where the box, or one under
 	// it, mixes or filters its backdrop in a group above the box.
 	Blends, Backdrops bool
+	// TopReads is set with Ink where a box of the top layer under it mixes with or filters
+	// the page. That one is drawn over the page, free of all that holds it, so no element
+	// between them is its group.
+	TopReads bool
 	// Rise and HeldRise are set with Ink. Rise is how high the box, or one
 	// under it, may stack in the stacking context round it: one more than
 	// the highest z-index, zero where all of it paints with the flow or
@@ -208,6 +211,10 @@ type Box struct {
 	// Discarded marks a box after the last line a line-clamp shows: laid
 	// out, never drawn.
 	Discarded bool
+	// CutsFloats marks a box whose line-clamp has hidden lines: the floats of its
+	// flow are drawn down to the end of its content box, as Chrome cuts them. One
+	// that clamps by -webkit-line-clamp cuts none.
+	CutsFloats bool
 	// Option is the position option an element placed by its anchors took, nil for others.
 	Option *PositionOption
 	// Held marks a box an inline element holds and does not draw: a block that cuts the
@@ -218,6 +225,12 @@ type Box struct {
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
+	// Shuffled marks a box whose children may stand in another order than the document has
+	// them: floats ahead of the lines round them; the texts and inline elements of its lines,
+	// then what is out of the flow among them, then the inline-blocks. Those that share a
+	// layer are drawn in the order of the document. It marks a flex or grid container whose
+	// items have an order too, which are drawn by it first.
+	Shuffled bool
 	// Parts are those of an inline element blocks cut, this box only saying where the
 	// element is: nil for any other.
 	Parts *Parts

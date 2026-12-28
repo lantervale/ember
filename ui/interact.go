@@ -47,8 +47,8 @@ type interaction struct {
 	targeted, retargeting bool
 	// candidates are the elements that take the focus as the tree and its
 	// attributes stand, and shows the tabs and reset buttons that show or
-	// hide what they control: found again when restructure, set by css
-	// meeting a tree or attribute change. targets are the focus's targets,
+	// hide what they control: found again when restructure, set with the
+	// list of controls when a change may move them (relists). targets are the focus's targets,
 	// two in turn, so the focus reads the last while the next is made.
 	candidates []candidate
 	shows      []*Node
@@ -186,6 +186,8 @@ type interaction struct {
 	// lastPressAt on the clock, for a double click.
 	lastPress   *Node
 	lastPressAt float32
+	// letters are those typed in a grid or a listbox (typedPick).
+	letters letters
 	// held is a window dragged by its bar or an edge; raised is the window raised last,
 	// at raisedZ.
 	held    *windowDrag
@@ -468,7 +470,7 @@ func focusable(n *Node) (int, bool) {
 	if isTab(n) || isGrid(n) || isListbox(n) {
 		return 0, true
 	}
-	if opens(n) {
+	if opens(n) || isSortHeader(n) {
 		return -1, true
 	}
 	if isLink(n) {
@@ -482,6 +484,12 @@ func focusable(n *Node) (int, bool) {
 		return 0, false
 	}
 	return 0, true
+}
+
+// focusedByKeysAlone reports what never takes the focus from a press, which goes on to what holds
+// it: a dialog, and the title of a grid, unless the program gave it a tabindex.
+func focusedByKeysAlone(n *Node) bool {
+	return opens(n) || isSortHeader(n) && !has(n, "tabindex")
 }
 
 // isLink reports an a element with an href: one that takes the focus and
@@ -1145,7 +1153,7 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 	d.pressOpened = d.pressOpen(d.target(d.hovered))
 	var takes *Node
 	for _, h := range d.hovered {
-		if _, ok := focusable(h); ok && !opens(h) {
+		if _, ok := focusable(h); ok && !focusedByKeysAlone(h) {
 			takes = h
 			break
 		}
@@ -1492,12 +1500,24 @@ func (d *Document) cssCursor(c *twod.Canvas, hit *box.Box) {
 	}
 }
 
+// markerCursor is the cursor of the marker box b: its ::marker's as it stands, where a rule
+// styles that, else the one it was laid out with.
+func markerCursor(b *box.Box) computed.Cursor {
+	if b.Node != nil && b.Node.Tag() != dom.Summary {
+		if own := dom.MarkerShown(b.Node); own != nil {
+			return own.Cursor
+		}
+	}
+
+	return b.Style.Cursor
+}
+
 // cursorAt is the cursor property of what the pointer is over: the box
 // hit's ::marker, else the hovered element.
 func (d *Document) cursorAt(hit *box.Box) computed.Cursor {
 	for b := hit; b != nil; b = b.Parent {
 		if b.Kind == box.Marker && b.Style != nil {
-			return b.Style.Cursor
+			return markerCursor(b)
 		}
 		if b.Node != nil && !b.Node.IsText() {
 			break
@@ -1631,7 +1651,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 		}
 		taken.all = true
 	}
-	if pressed(input.KeyTab) && (n != nil || d.framed != nil) {
+	if pressed(input.KeyTab) && (n != nil || d.framed != nil || d.browserPage()) {
 		taken.add(input.KeyTab)
 		if n != nil && isMenuItem(n) && roleOf(menuBoxOf(n)) == roleMenu {
 			d.closeAll(n, true)
@@ -1642,8 +1662,19 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	if d.typedIn(n, f, in) {
 		return
 	}
+	d.keyIntents(f, n, m, pressed, &taken)
+}
+
+// keyIntents answers the keys and the pad's buttons pressed this frame for the focused n, whose
+// machine is m, and adds those it answered to taken.
+func (d *Document) keyIntents(f inputfeed.Feed, n *Node, m any, pressed func(input.Key) bool, taken *keySet) {
 	intents, from := pressedIntents(f, pressed)
 	for j, i := range intents {
+		if from[j] == input.KeySpace && d.spells(n) {
+			// a space of the name, and no press
+			taken.add(from[j])
+			continue
+		}
 		var took bool
 		if n, took = d.keyIntent(f, n, m, i, from[j]); took {
 			taken.add(from[j])
@@ -1652,13 +1683,17 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 }
 
 // typedIn hands the focused n what was typed: a select finds an option
-// by it. It reports a grid with a shortcut held, which leaves the keys.
+// by it, a grid a row and a listbox an option, unless an OnKey round it
+// hears the keys: the letters are then the program's. It reports a grid with a shortcut held, which leaves the keys.
 func (d *Document) typedIn(n *Node, f inputfeed.Feed, in *input.State) bool {
 	if n != nil && isGrid(n) && (f.RawDown(int(input.KeySuper)) || f.RawDown(int(input.KeyControl))) {
 		return true
 	}
 	if s, ok := d.machine(n).(*control.Select); ok && !d.commandHeld(f) {
 		d.selectType(n, s, in.Text())
+	}
+	if n != nil && (isGrid(n) || isListbox(n)) && !d.commandHeld(f) && !d.heardKeys(n) {
+		d.typedPick(n, in.Text())
 	}
 	return false
 }
@@ -1718,7 +1753,8 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 			d.events = append(d.events, bodyBack{})
 			return n, true
 		}
-		if d.scrollKey(d.pointed(), i, k, true, f.RawDown(int(input.KeyShift))) {
+		shift := f.RawDown(int(input.KeyShift))
+		if d.scrollKey(d.pointed(), i, k, true, shift) || d.browserPage() && d.scrollRound(i, k, shift) {
 			f.CaptureKeys(int(scrollingKey(i, k)))
 			return n, true
 		}
@@ -1733,15 +1769,10 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 			return n, true
 		}
 	}
-	if d.intent(n, m, i) {
-		return n, true
+	if k != input.KeyUnknown && d.browserPage() {
+		return n, d.pageKey(f, n, m, i, k)
 	}
-	if d.scrollKey(n, i, k, false, false) {
-		f.CaptureKeys(int(scrollingKey(i, k)))
-		return n, true
-	}
-	if i == control.Back {
-		d.events = append(d.events, BackPressed{Node: n})
+	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {
 		return n, true
 	}
 	if dir := focusDir(i); dir != (geom.Vec2{}) {
@@ -1753,6 +1784,63 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	return n, false
+}
+
+// pageKey answers the key k, whose intent is i, for the focused n of a browser's page, whose
+// machine is m, and reports whether it was taken. A key its control leaves scrolls the page, and
+// never moves the focus: only a pad's does.
+func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k input.Key) bool {
+	enter := k == input.KeyEnter || k == input.KeyPadEnter
+	if enter && (checks(n) || slides(n) || d.isRadio(n)) {
+		// Space is what checks: Enter submits the form, as in a field
+		d.implicitSubmit(n)
+		return true
+	}
+
+	if slides(n) {
+		i = d.rangeArrow(n, i)
+	}
+
+	overLink := isLink(n) && k == input.KeySpace // Enter is what follows a link
+	if !overLink && d.intent(n, m, i) {
+		return true
+	}
+
+	return d.scrollOrBack(f, n, i, k, true)
+}
+
+// scrollOrBack answers a key or a pad's button that the control of the focused n left: it scrolls
+// what holds n, the arrows and Space too when free, as in a browser's page, and Back goes to the
+// program. It reports whether it was taken.
+func (d *Document) scrollOrBack(f inputfeed.Feed, n *Node, i control.Intent, k input.Key, free bool) bool {
+	shift := f.RawDown(int(input.KeyShift))
+	if d.scrollKey(n, i, k, free, shift) || free && d.scrollRound(i, k, shift) {
+		f.CaptureKeys(int(scrollingKey(i, k)))
+		return true
+	}
+	if i == control.Back {
+		d.events = append(d.events, BackPressed{Node: n})
+		return true
+	}
+
+	return false
+}
+
+// browserPage reports whether the keys of d are a browser's: d is a page written for one
+// (BrowserSheets) whose viewport scrolls, whatever Document frames it, as a browser's own screen
+// does.
+func (d *Document) browserPage() bool { return d.browserSheets && d.scrollingViewport }
+
+// scrollRound scrolls a page that d, itself a browser's page, is framed in by the key k that
+// nothing of d took, as a browser hands a scroll on from a frame.
+func (d *Document) scrollRound(i control.Intent, k input.Key, shift bool) bool {
+	for f := d.framed; f != nil && f.host.browserPage(); f = f.host.framed {
+		if f.host.scrollKey(f.n, i, k, true, shift) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // keySet is the keys a frame took, all of them when a menu takes the typing.
@@ -1836,6 +1924,9 @@ func (d *Document) intent(n *Node, m any, i control.Intent) bool {
 	}
 	if isGrid(n) {
 		return d.gridIntent(n, i)
+	}
+	if isSortHeader(n) {
+		return d.titleIntent(n, i)
 	}
 	if isListbox(n) {
 		return d.listboxIntent(n, i)
@@ -1924,7 +2015,7 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 	if f.RawPressed(int(input.KeyEscape)) && !prevented.has(input.KeyEscape) {
 		if t.Handles(control.Back) {
 			d.fire(n, t.Do(control.Back))
-		} else if !d.backFromTop() {
+		} else if !d.backFromTop() && !d.browserPage() {
 			d.moveFocus(func() bool { d.focus.Blur(); return true })
 		}
 		return
@@ -1934,7 +2025,7 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 			continue
 		}
 		if k == input.KeyTab {
-			d.moveFocus(func() bool { return d.focus.Tab(m.Shift) })
+			d.tab(m.Shift)
 			return
 		}
 		if num, ok := d.machine(n).(*control.Number); ok && (k == input.KeyUp || k == input.KeyDown) {
@@ -2184,8 +2275,9 @@ func (d *Document) pressBars(held []*box.Box, at geom.Vec2) bool {
 // scrollKey scrolls the innermost container holding n, n included, that
 // can still move that way, as Chrome's keys: PageUp and PageDown by
 // seven eighths of its snapport (pageStep), Home and End to its start or
-// end and, with nothing focused in a Document whose viewport scrolls, a
-// page's, the arrows by 40 points and Space by a page, back with Shift.
+// end and, where they are free to and the viewport scrolls, a page's, the
+// arrows by 40 points and Space by a page, back with Shift: with nothing
+// focused, or in a browser's page.
 // The scroll glides from where a glide under way is going, unless the
 // user's scrolls are instant. n is the focused element, whose own
 // control left the key, or with nothing focused what is under the

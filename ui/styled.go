@@ -34,7 +34,11 @@ func SetStyled(n *Node, given ...style.Given) {
 // It is a program's base and not a page's rule: a border or a background it gives a field, a
 // select or a button leaves the element its own frame (decision 0324).
 func BaseStyle(s *style.Style) Arg {
-	return option(func(n *Node) {
-		rules.AddBaseStyle(n, s)
-	})
+	return baseStyle{style: s}
 }
+
+// baseStyle is BaseStyle's Arg, one pointer: a kit gives one to each control it makes, and a
+// function would be made for each.
+type baseStyle struct{ style *style.Style }
+
+func (b baseStyle) Apply(n *Node) { rules.AddBaseStyle(n, b.style) }

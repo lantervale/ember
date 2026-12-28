@@ -287,6 +287,7 @@ func (n *Node) Append(children ...*Node) {
 	}
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
+	WalkAll(n)
 	n.settle()
 }
 
@@ -317,6 +318,7 @@ func (n *Node) InsertBefore(node, before *Node) {
 	node.mark(DirtyStyle)
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
+	WalkAll(n)
 	n.settle()
 }
 
@@ -367,6 +369,7 @@ func (n *Node) Remove() {
 	parent := n.parent
 	parent.moved(n.place())
 	n.leaves(parent)
+	WalkAll(parent)
 	parent.unlink(n)
 	parent.changed(Children)
 	parent.mark(DirtyTree | DirtyLayout)
@@ -452,9 +455,7 @@ func (n *Node) mark(d Dirty) {
 	if n.pipe.rare != nil && n.pipe.rare.picture != nil {
 		n.pipe.rare.picture.url = ""
 	}
-	for p := n.parent; p != nil; p = p.parent {
-		p.pipe.Dirty |= DirtyDescendant
-	}
+	MarkAbove(n)
 }
 
 // SetShadow sets the text n shows in place of its children, its parent n

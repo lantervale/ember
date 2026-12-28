@@ -88,7 +88,7 @@ func (r *restyler) backdropStyle(n *dom.Node, parent *computed.Computed, rem flo
 	r.overKeyframe(&casc)
 	c := r.blank(parent)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
-		node: n, self: true})
+		node: n, self: true, shown: r.customs})
 	defer r.dropCtx()
 	g := dom.Data(n).Backdrop()
 	if g != nil && r.over != nil {
@@ -142,7 +142,7 @@ func (r *restyler) generated(n *dom.Node, parent *computed.Computed, rem float32
 	r.overKeyframe(&casc)
 	c := r.blank(parent)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
-		node: n, self: true})
+		node: n, self: true, shown: r.customs})
 	defer r.dropCtx()
 	g := dom.Data(n).Before
 	if name == "after" {
@@ -257,11 +257,13 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 	if name == computed.WordMarker {
 		st = r.markerTransit(n, data, st)
 	}
-	if !data.Marker().Equal(st) {
+	if was := data.Marker(); !was.Equal(st) {
 		data.SetMarker(st)
-		data.Dirty |= dom.DirtyLayout
-		origin.Dirty |= dom.DirtyLayout
-		r.recount = true
+		if was == nil || st == nil || r.layoutChanged(was, st) {
+			data.Dirty |= dom.DirtyLayout
+			origin.Dirty |= dom.DirtyLayout
+			r.recount = true
+		}
 	} else {
 		st = data.Marker()
 	}

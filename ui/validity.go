@@ -297,12 +297,9 @@ func (d *Document) numberMismatch(n *Node, v string) bool {
 	if hasLo && f < lo || hasHi && f > hi {
 		return true
 	}
-	if s, _ := n.Attr("step"); strings.EqualFold(s, "any") {
+	step := stepOf(n)
+	if step == 0 {
 		return false
-	}
-	step, ok := floatAttr(n, "step")
-	if !ok || step <= 0 {
-		step = 1
 	}
 	base := lo
 	if !hasLo {

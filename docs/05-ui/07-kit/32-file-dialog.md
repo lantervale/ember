@@ -47,6 +47,8 @@ pictures.Open("Pictures")
 
 Both are emitted whether or not the dialog has callbacks, for systems elsewhere; `OnChoose` and `OnCancel` run right after.
 
+The dialog is made of the kit's other parts, and its own rules on them weigh nothing: any rule of a program wins over them.
+
 | CSS | |
 |---|---|
 | `.kit-window.kit-file-dialog` | the window, `.kit-own` in a window of its own |

@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 60 |
+| [Text](#text) | 61 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 25 |
-| [Layout](#layout) | 54 |
+| [Layout](#layout) | 59 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
-| [Styles](#styles) | 113 |
+| [Styles](#styles) | 114 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 17 |
@@ -40,8 +40,9 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 |---|---|
 | line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
 | `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
+| the last word of a wrapped line, aligned at its start, in an inline element with a background, a border or an underline | keeps its kerning with the space the line breaks at, as other text of such a line does, where Chrome takes it off: a part of a pixel in Times |
 | `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
-| `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
+| `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs, or holds circled numbers | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
 | a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
 | the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |
@@ -69,6 +70,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | emphasis marks (`text-emphasis`, `text-emphasis-style`, `text-emphasis-color`, `text-emphasis-position`) | computed and read back; no mark is drawn over or under the text |
 | a `text-shadow` on stroked text whose fill is transparent | the shadow of the glyphs filled, where Chrome's is the shadow of their stroke |
 | a stroke's mitre at a sharp corner between two short curves of a glyph | the curves are stroked as straight pieces, and the mitre can reach a little further than Chrome's |
+| a drop cap in a centred or right aligned paragraph | at the start of the line, where Chrome aligns it with its first line, and the lines beside it go round it there |
 | a fractional `initial-letter` beside a Chrome older than 158 | sunk by its size rounded down, as Chrome 158, where 157 and older round it up: the comparison of fractional sizes is skipped below 158 ([decision 0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md)) |
 | an inline element holding a drop cap (`<p><em>Once</em> upon…` with `p::first-letter { initial-letter: 3 }`) | its box, as `getBoundingClientRect` reads it, the union of its lines alone, where Chrome's takes the drop cap in; drawn alike ([decision 0223](../99-decisions/0223-a-vertical-drop-cap-is-the-horizontal-one-turned-and-an-element-is-never-one.md)) |
 | `text-underline-position` and `from-font` on a variable font | the default instance's post and OS/2 values, not the instance's MVAR deltas ([decision 0189](../99-decisions/0189-an-underline-is-placed-by-its-decorating-box-as-chrome-places-it.md)) |
@@ -82,7 +84,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `font-size-adjust` | computed, animated and read back; text keeps the size `font-size` gives, not scaled to the face's x-height or the metric named |
 | fonts a script loads (Typekit…) | ui runs no script: a sheet a browser's script adds gives its `@font-face` rules as any other, but a `FontFace` a script makes itself is not known, and the next family of the list is used |
 | some installed fonts | `ui.SystemFonts()` skips a file it cannot read; nothing waits for the scan in the public API |
-| PingFang, Heiti and Songti TC as a fallback on macOS | passed over: PingFang's outlines are Apple's `hvgl`, which no reader but CoreText's draws, and `sfnt` refuses Heiti's and Songti TC's cmaps; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph, and Traditional Chinese in `serif` to Songti SC ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
+| PingFang as a fallback on macOS | passed over: its outlines are Apple's `hvgl`, which no reader but CoreText's draws; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
 | the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans before macOS 26.6, where Chrome's run of Han takes its punctuation into PingFang SC, and from 26.6 to PingFang SC with the kana, as the platform's cascade does, Hiragino Sans GB standing for it with lines of its own height (the Japanese without a language is not compared with Chrome there); a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
 | a fallback face's weight between regular and bold, or in italic | the regular face up to 599, the bold from 600 (Hiragino W3 and W6, Apple SD Gothic Neo Regular and Bold), upright: Chrome on macOS draws 500 in Hiragino W4 or Apple SD Gothic Neo Medium, and slants an italic |
 | the platform fallback on Linux and Windows | tables of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu; Yu Gothic, Microsoft YaHei, Malgun Gothic, Segoe UI…), not compared with Chrome: the comparisons run on macOS, whose runner has Hiragino, Apple SD Gothic Neo, Geeza Pro and Songti; the Ubuntu and Windows runners' fonts are not checked |
@@ -163,6 +165,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a positioned box whose `top` puts it below a column break forced in its containing block | starts in the column the break starts, where Chrome counts the room the break leaves |
 | in columns, a block of no height holding a float they cut, and a float holding lines beside other lines | the block stays in the float's first column, where Chrome gives it a part in each; the float's lines and those beside it stay together, where Chrome cuts each by its own |
 | a `br` ending the last line a `-webkit-line-clamp` or `line-clamp` shows | no wider than before, where Chrome's is as wide as the ellipsis drawn in its place |
+| a clamped line, or one cut by `text-overflow: ellipsis`, in a block whose lines hold boxes and no text | no ellipsis, where Chrome draws one |
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
@@ -217,8 +220,13 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `display: block ruby`, and a ruby blockified as a float, out of the flow or a flex or grid item | laid out as a block of its content, its annotations among its lines, where Chrome lays its bases and annotations out as an inline ruby's inside a block |
 | an annotation wider than its base beside text (`ruby-overhang`) | its column as wide as it, where Chrome lets it overhang the text on either side by up to half its font size |
 | an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
-| an `rb`'s box | as wide as its text, where Chrome stretches it across its column (`ruby-align: space-around`) |
-| `ruby-align`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column, where Chrome shares the room out between ideographs and at the spaces |
+| an `rb`'s box | as wide as its text, where Chrome stretches it across its column |
+| a line narrower than a ruby's base | the ruby stays whole and runs past it, where Chrome breaks the line inside the base and its annotation |
+| an annotation under a base with nothing in it (`ruby-position: under`), alone on its line | the line grows by what the annotation stands under it, where Chrome's does not |
+| the annotations of a ruby whose bases differ in height | each stands on its own base, where Chrome sets all of them on the highest |
+| `ruby-overhang` | not a property ui knows |
+| `ruby-align` in a right-to-left ruby | the room `space-around` and `center` leave at a base's ends is on both sides, where Chrome puts it all on the left |
+| a right-to-left ruby whose base ends on punctuation | the punctuation goes to the left of the base, where Chrome orders it with the annotation's text and leaves it on the right |
 | `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
 | `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` and an `rtc` are the content they hold |
 | an element of `display: ruby-text` outside any ruby | laid out as a block, where Chrome's is inline |
@@ -342,6 +350,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a corner or a centre in `-webkit-linear-gradient()`, `-webkit-gradient()`, the prefixed repeating gradients | keep their warning under `ui.BrowserSheets()`: Chrome reads them and ui cannot |
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
 | a `line-height` adding a percentage to a `sign()` of one (`calc(20px * sign(50% - 49px) + 150%)`) | the sum, the percentage outside `sign()` of the font size, where Chrome computes `0px` |
+| `currentcolor` in a `cross-fade()`, or in an `image()` anywhere but a background, while the element's `color` fades | drawn in the colour before the fade until it ends, where Chrome follows it at each frame: the picture is composed once, by its address |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
 | `min()` and `max()` of percentages alone (`min(1%, 2%, 3%)`) read back by a page | worked out by light to one value before ui is asked, where Chrome keeps the function until the percentage is resolved, writes `min(1%)` as `calc(1%)` and `-0%` as `0%` |
 | `fill` and `stroke` on an element of the Document (`fill: Canvas` on a `div`) | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` picture reads its own |
@@ -437,7 +446,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@container` inside `@function` | dropped with a warning |
 | `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
 | `all` in `@position-try`, and one whose variable holds more than a keyword (`all: var(--w)` of `7px`) | dropped with a warning, and `unset`; Chrome takes the first, and gives each property the text of the second |
-| `revert-layer` or `revert-rule` as the `result` of a custom function | `revert-layer` is `unset`, as in a `var()`; `revert-rule` is kept as written in a custom property |
+| `revert-rule` as the `result` of a custom function | kept as written in a custom property |
 | `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 

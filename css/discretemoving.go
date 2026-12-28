@@ -96,6 +96,8 @@ func alignedBy(get func(s *computed.Computed) computed.Align) func(s *computed.C
 func alignText(a computed.Align) string {
 	var words []string
 	switch {
+	case a.Position() == computed.AlignAnchorCenter:
+		// Chrome heeds its overflow position and does not tell it
 	case a.Safe():
 		words = append(words, "safe")
 	case a.Unsafe():

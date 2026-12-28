@@ -43,9 +43,24 @@ kit.RemoveRow(files, row)
 
 | Event | When |
 |---|---|
-| `ui.Changed{Node}` | a row selected by a click or Up, Down, Home, End, `Node` the `TableGrid` |
+| `ui.Changed{Node}` | a row selected by a click or a key, `Node` the `TableGrid` |
 | `ui.Submitted{Node}` | the selected row activated: Enter, Space, the pad's South, a double click |
 | `ui.Clicked{Node}` | a `Sortable` title pressed, `Node` the title |
+
+A table is one Tab stop. With the keyboard or a pad:
+
+| Key | |
+|---|---|
+| Up, Down, Home, End | select a row |
+| Page Up, Page Down | select the row a page away: as many rows as show |
+| letters | select the next row whose first cell starts with them; those typed within a second spell one name, spaces included |
+| Up from the first row | goes to the title the rows are sorted by, else the first `Sortable` one; without one, it stays |
+| Left, Right, Home, End on a title | move along the `Sortable` titles that show, Left and Right as they stand in a table from right to left |
+| Enter, Space, the pad's South on a title | sort by it, then the other way |
+| Down on a title | goes back to the rows, the selection as it was |
+| Tab, Shift-Tab on a title | leave for what follows the table, or go back to its rows |
+
+Where a `ui.OnKey` listens on the table or on what holds it, the letters are the program's, and select nothing. A program that reads the keyboard itself (`win.Input()`) still gets every letter, and the list moves too while it has the focus.
 
 ### Scrolled
 
@@ -94,13 +109,15 @@ blue := style.Set(kit.RowSelectedColor, style.Hex("#2a4a7a"))
 files := kit.Table(columns, rows, ui.Styled(blue))
 ```
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. That holds for its rows, its cells and its titles too. It is drawn from `kit.WellColor`, its rows from `kit.RowStripeColor`, `kit.RowHoverColor` and `kit.RowSelectedColor`.
+
 | CSS | |
 |---|---|
 | `.kit-table` | the scrolling box, `:focus-visible` on its `kit-table-grid` |
 | `.kit-table kit-table-title`, `.kit-table kit-table-cell` | titles and cells; the titles stick to the top while scrolling |
 | `.kit-right`, `.kit-center` | a column's alignment, on its title and cells |
 | `.kit-table kit-table-rows > kit-table-row` | rows: striped, `:hover`, `[aria-selected="true"]`, `[aria-disabled="true"]` |
-| `.kit-table [aria-sort]` | a sortable title, its arrow on `ascending` and `descending` |
+| `.kit-table [aria-sort]` | a sortable title, its arrow on `ascending` and `descending`, `:focus-visible` when the arrows reach it |
 | `.kit-table.kit-no-header` | titles hidden |
 | `.kit-table caption`, `.kit-table caption.kit-below` | the caption, 12 points, ruled off from the titles, or from the rows under them |
 | `.kit-table tfoot td` | footer cells, ruled off and muted |

@@ -85,7 +85,7 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 	inset.b += gutter.y
 
 	block := isBlockDisplay(st.Display)
-	preventsCollapse := !block || blockEstablishesBFC(st) || outOfFlow(st.Position) ||
+	preventsCollapse := !block || st.KeepsFloats() || outOfFlow(st.Position) ||
 		padding.t > 0 || padding.b > 0 || border.t > 0 || border.b > 0 ||
 		(some(nodeSize.h) && nodeSize.h > 0) || (some(minSize.h) && minSize.h > 0)
 
@@ -258,10 +258,7 @@ func (t *tree) leafChildren(n *node, out *output, pb, border rect, gutter point)
 			inline:   true,
 		}
 		if o := n.inline.oofOf(k); o != nil {
-			c.x, c.y = staticFromStart(o.static.x), staticFromStart(o.static.y)
-			if o.byRight {
-				c.x.align = alignFromEdge(edgeEnd)
-			}
+			c.x, c.y = o.staticFor(k, n)
 			if o.positioned && k.st.Position == computed.Absolute {
 				c.area = &oofArea{size: o.areaSize, offset: o.areaAt}
 			}

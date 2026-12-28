@@ -93,6 +93,11 @@ func BaseStyles(n *dom.Node, yield func(s *Style)) {
 
 // AddBaseStyle gives n the base style s, over those it has.
 func AddBaseStyle(n *dom.Node, s *Style) {
+	if dom.Data(n).Styled() == nil {
+		dom.SetStyled(n, onlyBase{style: s}, 0, 0)
+		return
+	}
+
 	kept := typedOf(n)
 	if last := len(kept.bases) - 1; last >= 0 && kept.bases[last] == s {
 		return
@@ -146,7 +151,8 @@ func restyle(n *dom.Node, before, after []Piece) {
 func keep(n *dom.Node, typed typedStyle, beforeText int) {
 	switch {
 	case len(typed.pieces) > 0 || len(typed.bases) > 1:
-		dom.SetStyled(n, &typed, len(typed.pieces), beforeText)
+		held := typed
+		dom.SetStyled(n, &held, len(typed.pieces), beforeText)
 	case len(typed.bases) == 1:
 		dom.SetStyled(n, onlyBase{style: typed.bases[0]}, 0, 0)
 	default:

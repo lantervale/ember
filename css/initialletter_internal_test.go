@@ -77,6 +77,38 @@ func TestADropCapsBoxReachesTheInkUnderItsBaseline(t *testing.T) {
 	assert.Equal(t, down.LineHeight, queens.LineHeight, "one place in the box")
 }
 
+// It stands after its paragraph's text-indent, a share of the paragraph for a percentage.
+// Its box holds the text-indent it inherits, a length and not a share of its own width, and
+// the letter starts after it, moved back by its bearing.
+func TestADropCapsBoxHoldsTheIndentOfItsParagraph(t *testing.T) {
+	t.Parallel()
+	plain := with(el(dom.P, ""), txt("Down"))
+	indented := with(el(dom.P, "", "in"), txt("Down"))
+	shared := with(el(dom.P, "", "share"), txt("Down"))
+	hung := with(el(dom.P, "", "hung"), txt("Down"))
+	root := page(plain, indented, shared, hung)
+	tr := NewTransitions()
+	tr.MeasureInk(func(computed.Font, string, computed.TextOrientation) (computed.Ink, bool) {
+		return computed.Ink{Start: 1, Length: 30}, true
+	})
+	tr.Compute(root, []*Sheet{sheet(t, `p::first-letter { initial-letter: 3; } .in { text-indent: 16px; }
+		.share { text-indent: 10%; } .hung { text-indent: 16px hanging; }`)})
+	letter := func(p *dom.Node) *computed.Computed { return dom.Data(dom.Data(p).FirstLetter()).Style }
+
+	assert.Zero(t, letter(plain).Margin.Left.Px)
+	assert.InDelta(t, 16, letter(indented).Margin.Left.Px, 1e-4)
+	assert.InDelta(t, 20, letter(shared).Margin.Left.At(200), 1e-4)
+	assert.Zero(t, letter(hung).Margin.Left.Px)
+
+	assert.Equal(t, computed.Px(30), letter(plain).Size.Width)
+	assert.Equal(t, computed.Px(-1), letter(plain).TextIndent)
+	assert.Equal(t, computed.Px(46), letter(indented).Size.Width)
+	assert.Equal(t, computed.Px(15), letter(indented).TextIndent)
+	assert.Equal(t, computed.Px(30), letter(shared).Size.Width)
+	assert.InDelta(t, 2, letter(shared).TextIndent.At(30), 1e-4)
+	assert.Equal(t, computed.Px(-1), letter(hung).TextIndent, "a hanging indent leaves the first line")
+}
+
 // A drop cap's style starts from its paragraph's and shares its text
 // group until it writes one: sizing the letter leaves the paragraph's
 // font and line height as they were.

@@ -11,9 +11,9 @@ import (
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// isolates reports whether an element of style st is the group its
+// isolates reports whether b, an element of style st, is the group its
 // descendants' blend modes mix within: a stacking context, or isolated.
-func isolates(st *computed.Computed) bool { return startsContext(st) || st.Isolate }
+func isolates(b *box.Box, st *computed.Computed) bool { return stacks(b, st) || st.Isolate }
 
 // backdropRoot reports whether an element of style st is where the
 // backdrop its descendants' backdrop filters read stops, as Chrome's
@@ -68,6 +68,7 @@ func (p *painter) beginGroup(e entry, st *computed.Computed, alpha *float32) *gr
 		return nil
 	}
 	g := &grouping{on: on, whole: whole, alpha: 1, floor: p.floor}
+	p.boxInPicture(e.b, e.at)
 	p.use(nil)
 	xf := p.s.Transform()
 	defer p.s.SetTransform(xf)
@@ -286,13 +287,14 @@ type layering struct {
 	xf geom.Transform2D
 }
 
-// beginLayers opens the picture st's background is drawn in when one of
-// its layers mixes; none, drawing straight, otherwise.
-func (p *painter) beginLayers(st *computed.Computed) *layering {
+// beginLayers opens the picture st's background, over area, is drawn in when
+// one of its layers mixes; none, drawing straight, otherwise.
+func (p *painter) beginLayers(area geom.Rect, st *computed.Computed) *layering {
 	on, ok := p.s.(Pictures)
 	if !ok || p.probing || !st.BackgroundBlended() {
 		return nil
 	}
+	p.inPicture(area)
 	l := &layering{on: on, p: p, xf: p.s.Transform()}
 	on.BeginPicture()
 	p.s.SetTransform(l.xf)

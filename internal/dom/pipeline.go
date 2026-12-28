@@ -37,6 +37,11 @@ const (
 	// Moved is the Changed key of an element styled in another place than the one it is
 	// put in: what stands above the elements it holds is not what they were styled under.
 	Moved = "moved"
+	// HeldGone is the Changed key of an element out of which one was taken that the
+	// Document listed, or that held one it listed (Hold).
+	HeldGone = "held gone"
+	// Behaves is the Changed key of an element given another behaviour.
+	Behaves = "behaves"
 )
 
 // Pipeline is what the stages keep per node. css writes Style and clears
@@ -52,6 +57,10 @@ type Pipeline struct {
 	// before it kept theirs.
 	FirstMoved int
 	Dirty      Dirty
+	// listed is set while the parent lists the node as marked (marked.go).
+	listed bool
+	// holds is set once the Document listed the node, or one below it (Hold).
+	holds bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16

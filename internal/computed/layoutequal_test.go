@@ -16,8 +16,10 @@ import (
 //
 //nolint:gochecknoglobals // the test's reference
 var paintOnlyFields = map[string]bool{
-	"Computed.ColorInherited": true, "Computed.CurrentColor": true, "Computed.Customs": true,
-	"Computed.Text.Color": true, "Computed.Text.AccentColor": true, "Computed.Text.CaretColor": true,
+	"Computed.ColorInherited": true, "Computed.PaintInherited": true, "Computed.MixesCurrent": true,
+	"Computed.CurrentColor": true,
+	"Computed.Customs":      true,
+	"Computed.Text.Color":   true, "Computed.Text.AccentColor": true, "Computed.Text.CaretColor": true,
 	"Computed.Text.EmphasisColor": true, "Computed.Text.AccentAuto": true, "Computed.Text.CaretAuto": true,
 	"Computed.Text.TextStroke": true, "Computed.Text.TextFill": true, "Computed.Text.TextFilled": true,
 	"Computed.Text.TextShadows": true, "Computed.Text.Decorations": true, "Computed.Text.ColorScheme": true,
@@ -70,7 +72,7 @@ func TestLayoutEqualIsEqualOnWhatLayoutReads(t *testing.T) {
 			require.True(t, a.LayoutEqual(b), "a copy")
 			paints, layouts := 0, 0
 			change(t, reflect.ValueOf(b).Elem(), "Computed", func(path string) {
-				if paintOnly(path) {
+				if paintOnly(path) && a.HoldsFixed() == b.HoldsFixed() {
 					paints++
 					assert.True(t, a.LayoutEqual(b), "%s is paint's alone, yet layout compares it", path)
 				} else {
@@ -82,4 +84,14 @@ func TestLayoutEqualIsEqualOnWhatLayoutReads(t *testing.T) {
 			assert.Greater(t, layouts, 100)
 		})
 	}
+}
+
+func TestAFilterIsLayoutsOnlyWhereItMakesTheElementHoldFixedBoxes(t *testing.T) {
+	none, thin, thick := computed.Initial(), computed.Initial(), computed.Initial()
+	thin.Filters = []computed.Filter{{Kind: computed.Blur, Amount: 5}}
+	thick.Filters = []computed.Filter{{Kind: computed.Blur, Amount: 10}}
+
+	assert.False(t, none.LayoutEqual(thin), "a filter set")
+	assert.False(t, thin.LayoutEqual(none), "a filter taken off")
+	assert.True(t, thin.LayoutEqual(thick), "a filter that changes")
 }

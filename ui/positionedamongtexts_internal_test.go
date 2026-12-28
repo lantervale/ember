@@ -103,3 +103,26 @@ func TestAPositionedElementAfterTheLastBreakIsNoLineToCount(t *testing.T) {
 		assert.Equal(t, wantBeside.Box(), beside.Box(), style)
 	}
 }
+
+// TestAPositionedElementInALineIsDrawnUnderTheFloatAfterIt has a text start the line, so that
+// the float is laid out ahead of the element.
+func TestAPositionedElementInALineIsDrawnUnderTheFloatAfterIt(t *testing.T) {
+	const sheet = `
+		.holder { position: relative; }
+		.backdrop { position: absolute; top: 0; left: 0; width: 100px; height: 100px; }
+		.card { position: relative; float: left; width: 100px; height: 100px; }
+	`
+	backdrop, card := Div(Class("backdrop")), Div(Class("card"))
+	holder := Div(Class("holder"), Text("text"), backdrop, card)
+	d := usualDocument(sheetText(sheet))
+	d.Body().Append(holder)
+	onTop := func() *Node {
+		d.Layout(geom.V2(400, 300))
+
+		return d.ElementAt(card.Box().Center())
+	}
+
+	assert.True(t, onTop() == card, "the card is after the backdrop")
+	holder.Append(backdrop)
+	assert.True(t, onTop() == backdrop, "the backdrop is after the card")
+}

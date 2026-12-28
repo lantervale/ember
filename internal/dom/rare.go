@@ -34,10 +34,12 @@ type rare struct {
 	placeholder bool
 }
 
-// belowPart is of a parent that the styles of its children ask or read.
+// belowPart is of a parent that the styles of its children ask or read, and of one of many
+// children that lists those marked.
 type belowPart struct {
 	asked     any
 	inherited any
+	marked    []*Node
 }
 
 // barsPart is of a scroll container whose bars are styled, or that remembers its size.
@@ -662,6 +664,20 @@ func (p *Pipeline) MarkerNode() *Node {
 	}
 
 	return p.rare.item.markerNode
+}
+
+// MarkerShown is the style n's ::marker shows, where a rule styles it: with its transitions,
+// nil where none does.
+func MarkerShown(n *Node) *computed.Computed {
+	own := n.pipe.Marker()
+	if own == nil {
+		return nil
+	}
+	if g := n.pipe.MarkerNode(); g != nil && g.pipe.Shown != nil {
+		return g.pipe.Shown
+	}
+
+	return own
 }
 
 func (p *Pipeline) SetMarker(st *computed.Computed) {

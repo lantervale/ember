@@ -53,3 +53,44 @@ func TestTheRootHoldsAFixedBoxUnlessItOnlyFiltersIt(t *testing.T) {
 		})
 	}
 }
+
+// TestABoxGivesAFixedOneBackOnceItsStyleIsTakenOff sets on a laid out box, and takes off it,
+// each style that makes it hold fixed and absolute boxes: they go to it, then back to the
+// window.
+func TestABoxGivesAFixedOneBackOnceItsStyleIsTakenOff(t *testing.T) {
+	const holder, inset = 100, 30
+
+	for _, style := range []string{
+		"transform: translate(0)", "translate: 0px", "scale: 1", "rotate: 0deg",
+		"perspective: 100px", "filter: blur(0)", "backdrop-filter: blur(1px)",
+		"contain: layout", "contain: paint", "contain: strict", "content-visibility: auto",
+		"will-change: transform", "will-change: perspective", "will-change: filter", "will-change: contain",
+	} {
+		t.Run(style, func(t *testing.T) {
+			doc := usual.Document(css.CSS(`
+				body { margin: 0; }
+				.holder { margin: 100px 0 0 100px; width: 200px; height: 50px; }
+				.fixed { position: fixed; }
+				.absolute { position: absolute; }
+				.fixed, .absolute { top: 30px; left: 30px; width: 5px; height: 5px; }
+			`))
+			fixed := html.Div(ui.Class("fixed"))
+			absolute := html.Div(ui.Class("absolute"))
+			box := html.Div(ui.Class("holder"), html.Div(fixed, absolute))
+			doc.Body().Append(box)
+			places := func(written string) [2]geom.Vec2 {
+				box.SetAttr("style", written)
+				doc.Layout(geom.V2(400, 300))
+				a, b := fixed.Box(), absolute.Box()
+
+				return [2]geom.Vec2{geom.V2(a.X, a.Y), geom.V2(b.X, b.Y)}
+			}
+			window := [2]geom.Vec2{geom.V2(inset, inset), geom.V2(inset, inset)}
+			held := [2]geom.Vec2{geom.V2(holder+inset, holder+inset), geom.V2(holder+inset, holder+inset)}
+
+			assert.Equal(t, window, places(""), "before")
+			assert.Equal(t, held, places(style), "set")
+			assert.Equal(t, window, places(""), "taken off")
+		})
+	}
+}
