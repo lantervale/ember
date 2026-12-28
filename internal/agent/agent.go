@@ -74,6 +74,7 @@ func groups() []group {
 		{forHTML, overlays()},
 		{forRoles, closedMenus()},
 		{forGames, focusRing()},
+		{forUI, neverDrawn()},
 		{forUI, drawnByUI()},
 	}
 }
