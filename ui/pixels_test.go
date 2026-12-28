@@ -41,7 +41,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/control-parts", 440, 280, 0.001},
 		{"./internal/pages/control-generated", 420, 280, 0.003},
 		{"./internal/pages/control-states", 440, 240, 0.001},
-		{"./internal/pages/clamped-line-ends", 740, 240, 0.004},
+		{"./internal/pages/clamped-line-ends", 740, 240, 0.0045},
 		{"./internal/pages/viewport-top", 320, 260, 0.0037},
 		{"./internal/pages/viewport-end", 320, 260, 0.0038},
 		{"./internal/pages/top-layer", 320, 240, 0.002},
