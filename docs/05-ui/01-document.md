@@ -203,6 +203,21 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - `doc.SetRenderScale(f)` changes it from the next frame. A value out of (0, 1] is 1, the default, which draws straight onto the window.
 - The Document in the window rules those in its iframes.
 
+### Animated pictures
+
+`ui.AnimatedPictures(play)` says how the Document plays its animated GIFs and WebPs, wherever they show: elements, backgrounds, border images and masks. It is a reader's setting, for speed or for less movement.
+
+| `play` | What a picture does |
+|---|---|
+| `ui.PlayAlways` | plays as many times as its file says, as in Chrome: the default |
+| `ui.PlayOnce` | plays its frames one time and rests on the last |
+| `ui.PlayStill` | shows its first frame and never moves |
+
+- A picture that rests asks for no frame, so a window that draws [on demand](../03-windows/01-a-window.md#frames-on-demand) rests with it.
+- `doc.SetAnimatedPictures(play)` changes it from the next frame, for the pictures already shown too. `PlayOnce` rests at once those that have played once. From `PlayStill`, a picture plays from its first frame.
+- The Document in the window rules those in its iframes.
+- CSS animations and transitions are not pictures: they move as before.
+
 ### Pictures at the size they are shown
 
 A picture of pixels is decoded down to the largest size the page draws it at, in device pixels, so a 4000×3000 photo shown at 400×300 holds 400×300 pixels on the GPU, not 48 MB ([decision 0280](../99-decisions/0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md)).
