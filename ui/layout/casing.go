@@ -176,7 +176,7 @@ func greekMarksOf(marks []rune) greekMarks {
 	var m greekMarks
 	for _, r := range marks {
 		switch r {
-		case '\u0300', greekTonos, '\u0303', '\u0311', '\u0342':
+		case '\u0300', greekTonos, '\u0302', '\u0303', '\u0311', '\u0342':
 			m.accent = true
 		case greekDialytika:
 			m.dialytika = true

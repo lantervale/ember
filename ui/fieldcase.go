@@ -77,7 +77,8 @@ func fieldCase(text, lang string, tt computed.TextTransform) (string, *caseMap) 
 			shown := g
 			switch tt.Case {
 			case computed.Uppercase:
-				shown = upper(g, tail+rest)
+				after := text[len(text)-len(rest)-len(tail):]
+				shown = upper(g, after)
 			case computed.Lowercase:
 				shown = lower(g)
 			case computed.Capitalize:

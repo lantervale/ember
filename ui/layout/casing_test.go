@@ -31,6 +31,7 @@ func CasedByLanguage() []CasedText {
 		{"el", computed.Uppercase, "ευφυΐα Νεράιδα", "ΕΥΦΥΪΑ ΝΕΡΑΪΔΑ"},
 		{"el", computed.Uppercase, "ήσουν ή εγώ ή εσύ", "ΗΣΟΥΝ Ή ΕΓΩ Ή ΕΣΥ"},
 		{"el", computed.Uppercase, "ᾳ ὤ straße", "ΑΙ Ω STRASSE"},
+		{"el", computed.Uppercase, "α\u0302ι", "ΑΪ"},
 		{"", computed.Uppercase, "ό", "Ό"},
 		{"", computed.Capitalize, "ⅰⅰ 3rd", "Ⅰⅰ 3rd"},
 		{"nl", computed.Capitalize, "ijsland", "Ijsland"},

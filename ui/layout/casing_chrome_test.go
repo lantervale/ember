@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
@@ -19,6 +20,8 @@ import (
 	"github.com/lantervale/ember/ui/layout"
 )
 
+// Chrome writes the two dots a Greek letter gains as a mark of their own where the accent
+// lost was one, and ember always writes the joined letter: the same text, once normalized.
 func TestCaseChangesByLanguageAsInChrome(t *testing.T) {
 	texts := layout.CasedByLanguage()
 	doc := usual.Document()
@@ -38,6 +41,8 @@ func TestCaseChangesByLanguageAsInChrome(t *testing.T) {
 
 	require.Len(t, shown, len(texts))
 	for i, c := range texts {
-		assert.Equal(t, shown[i], c.Want, "%s in %q", c.Text, c.Lang)
+		chromes := norm.NFC.String(shown[i])
+		ours := norm.NFC.String(c.Want)
+		assert.Equal(t, chromes, ours, "%s in %q", c.Text, c.Lang)
 	}
 }

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/geom"
@@ -39,6 +40,24 @@ func TestAFieldChangesCaseInItsLanguage(t *testing.T) {
 
 	shown, _ = fieldCase("ήσουν ή", "el", upper)
 	assert.Equal(t, "ΗΣΟΥΝ Ή", shown, "a letter knows the word it is in")
+}
+
+// What follows a letter is a part of the field's text, not a copy of it for each letter.
+func TestAnUppercaseFieldCostsItsLengthOnce(t *testing.T) {
+	upper := computed.TextTransform{Case: computed.Uppercase}
+	bytesFor := func(letters int) int64 {
+		text := strings.Repeat("abc ", letters/4)
+		cost := testing.Benchmark(func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				fieldCase(text, "", upper)
+			}
+		})
+
+		return cost.AllocedBytesPerOp()
+	}
+
+	assert.Less(t, bytesFor(8000), 20*bytesFor(1000), "eight times the letters, and no square of them")
 }
 
 func TestAnUppercaseFieldDrawsCasedTextAndKeepsTheValueAsTyped(t *testing.T) {
