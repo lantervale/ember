@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -26,9 +25,6 @@ func scrollLook() []rule {
 	return []rule{
 		typed(shownOf("kit-scroll"),
 			style.Display(style.DisplayBlock),
-		),
-		typed(selector.Class("kit-table"),
-			style.ColorScheme(style.ColorSchemeDark),
 		),
 	}
 }
