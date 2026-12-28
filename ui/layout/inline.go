@@ -4214,9 +4214,9 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 					l.location.y = 2*y + lh - l.location.y - a.height - a.margin.b + a.margin.t
 				}
 				st := a.node.st
-				moved := inlineOffset(st, size{content, none})
+				moved := inlineOffset(st, size{content, c.height})
 				for k := c.runs[p.run].span; k >= 0; k = c.spans[k].up {
-					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, none}))
+					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, c.height}))
 				}
 				l.location = point{l.location.x + moved.X, l.location.y + moved.Y}
 				l.margin = a.margin
@@ -4232,9 +4232,9 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		y += lh
 	}
 	for _, o := range c.oofs {
-		c.containingSpan(o, size{content, none})
+		c.containingSpan(o, size{content, c.height})
 	}
-	c.containHandedUp(size{content, none})
+	c.containHandedUp(size{content, c.height})
 }
 
 // staticOf is the static place of out-of-flow box k anchored at at on line l, which
@@ -4382,7 +4382,7 @@ func (t *tree) writeText(n *node) {
 	}
 	t.sizeAtomics(c, def(content), size{content, none})
 	runRects := t.writeLines(n, c, inset, content)
-	cb := size{content, none}
+	cb := size{content, c.height}
 	if mode := frameOf(n); mode.Vertical() {
 		// the box's size, cut by columns the union of its parts
 		turnLines(c, size{n.box.Size.Y, n.box.Size.X}, mode, runRects)

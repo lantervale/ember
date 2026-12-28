@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -41,12 +42,16 @@ func TestAnEmptyInlineOfPositionRelativePlacesWhatItHolds(t *testing.T) {
 		{"after a block", func(span *ui.Node) []*ui.Node { return []*ui.Node{block(), span} }},
 		{"between blocks", func(span *ui.Node) []*ui.Node { return []*ui.Node{block(), span, block()} }},
 		{"in a block of its own", func(span *ui.Node) []*ui.Node { return []*ui.Node{block(), html.Div(span), block()} }},
+		{"after a text in the inline", func(span *ui.Node) []*ui.Node {
+			span.InsertBefore(dom.NewText("some text"), span.Children()[0])
+			return []*ui.Node{block(), html.Div(span), block()}
+		}},
 		{"in another inline", func(span *ui.Node) []*ui.Node { return []*ui.Node{html.B(span), block()} }},
 	}
 	styles := []string{
 		"top: 0; left: 0", "bottom: 0; right: 0", "top: 100%; left: 100%", "left: 5px", "", "inset: 0; width: auto",
 	}
-	spans := []string{"", "left: 7px; top: 3px", "padding: 0 4px", "position: static"}
+	spans := []string{"", "left: 7px; top: 3px", "padding: 0 4px", "position: static", "top: 8%; left: 8%"}
 
 	d := usual.Document(css.CSS(sheet))
 	var names []string

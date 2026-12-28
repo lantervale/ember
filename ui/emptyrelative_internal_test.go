@@ -84,3 +84,24 @@ func TestAnEmptyInlineOfPositionRelativeIsNoLineToCount(t *testing.T) {
 		assert.InDelta(t, wantAt, at, 0.01, c.style)
 	}
 }
+
+// TestATopInPercentMovesAnInlineInABlockWithAHeight moves an inline element by a share of its
+// block's height, its text and what it places with it, and not at all where the block has none.
+func TestATopInPercentMovesAnInlineInABlockWithAHeight(t *testing.T) {
+	tip := Div(Attr("style", "position: absolute; top: 0"))
+	inside := Span(Text("text"))
+	moved := Span(Attr("style", "position: relative; top: 50%"), inside, tip)
+	block := Div(Attr("style", "height: 100px"), moved)
+	d := usualDocument()
+	d.Body().Append(block)
+	place := func() []float32 {
+		d.Layout(geom.V2(400, 300))
+		y := block.Box().Y
+
+		return []float32{moved.Box().Y - y, inside.Box().Y - y, tip.Box().Y - y}
+	}
+
+	assert.Equal(t, []float32{50, 50, 50}, place())
+	block.SetAttr("style", "")
+	assert.Equal(t, []float32{0, 0, 0}, place())
+}
