@@ -609,7 +609,7 @@ func treeBefore(a, b *Node) bool {
 	if x.Parent() == nil {
 		return false
 	}
-	for _, c := range x.Parent().Children() {
+	for c := range dom.ChildrenOf(x.Parent()) {
 		if c == x || c == y {
 			return c == x
 		}
@@ -747,7 +747,7 @@ func (d *Document) joined(a, b *Node) bool {
 		}
 	}
 	between := false
-	for _, k := range top.Children() {
+	for k := range dom.ChildrenOf(top) {
 		switch {
 		case nodeInside(a, k):
 			between = true
@@ -791,7 +791,7 @@ func emptyInline(n *Node) bool {
 	if !plainInline(n) {
 		return false
 	}
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		if !emptyInline(k) {
 			return false
 		}
@@ -1006,14 +1006,14 @@ type letter struct {
 func (d *Document) letterOf(n *Node) (letter, bool) {
 	data := dom.Data(n)
 	g := data.Letter()
-	if g == nil || dom.Data(g).Letter() != n || len(g.Children()) != 1 {
+	if g == nil || dom.Data(g).Letter() != n || dom.ChildCount(g) != 1 {
 		return letter{}, false
 	}
 	shown := d.shown(n)
 	if data.LetterEnd() > len(shown) {
 		return letter{}, false
 	}
-	t := g.Children()[0]
+	t := dom.FirstChild(g)
 	b := d.tree.Of[t]
 	if b == nil || b.Kind != box.TextRun || len(b.Lines) == 0 || !strings.HasSuffix(shown[:data.LetterEnd()], t.Text()) {
 		return letter{}, false
@@ -1275,7 +1275,7 @@ func (c *copier) node(n *Node) {
 			c.put('\n')
 		}
 	}
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		c.node(k)
 	}
 	if !c.began || c.done || !block || c.last == 0 {

@@ -97,7 +97,7 @@ func (a *arriving) fresh() *Document {
 	}
 	block := make(chan struct{})
 	a.t.Cleanup(func() { close(block) })
-	d := usualDocument(sheetText(a.css), Images(files), FetchImages(func(string) ([]byte, error) {
+	d := usualDocument(sheetText(a.css), Images(files), FetchImages(func(string, RequestModifiers) ([]byte, error) {
 		<-block
 		return nil, assert.AnError
 	}))

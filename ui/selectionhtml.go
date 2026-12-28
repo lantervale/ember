@@ -101,7 +101,7 @@ func (s *serializer) traverse(first, pastEnd *Node) *Node {
 			}
 		default:
 			s.startTag(n)
-			if !n.IsText() && len(n.Children()) > 0 {
+			if !n.IsText() && dom.FirstChild(n) != nil {
 				open = append(open, n)
 				n = next
 				continue
@@ -109,7 +109,7 @@ func (s *serializer) traverse(first, pastEnd *Node) *Node {
 			s.endTag(n)
 			last = n
 		}
-		if sibling(n) != nil && next != pastEnd {
+		if dom.NextSibling(n) != nil && next != pastEnd {
 			n = next
 			continue
 		}
@@ -432,7 +432,7 @@ func (d *Document) pastEnd(end Position) *Node {
 		return nextSkipping(end.Node)
 	}
 	n := end.Node
-	for n.Parent() != nil && n.Index() == 0 && !d.isBlock(n.Parent()) {
+	for dom.IsChild(n) && dom.PreviousSibling(n) == nil && !d.isBlock(n.Parent()) {
 		n = n.Parent()
 	}
 	return n
@@ -462,8 +462,8 @@ func (d *Document) prevRun(n *Node) (*Node, bool) {
 // nextNode is the node after n in tree order: its first child, else the
 // next of nextSkipping.
 func nextNode(n *Node) *Node {
-	if k := n.Children(); len(k) > 0 && !n.IsText() {
-		return k[0]
+	if first := dom.FirstChild(n); first != nil {
+		return first
 	}
 	return nextSkipping(n)
 }
@@ -471,22 +471,9 @@ func nextNode(n *Node) *Node {
 // nextSkipping is the node after n and its descendants.
 func nextSkipping(n *Node) *Node {
 	for ; n != nil; n = n.Parent() {
-		if s := sibling(n); s != nil {
+		if s := dom.NextSibling(n); s != nil {
 			return s
 		}
-	}
-	return nil
-}
-
-// sibling is the node after n under its parent.
-func sibling(n *Node) *Node {
-	p := n.Parent()
-	if p == nil {
-		return nil
-	}
-	k := p.Children()
-	if i := n.Index(); i >= 0 && i+1 < len(k) {
-		return k[i+1]
 	}
 	return nil
 }

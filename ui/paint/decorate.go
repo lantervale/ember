@@ -267,7 +267,16 @@ func hiddenEmpty(b *box.Box, st *computed.Computed) bool {
 			return false
 		}
 	}
-	return b.Node == nil || !slices.ContainsFunc(b.Node.Children(), func(c *dom.Node) bool { return !c.IsText() })
+	if b.Node == nil {
+		return true
+	}
+	for c := range dom.ChildrenOf(b.Node) {
+		if !c.IsText() {
+			return false
+		}
+	}
+
+	return true
 }
 
 // sharesBorders reports a table that collapses its borders, or a cell of one: the table

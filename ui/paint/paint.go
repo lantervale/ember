@@ -708,7 +708,7 @@ type entry struct {
 // layers are a stacking context's descendants in paint order.
 type layers struct {
 	negative, flow, floats, positioned, positive []entry
-	// scrollers have their bars drawn once everything else is.
+	// scrollers have their bars drawn over the flow, the root's over everything.
 	scrollers []entry
 	// barred are the boxes in the context whose bars or resizer lie over
 	// what they scroll, wherever their own pass draws them.
@@ -925,13 +925,14 @@ func (p *painter) content(e entry, l *layers, alpha float32, pseudo bool) {
 	if !pseudo {
 		p.barOrder = p.barOrderOf(e.b, l)
 	}
-	bars := p.takeBars(l.scrollers, alpha)
+	inFlow, last := barsApart(p.takeBars(l.scrollers, alpha), e.b)
 
 	for _, c := range l.negative {
 		p.context(c, alpha)
 	}
 	p.inFlow(e, l, alpha)
 
+	p.scrollbars(inFlow, alpha)
 	if !pseudo {
 		p.barsAfter(beforeAll)
 	}
@@ -945,7 +946,7 @@ func (p *painter) content(e entry, l *layers, alpha float32, pseudo bool) {
 		p.barsAfter(len(l.positioned) + i)
 	}
 
-	p.scrollbars(bars, alpha)
+	p.scrollbars(last, alpha)
 
 	if !pseudo && p.barOrder != nil {
 		p.barOrder.drawn = true
@@ -1610,8 +1611,13 @@ func backdropOf(e entry, scale float32) (entry, bool) {
 }
 
 // gatherTop puts every box of the top layer under e into p.top, placed as
-// collect places children, whatever its ancestors paint.
+// collect places children, whatever its ancestors paint, but none under an
+// element that skips its contents.
 func (p *painter) gatherTop(e entry) {
+	if skipsContents(e.b) {
+		return
+	}
+
 	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
 		ce := entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, p.scale))}

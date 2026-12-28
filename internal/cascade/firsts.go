@@ -263,11 +263,11 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		gd.Style, gd.Shown = st, st
 		relayout(n)
 	}
-	if kids := g.Children(); len(kids) != 1 || kids[0].Text() != letter {
+	if dom.ChildCount(g) != 1 || dom.FirstChild(g).Text() != letter {
 		g.SetGenerated([]*dom.Node{dom.NewText(letter)})
 		relayout(n)
 	}
-	for _, k := range g.Children() {
+	for k := range dom.ChildrenOf(g) {
 		dom.Data(k).Style, dom.Data(k).Shown = gd.Style, gd.Style
 	}
 	if old := gd.Letter(); old != text || dom.Data(text).LetterEnd() != end {

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // The request modifiers a url() takes after its address, in the order the
@@ -53,6 +55,32 @@ func modifiersOf(c Component) []string {
 	}
 
 	return texts
+}
+
+// requestOf is what the modifiers of the url() c ask of its request, a
+// keyword in lowercase; a param() asks nothing of it.
+func requestOf(c Component) computed.RequestModifiers {
+	var request computed.RequestModifiers
+	if c.Kind != Function {
+		return request
+	}
+	for _, m := range modifiersInOrder(c) {
+		args := items(m.Args)
+		if len(args) != 1 {
+			continue
+		}
+		said := args[0].Text
+		switch strings.ToLower(m.Text) {
+		case fnCrossOrigin:
+			request.CrossOrigin = computed.CrossOrigin(strings.ToLower(said))
+		case fnIntegrity:
+			request.Integrity = said
+		case fnReferrerPolicy:
+			request.ReferrerPolicy = computed.ReferrerPolicy(strings.ToLower(said))
+		}
+	}
+
+	return request
 }
 
 // modifiersInOrder is the modifiers the url() c holds after its address:

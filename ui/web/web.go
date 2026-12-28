@@ -52,7 +52,9 @@ const (
 // resolved from base too, unless the sheet says where it came from
 // (ui.From): it then arrives here in full. An answer that isn't
 // a success, or a picture over MaxBytes, is an error, and so is every
-// fetch when base is no http or https address.
+// fetch when base is no http or https address. It asks without the page's
+// address or credentials, and passes over the ui.RequestModifiers of a url():
+// an integrity() is not checked.
 func Images(base string) ui.ImageFetcher {
 	return newFetcher(base).get
 }
@@ -121,7 +123,7 @@ func overHTTP(at *url.URL) bool { return at.Scheme == "http" || at.Scheme == "ht
 const pictures = "image/png, image/jpeg, image/gif, image/webp, image/svg+xml, " +
 	"image/x-icon, image/vnd.microsoft.icon, image/bmp"
 
-func (f *fetcher) get(ref string) ([]byte, error) {
+func (f *fetcher) get(ref string, _ ui.RequestModifiers) ([]byte, error) {
 	return f.fetch(ref, "", pictures, MaxBytes, "picture")
 }
 

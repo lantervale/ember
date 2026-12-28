@@ -341,7 +341,7 @@ func listStart(list *dom.Node, markers bool) (int, int) {
 // it.
 func listItems(list *dom.Node) int {
 	count := 0
-	for _, k := range list.Children() {
+	for k := range dom.ChildrenOf(list) {
 		st := dom.Data(k).Style
 		if k.IsText() || st == nil || st.Display == computed.DisplayNone {
 			continue

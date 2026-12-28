@@ -25,8 +25,8 @@ func TestAPropertyAskedOfOneElementIsAPassOfItsOwn(t *testing.T) {
 	container.Append(dom.NewNamedElement("final"))
 	root := page(with(main, container, subject))
 	sheets := []*Sheet{sheet(t, `
-#main:has(span + final) .subject { color: #00f }
-#main:has(span + final) .subject::before { content: ""; color: #f00 }
+#main:has(span:nth-child(5000n + 1) ~ final) .subject { color: #00f }
+#main:has(span:nth-child(5000n + 1) ~ final) .subject::before { content: ""; color: #f00 }
 `)}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)

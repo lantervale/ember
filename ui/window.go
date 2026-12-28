@@ -52,7 +52,7 @@ type windowDrag struct {
 }
 
 func barOf(w *Node) *Node {
-	for _, c := range w.Children() {
+	for c := range dom.ChildrenOf(w) {
 		if gives(c, "data-window-bar") {
 			return c
 		}

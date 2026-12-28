@@ -218,7 +218,7 @@ func clean(n *dom.Node) {
 	below := d.Dirty&dom.DirtyDescendant != 0
 	d.Dirty &^= dom.DirtyLayout | dom.DirtyDescendant
 	if below {
-		for _, c := range n.Children() {
+		for c := range dom.ChildrenOf(n) {
 			clean(c)
 		}
 		for _, c := range dom.Carried(n) {
@@ -437,6 +437,8 @@ type node struct {
 	// discarded is set when the node follows the last line a line-clamp shows.
 	clamp     clampOut
 	discarded bool
+	// option is the position option an element placed by its anchors took, nil for others.
+	option *box.PositionOption
 }
 
 // clampOut is what a line clamp leaves of a node's lines: how many it shows, 0 for all,
@@ -540,7 +542,7 @@ type rootStyles struct{ own, on *computed.Computed }
 
 // bodyOf is root's first body child, nil for none.
 func bodyOf(root *dom.Node) *dom.Node {
-	for _, c := range root.Children() {
+	for c := range dom.ChildrenOf(root) {
 		if !c.IsText() && c.Tag() == dom.Body {
 			return c
 		}
@@ -1517,6 +1519,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Wrap = box.Edges{Top: n.captionRoom[0], Bottom: n.captionRoom[1]}
 	b.Cut = n.cut
 	b.Discarded = n.discarded
+	b.Option = n.option
 	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {
 		n.writeColumns()
@@ -1907,14 +1910,15 @@ func (t *tree) keepIn(n *node, cumulative point) {
 	}
 	for _, c := range n.hoisted {
 		t.keepIn(c, n.absolute)
-		if !c.still {
-			t.strayUnder(n, c)
-		}
+		t.strayUnder(n, c)
 	}
 }
 
 // strayUnder marks what lies between n and c, a box n placed anew.
 func (t *tree) strayUnder(n, c *node) {
+	if c.still {
+		return
+	}
 	for b := c.box.Parent; b != nil && b != n.box; b = b.Parent {
 		if p := t.nodeOf(b); p != nil {
 			p.strayed = true

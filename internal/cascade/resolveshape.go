@@ -128,7 +128,7 @@ func clipPathMarkup(n *dom.Node, id string) (string, bool) {
 				return true
 			}
 		}
-		for _, child := range e.Children() {
+		for child := range dom.ChildrenOf(e) {
 			if walk(child) {
 				return true
 			}

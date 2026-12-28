@@ -24,6 +24,13 @@ d.SetChecked(music, false)
 |---|---|
 | `ui.Edited{Node}`, `ui.Changed{Node}` | flipped: a click on the track or its text, Enter or Space while focused, the pad's South, or automation; `Node` is `kit.SwitchTrack(music)` |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`, which among the options goes on the track. To change the switches of a page or a panel, set the variables they are drawn from, there or on anything above:
+
+| Go | In a sheet | What it draws |
+|---|---|---|
+| `kit.SwitchColor` | `--switch-color` | the track while it is off; on, it is `kit.AccentColor` |
+| `kit.SwitchKnobColor` | `--switch-knob-color` | the knob |
+
 | CSS | |
 |---|---|
 | `.kit-switch` | the label round track and text, with `:hover` and `.kit-disabled` |

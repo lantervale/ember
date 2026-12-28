@@ -75,7 +75,7 @@ func (c *candidates) inline(img string, w int) string {
 	return inline
 }
 
-func (c *candidates) fetch(url string) ([]byte, error) {
+func (c *candidates) fetch(url string, _ ui.RequestModifiers) ([]byte, error) {
 	return os.ReadFile(c.paths[url])
 }
 
