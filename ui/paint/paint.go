@@ -1205,9 +1205,13 @@ func (p *painter) placedClip(c *box.Box, st *computed.Computed, inner *clip) *cl
 	if c.Kind != box.Element || st.Position != computed.Absolute && st.Position != computed.FixedPosition {
 		return inner
 	}
+	absolute := st.Position == computed.Absolute
 	var kept []*clip
-	for a := c.Parent; inner != nil && a != nil && a.Parent != nil; a = a.Parent {
-		if as := shown(a); as.HoldsFixed() || st.Position == computed.Absolute && as.Position != computed.Static {
+	for below, a := c, c.Parent; inner != nil && a != nil && a.Parent != nil; below, a = a, a.Parent {
+		if absolute && below.InPositionedInline() {
+			break
+		}
+		if as := shown(a); as.HoldsFixed() || absolute && as.Position != computed.Static {
 			break
 		}
 		for inner != nil && inner.by == a {
