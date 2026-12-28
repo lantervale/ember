@@ -31,7 +31,7 @@ func (t *tree) containInCuts(n *node, moves bool, waiting []oofCandidate, conten
 		}
 
 		if moves {
-			moved := movedAround(cut.box.Node, n.box.Node, size{content.W, none})
+			moved := movedAround(cut.box.Node, n.nearestElement(), size{content.W, none})
 			area.offset = point{area.offset.x + moved.X, area.offset.y + moved.Y}
 		}
 		c.area = &area
@@ -45,7 +45,7 @@ func (n *node) movedInCuts(k *node, width float32) geom.Vec2 {
 		return geom.Vec2{}
 	}
 
-	return movedAround(dom.DrawnIn(k.box.Node), n.box.Node, size{width, none})
+	return movedAround(dom.DrawnIn(k.box.Node), n.nearestElement(), size{width, none})
 }
 
 // positionedCut is the nearest positioned inline element round e that n's blocks cut, nil
@@ -134,6 +134,18 @@ func (t *tree) cutEnds(k *node, cut *cutInline) (geom.Rect, geom.Rect, bool) {
 	last.X, last.Y = last.X+at.x, last.Y+at.y
 
 	return first, last, ok
+}
+
+// nearestElement is n's element, or for an anonymous box that of the nearest box round it
+// that has one: what is above it is round n as a whole, not round what n holds.
+func (n *node) nearestElement() *dom.Node {
+	for b := n; b != nil; b = b.parent {
+		if b.box.Node != nil {
+			return b.box.Node
+		}
+	}
+
+	return nil
 }
 
 // movedAround is how far position: relative moves e and the inline elements round it, up
