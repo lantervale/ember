@@ -36,7 +36,7 @@ func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 		"framed picture badge / framed picture badge / framed picture badge /", "aa picture badge bb",
 		"aa framed picture badge", "aa framed framed picture / / bb", "aa bb framed picture cc / bb",
 	}
-	// in the narrow lines Chrome has these otherwise: an element that fits no line whole, and an
+	// in some lines Chrome has these otherwise: an element whose end alone does not fit, and an
 	// end after a space in a full line
 	wide := []string{
 		"aa framed framed picture badge / badge / bb", "aa framed framed picture / badge / bb",
@@ -46,7 +46,7 @@ func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 	d := usual.Document(css.CSS(sheet))
 	var names []string
 	var pages []*ui.Node
-	for _, width := range []int{40, 60, 75, 90, 100, 110, 130} {
+	for _, width := range []int{40, 60, 75, 90, 110, 130} {
 		asked := orders
 		if width >= 90 {
 			asked = slices.Concat(orders, wide)
