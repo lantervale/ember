@@ -47,10 +47,11 @@ func (d *Document) submitClick(n *Node) {
 	}
 }
 
-// implicitSubmit is Enter in the one-line field n, as HTML's implicit
-// submission: its form's first submit button is clicked, unless it is
-// disabled; a form without one is submitted when n is its only field
-// that blocks implicit submission.
+// implicitSubmit is Enter in the one-line field n, or on a check or a
+// range of a browser's page, as HTML's implicit submission: its form's
+// first submit button is clicked, unless it is disabled; a form without
+// one is submitted when n is its only field that blocks implicit
+// submission.
 func (d *Document) implicitSubmit(n *Node) {
 	form := formOwner(n)
 	if form == nil {
@@ -63,7 +64,7 @@ func (d *Document) implicitSubmit(n *Node) {
 			if button == nil && submits(c) {
 				button = c
 			}
-			if (c.Tag() == dom.Input || editsLine(c)) && blocksImplicit[inputType(c)] {
+			if blocksSubmission(c) {
 				fields++
 			}
 		}
@@ -75,7 +76,7 @@ func (d *Document) implicitSubmit(n *Node) {
 			d.fire(button, control.Clicked)
 			d.submitClick(button)
 		}
-	case fields == 1:
+	case fields == 1 && blocksSubmission(n):
 		d.submit(form, nil)
 	}
 }
@@ -87,4 +88,10 @@ func (d *Document) implicitSubmit(n *Node) {
 var blocksImplicit = map[string]bool{
 	typeText: true, typeSearch: true, typeURL: true, "tel": true, typeEmail: true, typePassword: true, "date": true,
 	"month": true, "week": true, "time": true, "datetime-local": true, typeNumber: true,
+}
+
+// blocksSubmission reports whether n is a field of the kinds HTML says block implicit submission:
+// a form of two of them and no submit button is not submitted by Enter.
+func blocksSubmission(n *Node) bool {
+	return (n.Tag() == dom.Input || editsLine(n)) && blocksImplicit[inputType(n)]
 }

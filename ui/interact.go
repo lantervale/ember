@@ -1745,7 +1745,13 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 			return n, true
 		}
 	}
-	if d.intent(n, m, i) {
+	if d.inBrowserPage() && k == input.KeyEnter && (checks(n) || slides(n) || d.isRadio(n)) {
+		// a browser's Enter checks nothing: it submits the form, as in a field
+		d.implicitSubmit(n)
+		return n, true
+	}
+	follows := !d.inBrowserPage() || k != input.KeySpace || !isLink(n)
+	if follows && d.intent(n, m, i) {
 		return n, true
 	}
 	if d.scrollKey(n, i, k, d.inBrowserPage(), f.RawDown(int(input.KeyShift))) {
@@ -1953,7 +1959,7 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 	if f.RawPressed(int(input.KeyEscape)) && !prevented.has(input.KeyEscape) {
 		if t.Handles(control.Back) {
 			d.fire(n, t.Do(control.Back))
-		} else if !d.backFromTop() {
+		} else if !d.backFromTop() && !d.inBrowserPage() {
 			d.moveFocus(func() bool { d.focus.Blur(); return true })
 		}
 		return

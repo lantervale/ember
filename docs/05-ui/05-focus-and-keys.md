@@ -20,6 +20,12 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 
 With `ui.BrowserSheets()` and `ui.ScrollingViewport()`, a Document is a browser's page, and the keys that no control takes scroll it, whatever has the focus: the arrows by 40 points, Space by a page, back with Shift. They never move the focus. A pad's cross and stick still do.
 
+Three more keys do there what they do in a browser:
+
+- Enter on a check, a radio or a range submits its form, as in a text field. Space is what checks.
+- Space on a link scrolls the page. Enter is what follows it.
+- Escape in a text field leaves the focus where it is.
+
 A page shown in an iframe of a program's own screen keeps the arrows of that screen: they walk out of it.
 
 ## Giving and reading the focus
