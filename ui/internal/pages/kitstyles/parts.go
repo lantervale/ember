@@ -1,9 +1,11 @@
 package main
 
 import (
+	"log"
 	"testing/fstest"
 
-	"github.com/lantervale/ember/html"
+	"golang.org/x/image/font/gofont/goregular"
+
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -50,11 +52,21 @@ func parts() map[string]builder {
 }
 
 func textParts() map[string]builder {
+	files := fstest.MapFS{
+		"icons.ttf":  {Data: goregular.TTF},
+		"names.json": {Data: []byte(`{"letter": "61"}`)},
+	}
+	icons, err := kit.LoadIcons(files, "icons.ttf", "names.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	return map[string]builder{
 		"Label":    func(args ...ui.Arg) *ui.Node { return kit.Label("text", args...) },
 		"RichText": func(args ...ui.Arg) *ui.Node { return kit.RichText("[b]text[/b]", args...) },
-		"icon": func(args ...ui.Arg) *ui.Node {
-			return given(html.Span(ui.Class("kit-icon"), ui.Text("i")), args)
+		"Icon":     func(args ...ui.Arg) *ui.Node { return kit.NewIcon(icons, "letter", args...) },
+		"icon before": func(args ...ui.Arg) *ui.Node {
+			return given(kit.Label("text", kit.Icon(icons, "letter")), args)
 		},
 		"Image":     func(args ...ui.Arg) *ui.Node { return kit.Image("x.png", args...) },
 		"TileImage": func(args ...ui.Arg) *ui.Node { return kit.TileImage("x.png", args...) },
