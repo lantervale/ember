@@ -61,6 +61,9 @@ type Document struct {
 	// remembered are the elements a rendering gave a last remembered size.
 	remembered map[*dom.Node]struct{}
 	fonts      *fonts.Set
+	// faceCount is the number of the set of faces d measures its text fields in now
+	// (remeasureFields).
+	faceCount uint64
 	// cacheList lists the Document's caches (Caches).
 	cacheList *caches.Registry
 	faces     map[faceKey]*twod.Face
@@ -219,6 +222,11 @@ type Document struct {
 	initialFont computed.Font
 	// instant is whether the user's scrolls move at once (scrollmotion.go).
 	instant bool
+	// picturePlay is how the Document plays its animated pictures, and
+	// playedAs how the window's had them play at the last frame
+	// (pictureplay.go).
+	picturePlay PicturePlay
+	playedAs    PicturePlay
 }
 
 // DocumentOption configures a Document.
@@ -228,6 +236,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d := &Document{
 		Item:        twod.Base(),
 		html:        dom.NewElement(dom.HTML),
+		faceCount:   faceCounts.Add(1),
 		body:        dom.NewElement(dom.Body),
 		fonts:       fonts.Builtin(),
 		cacheList:   &caches.Registry{},
@@ -570,9 +579,10 @@ func (d *Document) lay(size geom.Vec2) {
 		d.landFonts()
 	}
 	for _, n := range d.tree.Dropped {
-		if d.inDocument(n) {
+		if d.inDocument(n) || detached(n) {
 			dom.Data(n).Placed = nil
-		} else if d.PopoverOpen(n) {
+		}
+		if !d.inDocument(n) && d.PopoverOpen(n) {
 			d.HidePopover(n)
 		}
 		d.tips, d.followers = dropNode(d.tips, n), dropNode(d.followers, n)
@@ -683,18 +693,13 @@ func (d *Document) style() {
 	defer d.styled(d.begin("style", ""))
 	d.take()
 	d.pin()
-	if dom.Data(d.html).Dirty == 0 {
-		// Nothing was added or changed: only the controls' own state can
-		// have moved, so sync those and leave the rest of the tree.
-		d.syncControls()
+	if restructured(d.html) {
+		d.collectAll()
 	} else {
-		d.controls, d.forms = d.controls[:0], d.forms[:0]
-		d.choices.imgs, d.choices.stale = d.choices.imgs[:0], true
-		d.prioritized = d.prioritized[:0]
-		d.html.Walk(func(n *Node) bool {
-			d.collect(n)
-			return !n.IsText()
-		})
+		d.syncControls()
+	}
+	if dom.Data(d.html).Dirty != 0 {
+		d.choices.stale = true
 	}
 	d.validate()
 	if dom.Data(d.html).Dirty == 0 {
@@ -711,7 +716,7 @@ func (d *Document) style() {
 		if !dom.ListBox(n) {
 			continue
 		}
-		for _, g := range n.Children() {
+		for g := range dom.ChildrenOf(n) {
 			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}
@@ -741,6 +746,35 @@ func (d *Document) noteImg(n *Node) {
 	}
 }
 
+// restructured reports whether n, or a node below, changed its children, an attribute or
+// its behaviour since css last ran: nothing else changes what collect lists. It looks
+// where the marks lead alone.
+func restructured(n *Node) bool {
+	dirty := dom.Data(n).Dirty
+	if dirty&dom.DirtyTree != 0 {
+		return true
+	}
+	return dirty&dom.DirtyDescendant != 0 && slices.ContainsFunc(n.Children(), restructured)
+}
+
+// collectAll lists the controls, forms and pictures of the tree anew.
+func (d *Document) collectAll() {
+	d.controls, d.forms = d.controls[:0], d.forms[:0]
+	d.choices.imgs = d.choices.imgs[:0]
+	d.prioritized = d.prioritized[:0]
+
+	d.html.Walk(func(n *Node) bool {
+		d.collect(n)
+		return !n.IsText()
+	})
+
+	forgetPast(d.controls)
+	forgetPast(d.forms)
+	forgetPast(d.choices.imgs)
+	forgetPast(d.prioritized)
+	d.forgetGone()
+}
+
 // collect notes what the walk of a changed tree finds n to be, a control,
 // a form or a picture, and shows the state it is in.
 func (d *Document) collect(n *Node) {
@@ -768,7 +802,7 @@ func (d *Document) collect(n *Node) {
 // syncControls syncs the controls the last walk of the tree found in it.
 func (d *Document) syncControls() {
 	for _, n := range d.controls {
-		m := d.machines[n]
+		m := dom.Data(n).Control()
 		d.followOpen(n, m)
 		d.sync(n, m)
 	}

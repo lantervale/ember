@@ -1,67 +1,75 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
 
-// checkLook has the text set a check's baseline, so a check lines up with text
-// and buttons beside it; the box stays centred.
-func checkLook() []rule {
-	check := selector.Class("kit-check")
-	disabled := check.Class("kit-disabled")
-	anyBox := selector.Class("kit-check-box")
-	box := anyBox.Attr(selector.Attr("type").Equals("checkbox"))
+// The style of a check and of its box, and of the label a check and a switch share: the
+// text sets its baseline, so either lines up with the text and the buttons beside it, its
+// box or its track centred.
+//
+//nolint:gochecknoglobals // made once, shared by every check
+var (
+	toggleStyle = style.New(
+		style.AlignItems(style.AlignBaseline),
+		style.Gap(style.Px(8)),
+		style.Color(style.Var(LightTextColor)),
+		style.Cursor(style.CursorPointer),
 
-	return []rule{
-		typed(check,
-			style.Display(style.DisplayInlineFlex),
-			style.AlignItems(style.AlignBaseline),
-			style.Gap(style.Px(8)),
-			style.Color(style.Var(LightTextColor)),
-		),
-		typed(check.Child(anyBox),
-			style.AlignSelf(style.AlignCenter),
-		),
-		typed(check.Hover(),
+		style.When(
+			style.Hovered,
 			style.Color(style.Var(AccentColor)),
 		),
-		typed(disabled,
-			style.Color(style.Var(MutedColor)),
-		),
+	)
 
-		typed(check.Child(box),
-			style.Width(style.Px(16)),
-			style.Height(style.Px(16)),
-			style.Margin(style.Px(0)),
-			style.Padding(style.Px(0)),
-			style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
-			style.BorderRadius(style.Px(3)),
-			style.BackgroundColor(style.Var(ButtonColor)),
-			style.Color(style.Transparent),
-		),
-		typed(check.Child(box.Checked()),
+	disabledToggleStyle = style.New(
+		toggleStyle,
+		style.Color(style.Var(MutedColor)),
+		style.Cursor(style.CursorDefault),
+	)
+
+	checkBoxStyle = style.New(
+		tickStyle,
+		style.AlignSelf(style.AlignCenter),
+		style.Width(style.Px(16)),
+		style.Height(style.Px(16)),
+		style.Margin(style.Px(0)),
+		style.Padding(style.Px(0)),
+		style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
+		style.BorderRadius(style.Px(3)),
+		style.BackgroundColor(style.Var(ButtonColor)),
+		style.Color(style.Transparent),
+		style.Cursor(style.CursorPointer),
+
+		style.When(
+			style.Checked,
 			style.BackgroundColor(style.Var(AccentColor)),
-			style.BorderColor(style.Var(BorderColor)),
 			style.BoxShadow(style.VarInto(ButtonColor, innerRing(3))),
 		),
-		typed(check.Hover().Child(box),
+		style.When(
+			style.Parent(style.Hovered),
 			style.BorderColor(style.Var(AccentColor)),
 		),
-		typed(check.Child(box.FocusVisible()),
+		style.When(
+			style.FocusShown,
 			style.Outline(style.Px(2), style.OutlineSolid, style.Var(AccentColor)),
 			style.OutlineOffset(style.Px(1)),
 		),
-		typed(disabled.Child(box),
+		style.When(
+			style.Disabled,
 			style.BackgroundColor(style.Var(DisabledColor)),
 			style.BorderColor(style.Var(BorderColor)),
-		),
-
-		typed(check,
-			style.Cursor(style.CursorPointer),
-		).also(check.Child(anyBox)),
-		typed(disabled,
 			style.Cursor(style.CursorDefault),
-		).also(disabled.Child(anyBox)),
+		),
+	)
+)
+
+// checkLook lays a check's box and its text in a row, as a style cannot ask whether an
+// element is hidden.
+func checkLook() []rule {
+	return []rule{
+		typed(shownOf("kit-check"),
+			style.Display(style.DisplayInlineFlex),
+		),
 	}
 }

@@ -147,7 +147,7 @@ func TestAnImgNoLongerChoosingShowsItsSrc(t *testing.T) {
 func TestAnImgKeepsItsPictureUntilTheOneChosenInItsPlaceLands(t *testing.T) {
 	release := make(chan struct{})
 	pictures := map[string][]byte{"p100.png": picture(t, 100, 50), "p200.png": picture(t, 200, 100)}
-	d := usualDocument(FetchImages(func(url string) ([]byte, error) {
+	d := usualDocument(FetchImages(func(url string, _ RequestModifiers) ([]byte, error) {
 		if url == "p200.png" {
 			<-release
 		}

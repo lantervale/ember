@@ -24,8 +24,7 @@ import (
 // interaction is what the pointer, the keys and the focus are doing to a
 // Document.
 type interaction struct {
-	machines map[*Node]any
-	owner    owner
+	owner owner
 	// pendingFocus is the element a Focus asked for before it could take
 	// the focus, given it at the next retarget where it can.
 	pendingFocus *Node
@@ -66,8 +65,6 @@ type interaction struct {
 	// captured each frame.
 	armed       []int
 	restructure bool
-	// autofocused are the elements with autofocus that had their chance.
-	autofocused map[*Node]bool
 	targets     [2][]control.Target[*Node]
 	flip        int
 	focus       control.Focus[*Node]
@@ -185,8 +182,6 @@ type interaction struct {
 	// revealing is a grid row the game selected, scrolled into view once
 	// laid out.
 	revealing *Node
-	// sorts are the grids' own row orders (SortBy).
-	sorts map[*Node]func(a, b *Node, column int, descending bool) int
 	// lastPress is the grid row or listbox option clicked last, at
 	// lastPressAt on the clock, for a double click.
 	lastPress   *Node
@@ -498,10 +493,12 @@ func isLink(n *Node) bool { return n.Tag() == dom.A && has(n, "href") }
 // focus and nothing else, as in a browser.
 func pressable(n *Node) bool { return isLink(n) || has(n, "tabindex") && hears(n, EventClick) }
 
-// candidate is an element that takes the focus, with its own tabindex.
+// candidate is an element that takes the focus, with its own tabindex, and what it is by
+// its attributes, which is not asked again until they change: a page has thousands of links.
 type candidate struct {
-	n        *Node
-	tabIndex int
+	n                               *Node
+	tabIndex                        int
+	tab, radio, menuItem, autofocus bool
 }
 
 // retarget gives the focus its targets: what takes the focus and in what
@@ -515,8 +512,13 @@ type candidate struct {
 func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
-		d.radios = d.radios[:0]
+		d.radios, d.group = d.radios[:0], d.group[:0]
 		dom.WalkShown(d.html, d.found)
+		forgetPast(d.candidates)
+		forgetPast(d.shows)
+		forgetPast(d.shortcutItems)
+		forgetPast(d.radios)
+		forgetPast(d.group)
 		d.restructure = false
 	}
 	for _, n := range d.shows {
@@ -528,25 +530,30 @@ func (d *Document) retarget() {
 	}
 	d.flip ^= 1
 	targets := d.targets[d.flip][:0]
+	var autofocused []*Node
 	for _, c := range d.candidates {
 		n, i := c.n, c.tabIndex
 		if !hasWidth(n) {
 			continue
 		}
-		if isTab(n) {
+		if c.tab {
 			i = d.tabTabIndex(n, i)
 		}
-		if d.isRadio(n) {
+		if c.radio {
 			i = d.radioTabIndex(n, d.walkedGroup(n), i)
 		}
-		if isMenuItem(n) {
+		if c.menuItem {
 			i = d.menuTabIndex(n)
+		}
+		if c.autofocus {
+			autofocused = append(autofocused, n)
 		}
 		targets = append(targets, control.Target[*Node]{Key: n, TabIndex: i, Scope: d.scopeOf(n)})
 	}
+	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
-	d.autofocus(targets)
+	d.autofocus(autofocused)
 	d.focusPending()
 	d.targeted = true
 }
@@ -604,25 +611,28 @@ func (d *Document) found(n *Node) bool {
 		d.shows = append(d.shows, n)
 	}
 	if i, ok := focusable(n); ok {
-		d.candidates = append(d.candidates, candidate{n, i})
+		d.candidates = append(d.candidates, candidate{
+			n:         n,
+			tabIndex:  i,
+			tab:       isTab(n),
+			radio:     d.isRadio(n),
+			menuItem:  isMenuItem(n),
+			autofocus: has(n, "autofocus"),
+		})
 	}
 	return true
 }
 
-// autofocus gives the focus to the first target with autofocus, in tree
+// autofocus gives the focus to the first of targets, those with autofocus in tree
 // order, when nothing has it, as HTML does when a page loads. Each such
 // element gets that one chance, when it first becomes a target, so one
 // left by the player never takes the focus back.
-func (d *Document) autofocus(targets []control.Target[*Node]) {
-	for _, t := range targets {
-		n := t.Key
-		if d.autofocused[n] || !has(n, "autofocus") {
+func (d *Document) autofocus(targets []*Node) {
+	for _, n := range targets {
+		if dom.Data(n).Autofocused() {
 			continue
 		}
-		if d.autofocused == nil {
-			d.autofocused = map[*Node]bool{}
-		}
-		d.autofocused[n] = true
+		dom.Data(n).SetAutofocused(true)
 		if d.focused() == nil {
 			d.focus.Set(n, true)
 		}
@@ -688,6 +698,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 			d.dispatch(w, e)
 		}
 	}
+	clear(d.events)
 	d.events = d.events[:0]
 	if d.releasing {
 		d.capture, d.releasing = nil, false
@@ -785,8 +796,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 	if e.Has(control.Input) {
 		d.events = append(d.events, Edited{n})
 		d.typing = n
-		d.used(n, edited)
-		d.uses[n] &^= set
+		use(n, edited, set)
 		if v, _ := n.Attr("dir"); strings.EqualFold(v, "auto") {
 			dom.Invalidate(n, "[dir")
 		}
@@ -796,11 +806,11 @@ func (d *Document) fire(n *Node, e control.Events) {
 	}
 	if e.Has(control.Changed) {
 		d.events = append(d.events, Changed{n})
-		d.used(n, changed)
+		use(n, changed, 0)
 	}
 	if e.Has(control.Submitted) {
 		d.events = append(d.events, Submitted{n})
-		d.used(n, changed)
+		use(n, changed, 0)
 		if n.Tag() == dom.Input || editsLine(n) {
 			defer d.implicitSubmit(n)
 		}
@@ -1549,8 +1559,8 @@ func (d *Document) controlParts(at geom.Vec2) {
 // selectOpen reports whether a select shows its list, the only time the
 // pointer can be over one of its options.
 func (d *Document) selectOpen() bool {
-	for _, m := range d.machines {
-		if s, ok := m.(*control.Select); ok && s.Open {
+	for _, n := range d.controls {
+		if s, ok := dom.Data(n).Control().(*control.Select); ok && s.Open {
 			return true
 		}
 	}
@@ -2059,6 +2069,8 @@ func (d *Document) states() {
 	for _, n := range d.within {
 		add(n)
 	}
+	forgetPast(d.within)
+	forgetPast(d.stated)
 	d.pin()
 }
 
@@ -2362,7 +2374,7 @@ func (d *Document) reveal(n *Node, start bool) {
 	}
 	var moves []move
 	m := b.Style.Snap.Margin
-	for _, s := range scrollContainers(b.Parent) {
+	for _, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)
 		r = geom.Rect{X: r.X - m.Left.At(0), Y: r.Y - m.Top.At(0), W: r.W + m.Left.At(0) + m.Right.At(0),
@@ -2408,22 +2420,6 @@ func nearest(a, al, v, vl float32) float32 {
 		return a + al - (v + vl)
 	}
 	return 0
-}
-
-// scrollContainers are the scroll containers holding b, b included,
-// innermost first.
-func scrollContainers(b *box.Box) []*box.Box {
-	var out []*box.Box
-	for ; b != nil; b = b.Parent {
-		if b.Kind != box.Element && b.Kind != box.Viewport || b.Node == nil || b.Style == nil {
-			continue
-		}
-		o := b.Style.Overflow
-		if scrolls(o.Width) || scrolls(o.Height) {
-			out = append(out, b)
-		}
-	}
-	return out
 }
 
 func scrolls(o computed.Overflow) bool { return o == computed.Scroll || o == computed.OverflowAuto }

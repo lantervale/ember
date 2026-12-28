@@ -35,7 +35,7 @@ Then `go run .` opens the window.
 
 ## The first screen
 
-A Document draws only what its program tells it to: `ui.Defaults` names the three sets that say what elements look like (the elements' own, the kit's, the controls'), and `kit.Theme()` gives the kit its colours. The kit's `Panel`, `Column`, `Row`, `Label`, `TextInput` and `Button` build the nodes, children as arguments, and `kit.Gap` and `kit.Padding` space them. A callback is given to the node with `ui.OnClick` or `ui.OnSubmit`; the field takes the focus at the start with `ui.Attr("autofocus", "")`, so a person can type at once.
+`kit.NewDocument` makes the Document with the look a program of the kit starts from: the three sets that say what elements look like (the elements' own, the kit's, the controls'), and the kit's colours. A Document made with `ui.NewDocument` draws only what its program tells it to, and the program names those sets itself with `ui.Defaults` ([The Document](../05-ui/01-document.md)). The kit's `Panel`, `Column`, `Row`, `Label`, `TextInput` and `Button` build the nodes, children as arguments, and `kit.Gap` and `kit.Padding` space them. A callback is given to the node with `ui.OnClick` or `ui.OnSubmit`; the field takes the focus at the start with `ui.Attr("autofocus", "")`, so a person can type at once.
 
 ## Style in Go
 
@@ -49,7 +49,7 @@ The test builds the same screen in a window with no display, plays a person typi
 
 [main_test.go](../../examples/61-first-screen/main_test.go)
 
-`go test .` runs it. [Testing UI](../05-ui/09-walkthroughs/08-testing-ui.md) goes further.
+Save it beside `main.go`, as `main_test.go`, and `go test .` runs it. [Testing UI](../05-ui/09-walkthroughs/08-testing-ui.md) goes further.
 
 ## Try it
 

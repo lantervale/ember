@@ -23,7 +23,7 @@ func thumbnailsLook() []rule {
 			style.Padding(style.Px(6)),
 			style.OverflowY(style.OverflowAuto),
 			style.MinHeight(style.Px(0)),
-			style.BackgroundColor(style.Hex("#1f1b18")),
+			style.BackgroundColor(style.Var(WellColor)),
 			style.Border(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),
 			style.BorderRadius(style.Px(6)),
 			style.Color(style.Var(LightTextColor)),

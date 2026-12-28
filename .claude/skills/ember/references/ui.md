@@ -9,16 +9,17 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 | a Document | `ui.NewDocument(opts ...ui.DocumentOption) *ui.Document` |
 | ember's look (kit components need it) | `kit.Theme() ui.DocumentOption` |
 | the kit in other colours | `style.Set(kit.AccentColor, style.Hex("#8cc7f2"))` in a rule of `ui.Styles` or in `ui.Styled`: `kit.PanelColor`, `BorderColor`, `LightTextColor`, `MutedColor`, `AccentColor`, `HoverColor`, `ActiveColor`, `WindowColor`, `WindowBarColor`, `WindowEdgeColor`, `ButtonColor` (and `ButtonTextColor`, `ButtonHoverColor`, `ButtonHoverTextColor`, `ButtonActiveColor`, `ButtonActiveTextColor`, `ButtonTextShadowColor`), `DisabledColor`; `FontSize` and `LightTextColor` on the root. Variables, not `style.AccentColor`'s property |
-| what elements look like before any sheet | `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document has only those it is given (decision 0305): with none every element is an inline line of text, and `Warnings` says so. A test with a set of its own gives `html.Defaults()` first; `html.Controls()` without it panics |
+| what elements look like before any sheet | `kit.NewDocument(options…)` gives it; with `ui.NewDocument` it is `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document has only those it is given (decision 0305): with none every element is an inline line of text, and `Warnings` says so. A test with a set of its own gives `html.Defaults()` first; `html.Controls()` without it panics |
 | the program's own look, in Go | `ui.Styles(sheets ...style.Stylesheet) ui.DocumentOption`: beats every set of `ui.Defaults` whatever the weight, stands with `css.CSS` and `css.Stylesheet` in the order given (decision 0307); each from `style.Sheet(name, style.Rule(subject, settings...), ...)` |
 | a sheet written in the code | `css.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
 | a CSS file, with its fonts | `css.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
 | a font file, without a text sheet | `ui.FontFace(family string, files fs.FS, file string) ui.DocumentOption`, then `style.FontFamily(family)`; a missing file is a warning |
 | pictures for `url()` and `img` | `ui.Images(fsys fs.FS) ui.DocumentOption` |
 | sheets an `@import` names | `css.FetchSheets(fetch css.SheetFetcher) ui.DocumentOption`: `func(url, sheet string) ([]byte, error)`, called off the frame, each sheet spliced where its import stands (media, `layer()`); `web.Sheets(base string)` fetches over HTTP; a `Stylesheet`'s imports are read from its `fsys` first; `doc.SheetsLoading()` |
-| pictures no file system holds | `ui.FetchImages(fetch ui.ImageFetcher) ui.DocumentOption`: `func(url string) ([]byte, error)`, called off the frame; `web.Images(base string)` (package `ui/web`) fetches over HTTP and adds JPEG and GIF |
+| pictures no file system holds | `ui.FetchImages(fetch ui.ImageFetcher) ui.DocumentOption`: `func(url string, modifiers ui.RequestModifiers) ([]byte, error)`, called off the frame, the modifiers a `url()`'s `cross-origin()`, `referrer-policy()` and `integrity()`, zero for none; `web.Images(base string)` (package `ui/web`) fetches over HTTP and adds JPEG and GIF |
 | SVG pictures in `img` and `url()` | `import _ "github.com/lantervale/ember/ui/svg"`: sized as Chrome sizes them (width and height, a view box alone, neither), rasterised at the size shown times the pixel ratio; text, clip-path, masks, filters and patterns are not drawn and go to `doc.Warnings()` naming the file |
 | user scrolls that move at once instead of gliding | `ui.InstantScrolls() ui.DocumentOption`, `doc.InstantScrolls()`, `doc.SetInstantScrolls(on)`: by default the wheel's notches, the keys and a track click glide as Chrome's (a notch up to 12 frames, a key 9); a trackpad (`win.Input().WheelPrecise()`) always moves at once; tests reading a scroll the next frame set it or run the glide out |
+| animated pictures played normally, once, or never | `ui.AnimatedPictures(play ui.PicturePlay) ui.DocumentOption`, `doc.AnimatedPictures()`, `doc.SetAnimatedPictures(play)`: `ui.PlayNormally` (the default, as the file says), `ui.PlayOnce` (rests on the last frame), `ui.PlayNever` (the first frame, no frame asked); the window's Document rules its iframes |
 | scrollbars over the content, taking no room | `ui.OverlayScrollbars() ui.DocumentOption`, `doc.OverlayScrollbars()`: every scroller of the Document; classic bars (a 15-point gutter) are the default |
 | a page taller than its window that scrolls | `ui.ScrollingViewport() ui.DocumentOption`, `doc.ScrollingViewport()`: the viewport scrolls as a browser's (`html` as high as the page, `position: fixed` stays put, `html { overflow: hidden }` stops it); off by default, a game's screen never scrolls as a whole; `doc.ScrollIntoView(n)` shows an element by the least scroll, `doc.ScrollToStart(n)` puts it at the top of its scrollers, `doc.Scroll(n) geom.Vec2` and `doc.SetScroll(n, off geom.Vec2)` read and set a scroller's offset (the viewport's on `doc.HTML()`) |
 | a page written for browsers | `ui.BrowserSheets() ui.DocumentOption`, `doc.BrowserSheets()`: sheets and style attributes read as Chrome reads them (`-webkit-` aliases, other engines' names dropped in silence, `@supports` answered, `@layer`, `box-sizing: content-box`), a `role` gives no behaviour and no look, and ui's own `data-` attributes (`data-window-bar`, `data-shortcodes`…) do nothing; off by default, never for a game's own sheet, whose warnings it hides |
@@ -42,7 +43,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `html.Div`, `Section`, `Header
 | `ui.Text(s)` | a text child |
 | `css.Style(text)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
 | `ui.Styled(style.Width(style.Px(120)), ...)` | the element's own style without CSS text; of it and the attribute, the last written wins |
-| `ui.Styled(button)`, with `var button = style.New(style.Width(…), style.When(style.Hovered, …), …)` | a style many elements share, made once in a package variable; the later wins, so the states come last. `style.When` takes `style.Hovered`, `Pressed`, `FocusShown`, `Disabled`, `First`, `Last`, `Even`, `style.Attribute(name, value)`, or `style.Parent(condition)`: the same asked of the element directly above |
+| `ui.Styled(button)`, with `var button = style.New(style.Width(…), style.When(style.Hovered, …), …)` | a style many elements share, made once in a package variable; the later wins, so the states come last. `style.When` takes `style.Hovered`, `Pressed`, `FocusShown`, `Focused`, `Checked`, `Disabled`, `First`, `Last`, `Even`, `style.Attribute(name, value)`, or `style.Parent(condition)`: the same asked of the element directly above. `style.Placeholder(style.Color(…))` in it is for the text an empty field shows |
 | `ui.BaseStyle(button)` | the same as the look a control is made with: any rule, class or `ui.Styled` of the program wins over it (decision 0321) |
 | `ui.Attr(name, value)`, `ui.Type(t)`, `ui.Value(v)`, `ui.Placeholder(s)`, `ui.For(id)` | attributes |
 | `ui.Checked(on)`, `ui.Open()`, `ui.Disabled()`, `ui.Selected()`, `ui.Draggable()`, `ui.TabIndex(i)` | flags |
@@ -202,7 +203,6 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
@@ -281,13 +281,7 @@ type HUD struct {
 }
 
 func newHUD(game *Lights) *HUD {
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(page()),
 	)
 

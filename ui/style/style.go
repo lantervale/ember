@@ -48,6 +48,11 @@ const (
 	// FocusShown is the element the keyboard is on, where that shows: after Tab or an
 	// arrow, not after a click on a button.
 	FocusShown = State(dom.FocusVisible)
+	// Focused is the element the keyboard is on, however it got there: a field after a
+	// click in it too.
+	Focused = State(dom.Focus)
+	// Checked is a check or a switch that is on, or the option of a group that is chosen.
+	Checked = State(dom.Checked)
 	// Disabled is a control that takes no input.
 	Disabled = State(dom.Disabled)
 )
@@ -120,4 +125,20 @@ func matching(s selectors.Selector) rules.Condition {
 // One When in another asks for both.
 func When(condition Condition, parts ...Part) Part {
 	return rules.While(condition.condition(), parts...)
+}
+
+// Placeholder is parts for the text an empty field shows (ui.Placeholder), in place of the
+// field itself: its Color and its Opacity, which are all it takes. When goes round it:
+//
+//	var field = style.New(
+//		style.Placeholder(
+//			style.Color(grey),
+//		),
+//		style.When(
+//			style.Focused,
+//			style.Placeholder(style.Color(black)),
+//		),
+//	)
+func Placeholder(parts ...Part) Part {
+	return rules.OfPart(rules.PlaceholderPart, parts...)
 }

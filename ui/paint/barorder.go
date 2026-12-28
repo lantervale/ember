@@ -290,6 +290,19 @@ func (p *painter) takeBars(scrollers []entry, alpha float32) []entry {
 	return own
 }
 
+// barsApart is scrollers, those of the pass of root, without root itself, then root alone:
+// its bars lie over all the pass draws, the others' under the positioned boxes, which may
+// cover them.
+func barsApart(scrollers []entry, root *box.Box) ([]entry, []entry) {
+	at := slices.IndexFunc(scrollers, func(s entry) bool { return s.b == root })
+	if at < 0 {
+		return scrollers, nil
+	}
+	others := slices.Concat(scrollers[:at], scrollers[at+1:])
+
+	return others, scrollers[at : at+1]
+}
+
 // barsAfter draws the bars that come after the entry at, in their turn.
 func (p *painter) barsAfter(at int) {
 	o := p.barOrder

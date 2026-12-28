@@ -55,7 +55,6 @@ type validity struct {
 	// forms are the forms and fieldsets the last walk of the tree found,
 	// in tree order.
 	forms []*Node
-	uses  map[*Node]fieldUse
 	// patterns are the pattern attributes compiled, nil for one
 	// JavaScript refuses or package pattern does not read, which then
 	// constrains nothing.
@@ -65,13 +64,13 @@ type validity struct {
 	defaults map[*Node]bool
 }
 
-// used notes that the player did u to the field n.
-func (d *Document) used(n *Node, u fieldUse) {
-	if d.uses == nil {
-		d.uses = map[*Node]fieldUse{}
-	}
-	d.uses[n] |= u
+// use notes that did was done to the field n, which undid what undone says.
+func use(n *Node, did, undone fieldUse) {
+	data := dom.Data(n)
+	data.SetUses(data.Uses()&^uint8(undone) | uint8(did))
 }
+
+func usesOf(n *Node) fieldUse { return fieldUse(dom.Data(n).Uses()) }
 
 // validate gives the controls, forms and fieldsets the states of their
 // values: :valid and :invalid by constraint validation as Chrome runs it,
@@ -85,7 +84,7 @@ func (d *Document) validate() {
 	clear(d.invalid)
 	clear(d.defaults)
 	for _, n := range d.controls {
-		if r, ok := d.machines[n].(*control.Radio); ok {
+		if r, ok := dom.Data(n).Control().(*control.Radio); ok {
 			if has(n, "name") {
 				k := radioKeyOf(n)
 				g := d.groups[k]
@@ -95,7 +94,7 @@ func (d *Document) validate() {
 		}
 	}
 	for _, n := range d.controls {
-		s := d.fieldStates(n, d.machines[n], d.groupOf)
+		s := d.fieldStates(n, dom.Data(n).Control(), d.groupOf)
 		if s&dom.Invalid != 0 {
 			for p := n.Parent(); p != nil; p = p.Parent() {
 				d.invalid[p] = p.Tag() != dom.Form || d.invalid[p]
@@ -174,7 +173,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 		return s
 	}
 	valid, invalid := dom.Valid, dom.Invalid
-	if d.uses[n]&changed != 0 {
+	if usesOf(n)&changed != 0 {
 		valid, invalid = valid|dom.UserValid, invalid|dom.UserInvalid
 	}
 	if d.mismatch(n, m, kind, group) {
@@ -242,7 +241,7 @@ func (d *Document) mismatch(n *Node, m any, kind string, group func(*Node) radio
 // is too short or too long since the player edited it, or breaks its
 // type or its pattern.
 func (d *Document) textMismatch(n *Node, t *control.Text, kind string) bool {
-	if d.uses[n]&edited != 0 && (n.Behaviour() == dom.EditText || patterned(kind)) {
+	if usesOf(n)&edited != 0 && (n.Behaviour() == dom.EditText || patterned(kind)) {
 		size := 0
 		for _, r := range t.Editor.Runes() {
 			size += utf16.RuneLen(r)
@@ -267,7 +266,7 @@ func (d *Document) textMismatch(n *Node, t *control.Text, kind string) bool {
 				values[i] = strings.TrimSpace(values[i])
 			}
 		}
-		if d.uses[n]&set == 0 {
+		if usesOf(n)&set == 0 {
 			for i, v := range values {
 				values[i] = asciiEmail(v)
 			}
@@ -405,7 +404,7 @@ var fieldsetted = []dom.Tag{dom.Input, dom.Fieldset}
 
 // firstLegend is the fieldset f's first legend child.
 func firstLegend(f *Node) *Node {
-	for _, c := range f.Children() {
+	for c := range dom.ChildrenOf(f) {
 		if c.Tag() == dom.Legend {
 			return c
 		}

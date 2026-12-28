@@ -330,13 +330,7 @@ func TestAGlowIsTwoShadowsWithNoOffset(t *testing.T) {
 }
 
 func TestCSSTextSitsBesideTheSheetsInGo(t *testing.T) {
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(frame()),
 		css.CSS(`.page { display: grid; grid-template-areas: "header header" "side main"; }`),
 	)

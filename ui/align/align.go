@@ -207,7 +207,7 @@ func (c *checker) inRow(n *dom.Node) bool {
 // those of the rows in it counting as its own, and its baselines.
 func (c *checker) row(n *dom.Node) {
 	var kids []child
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		if k.IsText() {
 			continue
 		}
@@ -218,7 +218,7 @@ func (c *checker) row(n *dom.Node) {
 	var controls []child
 	var gather func(n *dom.Node)
 	gather = func(n *dom.Node) {
-		for _, k := range n.Children() {
+		for k := range dom.ChildrenOf(n) {
 			if k.IsText() {
 				continue
 			}
@@ -519,7 +519,7 @@ func isGrid(b *box.Box) bool {
 // row so far, so a cell spanning rows joins only the first.
 func (c *checker) grid(n *dom.Node) {
 	var rowCells []child
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		if k.IsText() {
 			continue
 		}
@@ -559,7 +559,7 @@ func (c *checker) outside(n *dom.Node, b *box.Box) bool {
 
 // ownsText reports whether n holds text other than white space itself.
 func ownsText(n *dom.Node) bool {
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		if k.IsText() && strings.TrimSpace(k.Text()) != "" {
 			return true
 		}

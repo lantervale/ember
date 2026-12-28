@@ -33,18 +33,18 @@ type Sorted struct {
 	Descending bool
 }
 
+// rowOrder is a grid's own order of two rows by a column.
+type rowOrder func(a, b *Node, column int, descending bool) int
+
 // SortBy has the grid sort its rows by compare in place of the default,
 // told the column and the direction, which it applies itself (so a file
 // list keeps its folders first both ways); nil goes back to the default.
 func (d *Document) SortBy(grid *Node, compare func(a, b *Node, column int, descending bool) int) {
-	if d.sorts == nil {
-		d.sorts = map[*Node]func(a, b *Node, column int, descending bool) int{}
-	}
 	if compare == nil {
-		delete(d.sorts, grid)
+		dom.Data(grid).SetOrder(nil)
 		return
 	}
-	d.sorts[grid] = compare
+	dom.Data(grid).SetOrder(rowOrder(compare))
 }
 
 // doubleClick is how close, in seconds, two clicks on a row activate it.
@@ -79,7 +79,7 @@ func holdsTitles(row *Node) bool {
 	}
 
 	cells := 0
-	for _, cell := range row.Children() {
+	for cell := range dom.ChildrenOf(row) {
 		if cell.IsText() {
 			continue
 		}
@@ -257,7 +257,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 		return !n.IsText()
 	})
 	sorted := slices.Clone(gridRows(grid))
-	compare := d.sorts[grid]
+	compare, _ := dom.Data(grid).Order().(rowOrder)
 	slices.SortStableFunc(sorted, func(a, b *Node) int {
 		if compare != nil {
 			return compare(a, b, column, descending)
@@ -279,7 +279,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 // cell's place in its own row.
 func cellIndex(n *Node) int {
 	i := 0
-	for _, c := range n.Parent().Children() {
+	for c := range dom.ChildrenOf(n.Parent()) {
 		if c == n {
 			return i
 		}
@@ -304,7 +304,7 @@ func colspan(c *Node) int {
 // spanning it, else its text.
 func sortKey(row *Node, col int) string {
 	i := 0
-	for _, c := range row.Children() {
+	for c := range dom.ChildrenOf(row) {
 		if c.IsText() {
 			continue
 		}
@@ -340,7 +340,7 @@ func selectedRow(grid *Node) int {
 
 // firstCellText is how automation names a row: its first cell's text.
 func firstCellText(row *Node, text func(*Node) string) string {
-	for _, c := range row.Children() {
+	for c := range dom.ChildrenOf(row) {
 		if !c.IsText() {
 			return strings.TrimSpace(say(c, text))
 		}
@@ -368,7 +368,7 @@ func (d *Document) revealRow(grid, row *Node) {
 		}
 		return !n.IsText()
 	})
-	for i, s := range scrollContainers(b.Parent) {
+	for i, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)
 		if i == 0 {

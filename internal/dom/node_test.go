@@ -68,6 +68,7 @@ func TestSettersMarkOnlyRealChanges(t *testing.T) {
 	n.SetAttr("type", "text")
 	n.AddClass("a")
 	n.SetState(Hover, true)
+	n.SetAttr("style", "")
 	clean(n)
 	n.SetAttr("type", "text")
 	n.AddClass("a")
@@ -82,7 +83,7 @@ func TestAttrReadsIDClassAndStyleToo(t *testing.T) {
 	n.SetAttr("class", "a  b")
 	n.SetAttr("style", "width: 4px")
 	n.SetAttr("type", "checkbox")
-	for name, want := range map[string]string{"id": "solid", "class": "a b", "style": "width: 4px", "type": "checkbox"} {
+	for name, want := range map[string]string{"id": "solid", "class": "a  b", "style": "width: 4px", "type": "checkbox"} {
 		v, ok := n.Attr(name)
 		assert.True(t, ok, name)
 		assert.Equal(t, want, v, name)

@@ -110,7 +110,7 @@ func wellFormed(table *dom.Node) bool {
 		if !isPart {
 			return false
 		}
-		for _, child := range n.Children() {
+		for child := range dom.ChildrenOf(n) {
 			whole = whole && slices.Contains(wanted, partTag(child))
 		}
 

@@ -14,37 +14,32 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// Attr is one attribute, kept in the order it was set.
-type Attr struct{ Name, Value string }
-
 // Node is an element or a text node.
 type Node struct {
 	tag Tag
 	// behaviour is what the element was given to do, NoBehaviour for its
 	// tag's own (Behaviour).
 	behaviour Behaviour
-	// name is an Unknown element's own tag name, in lower case.
-	name    string
-	text    string
-	id      string
-	classes []string
-	attrs   []Attr
-	// idHash, classHashes and attrHashes are NameHash of the id, of each
-	// class and of each attribute's name, kept beside them for the
-	// cascade's buckets.
-	idHash      uint32
-	classHashes []uint32
-	attrHashes  []uint32
-	style       string
-	state       State
-	parent      *Node
-	children    []*Node
-	pipe        Pipeline
 	// gen is set on a generated node (NewGenerated).
 	gen Pseudo
 	// exactNames is set where the case of the element's attributes' names
 	// counts (ExactNames).
 	exactNames bool
+	state      State
+	// idHash is NameHash of the id, for the cascade's buckets.
+	idHash uint32
+	count  int32
+	// text is a text node's, and an Unknown element's own tag name, in lower case.
+	text string
+	// attrs are the attributes as written, and classes those in the class attribute: see
+	// attributes.go.
+	attrs   []Attribute
+	classes []Class
+	parent  *Node
+	// first, next and before link the children, and count is how many n has: see
+	// children.go.
+	first, next, before *Node
+	pipe                Pipeline
 }
 
 // NewElement is an element of tag with no attributes or children; an svg
@@ -76,7 +71,7 @@ func (n *Node) SetExactNames(exact bool) {
 // case, matched by a type selector of that name.
 func NewNamedElement(name string) *Node {
 	n := NewElement(Unknown)
-	n.name = strings.ToLower(name)
+	n.text = strings.ToLower(name)
 	return n
 }
 
@@ -84,7 +79,7 @@ func NewNamedElement(name string) *Node {
 // Unknown element's own; "#text" for a text node.
 func (n *Node) TagName() string {
 	if n.tag == Unknown {
-		return n.name
+		return n.text
 	}
 	return n.tag.String()
 }
@@ -94,22 +89,11 @@ func NewText(s string) *Node {
 	return &Node{tag: TextTag, text: s, pipe: Pipeline{Dirty: DirtyStyle}}
 }
 
-func (n *Node) Tag() Tag          { return n.tag }
-func (n *Node) IsText() bool      { return n.tag == TextTag }
-func (n *Node) ID() string        { return n.id }
-func (n *Node) Classes() []string { return n.classes }
-func (n *Node) Attrs() []Attr     { return n.attrs }
+func (n *Node) Tag() Tag     { return n.tag }
+func (n *Node) IsText() bool { return n.tag == TextTag }
 
-// IDHash, ClassHashes and AttrHashes are NameHash of the id, of each
-// class and of each attribute's name, in their order; IDHash says
-// nothing of an element without an id.
-func (n *Node) IDHash() uint32        { return n.idHash }
-func (n *Node) ClassHashes() []uint32 { return n.classHashes }
-func (n *Node) AttrHashes() []uint32  { return n.attrHashes }
-func (n *Node) Style() string         { return n.style }
-func (n *Node) State() State          { return n.state }
-func (n *Node) Parent() *Node         { return n.parent }
-func (n *Node) Children() []*Node     { return n.children }
+func (n *Node) State() State  { return n.state }
+func (n *Node) Parent() *Node { return n.parent }
 
 // Box is the element's border box after the last layout, in the
 // document's space, the rectangle Chrome's getBoundingClientRect gives:
@@ -130,8 +114,6 @@ func (n *Node) Box() geom.Rect {
 // options.
 func (n *Node) Apply(parent *Node) { parent.Append(n) }
 
-func (n *Node) HasClass(c string) bool { return slices.Contains(n.classes, c) }
-
 // Text is a text node's text, or the text of an element's subtree.
 func (n *Node) Text() string {
 	if n.tag == TextTag {
@@ -145,32 +127,6 @@ func (n *Node) Text() string {
 		return true
 	})
 	return b.String()
-}
-
-// Attr is an attribute's value, with id, class and style among them.
-func (n *Node) Attr(name string) (string, bool) {
-	switch name {
-	case idAttr:
-		return n.id, n.id != ""
-	case classAttr:
-		return strings.Join(n.classes, " "), len(n.classes) > 0
-	case styleAttr:
-		return n.style, n.style != ""
-	}
-	for _, a := range n.attrs {
-		if a.Name == name {
-			return a.Value, true
-		}
-	}
-	return "", false
-}
-
-// Index is the node's place among its parent's children, -1 without one.
-func (n *Node) Index() int {
-	if n.parent == nil {
-		return -1
-	}
-	return slices.Index(n.parent.children, n)
 }
 
 // ListBox reports a select shown as a listbox, its options rows of the
@@ -225,7 +181,7 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 	var group *Node
 	var visit func(d *Node)
 	visit = func(d *Node) {
-		for _, c := range d.children {
+		for c := range ChildrenOf(d) {
 			switch {
 			case c.Behaviour() == Choice:
 			case c.Behaviour() == Offered:
@@ -249,7 +205,7 @@ func (n *Node) Walk(fn func(*Node) bool) {
 	if !fn(n) {
 		return
 	}
-	for _, c := range n.children {
+	for c := range ChildrenOf(n) {
 		c.Walk(fn)
 	}
 }
@@ -269,125 +225,15 @@ func (n *Node) SetText(s string) {
 		}
 		return
 	}
-	if len(n.children) == 1 && n.children[0].tag == TextTag {
-		n.children[0].SetText(s)
+	if n.count == 1 && n.first.tag == TextTag {
+		n.first.SetText(s)
 		return
 	}
-	for _, c := range n.children {
+	for c := range ChildrenOf(n) {
 		c.leaves(n)
-		c.parent, c.pipe.Placed = nil, nil
+		n.unlink(c)
 	}
-	n.children = nil
 	n.Append(NewText(s))
-}
-
-// IDChanged and ClassChanged are what an id's or a class's change notes
-// in Changed besides its value, for the selectors that read the
-// attribute as a string ([id^=…], [class~=…]).
-const (
-	IDChanged    = "[id"
-	ClassChanged = "[class"
-)
-
-func (n *Node) SetID(id string) {
-	if n.id != id {
-		n.changed("#"+n.id, "#"+id, IDChanged)
-		n.id = id
-		n.idHash = NameHash('i', id)
-		n.mark(DirtyStyle | DirtyTree)
-	}
-}
-
-// The attributes kept in fields of their own.
-const (
-	idAttr    = "id"
-	classAttr = "class"
-	styleAttr = "style"
-)
-
-// SetAttr sets an attribute; id, class and style go to their own fields.
-func (n *Node) SetAttr(name, value string) {
-	switch name {
-	case idAttr:
-		n.SetID(value)
-		return
-	case classAttr:
-		now := strings.Fields(value)
-		for _, c := range n.classes {
-			if !slices.Contains(now, c) {
-				n.changed("."+c, ClassChanged)
-			}
-		}
-		for _, c := range now {
-			if !slices.Contains(n.classes, c) {
-				n.changed("."+c, ClassChanged)
-			}
-		}
-		n.classes = now
-		n.classHashes = classHashesOf(now)
-		n.mark(DirtyStyle | DirtyTree)
-		return
-	case styleAttr:
-		n.setStyle(value)
-		return
-	}
-	n.setAttr(name, value, DirtyStyle|DirtyTree|DirtyLayout)
-}
-
-// SetSelectorAttr sets on n an attribute that only selectors read, as the
-// Document's own data-input-device: n is styled again, and what reads it
-// below, and laid out only where a style then changed.
-func SetSelectorAttr(n *Node, name, value string) {
-	n.setAttr(name, value, DirtyStyle|DirtyTree)
-}
-
-func (n *Node) setAttr(name, value string, dirty Dirty) {
-	for i, a := range n.attrs {
-		if a.Name == name {
-			if a.Value != value {
-				n.attrs[i].Value = value
-				n.changed("[" + name)
-				n.mark(dirty)
-			}
-			return
-		}
-	}
-	n.attrs = append(n.attrs, Attr{name, value})
-	n.attrHashes = append(n.attrHashes, NameHash('a', name))
-	n.changed("[" + name)
-	n.mark(dirty)
-}
-
-// RemoveAttr takes an attribute away. What a program gave the element typed stays when its
-// style attribute goes (SetStyled).
-func (n *Node) RemoveAttr(name string) {
-	switch name {
-	case idAttr, classAttr, styleAttr:
-		n.SetAttr(name, "")
-		return
-	}
-
-	i := slices.IndexFunc(n.attrs, func(a Attr) bool { return a.Name == name })
-	if i >= 0 {
-		n.attrs = slices.Delete(n.attrs, i, i+1)
-		n.attrHashes = slices.Delete(n.attrHashes, i, i+1)
-		n.changed("[" + name)
-		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
-	}
-}
-
-// setStyle replaces the text of the style attribute, for SetAttr. It wins over the typed
-// declarations (SetStyled) written before it on a property both give, even
-// when the text is the one it had.
-func (n *Node) setStyle(css string) {
-	overTyped := n.pipe.BeforeText() < n.pipe.StyledCount()
-	if n.style == css && !overTyped {
-		return
-	}
-
-	n.style = css
-	n.pipe.SetStyled(n.pipe.Styled(), n.pipe.StyledCount(), n.pipe.StyledCount())
-	n.mark(DirtyStyle)
 }
 
 // SetStyled replaces the count declarations n is given typed, beside its style
@@ -396,24 +242,6 @@ func (n *Node) setStyle(css string) {
 func (n *Node) SetStyled(declarations any, count, beforeText int) {
 	n.pipe.SetStyled(declarations, int32(count), int32(beforeText)) //nolint:gosec // one a property at most
 	n.mark(DirtyStyle)
-}
-
-func (n *Node) AddClass(c string) {
-	if !n.HasClass(c) {
-		n.classes = append(n.classes, c)
-		n.classHashes = append(n.classHashes, NameHash('c', c))
-		n.changed("."+c, ClassChanged)
-		n.mark(DirtyStyle | DirtyTree)
-	}
-}
-
-func (n *Node) RemoveClass(c string) {
-	if i := slices.Index(n.classes, c); i >= 0 {
-		n.classes = slices.Delete(n.classes, i, i+1)
-		n.classHashes = slices.Delete(n.classHashes, i, i+1)
-		n.changed("."+c, ClassChanged)
-		n.mark(DirtyStyle | DirtyTree)
-	}
 }
 
 // SetState turns the pseudo-classes in f on or off.
@@ -436,7 +264,7 @@ func (n *Node) SetState(f State, on bool) {
 //
 // It panics when a child is nil, n itself or a node that holds n.
 func (n *Node) Append(children ...*Node) {
-	n.moved(len(n.children))
+	n.moved(int(n.count))
 	for i, c := range children {
 		if c == nil {
 			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is nil", n.TagName(), i+1, len(children)))
@@ -449,7 +277,7 @@ func (n *Node) Append(children ...*Node) {
 				n.TagName(), i+1, len(children), c.TagName()))
 		}
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
-			body := n.lastChild()
+			body := LastChild(n)
 			if body == nil || body.tag != wrap {
 				body = NewElement(wrap)
 				n.Append(body)
@@ -460,8 +288,7 @@ func (n *Node) Append(children ...*Node) {
 		if c.parent != nil {
 			c.parent.Remove(c)
 		}
-		c.parent = n
-		n.children = append(n.children, c)
+		n.linkLast(c)
 		c.enters(n)
 		c.mark(DirtyStyle)
 	}
@@ -493,31 +320,28 @@ func impliedIn(parent, child Tag) (Tag, bool) {
 	return 0, false
 }
 
-func (n *Node) lastChild() *Node {
-	if len(n.children) == 0 {
-		return nil
-	}
-	return n.children[len(n.children)-1]
-}
-
 // Remove takes a child out.
 func (n *Node) Remove(c *Node) {
-	if i := slices.Index(n.children, c); i >= 0 {
-		n.moved(i)
-		n.children = slices.Delete(n.children, i, i+1)
-		c.leaves(n)
-		c.parent, c.pipe.Placed = nil, nil
-		n.changed(Children)
-		n.mark(DirtyTree | DirtyLayout)
-		n.settle()
+	if c == nil || c.parent != n || !IsChild(c) {
+		return
 	}
+
+	n.moved(c.place())
+	c.leaves(n)
+	n.unlink(c)
+	n.changed(Children)
+	n.mark(DirtyTree | DirtyLayout)
+	n.settle()
 }
 
 // settle keeps Empty in n's state as its children have it, flagging n
 // DirtyState alone when that changes: its own style is redone only where
 // a selector reads :empty.
 func (n *Node) settle() {
-	empty := !slices.ContainsFunc(n.children, func(c *Node) bool { return c.tag != TextTag || c.text != "" })
+	empty := true
+	for c := n.first; c != nil && empty; c = c.next {
+		empty = c.tag == TextTag && c.text == ""
+	}
 	if empty != n.state.Has(Empty) {
 		n.state ^= Empty
 		n.mark(DirtyState)

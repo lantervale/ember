@@ -27,6 +27,8 @@ d.SetValue(volume, "40")
 | `ui.Edited{Node}` | each value while dragged, clicked or stepped by the arrow keys |
 | `ui.Changed{Node}` | a drag released on a new value, a click, an arrow key, automation's set |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. Its track is drawn from `kit.TrackColor`, its fill and its thumb from `kit.AccentColor`.
+
 | CSS | |
 |---|---|
 | `.kit-slider` | track (`background-color`), fill and thumb (`accent-color`), with `:focus-visible`; an element of its own, `kit-range`, which a rule for `input` doesn't reach |

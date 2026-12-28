@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -79,6 +80,46 @@ N:where([a\:b="c"]):where(:nth-child(2n)) { width: 3px }`
 	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
 }
 
+// A state the export does not know would be left out, and its part hold always.
+func TestEveryStateABaseStyleAsksTravels(t *testing.T) {
+	t.Parallel()
+	for state, asked := range map[style.State]string{
+		style.Hovered:    ":is(:hover, [data-ember-hover])",
+		style.Pressed:    ":is(:active, [data-ember-active])",
+		style.FocusShown: ":is(:focus-visible, [data-ember-focus-visible])",
+		style.Focused:    ":is(:focus, [data-ember-focus])",
+		style.Disabled:   ":is(:disabled, [data-ember-disabled])",
+		style.Checked:    ":is(:checked, [data-ember-checked])",
+	} {
+		t.Run(asked, func(t *testing.T) {
+			t.Parallel()
+			asking := style.New(style.When(state, style.Width(style.Px(2))))
+			doc := usual.Document()
+			doc.Body().Append(html.Div(ui.BaseStyle(asking)))
+
+			var page strings.Builder
+			require.NoError(t, export.Write(&page, doc))
+
+			assert.Contains(t, page.String(), "]:where("+asked+") { width: 2px }")
+		})
+	}
+}
+
+func TestAnElementOfHTMLGivenACheckIsWrittenAsItIsNow(t *testing.T) {
+	t.Parallel()
+	on, off := html.Div(ui.Check()), html.Div(ui.Check(), ui.Checked(true))
+	doc := usual.Document()
+	doc.Body().Append(on, off, html.Input(ui.Type("checkbox"), ui.Checked(true)))
+	doc.SetChecked(on, true)
+	doc.SetChecked(off, false)
+	doc.Layout(geom.V2(200, 100))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	assert.Equal(t, 1, strings.Count(page.String(), "data-ember-checked"), "the first alone")
+}
+
 func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {
 	t.Parallel()
 	all := style.Custom("test-export-all", style.Hex("#0000ff"))
@@ -121,4 +162,42 @@ func TestWhatABaseStyleAsksOfTheParentTravelsAsAChild(t *testing.T) {
 	want := `N:where(:first-child):where(*:where([a="b"]) > *) { width: 1px }
 N:where(*:where(*:where(:is(:hover, [data-ember-hover])) > *) > *) { width: 2px }`
 	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
+}
+
+// A placeholder's settings travel as a rule: a base style's under the program's sheets, a
+// field's own over them, as no style attribute can say them.
+func TestAPlaceholdersStyleTravels(t *testing.T) {
+	t.Parallel()
+	faint := style.New(
+		style.Placeholder(style.Color(style.Hex("#ff0000"))),
+		style.When(
+			style.Hovered,
+			style.Placeholder(style.Color(style.Hex("#0000ff"))),
+		),
+	)
+	doc := usual.Document()
+	doc.Body().Append(
+		html.Input(ui.Placeholder("Name"), ui.BaseStyle(faint)),
+		html.Input(ui.Placeholder("Name"), ui.Styled(faint)),
+	)
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	name := regexp.MustCompile(`"\w+"\]`)
+	var travelled []string
+	for line := range strings.Lines(page.String()) {
+		if strings.HasPrefix(line, "[data-ember-") {
+			travelled = append(travelled, strings.TrimSpace(name.ReplaceAllString(line, "N]")))
+		}
+	}
+	want := []string{
+		`[data-ember-base=N]::placeholder { color: rgb(255, 0, 0) }`,
+		`[data-ember-base=N]:where(:is(:hover, [data-ember-hover]))::placeholder { color: rgb(0, 0, 255) }`,
+		`[data-ember-own-parts=N]::placeholder { color: rgb(255, 0, 0) !important }`,
+		`[data-ember-own-parts=N]:where(:is(:hover, [data-ember-hover]))::placeholder { color: rgb(0, 0, 255) !important }`,
+	}
+	assert.Equal(t, want, travelled)
+	_, body, _ := strings.Cut(page.String(), "<body")
+	assert.NotContains(t, body, "style=", "the field itself is given nothing")
 }

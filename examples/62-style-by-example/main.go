@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -56,13 +55,7 @@ func page(shown look, dark bool) *ui.Document {
 		scheme = platform.AppearanceDark
 	}
 
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(frame(), shown.sheet),
 		ui.ColorScheme(scheme),
 	)

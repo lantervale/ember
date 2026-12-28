@@ -73,13 +73,7 @@ Matches Chrome within 0.49% of its pixels (threshold 0.64%).
 <!-- /chrome -->
 
 ```go
-d := ui.NewDocument(
-	ui.Defaults(
-		html.Defaults(),
-		kit.Base(),
-		html.Controls(),
-	),
-	kit.Theme(),
+d := kit.NewDocument(
 	ui.Emoji(set),
 )
 chat := kit.ShortcodeField(kit.TextInput("", ui.Placeholder("Say something")))
