@@ -54,6 +54,20 @@ func (d *Document) resolvedInset(n *Node, name string) (string, bool) {
 	return "", false
 }
 
+// optionLength is the inset, size or margin name of the position option n's anchors
+// placed it by, false where its own declarations stand.
+func (d *Document) optionLength(n *Node, name string) (computed.Length, bool) {
+	if d.tree == nil {
+		return computed.Length{}, false
+	}
+	b := d.tree.Of[n]
+	if b == nil || b.Option == nil {
+		return computed.Length{}, false
+	}
+
+	return b.Option.Length(name)
+}
+
 func sidesOf(s computed.Sides[computed.Length]) [4]computed.Length {
 	return [4]computed.Length{s.Top, s.Right, s.Bottom, s.Left}
 }

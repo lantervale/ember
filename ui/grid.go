@@ -33,18 +33,18 @@ type Sorted struct {
 	Descending bool
 }
 
+// rowOrder is a grid's own order of two rows by a column.
+type rowOrder func(a, b *Node, column int, descending bool) int
+
 // SortBy has the grid sort its rows by compare in place of the default,
 // told the column and the direction, which it applies itself (so a file
 // list keeps its folders first both ways); nil goes back to the default.
 func (d *Document) SortBy(grid *Node, compare func(a, b *Node, column int, descending bool) int) {
-	if d.sorts == nil {
-		d.sorts = map[*Node]func(a, b *Node, column int, descending bool) int{}
-	}
 	if compare == nil {
-		delete(d.sorts, grid)
+		dom.Data(grid).SetOrder(nil)
 		return
 	}
-	d.sorts[grid] = compare
+	dom.Data(grid).SetOrder(rowOrder(compare))
 }
 
 // doubleClick is how close, in seconds, two clicks on a row activate it.
@@ -257,7 +257,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 		return !n.IsText()
 	})
 	sorted := slices.Clone(gridRows(grid))
-	compare := d.sorts[grid]
+	compare, _ := dom.Data(grid).Order().(rowOrder)
 	slices.SortStableFunc(sorted, func(a, b *Node) int {
 		if compare != nil {
 			return compare(a, b, column, descending)

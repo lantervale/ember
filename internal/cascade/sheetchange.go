@@ -120,7 +120,7 @@ func (k *keys) of(n *dom.Node) bool {
 	if k.tags[n.Tag()] || n.ID() != "" && k.ids[n.ID()] || k.root && n.Parent() == nil {
 		return true
 	}
-	if len(k.classes) > 0 && slices.ContainsFunc(n.Classes(), func(c string) bool { return k.classes[c] }) {
+	if len(k.classes) > 0 && slices.ContainsFunc(dom.ClassesOf(n), func(c dom.Class) bool { return k.classes[c.Name] }) {
 		return true
 	}
 	for name := range k.attributes {

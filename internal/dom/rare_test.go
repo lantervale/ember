@@ -17,14 +17,14 @@ import (
 // use goes in rare; one that many use, or that every restyle or layout reads, is a reason
 // to change the figure.
 func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
-	assert.Equal(t, uintptr(352), unsafe.Sizeof(Node{}))
+	assert.Equal(t, uintptr(240), unsafe.Sizeof(Node{}))
 }
 
 // TestTheRarePartTakesNoMoreThanItsSize holds what an element pays for a typed style, or for
 // the answers of a :has(): Go gives 128 for it. A field another kind of element uses goes in
 // a part of its own.
 func TestTheRarePartTakesNoMoreThanItsSize(t *testing.T) {
-	assert.Equal(t, uintptr(120), unsafe.Sizeof(rare{}))
+	assert.Equal(t, uintptr(128), unsafe.Sizeof(rare{}))
 }
 
 func TestATypedStyleAloneMakesNoOtherPart(t *testing.T) {

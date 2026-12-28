@@ -51,6 +51,9 @@ type Document interface {
 	// Resolved is a property of n as layout resolves it, false where its computed
 	// value stands.
 	Resolved(n *dom.Node, property string) (string, bool)
+	// OptionLength is what the position option that n's anchors placed it by gives an
+	// inset, a size or a margin in place of its declarations, false where those stand.
+	OptionLength(n *dom.Node, property string) (computed.Length, bool)
 	// ResolvedPseudo is a property of n's pseudo-element pseudo, before or after, as
 	// layout resolves it: its width and height as used, false where its computed
 	// value stands.

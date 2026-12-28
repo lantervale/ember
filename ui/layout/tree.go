@@ -166,6 +166,9 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		}
 		t.gen = k.gen + 1
 		t.replaced, t.gone = k.replaced[:0], k.gone[:0]
+		// A page may have dropped the nodes of the last layout: their room is kept, not they.
+		clear(k.written)
+		clear(k.dropped)
 		t.out.Written, t.out.Dropped = k.written[:0], k.dropped[:0]
 		k.nodes, k.of, k.gen, k.unit = t.nodes, t.out.Of, t.gen, unitsPerPoint(fonts)
 		k.tree = t.out
@@ -437,6 +440,8 @@ type node struct {
 	// discarded is set when the node follows the last line a line-clamp shows.
 	clamp     clampOut
 	discarded bool
+	// option is the position option an element placed by its anchors took, nil for others.
+	option *box.PositionOption
 }
 
 // clampOut is what a line clamp leaves of a node's lines: how many it shows, 0 for all,
@@ -751,7 +756,11 @@ func (t *tree) sweep() {
 	if keep == nil {
 		return
 	}
-	defer func() { keep.replaced, keep.gone = t.replaced[:0], t.gone[:0] }()
+	defer func() {
+		clear(t.replaced)
+		clear(t.gone)
+		keep.replaced, keep.gone = t.replaced[:0], t.gone[:0]
+	}()
 	for _, k := range t.replaced {
 		if t.out.Of[k.key] == k.box {
 			t.drop(k.key)
@@ -1517,6 +1526,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Wrap = box.Edges{Top: n.captionRoom[0], Bottom: n.captionRoom[1]}
 	b.Cut = n.cut
 	b.Discarded = n.discarded
+	b.Option = n.option
 	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {
 		n.writeColumns()
