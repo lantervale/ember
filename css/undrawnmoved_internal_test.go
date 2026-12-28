@@ -19,7 +19,7 @@ func TestWhatMovesIntoAScriptStartsAsNewOnceOut(t *testing.T) {
 			script, outer := el(dom.Script, ""), el(dom.Script, "")
 			root := with(el(dom.Div, ""), item, script, outer)
 			sheets := []*Sheet{sheet(t, `
-				.item { animation: drift 1s infinite linear; color: red; }
+				.item { margin-top: 0; animation: drift 1s infinite linear; color: red; }
 				script { color: blue; }
 				script .item { color: inherit; }
 				@keyframes drift { to { margin-top: 100px } }

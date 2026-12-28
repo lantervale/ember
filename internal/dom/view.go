@@ -13,6 +13,10 @@ import (
 // count it and match it, and neither it nor what it holds has a style or a box.
 func Undrawn(n *Node) bool { return n.tag == Script }
 
+// DrawnElement reports an element that may have a style and a box: no text, and none that is
+// never drawn.
+func DrawnElement(n *Node) bool { return n.tag != TextTag && !Undrawn(n) }
+
 // Drawn is what is drawn inside n, in order: its ::backdrop, its ::before, its children as
 // they show, its ::after, then what the engine carries in it (Carry). The backdrop, of an
 // element in the top layer, is laid out against the viewport and painted under n.
