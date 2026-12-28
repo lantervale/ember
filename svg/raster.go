@@ -10,8 +10,9 @@ import (
 // box fitted as its preserveAspectRatio asks. The image is the straight
 // input of a texture: 8-bit sRGB, alpha premultiplied, clear where the
 // picture draws nothing. A caller drawing for a screen of scale s asks
-// for s times the size in points. Drawing leaves the picture as it was,
-// so one picture may be drawn from several goroutines at once.
+// for s times the size in points. A picture with neither a view box nor a
+// size takes its percentages of w and h. Drawing leaves the picture as it
+// was, so one picture may be drawn from several goroutines at once.
 func (p *Picture) Rasterise(w, h int) (*image.RGBA, error) { return p.RasteriseScaled(w, h, 1) }
 
 // RasteriseScaled is Rasterise for a screen of scale pixels a CSS pixel,
@@ -42,6 +43,7 @@ func (p *Picture) draw(dst *image.RGBA, r image.Rectangle, unit float64) {
 	if p.hasWidth && p.width == 0 || p.hasHeight && p.height == 0 {
 		return
 	}
+	p = p.shownAt(float64(r.Dx())/unit, float64(r.Dy())/unit)
 	if p.hasBackground {
 		imagedraw.Draw(dst, clip, image.NewUniform(p.background), image.Point{}, imagedraw.Over)
 	}
