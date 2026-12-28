@@ -78,9 +78,9 @@ func shownText(text string, st *computed.Computed, owner *dom.Node, inWord *bool
 	}
 	switch tt.Case {
 	case computed.Uppercase:
-		text = cases.Upper(language.Und).String(text)
+		text = Uppercase(st.Font.Lang)(text, "")
 	case computed.Lowercase:
-		text = cases.Lower(language.Und).String(text)
+		text = Lowercase(st.Font.Lang)(text)
 	case computed.Capitalize:
 		text = capitalize(text, inWord)
 		return MapCharacters(text, tt)
@@ -103,7 +103,7 @@ func capitalize(text string, inWord *bool) string {
 	for len(rest) > 0 {
 		w, rest, state = uniseg.FirstWordInString(rest, state)
 		r, _ := utf8.DecodeRuneInString(w)
-		if unicode.IsLetter(r) && (!first || !*inWord) {
+		if TakesTitle(r) && (!first || !*inWord) {
 			g, _, _, _ := uniseg.FirstGraphemeClusterInString(w, -1)
 			w = title.String(g) + w[len(g):]
 		}
@@ -121,7 +121,7 @@ func endsInWord(text string, inWord bool) bool {
 		switch {
 		case unicode.IsSpace(r):
 			inWord = false
-		case unicode.IsLetter(r) || unicode.IsDigit(r):
+		case TakesTitle(r) || unicode.IsDigit(r):
 			inWord = true
 		}
 	}

@@ -117,6 +117,23 @@ func TestSymbolsWriteEachValueAsChromes(t *testing.T) {
 	})
 }
 
+// A counter style that extends a bullet writes it as text, whose width tells its character:
+// Chrome's square is U+25A0, not the smaller U+25AA.
+func TestABulletWrittenAsTextIsAsWideAsChromes(t *testing.T) {
+	d := usual.Document(css.CSS(`
+		@counter-style my-disc { system: extends disc; }
+		@counter-style my-circle { system: extends circle; }
+		@counter-style my-square { system: extends square; }
+		ul { list-style-position: inside; padding: 0; font-size: 40px; }
+	`))
+	for _, name := range []string{"my-disc", "my-circle", "my-square"} {
+		text := html.Span(ui.Text("beside " + name))
+		d.Body().Append(html.Ul(css.Style("list-style-type: "+name), html.Li(text)))
+	}
+
+	uichrome.Match(t, d, geom.V2(500, 500))
+}
+
 // TestInsideMarkersStandFirstOnTheirLineAsChromes lays markers inside
 // their items, the first box of the first line: bullets, numbers,
 // strings, ::marker's content, pictures and gradients, in an empty item

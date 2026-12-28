@@ -2,6 +2,8 @@
 
 Twenty looks people reach for first, each a few lines of typed style and the elements it styles, with a picture of the result. None of them writes a line of CSS text: they use the 180 properties that have a function in `ui/style` ([what is typed, and what is not](#what-needs-css-text)).
 
+A look that changes with a state, such as the pointer over an element, a selected row above it or an empty field's placeholder, is a `style.New` with `style.When`, `style.Parent` and `style.Placeholder`: [a style several elements share](../05-ui/01-document.md#a-style-several-elements-share) says how, and [Button](../05-ui/07-kit/09-button.md) is one made so.
+
 ## How an example is made
 
 Each look is a function that returns a `look`: a sheet written with `style.Sheet` and `style.Rule`, and the nodes it styles. `main.go` shows one in a window, with `-look` and its name, over the kit's look, and the test builds every one of them in a window with no display and checks what the rules did to the boxes and the computed styles.

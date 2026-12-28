@@ -434,14 +434,11 @@ func sheetText(text string, opts ...SheetOption) DocumentOption {
 // ByID is the element whose id is id, as getElementById: the first in tree
 // order, or nil.
 func (d *Document) ByID(id string) *Node {
-	var found *Node
-	d.html.Walk(func(n *Node) bool {
-		if found == nil && n.ID() == id {
-			found = n
-		}
-		return found == nil
-	})
-	return found
+	if id != "" && d.html.ID() == id {
+		return d.html
+	}
+
+	return d.html.ByID(id)
 }
 
 // Sheets are the document's stylesheets as the cascade reads them, in
