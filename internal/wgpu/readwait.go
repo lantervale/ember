@@ -51,8 +51,9 @@ type readWait struct {
 	now     func() time.Time
 	pause   func()
 	// push, where it is set, waits for the device in the library, for a callback that no poll
-	// brings though the queue is empty: a software GPU loses it so (#1337). It may take what is
-	// left of the wait, and reports whether the library came back.
+	// brings though the queue is said to be empty: under WARP it is said so, and the library
+	// still waits for longer than ten seconds (#1337). It may take what is left of the wait, and
+	// reports whether the library came back.
 	push func(left time.Duration) bool
 }
 
