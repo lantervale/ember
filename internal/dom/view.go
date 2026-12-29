@@ -53,10 +53,11 @@ func SameDrawn(n *Node, kept []*Node) bool {
 }
 
 // DrawnIn is the node n is drawn in, whose style it inherits; nil for the root.
-func DrawnIn(n *Node) *Node { return n.parent }
+func DrawnIn(n *Node) *Node { return ParentOf(n) }
 
-// Shown is n's children in the order they show: as written, but in a details, whose
-// summary stands first wherever it is written.
+// Shown is n's children in the order they show: as written, without those never drawn, but
+// in a details, whose summary stands first wherever it is written. An element that covers what
+// it holds (Covers) shows none.
 func Shown(n *Node) iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
 		eachShown(n, yield)
@@ -64,6 +65,9 @@ func Shown(n *Node) iter.Seq[*Node] {
 }
 
 func eachShown(n *Node, yield func(*Node) bool) bool {
+	if Covers(n) {
+		return true
+	}
 	var summary *Node
 	if n.tag == Details {
 		summary = FirstDiscloser(n)
@@ -72,7 +76,10 @@ func eachShown(n *Node, yield func(*Node) bool) bool {
 		return false
 	}
 	for c := range ChildrenOf(n) {
-		if c != summary && !yield(c) {
+		if c == summary || Undrawn(c) {
+			continue
+		}
+		if !yield(c) {
 			return false
 		}
 	}
@@ -92,9 +99,10 @@ func WalkShown(n *Node, fn func(*Node) bool) {
 }
 
 // WalkStyled visits n and its descendants as Walk does, and what they carry: every node
-// that css styles but the generated ones.
+// that css styles but the generated ones, and those never drawn, which a selector may read
+// from beside, without what they hold, nor what an element covers.
 func WalkStyled(n *Node, fn func(*Node) bool) {
-	if !fn(n) {
+	if !fn(n) || Undrawn(n) || Covers(n) {
 		return
 	}
 	for c := range ChildrenOf(n) {

@@ -22,8 +22,8 @@ type Node struct {
 	behaviour Behaviour
 	// gen is set on a generated node (NewGenerated).
 	gen Pseudo
-	// space is the namespace of an element (namespace.go).
-	space elementSpace
+	// is says what the node is, and of an element in which namespace (kind.go).
+	is    being
 	state State
 	// idHash is NameHash of the id, for the cascade's buckets.
 	idHash uint32
@@ -39,6 +39,8 @@ type Node struct {
 	// children.go.
 	first, next, before *Node
 	pipe                Pipeline
+	// ref is the program's own (RefOf).
+	ref any
 }
 
 // NewElement is an element of tag with no attributes or children; an svg
@@ -50,7 +52,7 @@ func NewElement(tag Tag) *Node {
 		pipe:  Pipeline{Dirty: DirtyStyle},
 	}
 	if tag == Svg {
-		n.space = inSVG
+		n.is = inSVG
 	}
 
 	return n
@@ -61,41 +63,55 @@ func NewElement(tag Tag) *Node {
 // HTML element it looks for the lowercase one. It does on an element that
 // is not HTML (NewElementNS) and on every element of an XML document, as
 // the program says (SetExactNames).
-func (n *Node) ExactNames() bool { return n.space != inHTML }
+func (n *Node) ExactNames() bool { return n.is != inHTML }
 
 // SetExactNames says whether the case of the attributes' names of an element
 // of HTML counts (ExactNames); attr() may then answer otherwise, so the style
 // is marked. On an element that is not HTML it always does.
 func (n *Node) SetExactNames(exact bool) {
-	space := inHTML
+	is := inHTML
 	if exact {
-		space = inXHTML
+		is = inXHTML
 	}
-	if n.space > inXHTML || n.space == space {
+	if n.is > inXHTML || n.is == is {
 		return
 	}
 
-	n.space = space
+	n.is = is
 	n.mark(DirtyStyle)
 }
 
 // NewNamedElement is an element of a tag ui has none for, as a page's
 // unknown or custom element: of tag Unknown, carrying name in lower
 // case, matched by a type selector of that name.
+//
+// It is drawn whatever its name: a program may call one of its own title (NewElementNS).
 func NewNamedElement(name string) *Node {
 	n := NewElement(Unknown)
 	n.text = strings.ToLower(name)
+
 	return n
 }
 
 // TagName is the element's tag name as HTML writes it: its tag's, or an
-// Unknown element's own; "#text" for a text node.
+// Unknown element's own; "#text" for a text node. What is neither has the
+// name NewOfKind gave it, or one with a # too ("#comment").
 func (n *Node) TagName() string {
+	if n.is > inOther {
+		return n.nameOfKind()
+	}
 	if n.tag == Unknown {
 		return n.text
 	}
 	return n.tag.String()
 }
+
+// RefOf is what the program keeps on n (SetRef), nil for nothing.
+func RefOf(n *Node) any { return n.ref }
+
+// SetRef keeps a value of the program's own on n. It goes where n goes, and changes nothing of
+// the page.
+func SetRef(n *Node, ref any) { n.ref = ref }
 
 // NewText is a text node.
 func NewText(s string) *Node {
@@ -107,32 +123,65 @@ func (n *Node) IsText() bool { return n.tag == TextTag }
 // TagOf is the tag ui knows an element by, TextTag for a text.
 func TagOf(n *Node) Tag { return n.tag }
 
-func (n *Node) Tag() Tag { return n.tag }
-
 func StateOf(n *Node) State   { return n.state }
 func (n *Node) Parent() *Node { return n.parent }
 
+// ParentOf is n's parent, nil for the top of a page: the engine takes no parent for the
+// root, and never meets the document or the fragment the root may be in.
+func ParentOf(n *Node) *Node {
+	p := n.parent
+	if p != nil && (p.is == aDocument || p.is == aFragment) {
+		return nil
+	}
+
+	return p
+}
+
 // BorderBoxOf is n's border box after the last layout, in its Document's space, the
-// rectangle Chrome's getBoundingClientRect gives: none under a display: none element.
+// rectangle Chrome's getBoundingClientRect gives: none under a display: none element, nor in
+// one that is never drawn or covers what it holds.
 func BorderBoxOf(n *Node) geom.Rect {
 	if n.pipe.Placed == nil {
 		return geom.Rect{}
 	}
 	for p := n; p != nil; p = p.parent {
-		if s := p.pipe.Style; s != nil && s.Display == computed.DisplayNone {
+		if s := p.pipe.Style; Undrawn(p) || p != n && Covers(p) || s != nil && s.Display == computed.DisplayNone {
 			return geom.Rect{}
 		}
 	}
 	return n.pipe.Placed.Rect()
 }
 
-// Apply makes the node a child of parent, so nodes go among element
-// options.
-func (n *Node) Apply(parent *Node) { parent.Append(n) }
+// Apply makes the node a child of parent, so nodes go among element options.
+//
+// A row written in a table goes in its last child when that is a tbody, else in a new tbody,
+// and a col in a colgroup the same way, as HTML's parser places them: html.Table(html.Tr()).
+// Append adds none.
+func (n *Node) Apply(parent *Node) {
+	if n == nil {
+		parent.Append(n)
+
+		return
+	}
+
+	wrap, implied := impliedIn(parent.tag, n.tag)
+	if !implied {
+		parent.Append(n)
+
+		return
+	}
+
+	part := LastChild(parent)
+	if part == nil || part.tag != wrap {
+		part = NewElement(wrap)
+		parent.Append(part)
+	}
+	part.Append(n)
+}
 
 // Text is a text node's text, or the text of an element's subtree.
 func (n *Node) Text() string {
-	if n.tag == TextTag {
+	if n.saysItsOwn() {
 		return n.text
 	}
 	var b strings.Builder
@@ -226,13 +275,14 @@ func Walk(n *Node, fn func(*Node) bool) {
 	}
 }
 
-func (n *Node) Walk(fn func(*Node) bool) { Walk(n, fn) }
-
 // SetText replaces a text node's text, or an element's children with one
 // text node; an element holding only a text node has that node's text set,
 // so the same string again changes nothing.
 func (n *Node) SetText(s string) {
-	if n.tag == TextTag {
+	if n.is == aDoctype {
+		return
+	}
+	if n.saysItsOwn() {
 		if n.text != s {
 			flips := (n.text == "") != (s == "")
 			n.text = s
@@ -243,11 +293,12 @@ func (n *Node) SetText(s string) {
 		}
 		return
 	}
-	if n.count == 1 && n.first.tag == TextTag {
-		n.first.SetText(s)
+	if only := n.first; only != nil && only.next == nil && KindOf(only) == KindText {
+		only.SetText(s)
 		return
 	}
-	for c := range ChildrenOf(n) {
+	for n.first != nil {
+		c := n.first
 		c.leaves(n)
 		n.unlink(c)
 	}
@@ -274,40 +325,48 @@ func SetState(n *Node, f State, on bool) {
 	}
 }
 
-// Append adds children at the end, taking them from any parent they had.
-//
-// A row given to a table goes in its last child when that is a tbody,
-// else in a new tbody, and a col in a colgroup the same way, as HTML's
-// parser places them.
+// Append adds children at the end, taking them from any parent they had. They go exactly
+// there: a row given to a table so gets no tbody.
 //
 // It panics when a child is nil, n itself or a node that holds n.
 func (n *Node) Append(children ...*Node) {
 	n.moved(int(n.count))
+	read := len(children) == 0
 	for i, c := range children {
 		if why := n.refuses(c); why != "" {
 			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is %s", n.TagName(), i+1, len(children), why))
-		}
-		if wrap, ok := impliedIn(n.tag, c.tag); ok {
-			body := LastChild(n)
-			if body == nil || body.tag != wrap {
-				body = NewElement(wrap)
-				n.Append(body)
-			}
-			body.Append(c)
-			continue
 		}
 		if c.parent != nil {
 			c.Remove()
 		}
 		n.linkLast(c)
+		if c.isAside() {
+			continue
+		}
 		c.enters(n)
 		c.mark(DirtyStyle)
+		read = true
+	}
+	if !read {
+		return
 	}
 	n.changed(Children)
-	n.mark(DirtyTree | DirtyLayout)
+	n.mark(n.movedBy(children...))
 	WalkAll(n)
 	n.settle()
 }
+
+// movedBy is what a node is dirty for once children came or went: nothing is laid out
+// again for those that are never drawn, or that n covers.
+func (n *Node) movedBy(children ...*Node) Dirty {
+	if Covers(n) || len(children) > 0 && !slices.ContainsFunc(children, isDrawn) {
+		return DirtyTree
+	}
+
+	return DirtyTree | DirtyLayout
+}
+
+func isDrawn(n *Node) bool { return !n.isAside() && !Undrawn(n) }
 
 // InsertBefore puts node in n just before one of n's children, taking it from any parent
 // it had. It goes exactly there: a row given to a table so gets no tbody.
@@ -330,12 +389,17 @@ func (n *Node) InsertBefore(node, before *Node) {
 	}
 
 	node.Remove()
+	if node.isAside() {
+		n.linkBefore(node, before)
+
+		return
+	}
 	n.moved(before.place())
 	n.linkBefore(node, before)
 	node.enters(n)
 	node.mark(DirtyStyle)
 	n.changed(Children)
-	n.mark(DirtyTree | DirtyLayout)
+	n.mark(n.movedBy(node))
 	WalkAll(n)
 	n.settle()
 }
@@ -347,8 +411,12 @@ func (n *Node) refuses(c *Node) string {
 		return "nil"
 	case c == n:
 		return "that " + n.TagName() + " itself"
-	case n.isIn(c):
+	case n.hangsIn(c):
 		return "a " + c.TagName() + " that holds it"
+	case n.isAside():
+		return "a " + c.TagName() + ", which it cannot hold"
+	case c.is == aDocument || c.is == aFragment:
+		return "a " + c.TagName() + ", which is in no other node"
 	}
 
 	return ""
@@ -366,7 +434,7 @@ func (n *Node) isIn(above *Node) bool {
 }
 
 // impliedIn is the element HTML's parser puts between a parent and a
-// child it does not take itself.
+// child it does not take itself (Apply).
 func impliedIn(parent, child Tag) (Tag, bool) {
 	switch {
 	case parent == Table && child == Tr:
@@ -385,12 +453,17 @@ func (n *Node) Remove() {
 	}
 
 	parent := n.parent
+	if n.isAside() {
+		parent.unlink(n)
+
+		return
+	}
 	parent.moved(n.place())
 	n.leaves(parent)
 	WalkAll(parent)
 	parent.unlink(n)
 	parent.changed(Children)
-	parent.mark(DirtyTree | DirtyLayout)
+	parent.mark(parent.movedBy(n))
 	parent.settle()
 }
 
@@ -399,7 +472,7 @@ func (n *Node) Remove() {
 // a selector reads :empty.
 func (n *Node) settle() {
 	empty := true
-	for c := n.first; c != nil && empty; c = c.next {
+	for c := FirstChild(n); c != nil && empty; c = NextSibling(c) {
 		empty = c.tag == TextTag && c.text == ""
 	}
 	if empty != n.state.Has(Empty) {
@@ -436,6 +509,9 @@ func (n *Node) moved(i int) {
 
 // changed notes keys among what changed for css, once each.
 func (n *Node) changed(keys ...string) {
+	if n.isAside() {
+		return
+	}
 	for _, k := range keys {
 		if !slices.Contains(n.pipe.Changed, k) {
 			n.pipe.Changed = append(n.pipe.Changed, k)
@@ -466,6 +542,9 @@ func Changes() uint64 { return changes.Load() }
 
 // mark flags the node and tells its ancestors a descendant changed.
 func (n *Node) mark(d Dirty) {
+	if n.isAside() {
+		return
+	}
 	if d&^DirtyLayout != 0 {
 		changes.Add(1)
 	}

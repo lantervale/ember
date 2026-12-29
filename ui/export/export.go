@@ -168,6 +168,10 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString(escape(layout.Translated(n, tr(d))))
 		return
 	}
+	if dom.Undrawn(n) {
+		undrawn(b, d, n)
+		return
+	}
 	tag, name := writtenAs(n), writtenName(n)
 	b.WriteByte('<')
 	b.WriteString(name)
@@ -206,6 +210,46 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	b.WriteString(name)
 	b.WriteByte('>')
 }
+
+// styleName is the name of the style element, and of the style attribute.
+const styleName = "style"
+
+// undrawn writes n, which is never drawn, as an element that selectors match and that does
+// nothing: no script runs, no sheet applies, nothing is fetched. Of two attributes of a name
+// a parser keeps the first, so what it does it by is written ahead, empty or harmless.
+func undrawn(b *strings.Builder, d *ui.Document, n *dom.Node) {
+	name := n.TagName()
+	b.WriteString("<" + name + stilled[name])
+	attrs(b, d, n)
+	b.WriteByte('>')
+
+	switch name {
+	case "base", "link", "meta":
+		return
+	case "script", styleName:
+		b.WriteString(endsNoScript.Replace(n.Text()))
+	case "title":
+		b.WriteString(escape(n.Text()))
+	}
+	b.WriteString("</" + name + ">")
+}
+
+// stilled are the attributes that keep an element never drawn from doing anything.
+//
+//nolint:gochecknoglobals // a table
+var stilled = map[string]string{
+	"base":    ` href="" target=""`,
+	"link":    ` rel=""`,
+	"meta":    ` http-equiv="" name=""`,
+	"script":  ` type="text/plain"`,
+	styleName: ` type="text/plain"`,
+}
+
+// endsNoScript writes the text of a script without what a parser ends it by, or reads the
+// rest of the page into it by: a comment opened, then a script.
+//
+//nolint:gochecknoglobals // a table
+var endsNoScript = strings.NewReplacer("</", `<\/`, "<!--", `<\!--`)
 
 // frame writes the Document the iframe n shows as its srcdoc, laid out
 // at n's content box when n has one.
@@ -260,7 +304,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	}
 	selectionMarks(d, n, write)
 	if style := liveStyle(d, n); style != "" {
-		write("style", inline(d, style, nil))
+		write(styleName, inline(d, style, nil))
 	}
 	tag := writtenAs(n)
 	typ := typeOf(n)
@@ -276,7 +320,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	popoverAttrs(d, n, write)
 	marks(n, write)
 	live := map[string]bool{
-		"open": modal, "style": true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
+		"open": modal, styleName: true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
 		"placeholder": tag == dom.Select, "selected": tag == dom.Option,
 	}
 	for _, a := range n.Attrs() {
@@ -309,10 +353,10 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 // a field.
 func selectionMarks(d *ui.Document, n *dom.Node, write func(name, value string)) {
 	if sel := d.Selection(); !sel.Empty() {
-		if sel.Anchor.Node.Parent() == n {
+		if dom.ParentOf(sel.Anchor.Node) == n {
 			write("data-ember-anchor", place(d, sel.Anchor))
 		}
-		if sel.Focus.Node.Parent() == n {
+		if dom.ParentOf(sel.Focus.Node) == n {
 			write("data-ember-focus", place(d, sel.Focus))
 		}
 	}
@@ -421,9 +465,9 @@ func controlState(d *ui.Document, n *dom.Node, typ string) (string, string, bool
 		v := d.Value(n)
 		return "value", v, v != ""
 	case tag == dom.Option:
-		p := n.Parent()
+		p := dom.ParentOf(n)
 		if p != nil && p.Tag() == dom.Optgroup {
-			p = p.Parent()
+			p = dom.ParentOf(p)
 		}
 		return "selected", "", p != nil && writtenAs(p) == dom.Select &&
 			slices.Contains(d.SelectedOptions(p), slices.Index(dom.Options(p), n))
@@ -909,7 +953,7 @@ const (
 // its offset in that node in UTF-16 units.
 func place(d *ui.Document, p ui.Position) string {
 	index, offset, text := 0, 0, false
-	for c := range dom.ChildrenOf(p.Node.Parent()) {
+	for c := range dom.ChildrenOf(dom.ParentOf(p.Node)) {
 		if !c.IsText() {
 			index, offset, text = index+1, 0, false
 			continue
@@ -1050,7 +1094,7 @@ func styledBars(n *ui.Node) bool {
 	if st.Scrollbar != nil || st.ViewportBars != nil {
 		return true
 	}
-	if p := n.Parent(); n.Tag() == dom.Body && p != nil {
+	if p := dom.ParentOf(n); n.Tag() == dom.Body && p != nil {
 		if ps := dom.Data(p).Style; ps != nil && ps.ViewportBars != nil {
 			return true
 		}

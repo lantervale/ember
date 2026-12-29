@@ -601,7 +601,7 @@ func path(n *dom.Node) string {
 	if n.ID() != "" {
 		s += "#" + n.ID()
 	}
-	if p := n.Parent(); p != nil {
+	if p := dom.ParentOf(n); p != nil {
 		return fmt.Sprintf("%s > %s:%d", path(p), s, n.Index())
 	}
 	return s

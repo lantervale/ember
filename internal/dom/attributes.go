@@ -122,8 +122,6 @@ func (n *Node) ID() string { return n.plain(idAttr) }
 // StyleText is the text of n's style attribute, "" without one.
 func StyleText(n *Node) string { return n.plain(styleAttr) }
 
-func (n *Node) Style() string { return n.plain(styleAttr) }
-
 // ClassNames is n's classes, in a slice of the caller's own.
 func ClassNames(n *Node) []string {
 	if len(n.classes) == 0 {
@@ -137,8 +135,6 @@ func ClassNames(n *Node) []string {
 
 	return names
 }
-
-func (n *Node) Classes() []string { return ClassNames(n) }
 
 func (n *Node) HasClass(c string) bool { return hasClass(n.classes, c) }
 
@@ -243,17 +239,6 @@ func (n *Node) removeAttrAt(i int) {
 	default:
 		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 	}
-}
-
-// SetID gives n an id, or takes the one it has away for "".
-func (n *Node) SetID(id string) {
-	if id == "" {
-		RemoveAttrNS(n, "", idAttr)
-
-		return
-	}
-
-	n.setID(id)
 }
 
 func (n *Node) setID(id string) {

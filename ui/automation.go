@@ -78,7 +78,7 @@ func visibleText(n *Node, text func(*Node) string) string {
 		return text(n)
 	}
 	var b strings.Builder
-	for c := range dom.ChildrenOf(n) {
+	for c := range dom.Shown(n) {
 		if !c.IsText() {
 			if r, _ := c.Attr("role"); r == "tooltip" || r == roleMenu {
 				continue
@@ -99,7 +99,7 @@ func visibleText(n *Node, text func(*Node) string) string {
 // under.
 func scope(n *Node) []string {
 	var s []string
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if name := scopeName(p); name != "" {
 			s = append([]string{automation.Slug(name)}, s...)
 		}
@@ -158,7 +158,7 @@ func (d *Document) saidRow(n *Node) bool {
 // withRoles runs read with the roles of a Document read as a browser's telling what
 // its elements are.
 func (d *Document) withRoles(read func()) {
-	root := dom.Data(d.html)
+	root := dom.Data(d.top())
 	silent := root.SilentNames()
 	root.SetSilentNames(false)
 	read()
@@ -267,7 +267,7 @@ func (d *Document) recordedAs(n *Node) recorded {
 	if pressable(n) {
 		return recorded{automation.RoleButton, visibleText(n, d.shown), nil, enabled, []string{automation.ActPress}}
 	}
-	if n.ID() != "" && n != d.html && n != d.body || textOnly(n) && scopeName(n) != "" {
+	if n.ID() != "" && n != d.top() && n != d.pageBody() || textOnly(n) && scopeName(n) != "" {
 		var acts []string
 		if selects(dom.Data(n).Style) {
 			acts = []string{actSelectAll}
@@ -280,7 +280,7 @@ func (d *Document) recordedAs(n *Node) recorded {
 // textOnly reports whether n holds text and no element: a label a
 // data-name names, recorded as the old ember/ui records a named Label.
 func textOnly(n *Node) bool {
-	for c := range dom.ChildrenOf(n) {
+	for c := range dom.Shown(n) {
 		if !c.IsText() {
 			return false
 		}
@@ -293,7 +293,7 @@ func textOnly(n *Node) bool {
 // select's options, left out.
 func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 	text = without(n, text)
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if labels(p) {
 			if _, ok := p.Attr("for"); !ok && d.labelled(p) == n {
 				return say(p, text)
@@ -304,7 +304,7 @@ func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 		return ""
 	}
 	label := ""
-	d.html.Walk(func(l *Node) bool {
+	d.top().Walk(func(l *Node) bool {
 		if f, ok := l.Attr("for"); ok && labels(l) && f == n.ID() {
 			label = say(l, text)
 		}
@@ -316,7 +316,7 @@ func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 // without is text, but "" for the text nodes under n.
 func without(n *Node, text func(*Node) string) func(*Node) string {
 	return func(c *Node) string {
-		for p := c.Parent(); p != nil; p = p.Parent() {
+		for p := dom.ParentOf(c); p != nil; p = dom.ParentOf(p) {
 			if p == n {
 				return ""
 			}
@@ -355,14 +355,14 @@ func (d *Document) record(c *twod.Canvas) {
 // recorded of it: not those without a box, display: none and what is under them, nor
 // display: contents itself, whose children are seen.
 func (d *Document) eachSeen(f func(n *Node, leaf string, rec recorded)) {
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
 		if st := dom.Data(n).Style; st != nil && st.Display == computed.Contents {
 			return true
 		}
-		if dom.BorderBoxOf(n) == (geom.Rect{}) && n != d.html {
+		if dom.BorderBoxOf(n) == (geom.Rect{}) && n != d.top() {
 			return false
 		}
 		rec := d.recorded(n)
@@ -409,7 +409,7 @@ func (d *Document) named(c *twod.Canvas) []namedNode {
 	})
 
 	var all []namedNode
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -679,7 +679,7 @@ func (d *Document) actOnItem(n *Node, press bool) {
 		box = gridOf(n)
 		changed = selectRow(box, n)
 	} else {
-		box = listboxOf(n.Parent())
+		box = listboxOf(dom.ParentOf(n))
 		changed = selectOption(box, n)
 	}
 	d.moveFocus(func() bool { return d.focus.Set(box, false) })

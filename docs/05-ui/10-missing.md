@@ -286,6 +286,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| a page that shows its own scripts or styles (`style { display: block }`), or its `title` | not drawn, where Chrome shows their code: `getComputedStyle` says `block`, and there is no box |
 | an `@import` inserted with `InsertRule` after other rules | followed, where Chrome refuses the insertion |
 | the charset a sheet is served with, through `web.Sheets` | not read: the sheet is decoded by its byte order mark, its `@charset` and the importing sheet's encoding alone ([decision 0230](../99-decisions/0230-a-sheet-is-decoded-as-css-syntax-decodes-bytes.md)) |
 | the rules nested in a style rule as objects of their own (a style rule's `cssRules`, `CSSNestedDeclarations`), an `@scope`'s | read and applied, but `Sheet.Rules`, `InsertRule` and `DeleteRule` reach the top-level rules only, each with all it holds |
@@ -399,6 +400,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| `autofocus` in a page framed in another page | gives no focus, where a browser gives it if both are of the same origin: a Document does not know of origins |
+| `autofocus` given by a script to an element already in the page | gives the focus if the page gave none yet, where a browser reads it only as the element comes in |
 | the focus on an element that is no control, given a `tabindex` or an `href`, with a `disabled` attribute | it takes none, though a click still reaches it; in Chrome the attribute means nothing there and it takes both |
 | a `pattern` of a property of strings (`\p{RGI_Emoji}`), an emoji or case-mapping property (`\p{Emoji}`, `\p{Cased}`), a script's short name (`\p{sc=Grek}`) or `Script_Extensions`, or a group name used twice | constrains nothing, where Chrome reads it ([decision 0159](../99-decisions/0159-a-pattern-is-read-as-javascript-and-a-form-is-submitted-by-its-button.md)) |
 | a typed email's `Value` | the address as typed, where Chrome's value holds its domain in punycode |

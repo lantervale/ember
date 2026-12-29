@@ -175,7 +175,7 @@ func (b *buckets) may(e *dom.Node) bool {
 	if len(b.any) > 0 || len(b.byTag[e.Tag()]) > 0 {
 		return true
 	}
-	if e.Parent() == nil && len(b.root) > 0 {
+	if dom.ParentOf(e) == nil && len(b.root) > 0 {
 		return true
 	}
 	if e.ID() != "" && len(b.byID[dom.IDHash(e)]) > 0 {
@@ -752,7 +752,7 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 		}
 	}
 	m.try(s, x.byTag[e.Tag()], e, off)
-	if e.Parent() == nil {
+	if dom.ParentOf(e) == nil {
 		m.try(s, x.root, e, off)
 	}
 	if len(x.byAttr) > 0 {
@@ -767,7 +767,7 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 // most specific matching selector; the rules off are left out, and those
 // whose @container rules don't all hold for e.
 func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
-	filtered := m.anc != nil && e.Parent() == m.anc.top
+	filtered := m.anc != nil && dom.ParentOf(e) == m.anc.top
 	for i := range es {
 		en := &es[i]
 		if off != nil && off[en.rule] || filtered && len(en.anc) > 0 && !m.anc.mayHave(en.anc) {

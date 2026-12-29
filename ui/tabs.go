@@ -18,7 +18,7 @@ func isTab(n *Node) bool { return roleOf(n) == "tab" }
 
 // tablistOf is the tablist the tab n is in, nil for none.
 func tablistOf(n *Node) *Node {
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if roleOf(p) == roleTablist {
 			return p
 		}

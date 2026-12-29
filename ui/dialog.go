@@ -97,7 +97,7 @@ func (d *Document) SetOpen(n *Node, on bool) {
 // toggle opens or closes the disclosure n is the first discloser of, if
 // any: as in HTML, another one inside it opens and closes nothing.
 func (d *Document) toggle(n *Node) {
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	m, ok := d.machine(p).(*control.Details)
 	if !ok || dom.FirstDiscloser(p) != n {
 		return
@@ -151,7 +151,7 @@ func (d *Document) scopeOf(n *Node) int {
 	if len(d.modals) == 0 {
 		return 0
 	}
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if !opens(p) {
 			continue
 		}
@@ -187,7 +187,7 @@ func (d *Document) trap() {
 	}
 	var first *Node
 	n.Walk(func(n *Node) bool {
-		if first == nil && !n.IsText() && has(n, "autofocus") {
+		if first == nil && takesAutofocus(n) {
 			first = n
 		}
 		return first == nil
@@ -201,6 +201,17 @@ func (d *Document) trap() {
 	if d.scopeOf(n) > 0 && !holds(n, d.focused()) {
 		d.focus.Set(n, shows)
 	}
+}
+
+// takesAutofocus reports an element with autofocus that can take the focus now: a dialog passes
+// over one that cannot, as a browser's does.
+func takesAutofocus(n *Node) bool {
+	if n.IsText() || !has(n, "autofocus") {
+		return false
+	}
+	_, can := focusable(n)
+
+	return can && hasWidth(n)
 }
 
 // firstPastLights is where the focus goes as the modal window n opens: to its first field, else to
@@ -234,7 +245,7 @@ func (d *Document) dialogClick(n *Node) {
 	if m, _ := n.Attr("formmethod"); m != "dialog" {
 		return
 	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if opens(p) {
 			v, _ := n.Attr("value")
 			d.Close(p, v)
@@ -261,7 +272,7 @@ func (d *Document) backFromModal() bool {
 
 // holds reports whether x is n or under it.
 func holds(n, x *Node) bool {
-	for ; x != nil; x = x.Parent() {
+	for ; x != nil; x = dom.ParentOf(x) {
 		if x == n {
 			return true
 		}

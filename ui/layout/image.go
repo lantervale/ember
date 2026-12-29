@@ -180,8 +180,8 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 // that box is of, as css flags a change of generated content.
 func relay(e *dom.Node) {
 	dom.Data(e).Dirty |= dom.DirtyLayout
-	p := e.Parent()
-	for ; p != nil && dom.Generated(e); e, p = p, p.Parent() {
+	p := dom.ParentOf(e)
+	for ; p != nil && dom.Generated(e); e, p = p, dom.ParentOf(p) {
 		dom.Data(p).Dirty |= dom.DirtyLayout
 	}
 	dom.MarkAbove(e)

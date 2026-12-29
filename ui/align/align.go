@@ -141,7 +141,7 @@ func (c *checker) name(n *dom.Node) string {
 	for _, cl := range n.Classes() {
 		s += "." + cl
 	}
-	for a := n.Parent(); a != nil; a = a.Parent() {
+	for a := dom.ParentOf(n); a != nil; a = dom.ParentOf(a) {
 		if p := assets.Path(c.d, a); p != "" {
 			return s + " in " + p
 		}
@@ -195,7 +195,7 @@ func outOfFlow(b *box.Box) bool {
 // inRow reports whether the row n sits in a row around it as one of its
 // children, whose controls that row checks with its own.
 func (c *checker) inRow(n *dom.Node) bool {
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	if p == nil || isControl(n) {
 		return false
 	}

@@ -57,7 +57,13 @@ type Document struct {
 	drawnOnce  bool
 	fresh      bool
 	html, body *Node
-	tree       *box.Tree
+	// page is the document node of the page d was given (Page), nil for one of its own, and
+	// lone what stands for an html or a body that page has not.
+	page *Node
+	lone loneTop
+	// topped is set once the page has another html, until its lists are made again.
+	topped bool
+	tree   *box.Tree
 	// remembered are the elements a rendering gave a last remembered size.
 	remembered map[*dom.Node]struct{}
 	fonts      *fonts.Set
@@ -304,7 +310,7 @@ func BrowserSheets() DocumentOption {
 		d.browserSheets = true
 		d.trans.BrowserSheets()
 		d.trans.StartFrom(browserBoxes())
-		dom.Data(d.html).SetSilentNames(true)
+		dom.Data(d.top()).SetSilentNames(true)
 	}
 }
 
@@ -444,11 +450,11 @@ func sheetText(text string, opts ...SheetOption) DocumentOption {
 // ByID is the element whose id is id, as getElementById: the first in tree
 // order, or nil.
 func (d *Document) ByID(id string) *Node {
-	if id != "" && d.html.ID() == id {
-		return d.html
+	if id != "" && d.top().ID() == id {
+		return d.top()
 	}
 
-	return d.html.ByID(id)
+	return d.top().ByID(id)
 }
 
 // Sheets are the document's stylesheets as the cascade reads them, in
@@ -465,11 +471,18 @@ func (d *Document) Sheets() []*rules.Sheet {
 // sheets as a browser does (BrowserSheets).
 func (d *Document) Warnings() []error { return d.warns }
 
-// HTML is the root element.
-func (d *Document) HTML() *Node { return d.html }
+// HTML is the root element. In a Document given its page (Page), it is the page's as it
+// stands, the first element of its document node, which a script may just have replaced.
+//
+// It is never nil. A page without an element gives an empty html, the same each time, that is
+// of no page: what is put in it is no part of one. To know whether the page has one, ask its document
+// node; HTML().Parent() == nil does not say it.
+func (d *Document) HTML() *Node { return d.top() }
 
-// Body is where the game's elements go.
-func (d *Document) Body() *Node { return d.body }
+// Body is where the game's elements go. In a Document given its page (Page), it is the first
+// body of the html as it stands. Without one it is an empty body, of no page
+// either, and what is put in it is shown nowhere.
+func (d *Document) Body() *Node { return d.pageBody() }
 
 // Layout styles and lays the tree out in a viewport of size points, as
 // each frame does before drawing, and updates every Node.Box. The
@@ -529,22 +542,22 @@ func (d *Document) layOut(size geom.Vec2) {
 // layOutOnce is layOut with the fonts the Document has.
 func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.relayout && d.trans.FontsChanged() {
-		dom.Data(d.html).Dirty |= dom.DirtyStyle
+		dom.Data(d.top()).Dirty |= dom.DirtyStyle
 	}
 	if d.relayout {
 		// the first letters are taken again from the text as it now shows
-		dom.Data(d.html).Dirty |= dom.DirtyLayout
+		dom.Data(d.top()).Dirty |= dom.DirtyLayout
 	}
 	media := d.medium()
 	media.Width, media.Height, media.Resolution = size.X, size.Y, d.fonts.Scale()
 	if d.trans.SetMedia(media) {
-		dom.Data(d.html).Dirty |= dom.DirtyStyle
+		dom.Data(d.top()).Dirty |= dom.DirtyStyle
 	}
 	if d.trans.SetTitleBarArea(d.titleBarArea(size)) {
-		dom.Data(d.html).Dirty |= dom.DirtyStyle
+		dom.Data(d.top()).Dirty |= dom.DirtyStyle
 	}
 	if d.trans.SetSafeArea(d.safeArea()) {
-		dom.Data(d.html).Dirty |= dom.DirtyStyle
+		dom.Data(d.top()).Dirty |= dom.DirtyStyle
 	}
 	d.style()
 	if d.choosePictures(media, false) {
@@ -553,7 +566,7 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.relayout {
 		d.kept, d.relayout = layout.Retained{}, false
 	} else if d.tree != nil && size == d.laidAt && d.fonts.Scale() == d.laidScale &&
-		dom.Data(d.html).Dirty&(dom.DirtyLayout|dom.DirtyDescendant) == 0 {
+		dom.Data(d.top()).Dirty&(dom.DirtyLayout|dom.DirtyDescendant) == 0 {
 		d.refresh(size, media)
 		return
 	}
@@ -577,7 +590,7 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 // layout left out (under display: none) at none, and notes the tooltips
 // showing. A node moved to another Document is that one's to place.
 func (d *Document) lay(size geom.Vec2) {
-	d.tree = layout.Layout(d.html, size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
+	d.tree = layout.Layout(d.top(), size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
 		layout.ImplicitAnchors(d.implicitAnchor), layout.Timed(d.layoutRun))
 	d.costs.now.LaidOut += len(d.tree.Written)
 	if d.measuring {
@@ -701,7 +714,8 @@ func (d *Document) style() {
 	defer func() { d.styledAt, d.restated = d.changesNow(), false }()
 	d.take()
 	d.pin()
-	if d.relists(d.html) {
+	if d.relists(d.top()) || d.topped {
+		d.topped = false
 		d.collectAll()
 	} else {
 		d.syncControls()
@@ -710,15 +724,15 @@ func (d *Document) style() {
 		d.gone = false
 		d.forgetGone()
 	}
-	if dom.Data(d.html).Dirty != 0 {
+	if dom.Data(d.top()).Dirty != 0 {
 		d.choices.stale = true
 	}
 	d.validate()
-	if dom.Data(d.html).Dirty == 0 {
+	if dom.Data(d.top()).Dirty == 0 {
 		return
 	}
 	d.replay.changed = true
-	for _, w := range d.trans.Compute(d.html, d.sheets) {
+	for _, w := range d.trans.Compute(d.top(), d.sheets) {
 		d.warn(w)
 	}
 	for _, n := range d.controls {
@@ -766,7 +780,7 @@ func (d *Document) collectAll() {
 
 	d.restructure = true
 	d.listings++
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -1200,7 +1214,7 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 // that brings new pictures or a scroll-driven query into view lays the
 // page out again.
 func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
-	moved, _ := layout.Refresh(d.tree, d.html)
+	moved, _ := layout.Refresh(d.tree, d.top())
 	viewportScrolled, scrollerMoved, shifted := layout.Settle(d.tree)
 	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0
 	d.scrolled = false

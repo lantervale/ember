@@ -39,7 +39,7 @@ func gives(n *Node, name string) bool { return has(n, name) && !namesAreSilent(n
 // namesAreSilent reports whether the roles and the data- attributes of n's Document give
 // no behaviour.
 func namesAreSilent(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if data := dom.Data(p); data.Root() {
 			return data.SilentNames()
 		}
@@ -93,7 +93,7 @@ func (d *Document) submenu(n *Node) *Node {
 
 // menuBoxOf is the menu or menubar holding the item n.
 func menuBoxOf(n *Node) *Node {
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if isMenuBox(p) {
 			return p
 		}
@@ -104,14 +104,14 @@ func menuBoxOf(n *Node) *Node {
 // openerOf is the item or button that opens menu m, nil for a menu that
 // stands alone.
 func (d *Document) openerOf(m *Node) *Node {
-	if p := m.Parent(); p != nil && opensMenu(p) {
+	if p := dom.ParentOf(m); p != nil && opensMenu(p) {
 		return p
 	}
 	if m.ID() == "" {
 		return nil
 	}
 	var o *Node
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if o == nil && !n.IsText() && opensMenu(n) {
 			if id, ok := n.Attr("aria-controls"); ok && id == m.ID() {
 				o = n
@@ -250,7 +250,7 @@ func (d *Document) closeAll(n *Node, refocus bool) {
 // openMenus is every open menu, outermost first.
 func (d *Document) openMenus() []*Node {
 	var out []*Node
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if roleOf(n) == roleMenu && isOpenMenu(n) {
 			out = append(out, n)
 		}

@@ -16,7 +16,7 @@ const (
 	KindRoot
 	KindNot
 	KindNthChild
-	// KindLink is :link and :any-link, an element with an href, and
+	// KindLink is :link and :any-link, an a or an area with an href, and
 	// KindVisited :visited, which nothing is: ui keeps no history, nor
 	// fills fields itself (:autofill).
 	KindLink
@@ -168,10 +168,9 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	case KindLastChild:
 		return edgeChild(e, -1)
 	case KindRoot:
-		return e.Parent() == nil
+		return dom.ParentOf(e) == nil
 	case KindLink:
-		_, ok := e.Attr("href")
-		return ok
+		return dom.IsLink(e)
 	case KindVisited, KindShadow:
 		return false
 	case KindNthChild:
@@ -228,7 +227,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 		return headingMatches(e, p.levels)
 	case KindScope:
 		if scope == nil {
-			return e.Parent() == nil
+			return dom.ParentOf(e) == nil
 		}
 		return e == scope
 	}

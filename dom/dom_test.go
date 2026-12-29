@@ -18,13 +18,16 @@ import (
 
 // forApps are the names an app's developer is shown first. Each other one says it is not for
 // them (decision 0322).
-var forApps = []string{"Node"} //nolint:gochecknoglobals // the guarded list
+var forApps = []string{"NewElement", "NewText", "Node"} //nolint:gochecknoglobals // the guarded list
 
 // forPages are the names a reader of web pages needs.
 var forPages = []string{ //nolint:gochecknoglobals // the guarded list
-	"AttrNS", "Attribute", "Attribute.Local", "AttributesOf",
-	"FirstChild", "LastChild", "NamespaceOf", "NewElementNS", "NextSibling", "PreviousSibling",
-	"RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS",
+	"AssignedTo", "AttachShadow", "AttrNS", "Attribute", "Attribute.Local", "AttributesOf", "ContentOf", "FirstChild",
+	"HostOf",
+	"Kind", "KindCDATA", "KindComment", "KindDoctype", "KindDocument", "KindElement", "KindFragment",
+	"KindInstruction", "KindOf", "KindText",
+	"LastChild", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
+	"RefOf", "RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS", "SetRef", "ShadowOf", "SlotOf",
 }
 
 func TestEachNameSaysWhomItIsFor(t *testing.T) {
@@ -64,6 +67,11 @@ func documented(t *testing.T) map[string]string {
 	require.NoError(t, err)
 
 	comments := map[string]string{}
+	for _, group := range pkg.Consts {
+		for _, name := range group.Names {
+			comments[name] = group.Doc
+		}
+	}
 	functions := slices.Clone(pkg.Funcs)
 	for _, kind := range pkg.Types {
 		comments[kind.Name] = kind.Doc
@@ -77,6 +85,33 @@ func documented(t *testing.T) map[string]string {
 	}
 
 	return comments
+}
+
+func TestAnElementIsMadeByItsName(t *testing.T) {
+	div := dom.NewElement("div")
+	assert.Equal(t, dom.NewElementNS(htmlSpace, "div").Tag(), div.Tag())
+	assert.Equal(t, div.Tag(), dom.NewElement("DIV").Tag(), "in any case")
+
+	assert.Equal(t, htmlSpace, dom.NamespaceOf(div))
+
+	own := dom.NewElement("x-Card")
+	own.Append(dom.NewText("one"))
+	assert.Equal(t, "x-card", own.TagName())
+	assert.Equal(t, "one", own.Text())
+}
+
+func TestANodeKeepsWhatTheProgramGivesIt(t *testing.T) {
+	type record struct{ number int }
+	n := dom.NewElement("p")
+	assert.Nil(t, dom.RefOf(n))
+
+	mine := &record{number: 1}
+	dom.SetRef(n, mine)
+	dom.NewElement("div").Append(n)
+
+	assert.Same(t, mine, dom.RefOf(n))
+	dom.SetRef(n, nil)
+	assert.Nil(t, dom.RefOf(n))
 }
 
 func TestANodeKnowsItsNeighbours(t *testing.T) {

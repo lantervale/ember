@@ -42,7 +42,7 @@ func TestAListIsNotRewrittenWithLessThanItHeld(t *testing.T) {
 			refused: "1 of the 2 tests",
 		},
 		"as many, others": {
-			results: []reftest.Result{pass("c.html"), pass("d.html")},
+			results: []reftest.Result{pass("c.html"), pass("d.top()")},
 			want:    held,
 			refused: "2 of the 2 tests",
 		},

@@ -6,6 +6,10 @@ import "iter"
 // child the next and the one before it. The first child's before is the last, so that
 // both ends are at hand. A node without children, and one that is nobody's child (one
 // carried or generated), has no link.
+//
+// A comment, a doctype and an instruction are linked with the others and stand aside
+// (isAside): the engine and an app's developer are given elements and texts alone, and count
+// those. FirstNode, LastNode, NextNode and PreviousNode go through all.
 
 // Children is n's children in order, in a slice of the caller's own, made at each call. So
 // ask once for a loop over them, which may take them out as it goes:
@@ -14,12 +18,12 @@ import "iter"
 //		c.Remove()
 //	}
 func (n *Node) Children() []*Node {
-	if n.first == nil {
+	if n.count == 0 {
 		return nil
 	}
 
 	children := make([]*Node, 0, n.count)
-	for c := n.first; c != nil; c = c.next {
+	for c := FirstChild(n); c != nil; c = NextSibling(c) {
 		children = append(children, c)
 	}
 
@@ -30,8 +34,8 @@ func (n *Node) Children() []*Node {
 // n meanwhile, but not the one after it, which it goes to next.
 func ChildrenOf(n *Node) iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
-		for c := n.first; c != nil; {
-			next := c.next
+		for c := FirstChild(n); c != nil; {
+			next := NextSibling(c)
 			if !yield(c) {
 				return
 			}
@@ -44,15 +48,51 @@ func ChildrenOf(n *Node) iter.Seq[*Node] {
 func ChildCount(n *Node) int { return int(n.count) }
 
 // FirstChild is n's first child, nil for none.
-func FirstChild(n *Node) *Node { return n.first }
+func FirstChild(n *Node) *Node { return readFrom(n.first) }
 
 // LastChild is n's last child, nil for none.
-func LastChild(n *Node) *Node {
+func LastChild(n *Node) *Node { return readBackFrom(LastNode(n)) }
+
+// readFrom is n, or the first node after it that does not stand aside.
+func readFrom(n *Node) *Node {
+	for n != nil && n.isAside() {
+		n = n.next
+	}
+
+	return n
+}
+
+// readBackFrom is n, or the last node before it that does not stand aside.
+func readBackFrom(n *Node) *Node {
+	for n != nil && n.isAside() {
+		n = PreviousNode(n)
+	}
+
+	return n
+}
+
+// FirstNode is the first node n holds, of any kind, nil for none.
+func FirstNode(n *Node) *Node { return n.first }
+
+// LastNode is the last node n holds, of any kind, nil for none.
+func LastNode(n *Node) *Node {
 	if n.first == nil {
 		return nil
 	}
 
 	return n.first.before
+}
+
+// NextNode is the node after n under its parent, of any kind, nil for none.
+func NextNode(n *Node) *Node { return n.next }
+
+// PreviousNode is the node before n under its parent, of any kind, nil for none.
+func PreviousNode(n *Node) *Node {
+	if n.before == nil || n.before.next != n {
+		return nil
+	}
+
+	return n.before
 }
 
 // ChildAt is n's child at place at, from 0, nil past the last.
@@ -61,25 +101,19 @@ func ChildAt(n *Node, at int) *Node {
 		return nil
 	}
 
-	c := n.first
+	c := FirstChild(n)
 	for range at {
-		c = c.next
+		c = NextSibling(c)
 	}
 
 	return c
 }
 
 // NextSibling is the child after n under its parent, nil for none.
-func NextSibling(n *Node) *Node { return n.next }
+func NextSibling(n *Node) *Node { return readFrom(n.next) }
 
 // PreviousSibling is the child before n under its parent, nil for none.
-func PreviousSibling(n *Node) *Node {
-	if n.before == nil || n.before.next != n {
-		return nil
-	}
-
-	return n.before
-}
+func PreviousSibling(n *Node) *Node { return readBackFrom(PreviousNode(n)) }
 
 // IsChild reports whether n is among its parent's children: one carried or generated has a
 // parent and is not.
@@ -94,19 +128,30 @@ func PlaceOf(n *Node) int {
 	return n.place()
 }
 
-func (n *Node) Index() int { return PlaceOf(n) }
-
-// place is n's place among its parent's children, counted from the nearer end.
+// place is n's place among its parent's children, counted from the nearer end; of a node that
+// stands aside, the place of the child after it.
 func (n *Node) place() int {
-	up, down := PreviousSibling(n), n.next
+	others := int(n.parent.count)
+	if !n.isAside() {
+		others--
+	}
+
+	up, down := PreviousSibling(n), NextSibling(n)
 	for steps := 0; ; steps++ {
 		if up == nil {
 			return steps
 		}
 		if down == nil {
-			return int(n.parent.count) - 1 - steps
+			return others - steps
 		}
-		up, down = PreviousSibling(up), down.next
+		up, down = PreviousSibling(up), NextSibling(down)
+	}
+}
+
+// counts notes that the child c came to n, or went from it.
+func (n *Node) counts(c *Node, by int32) {
+	if !c.isAside() {
+		n.count += by
 	}
 }
 
@@ -116,7 +161,7 @@ func (n *Node) linkLast(c *Node) {
 	if c.pipe.holds {
 		Hold(n)
 	}
-	n.count++
+	n.counts(c, 1)
 	if n.first == nil {
 		n.first, c.before = c, c
 		return
@@ -133,7 +178,7 @@ func (n *Node) linkBefore(c, next *Node) {
 	if c.pipe.holds {
 		Hold(n)
 	}
-	n.count++
+	n.counts(c, 1)
 	c.next, c.before = next, next.before
 	if n.first == next {
 		n.first = c
@@ -206,7 +251,7 @@ func (n *Node) unlink(c *Node) {
 	} else if n.first != nil {
 		n.first.before = c.before
 	}
-	n.count--
+	n.counts(c, -1)
 
 	c.parent, c.next, c.before, c.pipe.Placed = nil, nil, nil, nil
 }

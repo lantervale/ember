@@ -55,7 +55,7 @@ func isGrid(n *Node) bool { return roleOf(n) == roleGrid }
 
 // gridOf is the grid n is in, or is, nil for none.
 func gridOf(n *Node) *Node {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if isGrid(p) {
 			return p
 		}
@@ -95,7 +95,7 @@ func holdsTitles(row *Node) bool {
 
 // inGroup reports whether n is inside a row group of its grid that is part.
 func inGroup(n *Node, part computed.TablePart) bool {
-	for p := n.Parent(); p != nil && !isGrid(p); p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil && !isGrid(p); p = dom.ParentOf(p) {
 		if tablePartOf(p) == part {
 			return true
 		}
@@ -264,7 +264,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 		return c
 	})
 	for _, r := range sorted {
-		r.Parent().Append(r)
+		dom.ParentOf(r).Append(r)
 	}
 }
 
@@ -274,7 +274,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 // cell's place in its own row.
 func cellIndex(n *Node) int {
 	i := 0
-	for c := range dom.ChildrenOf(n.Parent()) {
+	for c := range dom.ChildrenOf(dom.ParentOf(n)) {
 		if c == n {
 			return i
 		}
@@ -347,7 +347,7 @@ func firstCellText(row *Node, text func(*Node) string) string {
 func (d *Document) stuckTitles(grid *Node) float32 {
 	height := float32(0)
 	grid.Walk(func(n *Node) bool {
-		if isTitle(n) && (inHead(n) || holdsTitles(n.Parent())) {
+		if isTitle(n) && (inHead(n) || holdsTitles(dom.ParentOf(n))) {
 			if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.Position == computed.Sticky {
 				height = max(height, b.Rect().H)
 			}

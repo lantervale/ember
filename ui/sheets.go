@@ -296,5 +296,5 @@ func (d *Document) take() {
 	}
 	d.trans.SetSheets(d.sheets)
 	d.takeFontFaces()
-	dom.Data(d.html).Dirty |= dom.DirtyStyle
+	dom.Data(d.top()).Dirty |= dom.DirtyStyle
 }

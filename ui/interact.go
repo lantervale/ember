@@ -52,6 +52,10 @@ type interaction struct {
 	// two in turn, so the focus reads the last while the next is made.
 	candidates []candidate
 	shows      []*Node
+	// asking are the elements of a page with autofocus, whether they take the focus or not,
+	// and autofocusOver whether the page's one chance to give it went (autofocusPage).
+	asking        []*Node
+	autofocusOver bool
 	// radios are the named radio inputs of that walk, in tree order, group
 	// the buffer their groups are read in, and grouped counts the walks of
 	// the tree a radio's group was read by, for tests.
@@ -377,7 +381,7 @@ func (d *Document) ScrollBy(n *Node, by geom.Vec2) {
 func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 	var b *box.Box
 	if d.tree != nil {
-		layout.Refresh(d.tree, d.html)
+		layout.Refresh(d.tree, d.top())
 		b = d.scroller(n)
 	}
 	if b == nil {
@@ -395,7 +399,7 @@ func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 		kind = snapAhead
 	}
 	d.scrollBoxTo(b, off, kind, snapStyle(b).Snap.Smooth, relative)
-	layout.Refresh(d.tree, d.html)
+	layout.Refresh(d.tree, d.top())
 }
 
 // scrollsByScript reports whether a script's scrollTo moves b: a
@@ -447,8 +451,9 @@ func (d *Document) focusPending() {
 
 // inDocument reports whether n is in d's tree.
 func (d *Document) inDocument(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
+	top := d.top()
+	for p := n; p != nil; p = dom.ParentOf(p) {
+		if p == top {
 			return true
 		}
 	}
@@ -521,12 +526,14 @@ func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
 		d.radios, d.group = d.radios[:0], d.group[:0]
-		dom.WalkShown(d.html, d.found)
+		d.asking = d.asking[:0]
+		dom.WalkShown(d.top(), d.found)
 		forgetPast(d.candidates)
 		forgetPast(d.shows)
 		forgetPast(d.shortcutItems)
 		forgetPast(d.radios)
 		forgetPast(d.group)
+		forgetPast(d.asking)
 		d.restructure = false
 	}
 	for _, n := range d.shows {
@@ -561,7 +568,9 @@ func (d *Document) retarget() {
 	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
-	d.autofocus(autofocused)
+	if !d.browserPage() {
+		d.autofocus(autofocused)
+	}
 	d.focusPending()
 	d.targeted = true
 }
@@ -618,6 +627,9 @@ func (d *Document) found(n *Node) bool {
 	if isTab(n) || d.resetField(n) != nil {
 		d.shows = append(d.shows, n)
 	}
+	if d.browserPage() && !d.autofocusOver && has(n, "autofocus") {
+		d.asking = append(d.asking, n)
+	}
 	if i, ok := focusable(n); ok {
 		d.candidates = append(d.candidates, candidate{
 			n:         n,
@@ -647,6 +659,42 @@ func (d *Document) autofocus(targets []*Node) {
 	}
 }
 
+// autofocusPage is autofocus for a page written for a browser, which gives the focus by itself
+// once: to the first element that came into the page with autofocus and can take it, unless
+// something has the focus by then or the page was opened at a place in it. Each has its chance at
+// the first frame that finds it, whether it can take the focus then or not.
+//
+// A page a program frames waits for the keys (keyed), as a frame without them keeps no focus, and
+// a press in it meanwhile ends the wait. A page framed in another gets none: a browser gives it to
+// one of the same origin alone, and a Document does not know of origins.
+func (d *Document) autofocusPage(in *input.State) {
+	if d.autofocusOver || d.framed != nil && d.framed.host.browserPage() {
+		return
+	}
+
+	for _, n := range d.asking {
+		if dom.Data(n).Autofocused() {
+			continue
+		}
+		pressed := in != nil && !d.shield && in.Pressed(input.MouseLeft)
+		if pressed || d.focused() != nil || d.pendingFocus != nil || d.fragment != nil {
+			d.autofocusOver, d.asking = true, nil
+
+			return
+		}
+		if !d.keyed() {
+			return
+		}
+
+		dom.Data(n).SetAutofocused(true)
+		if d.moveFocus(func() bool { return d.focus.Set(n, true) }) {
+			d.autofocusOver, d.asking = true, nil
+
+			return
+		}
+	}
+}
+
 // interact runs one frame of input over the laid-out tree, and reports
 // whether anything changed that needs another layout before painting.
 
@@ -659,6 +707,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	if d.replay.repaint || d.replay.changed || d.retargeting || !d.targeted {
 		d.retarget()
 	}
+	d.autofocusPage(c.Input())
 	d.revealPending()
 	d.keepSelection()
 	before := d.focused()
@@ -676,7 +725,9 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	}
 	d.acts(c)
 	if in := c.Input(); in != nil {
-		dom.SetSelectorAttr(d.html, "data-input-device", in.LastDevice().String())
+		if d.page == nil {
+			dom.SetSelectorAttr(d.top(), "data-input-device", in.LastDevice().String())
+		}
 		d.notePointer(in)
 		if d.shield || in.PointerLocked() {
 			d.pointer(c, d.idleInput())
@@ -696,7 +747,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	d.syncControls()
 	d.animationEvents()
 	d.transitionEvents()
-	changed := dom.Data(d.html).Dirty != 0
+	changed := dom.Data(d.top()).Dirty != 0
 	if w := c.World(); w != nil {
 		// A callback may raise events of its own (a back closing a
 		// dialog): they join the list, emitted and dispatched in turn.
@@ -926,7 +977,7 @@ func (d *Document) click(n *Node) {
 
 func (d *Document) byID(id string) *Node {
 	var found *Node
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if found == nil && n.ID() == id {
 			found = n
 		}
@@ -938,7 +989,7 @@ func (d *Document) byID(id string) *Node {
 // chain is n and its element ancestors, innermost first.
 func chain(n *Node) []*Node {
 	var c []*Node
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if !n.IsText() {
 			c = append(c, n)
 		}
@@ -984,7 +1035,7 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 	d.menuHover(d.hovered)
 	d.barStates(in, at, hit)
 	d.titleTips(in)
-	if n != nil && n != d.html && n != d.body {
+	if n != nil && n != d.top() && n != d.pageBody() {
 		inputfeed.Of(in).CapturePointer()
 		d.cover(c)
 	}
@@ -1316,7 +1367,7 @@ func (d *Document) endDrag(dropped bool) {
 // iframes, is none.
 func (d *Document) rightClick(in *input.State, at geom.Vec2) bool {
 	n := firstOf(d.hovered)
-	if n == d.html || n == d.body {
+	if n == d.top() || n == d.pageBody() {
 		n = nil
 	}
 	if in.Pressed(input.MouseRight) {
@@ -1356,7 +1407,7 @@ var pointerButtons = []input.MouseButton{input.MouseLeft, input.MouseRight, inpu
 // 0142). The html and body are the game's: nothing is reported over them
 // but to an element holding the pointer.
 func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
-	if n == d.html || n == d.body || d.shield {
+	if n == d.top() || n == d.pageBody() || d.shield {
 		n = nil
 	}
 	if d.capture != nil && !d.holds(d.capture) {
@@ -1749,7 +1800,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	if n == nil {
-		if i == control.Back && (hasBack(d.body) || d.framed != nil) {
+		if i == control.Back && (hasBack(d.unfocused()) || d.framed != nil) {
 			d.events = append(d.events, bodyBack{})
 			return n, true
 		}
@@ -1883,7 +1934,7 @@ func (d *Document) keysLeft(in *input.State, n *Node, taken *keySet) {
 		n = d.modals[len(d.modals)-1]
 	}
 	if n == nil && d.framed != nil {
-		n = d.body
+		n = d.unfocused()
 	}
 	if n == nil {
 		return
@@ -2105,7 +2156,8 @@ func (d *Document) heardKeys(n *Node) bool {
 	return f != nil && f.host.heardKeys(f.n)
 }
 
-// heardUp reports whether n or an ancestor has a handler for t.
+// heardUp reports whether n or an ancestor has a handler for t, the document node of a page
+// given (Page) among them.
 func heardUp(n *Node, t EventType) bool {
 	for ; n != nil; n = n.Parent() {
 		if handles(n, t) {
@@ -2182,7 +2234,7 @@ func (d *Document) states() {
 
 // ancestry is to with n and its ancestors added, those not in it yet.
 func ancestry(to []*Node, n *Node) []*Node {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if !contains(to, n) {
 			to = append(to, n)
 		}
@@ -2459,7 +2511,7 @@ func (d *Document) pointed() *Node {
 	if len(d.hovered) > 0 {
 		return d.hovered[0]
 	}
-	return d.html
+	return d.top()
 }
 
 // reveal scrolls each container holding n, innermost first, by the least

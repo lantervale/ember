@@ -16,6 +16,7 @@ ember has a tree of nodes and light, the browser built on it, has another. light
 - A node is taken out with `child.Remove()`.
 - What only a browser needs is in `dom` as functions, never as methods: a node's kind, its neighbours, namespaces, shadow trees, a free slot. The doc comment of each starts with "For reading web pages:", and a test holds both lists.
 - `Append` and `InsertBefore` put a node where told. Only the builder, `html.Table(html.Tr())`, adds a `tbody`.
+- `ui.NewDocument(ui.Page(document))` shows a page a program made: `document` is a node of `KindDocument`, and the Document shows its first element, whichever it is at that moment. Without it a Document makes its own `html` and `body`, as it always did.
 - The engine reads the tree through a view of its own, which holds `::before`, `::after` and what ember draws for itself. ember writes nothing of its own in a web page's tree.
 
 ## Alternatives
@@ -26,4 +27,4 @@ ember has a tree of nodes and light, the browser built on it, has another. light
 
 ## Consequences
 
-`parent.Remove(child)` no longer compiles, and the compiler finds each call. `table.Append(row)` changes silently, so the release notes name it. `dom.` shows 34 names, of which an app uses 3: the 32 of the design, and `AttrNS` and `ReplaceAttrNS`, which light needs beside `SetAttrNS` and `RemoveAttrNS`. The design, and the order it is built in, are on #1656; nothing of it is built at this date.
+`parent.Remove(child)` no longer compiles, and the compiler finds each call. `table.Append(row)` changes silently, so the release notes name it. `dom.` shows 35 names, of which an app uses 3: the 32 of the design; `AttrNS` and `ReplaceAttrNS`, which light needs beside `SetAttrNS` and `RemoveAttrNS`; and `SlotOf`, which light asks at each step of an event and which the engine will ask to draw a slot. The design, and the order it is built in, are on #1656; nothing of it is built at this date.

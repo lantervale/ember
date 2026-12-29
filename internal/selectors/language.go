@@ -9,11 +9,11 @@ import (
 // Language is e's language: the lang attribute of e or of the nearest
 // element above it that has one, else the Document's.
 func Language(e *dom.Node) string {
-	for p := e; ; p = p.Parent() {
+	for p := e; ; p = dom.ParentOf(p) {
 		if v, ok := p.Attr("lang"); ok {
 			return v
 		}
-		if p.Parent() == nil {
+		if dom.ParentOf(p) == nil {
 			return dom.Data(p).Language()
 		}
 	}
