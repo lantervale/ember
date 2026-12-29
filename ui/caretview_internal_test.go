@@ -67,6 +67,15 @@ func docEdge(end bool) []input.Key {
 	return []input.Key{input.KeyLeftControl, input.KeyHome}
 }
 
+// lineStart is the keys taking the caret to the start of its line.
+func lineStart() []input.Key {
+	if runtime.GOOS == "darwin" {
+		return []input.Key{input.KeyLeftSuper, input.KeyLeft}
+	}
+
+	return []input.Key{input.KeyHome}
+}
+
 func TestATextareaScrollsToKeepItsCaretInView(t *testing.T) {
 	note := Textarea(Attr("rows", "12"), Text(strings.Repeat("a line\n", 10)+"end"))
 	d, w, in := typed(t, note)
@@ -106,8 +115,8 @@ func TestATextInputScrollsAlongToKeepItsCaretInView(t *testing.T) {
 	w.RunFrames(2)
 	assert.True(t, caretShows(t, d, name), "the caret at the end shows")
 	assert.Positive(t, d.tree.Of[name].Scroll.X)
-	hit(w, in, input.KeyHome)
-	assert.Zero(t, d.tree.Of[name].Scroll.X, "Home brings the start back")
+	hit(w, in, lineStart()...)
+	assert.Zero(t, d.tree.Of[name].Scroll.X, "the caret brings the start back")
 }
 
 func TestAClickPutsATextareasCaretOnTheLineUnderItAndADragPastItsEdgeScrolls(t *testing.T) {
