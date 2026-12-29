@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/world"
@@ -87,6 +89,16 @@ func TestAHiddenRunIsPacedOnlyWhenItIsAskedTo(t *testing.T) {
 			t.Errorf("EMBER_HIDDEN=%q EMBER_HIDDEN_FPS=%q paces at %v, want %v", c.hidden, c.rate, got, c.want)
 		}
 	}
+}
+
+func TestAProgramThatNobodySeesKeepsTheDisplaysPace(t *testing.T) {
+	const refresh = time.Second / 60
+	unseen := &driver{unseen: true, interval: refresh, last: time.Now()}
+
+	assert.InDelta(t, refresh, unseen.paced(), float64(time.Millisecond))
+
+	seen := &driver{interval: refresh, last: time.Now()}
+	assert.Zero(t, seen.paced(), "the display holds it")
 }
 
 func TestAPacedHiddenRunWaitsOutItsStepAndAnotherNever(t *testing.T) {
