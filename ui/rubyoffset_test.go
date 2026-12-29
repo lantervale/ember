@@ -57,7 +57,97 @@ func TestAShareMovesAnAnnotationByItsBlocksWidth(t *testing.T) {
 
 	for _, width := range []float32{600, 400} {
 		doc.Layout(geom.V2(width, 400))
-		assert.InDelta(t, still.Box().X+width/2, moved.Box().X, 0.01, "in %v", width)
+		assert.InDelta(t, doc.BorderBox(still).X+width/2, doc.BorderBox(moved).X, 0.01, "in %v", width)
+	}
+}
+
+// A ruby laid out again, in the same tree, is laid out as one of a page that was so from the
+// start: with its annotations on their bases.
+func TestARubyLaidOutAgainIsLaidOutAsANewOne(t *testing.T) {
+	t.Parallel()
+	const sheet = `
+		body { margin: 0; }
+		p { margin: 0; height: 40%; }
+		rt { font-size: 8px; }
+		.share { position: relative; top: 20%; }
+		.half { display: inline-block; width: 50%; }
+		.first::first-line { font-size: 24px; }
+	`
+	build := func(height string, class ui.Arg) (*ui.Document, *ui.Node, []*ui.Node) {
+		first := html.Rt(ui.Text("no"))
+		second := html.Rt(ui.Class("share"), ui.Text("no"))
+		third := html.Rt(ui.Text("no"))
+		fourth := html.Rt(ui.Text("a note of no base"))
+		fifth := html.Rt(ui.Text("a note wider than its base"))
+		p := html.P(
+			ui.Text("some text "),
+			html.Ruby(ui.Text("ab"), first),
+			ui.Text(" words "),
+			html.Ruby(ui.Text("ab"), second),
+			html.Ruby(html.Span(ui.Class("half"), ui.Text("ab")), third),
+			ui.Text(" and more words"),
+			html.Ruby(fourth),
+			html.Ruby(ui.Text("ab"), fifth),
+			class,
+		)
+		block := html.Div(css.Style("height: "+height), p)
+		doc := usual.Document(css.CSS(sheet))
+		doc.Body().Append(block)
+		doc.Layout(geom.V2(600, 400))
+
+		return doc, block, []*ui.Node{p, first, second, third, fourth, fifth}
+	}
+
+	changes := []struct{ from, to string }{{"200px", "auto"}, {"auto", "200px"}, {"200px", "100px"}}
+	for _, class := range []string{"", "first"} {
+		for _, change := range changes {
+			for _, width := range []float32{600, 300, 120} {
+				doc, block, nodes := build(change.from, ui.Class(class))
+				css.SetStyle(block, "height: "+change.to)
+				doc.Layout(geom.V2(width, 400))
+
+				fresh, _, wanted := build(change.to, ui.Class(class))
+				fresh.Layout(geom.V2(width, 400))
+
+				for i, n := range nodes {
+					want, got := fresh.BorderBox(wanted[i]), doc.BorderBox(n)
+					assert.Equal(t, want, got, "%q, %v, %v wide, box %d", class, change, width, i)
+				}
+			}
+		}
+	}
+}
+
+// An annotation stands on the line its base is on, the first with its ::first-line or another,
+// whichever that stood on before, and with one of no base beside it.
+func TestAnAnnotationFollowsTheLineOfItsRuby(t *testing.T) {
+	t.Parallel()
+	const sheet = `
+		body { margin: 0; }
+		p { margin: 0; }
+		rt { font-size: 8px; }
+		p::first-line { font-size: 18px; }
+	`
+	build := func() (*ui.Document, *ui.Node) {
+		annotation := html.Rt(ui.Text("no"))
+		ruby := html.Ruby(
+			ui.Text("long base"),
+			annotation,
+			html.Rt(ui.Text("no")),
+		)
+		doc := usual.Document(css.CSS(sheet))
+		doc.Body().Append(html.P(ui.Text("some text "), ruby))
+
+		return doc, annotation
+	}
+
+	doc, annotation := build()
+	for _, width := range []float32{300, 165, 84, 300, 84} {
+		doc.Layout(geom.V2(width, 400))
+		fresh, wanted := build()
+		fresh.Layout(geom.V2(width, 400))
+
+		assert.Equal(t, fresh.BorderBox(wanted), doc.BorderBox(annotation), "%v wide", width)
 	}
 }
 
@@ -89,8 +179,8 @@ func layRubyMoved(style, base string) rubyMoved {
 	doc.Layout(geom.V2(600, 400))
 
 	return rubyMoved{
-		annotation: geom.V2(rt.Box().X, rt.Box().Y),
-		after:      geom.V2(after.Box().X, after.Box().Y),
-		height:     p.Box().H,
+		annotation: geom.V2(doc.BorderBox(rt).X, doc.BorderBox(rt).Y),
+		after:      geom.V2(doc.BorderBox(after).X, doc.BorderBox(after).Y),
+		height:     doc.BorderBox(p).H,
 	}
 }

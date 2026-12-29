@@ -23,7 +23,7 @@ func TestTheColumnsOfATextareaEndOnAWholePixel(t *testing.T) {
 		doc.Body().Append(area)
 		doc.Layout(geom.V2(800, 400))
 
-		width := float64(area.Box().W)
+		width := float64(doc.BorderBox(area).W)
 		assert.InDelta(t, math.Round(width), width, 0, "%s columns", cols)
 	}
 }
