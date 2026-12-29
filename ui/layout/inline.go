@@ -17,6 +17,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
+	"github.com/lantervale/ember/internal/wordlist"
 	"github.com/lantervale/ember/ui/internal/bidi"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -1859,7 +1860,8 @@ func runOf(starts []int, pos int) int {
 // softBreaks finds UAX #14's line break opportunities inside words, run by run: soft[i][at]
 // is set when a line may break before byte at of run i's text. The runs are read as one text,
 // atoms as U+FFFC, so the rules see across run boundaries; breaks at spaces and newlines are
-// cut's own. As in Chrome, two printable ASCII characters break by its table instead, and
+// cut's own, and those between the words of a script written without spaces are of the lists the
+// program carries (package wordlist). As in Chrome, two printable ASCII characters break by its table instead, and
 // no word breaks after a carriage return.
 func (c *inlineContent) softBreaks() []map[int]bool {
 	var all, classes strings.Builder
@@ -1920,6 +1922,11 @@ func (c *inlineContent) softBreaks() []map[int]bool {
 	}
 	asciiBreaksIn(text, mark)
 	quoteBreaks(text, add)
+	wordlist.BreaksIn(text, func(pos int) {
+		if c.runs[runAt(pos)].atomic == nil {
+			mark(pos) // under keep-all too, as in Chrome
+		}
+	})
 	c.anywhereEnds(add, starts)
 	looseBreaks(text, classedText, func(pos int) computed.Strictness {
 		k := runAt(pos)
