@@ -661,11 +661,11 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 
 // drawnByState reports whether the element n, of pipeline data, is drawn otherwise since its state
 // moved, though its style is the same: a control, whose accent darkens under the pointer, and a
-// scroll container, whose bars do.
+// scroll container, whose thumbs do.
 func drawnByState(n *dom.Node, data *dom.Pipeline) bool {
 	control := dom.BehaviourOf(n) != dom.NoBehaviour
 
-	return control && movedStates(n) != 0 || slices.Contains(data.Changed, dom.BarsMoved)
+	return control && movedStates(n) != 0 || slices.Contains(data.Changed, dom.ThumbMoved)
 }
 
 // layoutChanged reports whether a and b differ in what layout reads: not

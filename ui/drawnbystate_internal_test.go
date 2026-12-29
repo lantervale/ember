@@ -21,9 +21,9 @@ func TestWhatItsStateDarkensIsDrawnAgainBesideAnotherChange(t *testing.T) {
 	}
 	list := func() (*Node, geom.Vec2) {
 		n := Div(Class("list"), Div(Class("tall")))
-		const barsMiddle = 92
+		toItsThumb := geom.V2(92, -22)
 
-		return n, geom.V2(barsMiddle, 0)
+		return n, toItsThumb
 	}
 
 	for name, thing := range map[string]func() (*Node, geom.Vec2){"a slider": slider, "a scrollbar": list} {

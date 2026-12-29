@@ -46,6 +46,8 @@ const (
 	// BarsMoved is the Changed key of a scroll container whose bars have another part under the
 	// pointer, or pressed.
 	BarsMoved = ":scrollbar"
+	// ThumbMoved is the Changed key of one where that part is or was a thumb, which darkens.
+	ThumbMoved = ":scrollbar-thumb"
 	// Behaves is the Changed key of an element given another behaviour.
 	Behaves = "behaves"
 )
