@@ -503,8 +503,12 @@ func (c *List) Triangles(points []geom.Vec2, indices []int, col color.Color) {
 // the same version saw the same drawing.
 func (c *List) Version() uint64 { return c.version }
 
+// Reset empties c for a frame, keeping its room and nothing of what was drawn in it: a batch left
+// past the end would hold the letters and pictures of a page long gone.
 func (c *List) Reset(time float32) {
 	c.version++
+	clear(c.Batches)
+	clear(c.clips[:cap(c.clips)])
 	c.Vertices, c.Indices, c.Batches, c.clips = c.Vertices[:0], c.Indices[:0], c.Batches[:0], c.clips[:0]
 	clear(c.Refs)
 	c.Refs, c.sealed = c.Refs[:0], 0
