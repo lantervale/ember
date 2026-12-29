@@ -192,3 +192,22 @@ func TestOptionsAreReadAgainOnlyOnceSomethingChanged(t *testing.T) {
 
 	assert.Zero(t, testing.AllocsPerRun(20, func() { c.doc.Selected(c.choice) }))
 }
+
+// A text changes no style, and is seen all the same: nothing else changes here.
+func TestAnOptionRenamedLaterIsOfferedByItsNewName(t *testing.T) {
+	for name, rename := range map[string]func(option *ui.Node){
+		"the option": func(option *ui.Node) { option.SetText("two") },
+		"its text":   func(option *ui.Node) { option.Children()[0].SetText("two") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := choosingOf()
+			c.doc.SetSelected(c.choice, 1)
+			c.doc.Layout(geom.V2(600, 400))
+			assert.Equal(t, "2", c.doc.Value(c.choice))
+
+			rename(c.options[1])
+
+			assert.Equal(t, "two", c.doc.Value(c.choice))
+		})
+	}
+}

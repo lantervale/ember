@@ -282,6 +282,7 @@ func (n *Node) SetText(s string) {
 		if n.text != s {
 			flips := (n.text == "") != (s == "")
 			n.text = s
+			texts.Add(1)
 			n.mark(DirtyLayout)
 			if flips && n.parent != nil {
 				n.parent.settle()
@@ -540,6 +541,13 @@ var changes atomic.Uint64
 // Changes counts the changes made to the nodes of every tree so far
 // that may change a style.
 func Changes() uint64 { return changes.Load() }
+
+//nolint:gochecknoglobals // as changes
+var texts atomic.Uint64
+
+// Revision grows with each change of the nodes of any tree, those of a text among them, which
+// change no style and which Changes leaves out.
+func Revision() uint64 { return changes.Load() + texts.Load() }
 
 // mark flags the node and tells its ancestors a descendant changed.
 func (n *Node) mark(d Dirty) {

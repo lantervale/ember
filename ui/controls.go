@@ -201,7 +201,7 @@ func newChoice(n *Node, disabled bool) *control.Select {
 // offerOf is what the select n offers: its options, those that its selected attributes mark
 // among them, and its optgroups, each label before its options, which a disabled one disables.
 func offerOf(n *Node) *offer {
-	offered := &offer{at: dom.Changes()}
+	offered := &offer{at: dom.Revision()}
 	add := func(o *Node, group int, off bool) {
 		v, valued := o.Attr("value")
 		offered.options = append(offered.options, control.Option{

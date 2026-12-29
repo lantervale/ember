@@ -10,7 +10,7 @@ import (
 // offer is what a select offered as it was last looked at: its options, the node of each and
 // whether its selected attribute marks it.
 type offer struct {
-	// at is how many changes of the tree there were then.
+	// at is the revision of the trees then.
 	at      uint64
 	options []control.Option
 	groups  []control.Group
@@ -69,15 +69,44 @@ func labelled(n *Node, label string) bool {
 	return n.Text() == label
 }
 
-// place is where the option of node is in o, -1 for none.
-func (o *offer) place(node *Node) int { return slices.Index(o.nodes, node) }
+// places answers where each node was in o, -1 for none, asked of the nodes of a later offer in
+// their order: most are where the one before them leads to.
+func (o *offer) places() func(node *Node) int {
+	next, inStep := 0, true
+	var all map[*Node]int
+
+	return func(node *Node) int {
+		if next < len(o.nodes) && o.nodes[next] == node {
+			next++
+			return next - 1
+		}
+		if inStep && next == len(o.nodes) {
+			return -1
+		}
+
+		inStep = false
+		if all == nil {
+			all = make(map[*Node]int, len(o.nodes))
+			for at, known := range o.nodes {
+				all[known] = at
+			}
+		}
+		at, known := all[node]
+		if !known {
+			return -1
+		}
+		next = at + 1
+
+		return at
+	}
+}
 
 // followOffer has s, the machine of the select n, offer the options n holds now. What is chosen
 // stays with its option, as in a browser, wherever that moves to.
 func (d *Document) followOffer(n *Node, s *control.Select) {
 	data := dom.Data(n)
 	was, _ := data.Offer().(*offer)
-	if was != nil && was.at == dom.Changes() {
+	if was != nil && was.at == dom.Revision() {
 		return
 	}
 
@@ -88,7 +117,7 @@ func (d *Document) followOffer(n *Node, s *control.Select) {
 
 	s.SetListBox(dom.ListBox(n), has(n, "multiple"), dom.ListBoxRows(n))
 	if was.stands(n) {
-		was.at = dom.Changes()
+		was.at = dom.Revision()
 		return
 	}
 	now := offerOf(n)
@@ -112,7 +141,7 @@ func (o *offer) moved(was *offer, place int) int {
 		return -1
 	}
 
-	return o.place(was.nodes[place])
+	return slices.Index(o.nodes, was.nodes[place])
 }
 
 // chosenSince are the options chosen of o, by their places: those that s had chosen of was, and
@@ -120,9 +149,10 @@ func (o *offer) moved(was *offer, place int) int {
 // list left without a choice chooses its first enabled option.
 func (o *offer) chosenSince(was *offer, n *Node, s *control.Select) []int {
 	byMarks := slices.Equal(pickedOf(s), was.markedOf(s.Multiple))
+	placeBefore := was.places()
 	var chosen, marked []int
 	for at, node := range o.nodes {
-		before := was.place(node)
+		before := placeBefore(node)
 		fresh := o.marked[at] && (before < 0 || !was.marked[before])
 		unmarked := byMarks && before >= 0 && was.marked[before] && !o.marked[at]
 		switch {
