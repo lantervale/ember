@@ -365,6 +365,8 @@ func (n *Node) InsertBefore(node, before *Node) {
 			n.TagName(), node.TagName(), before.TagName()))
 	}
 	if node == before || node.next == before {
+		node.putBack()
+
 		return
 	}
 
@@ -486,8 +488,9 @@ func (n *Node) moved(i int) {
 	if n.tag == Svg {
 		n.redrawn()
 	}
-	if !slices.Contains(n.pipe.Changed, Children) || i < n.pipe.FirstMoved {
-		n.pipe.FirstMoved = i
+	place := int32(i) //nolint:gosec // a node counts its children in 32 bits
+	if !slices.Contains(n.pipe.Changed, Children) || place < n.pipe.FirstMoved {
+		n.pipe.FirstMoved = place
 	}
 }
 

@@ -67,3 +67,8 @@ func NextSibling(n *Node) *Node { return dom.NextNode(n) }
 // For reading web pages: PreviousSibling is the node before n in its parent, comments among
 // them, nil for none.
 func PreviousSibling(n *Node) *Node { return dom.PreviousNode(n) }
+
+// For reading web pages: MoveBefore moves node, in the tree of parent, to just before a child of
+// parent, or to the end for nil, as a page's moveBefore. What runs on it and on what it holds goes
+// on, where a node taken out and put in again starts anew, as in a browser.
+func MoveBefore(parent, node, before *Node) { dom.MoveBefore(parent, node, before) }

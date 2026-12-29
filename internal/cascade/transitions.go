@@ -79,6 +79,10 @@ type Transitions struct {
 	// sheet has one (starts).
 	startOff [][]bool
 	starts   bool
+	// back is set while Compute styles what was put in again (restyler.back), and returns is
+	// how many were when it last ran.
+	back    bool
+	returns uint64
 	// stale is set once media has changed which rules apply, or what a
 	// unit some length is in stands for: the next Compute restyles the
 	// whole tree.
@@ -476,6 +480,9 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		changed:       t.changed,
 		again:         t.recounted,
 		hid:           t.hid,
+		inPage:        t.inPage,
+		back:          &t.back,
+		starts:        t.starts,
 		m:             &t.m,
 		pm:            &t.pm,
 		over:          t.overrides,
@@ -509,6 +516,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if t.stale {
 		t.wholes = append(t.wholes, t.cause())
 	}
+	t.endReturned()
 	r.learnBelow(root, false)
 	learned := t.registerLearned()
 	// What styles the whole page again, as the medium, a font that landed or
@@ -724,12 +732,63 @@ func (t *Transitions) Active() bool {
 // show (Shown) rather than their Style: what a paint alone draws again.
 func (t *Transitions) Moving() iter.Seq[*dom.Node] { return maps.Keys(t.nodes) }
 
-func (t *Transitions) attached(n *dom.Node) bool {
+// endReturned ends what moves on the elements put in again after they were taken out, and on
+// those they hold, which are then styled as new: an animation of theirs starts anew.
+func (t *Transitions) endReturned() {
+	if t.returns == dom.Returns() {
+		return
+	}
+	t.returns = dom.Returns()
+
+	var moving []*dom.Node
+	for n := range t.nodes {
+		moving = append(moving, n)
+	}
+	for n := range t.anims {
+		moving = append(moving, n)
+	}
+	for _, n := range moving {
+		if returned(n) {
+			t.hid(n)
+			dom.Data(n).Style = nil
+			restyle(n)
+		}
+	}
+}
+
+// returned reports whether n, or an element that holds it, was put in again since it was
+// styled.
+func returned(n *dom.Node) bool {
 	for ; n != nil; n = dom.ParentOf(n) {
-		if n == t.root {
+		if dom.Data(n).Returned() {
 			return true
 		}
 	}
+
+	return false
+}
+
+func (t *Transitions) attached(n *dom.Node) bool { return isUnder(t.root, n) }
+
+func (t *Transitions) inPage(n *dom.Node) bool { return isInPage(t.root, n) }
+
+// isInPage reports whether n stands under root, or in the page of a Document.
+func isInPage(root, n *dom.Node) bool {
+	for n != root && dom.ParentOf(n) != nil {
+		n = dom.ParentOf(n)
+	}
+
+	return n == root || dom.Data(n).Root()
+}
+
+// isUnder reports whether n is root, or stands under it.
+func isUnder(root, n *dom.Node) bool {
+	for ; n != nil; n = dom.ParentOf(n) {
+		if n == root {
+			return true
+		}
+	}
+
 	return false
 }
 
@@ -764,6 +823,9 @@ func (t *Transitions) starting(n *dom.Node, next *computed.Computed) (*computed.
 // transitions, and returns what those running on Style set on it now.
 func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []override {
 	old := dom.Data(n).Style
+	if t.back {
+		old = nil
+	}
 	a := t.nodes[n]
 	if t.vanishes(n, a, next) {
 		return nil

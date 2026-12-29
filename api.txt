@@ -1072,6 +1072,7 @@ dom: func FormOf(field *Node) *Node
 dom: func HostOf(root *Node) *Node
 dom: func KindOf(n *Node) Kind
 dom: func LastChild(n *Node) *Node
+dom: func MoveBefore(parent, node, before *Node)
 dom: func NamespaceOf(n *Node) string
 dom: func NewElement(name string) *Node
 dom: func NewElementNS(namespace, name string) *Node

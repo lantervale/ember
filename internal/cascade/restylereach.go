@@ -252,7 +252,7 @@ func (r *restyler) deepFrom(n *dom.Node, data *dom.Pipeline, moved bool) int {
 	if !moved || !r.siblings && r.places == 0 {
 		return -1
 	}
-	return r.movedFrom(n, data.FirstMoved)
+	return r.movedFrom(n, int(data.FirstMoved))
 }
 
 // movesAll reports whether a child of n added or removed can move what

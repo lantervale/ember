@@ -95,7 +95,8 @@ input:not(:enabled) + p { color: #f00 }
 	colors := func(nodes ...*dom.Node) []bool {
 		var out []bool
 		for _, n := range nodes {
-			out = append(out, styleOf(n).Color == red)
+			st := styleOf(n)
+			out = append(out, st != nil && st.Color == red)
 		}
 		return out
 	}

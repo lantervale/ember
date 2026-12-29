@@ -32,6 +32,8 @@ func Compute(root *dom.Node, look, sheets []*rules.Sheet) []rules.Warning {
 	m := &matcher{defaults: len(look), off: mediaOff(all, conditions.Media{}), ranks: LayerRanks(all), env: env}
 	pm := &matcher{defaults: len(look), off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
+	r.back = new(bool)
+	r.inPage = func(n *dom.Node) bool { return isInPage(root, n) }
 	r.run(root, false)
 	return r.warns
 }
@@ -130,6 +132,12 @@ type restyler struct {
 	again func(n *dom.Node)
 	// hid is told of an element that loses its style, under one that hides what it holds.
 	hid func(n *dom.Node)
+	// inPage reports whether a node is in the tree under the root, or in another page.
+	inPage func(n *dom.Node) bool
+	// back is set while an element put in again is styled, and what it holds: nothing on them
+	// moves from what they showed before. starts is set where a sheet has a @starting-style.
+	back   *bool
+	starts bool
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -332,11 +340,23 @@ func countsOn(key string) bool {
 // under n, those the selectors reading it on n can match (reach). Where n shows
 // nothing of what it holds, nothing under it has a style (unstyleBelow).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
-	r.visited++
 	data := dom.Data(n)
+	if data.Returned() && !*r.back {
+		return r.visitBack(n, parent, rem, force, deep)
+	}
+	r.visited++
+	r.dropGone(data)
 	if !dom.DrawnElement(n) {
 		return r.visitOther(n, data, parent)
 	}
+
+	return r.visitElement(n, data, parent, rem, force, deep)
+}
+
+// visitElement visits the element n, of pipeline data, that is drawn, as visit does.
+func (r *restyler) visitElement(n *dom.Node, data *dom.Pipeline, parent *computed.Computed, rem float32,
+	force, deep bool,
+) bool {
 	dirty := r.dirtyOf(n, data)
 	hid := hidesBelow(n, data.Style)
 	moved := movedStates(n)
@@ -394,6 +414,19 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	r.named = r.named[:named]
 
 	return laysOut(n, data, below)
+}
+
+// visitBack visits n, put in again after it was taken out, as visit does. Where some rule says
+// what an element starts from, all of it is styled as new.
+func (r *restyler) visitBack(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
+	if r.starts {
+		r.unstyle(n)
+	}
+
+	*r.back = true
+	defer func() { *r.back = false }()
+
+	return r.visit(n, parent, rem, force, deep)
 }
 
 // visitOther visits a text or an element that is never drawn, neither of which has a style of

@@ -896,6 +896,7 @@ Each property runs on the keyframes that set it; a missing 0% or 100% is the ele
 A transition runs on any of those properties `transition-property` names, a shorthand standing for its longhands, between two values that interpolate; between two that don't, the new one shows at once, as in Chrome, unless the entry has `transition-behavior: allow-discrete` (also a word of the `transition` shorthand): then it flips halfway, and `display` keeps the box all along, so `transition: opacity 0.3s, display 0.3s allow-discrete` fades an element out before it goes to `none`. A name no property has is kept and moves nothing, as in Chrome; a sheet that is not read as a browser's warns of it, as it is most often misspelt.
 
 - An element that showed no box (its first style, or one out of `display: none`) transitions nothing, unless an `@starting-style` rule matches it: its transitions then start from the style those rules give it, which fades an element in as it appears.
+- An element taken out of the page and put in again, there or elsewhere, transitions nothing either, nor does what it holds: it has no style while it is out, as in Chrome. `n.Append` and `n.InsertBefore` take it out first, so moving it counts.
 - A child's own transition of a value it inherits runs to its parent's end value, whatever the parent's transition shows meanwhile.
 - `TestInterpolationMatchesChrome` moves fifty properties by keyframes and by transitions and compares them with Chrome's at four times.
 
