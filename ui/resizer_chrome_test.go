@@ -26,8 +26,7 @@ import (
 // inline by its writing mode), in the size box-sizing names, within its
 // min and max sizes, no smaller than its resizer's corner, from the
 // bottom-left corner right to left, and its style attribute says the
-// same width and height as Chrome writes there, a textarea's margins
-// beside them.
+// same width and height as Chrome writes there.
 func TestResizersDragTheirBoxAsChromes(t *testing.T) {
 	d := usual.Document(css.CSS(`body { margin: 10px; }
 .r { width: 100px; height: 60px; overflow: auto; margin: 6px; border: 3px solid #888; padding: 4px; }

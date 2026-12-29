@@ -159,3 +159,35 @@ func TestABaseStyleLeavesAControlItsLook(t *testing.T) {
 	assert.Equal(t, "2px", valueOn(t, d, field, cornerRadius))
 	assert.Equal(t, "#eeeeee", valueOn(t, d, field, "background-color"))
 }
+
+// Of the old words of appearance one takes a frame away, and from a select that drops down
+// alone: measured in Chrome 158, each word on each control.
+func TestASelectOfAppearanceMenulistButtonLosesItsRoundCornersAsInChrome(t *testing.T) {
+	corners := func(word string) map[string]string {
+		d := usual.Document(css.CSS("input, select, textarea, button { appearance: " + word + " }"))
+		controls := map[string]*ui.Node{
+			"select":          html.Select(),
+			"select size":     html.Select(ui.Attr("size", "3")),
+			"select multiple": html.Select(ui.Attr("multiple", "")),
+			"input":           html.Input(),
+			"textarea":        html.Textarea(),
+			"button":          html.Button(ui.Text("OK")),
+		}
+		found := map[string]string{}
+		for name, control := range controls {
+			laidOut(d, control)
+			found[name] = valueOn(t, d, control, cornerRadius)
+		}
+		assert.Equal(t, "20px", valueOn(t, d, controls["select"], "padding-right"), "it keeps the room of its arrow")
+
+		return found
+	}
+	want := corners("auto")
+	assert.Equal(t, "2px", want["select"])
+
+	assert.Equal(t, want, corners("menulist"))
+	assert.Equal(t, want, corners("button"))
+
+	want["select"] = "0px"
+	assert.Equal(t, want, corners("menulist-button"))
+}

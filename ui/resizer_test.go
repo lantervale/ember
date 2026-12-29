@@ -45,7 +45,7 @@ func TestAResizerDragsItsBoxsSize(t *testing.T) {
 	}
 	w.RunFrames(2)
 	drag(geom.V2(96, 56), geom.V2(136, 86))
-	if got, want := dom.StyleText(r), "color: red; width: 140px; height: 90px"; got != want {
+	if got, want := dom.StyleText(r), "color: red; width: 140px; height: 90px;"; got != want {
 		t.Errorf("style %q, want %q", got, want)
 	}
 	if b := d.BorderBox(r); b.W != 140 || b.H != 90 {
@@ -55,7 +55,7 @@ func TestAResizerDragsItsBoxsSize(t *testing.T) {
 		t.Errorf("%d clicks reached the box", clicks)
 	}
 	drag(geom.V2(100, 60), geom.V2(10, 10))
-	if got := dom.StyleText(r); got != "color: red; width: 140px; height: 90px" {
+	if got := dom.StyleText(r); got != "color: red; width: 140px; height: 90px;" {
 		t.Errorf("a press off the corner resized it: %q", got)
 	}
 	b := d.BorderBox(v)

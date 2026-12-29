@@ -46,6 +46,7 @@ const (
 	EventPointerMove
 	EventPointerUp
 	EventPointerCancel
+	EventAttributeWritten
 )
 
 // Event is what a callback is told: the event's type and element, and
@@ -55,7 +56,8 @@ type Event struct {
 	Node *Node
 	// Clicks is 2 or 3 for a double or triple click, else 1 (EventClick).
 	Clicks int
-	// Value is a dialog's return value (Close).
+	// Value is a dialog's return value (Close), or what an attribute was
+	// (AttributeWritten).
 	Value string
 	// Column and Descending are a sort's (Sort).
 	Column     int
@@ -82,6 +84,10 @@ type Event struct {
 	// whether a target took the element's drag (DragEnd).
 	Dragged *Node
 	Dropped bool
+	// Attribute is the name of an attribute the Document wrote, Value what it
+	// was before and Had whether it was there (AttributeWritten).
+	Attribute string
+	Had       bool
 	// Animation is the @keyframes name of an animation event, and
 	// Elapsed its time then (AnimationStart, AnimationIteration,
 	// AnimationEnd, AnimationCancel).
@@ -118,10 +124,10 @@ func (e Event) PreventDefault() {
 // first, as a DOM keydown, contextmenu or pointerdown does: Back and keys,
 // which land on the focused element (decision 0060), a right click
 // (decision 0062) and the pointer's presses, moves and releases (decision
-// 0142). Every other event stays on its element.
+// 0142), and an attribute the Document wrote. Every other event stays on its element.
 func bubbles(t EventType) bool {
 	return t == EventBack || t == EventKey || t == EventContext || t == EventSelectionChange ||
-		t == EventRightDragSelect || t >= EventPointerDown && t <= EventPointerCancel
+		t == EventRightDragSelect || t == EventAttributeWritten || t >= EventPointerDown && t <= EventPointerCancel
 }
 
 // OnClick runs fn after each Clicked on the element.
@@ -359,18 +365,15 @@ func handles(n *Node, t EventType) bool {
 	return false
 }
 
-// hasBack reports whether n or an ancestor has a Back handler, the document node of a page
+// heardAbove reports whether n or an ancestor has a handler for t, the document node of a page
 // given (Page) among them.
-func hasBack(n *Node) bool {
+func heardAbove(n *Node, t EventType) bool {
 	for ; n != nil; n = n.Parent() {
-		if hs := handlersOf(n, false); hs != nil {
-			for _, h := range hs.list {
-				if h.t == EventBack {
-					return true
-				}
-			}
+		if handles(n, t) {
+			return true
 		}
 	}
+
 	return false
 }
 
@@ -391,6 +394,8 @@ func eventOf(raw any) (Event, bool) {
 		return Event{Type: EventSubmit, Node: e.Node}, true
 	case Toggled:
 		return Event{Type: EventToggle, Node: e.Node}, true
+	case AttributeWritten:
+		return Event{Type: EventAttributeWritten, Node: e.Node, Attribute: e.Name, Value: e.Was, Had: e.Had}, true
 	case Closed:
 		return Event{Type: EventClose, Node: e.Node, Value: e.Value}, true
 	case Sorted:

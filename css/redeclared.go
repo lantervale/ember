@@ -23,7 +23,7 @@ func (htmlText) Redeclared(text, property, value string) (string, bool) {
 		kept = append(kept, property+": "+value)
 	}
 
-	return strings.Join(kept, "; "), true
+	return strings.Join(kept, "; ") + ";", true
 }
 
 // splitDeclarations cuts a style attribute at the semicolons outside

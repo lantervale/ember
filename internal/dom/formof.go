@@ -27,8 +27,56 @@ func SetFormOf(field, form *Node) {
 	field.ownerChanged()
 }
 
-// FormGiven is the form field is tied to (SetFormOf), nil for none.
-func FormGiven(field *Node) *Node { return field.pipe.FormGiven() }
+// FormOf is the form field is of, nil for none: the one it is tied to (SetFormOf), else the one
+// its form attribute names, else the nearest it is inside. A form attribute that names anything
+// but a form leaves it none, and one of a field that is in no page is not read, as in HTML.
+func FormOf(field *Node) *Node {
+	if form := field.pipe.FormGiven(); form != nil {
+		return form
+	}
+	if id, named := field.Attr(formAttr); named && isInPage(field) {
+		return formNamed(id, field)
+	}
+
+	for n := field.parent; n != nil; n = n.parent {
+		if n.tag == Form {
+			return n
+		}
+	}
+
+	return nil
+}
+
+// formNamed is the first element of that id in the tree n is in, nil when it is no form.
+func formNamed(id string, n *Node) *Node {
+	if id == "" {
+		return nil
+	}
+
+	for n.parent != nil {
+		n = n.parent
+	}
+	if n.ID() != id {
+		n = n.ByID(id)
+	}
+	if n == nil || n.tag != Form {
+		return nil
+	}
+
+	return n
+}
+
+// isInPage reports whether n is in a page, or in a shadow tree of one.
+func isInPage(n *Node) bool {
+	for n.parent != nil {
+		n = n.parent
+	}
+	if host := HostOf(n); host != nil {
+		return isInPage(host)
+	}
+
+	return n.is == aDocument || n.pipe.Root()
+}
 
 func (n *Node) endTie() {
 	form := n.pipe.FormGiven()

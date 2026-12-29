@@ -125,6 +125,8 @@ type Document struct {
 	// last paint drew.
 	playing       map[string]*playing
 	drawnPictures map[string]bool
+	// folds are the disclosures of which one at most is open.
+	folds openGroups
 	// prioritized are the imgs that say their fetchpriority.
 	prioritized []*Node
 	// pageFonts are the fonts of its @font-face rules that are fetched
@@ -796,6 +798,8 @@ func (d *Document) collectAll() {
 		return true
 	})
 
+	d.settleGroups()
+
 	forgetPast(d.controls)
 	forgetPast(d.forms)
 	forgetPast(d.choices.imgs)
@@ -830,6 +834,7 @@ func (d *Document) syncControls() {
 		d.followOpen(n, m)
 		d.sync(n, m)
 	}
+	d.settleGroups()
 }
 
 // docOf is the Document the internal packages hand back through an any:

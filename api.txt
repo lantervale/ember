@@ -1069,6 +1069,7 @@ dom: func AttrNS(n *Node, namespace, local string) (string, bool)
 dom: func AttributesOf(n *Node) iter.Seq[Attribute]
 dom: func ContentOf(n *Node) *Node
 dom: func FirstChild(n *Node) *Node
+dom: func FormOf(field *Node) *Node
 dom: func HostOf(root *Node) *Node
 dom: func KindOf(n *Node) Kind
 dom: func LastChild(n *Node) *Node
@@ -6644,6 +6645,7 @@ ui: const EventAnimationCancel
 ui: const EventAnimationEnd
 ui: const EventAnimationIteration
 ui: const EventAnimationStart
+ui: const EventAttributeWritten
 ui: const EventBack
 ui: const EventChange
 ui: const EventClick EventType
@@ -6898,6 +6900,7 @@ ui: func OnAnimationCancel[F Handler](fn F) Arg
 ui: func OnAnimationEnd[F Handler](fn F) Arg
 ui: func OnAnimationIteration[F Handler](fn F) Arg
 ui: func OnAnimationStart[F Handler](fn F) Arg
+ui: func OnAttributeWritten[F Handler](fn F) Arg
 ui: func OnBack[F Handler](fn F) Arg
 ui: func OnChange[F Handler](fn F) Arg
 ui: func OnClick[F Handler](fn F) Arg
@@ -6971,6 +6974,11 @@ ui: type AnimationStarted field Node *Node
 ui: type AnimationStarted struct
 ui: type Arg interface
 ui: type Arg method Apply(*Node)
+ui: type AttributeWritten field Had bool
+ui: type AttributeWritten field Name string
+ui: type AttributeWritten field Node *Node
+ui: type AttributeWritten field Was string
+ui: type AttributeWritten struct
 ui: type BackPressed field Node *Node
 ui: type BackPressed struct
 ui: type Behaviour = dom.Behaviour
@@ -7018,6 +7026,7 @@ ui: type Edited struct
 ui: type Event field Alt bool
 ui: type Event field Animation string
 ui: type Event field At geom.Vec2
+ui: type Event field Attribute string
 ui: type Event field Button input.MouseButton
 ui: type Event field Clicks int
 ui: type Event field Column int
@@ -7028,6 +7037,7 @@ ui: type Event field Dragged *Node
 ui: type Event field Dropped bool
 ui: type Event field Elapsed float32
 ui: type Event field Folded bool
+ui: type Event field Had bool
 ui: type Event field Key input.Key
 ui: type Event field Node *Node
 ui: type Event field Pad input.GamepadButton

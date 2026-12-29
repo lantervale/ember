@@ -884,12 +884,14 @@ func (r *restyler) counting(c *computed.Computed) {
 
 // ownLook is casc without the rules of n's own look that no longer hold: all of them once
 // its appearance is none, those of its frame once the page sets its border or its
-// background, which it reports. Some rule of a look has matched n (matcher.native).
+// background, or gives a select the appearance menulist-button, which it reports. Some rule
+// of a look has matched n (matcher.native).
 func (r *restyler) ownLook(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
 	parent *computed.Computed) (cascaded, bool) {
 	appearance := x.appearance(casc)
 	bare := !appearance.Native()
-	reframed := !bare && appearance != computed.AppearanceBaseSelect && r.reframed(x, n, casc)
+	reframed := !bare && appearance != computed.AppearanceBaseSelect &&
+		(ofMenulistButton(n, appearance) || r.reframed(x, n, casc))
 	if !bare && !reframed {
 		return casc, false
 	}
