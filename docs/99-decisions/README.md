@@ -298,6 +298,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0323 | [A fetcher of pictures or fonts is handed the request modifiers](0323-a-fetcher-of-pictures-or-fonts-is-handed-the-request-modifiers.md) | api |
 | 0324 | [A control the page frames drops its own frame](0324-a-control-the-page-frames-drops-its-own-frame.md) | api |
 | 0325 | [Lines break between words by Chrome's lists, imported where wanted](0325-lines-break-between-words-by-chromes-lists-imported-where-wanted.md) | rendering |
+| 0326 | [The pointer hits by a whole CSS pixel everywhere](0326-the-pointer-hits-by-a-whole-css-pixel-everywhere.md) | rendering |
 
 ## Writing one
 

@@ -107,8 +107,40 @@ func TestAPointHitsThroughATransformByItsPixelSquare(t *testing.T) {
 	before := turned.Xform(geom.V2(-0.5, 10))
 	assert.True(t, reaches(r, back, before), "half a pixel before the left edge, the square reaches in")
 	assert.False(t, reaches(r, back, turned.Xform(geom.V2(43, 10))), "three pixels past the right edge")
-	assert.True(t, shifted(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(3, -2)}))
-	assert.False(t, shifted(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(0.5, 0)}))
+}
+
+func TestAPointHitsABoxThatItsPixelReaches(t *testing.T) {
+	between := el(20.5, 0, 30, 40, nil)
+	empty := el(80, 0, 0, 40, nil)
+	root := el(0, 0, 200, 200, nil, between, empty)
+	tr := tree(root)
+
+	assert.Same(t, root, HitTest(tr, geom.V2(19.5, 10)), "a whole pixel before it")
+	assert.Same(t, between, HitTest(tr, geom.V2(19.75, 10)), "three quarters of one")
+	assert.Same(t, between, HitTest(tr, geom.V2(20, 10)), "the pixel it starts in")
+	assert.Same(t, between, HitTest(tr, geom.V2(50.25, 10)))
+	assert.Same(t, root, HitTest(tr, geom.V2(50.5, 10)), "its right edge is out")
+	assert.Same(t, root, HitTest(tr, geom.V2(79.5, 10)), "an empty box is never hit")
+}
+
+func TestAPixelIsAsLargeAsWhatItCoversInAShrunkenBox(t *testing.T) {
+	shrink := func(s *computed.Computed) {
+		s.Transform = []computed.TransformOp{{Kind: computed.ScaleOp, A: [6]float32{0.1, 0.1}}}
+	}
+	cuts := func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+	}
+	leaf := el(5, 5, 100, 100, nil)
+	inner := el(6, 0, 100, 100, cuts, leaf)
+	page := el(0, 0, 1000, 1000, shrink, inner)
+	root := el(0, 0, 1000, 1000, nil, page)
+	tr := tree(root)
+
+	// about the page's centre, inner stands from 450.6 to 460.6, and leaf from 451.1
+	at := geom.V2(450.25, 455)
+	assert.Same(t, leaf, HitTest(tr, at), "the pixel covers ten of the page's")
+	whole, _ := hitTest(tr, at, nil, true)
+	assert.Same(t, leaf, whole, "walking every box")
 }
 
 func TestATablesClipLeavesItsCaptionsOut(t *testing.T) {

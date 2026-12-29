@@ -296,13 +296,14 @@ const inkSlack = 1
 
 // sight is what the children of one box can show in or be hit at: the
 // view their clip leaves, in the space they are painted in, or a scan's
-// point there.
+// pixel there.
 type sight struct {
 	// whole walks every box.
 	whole bool
-	// probing tests point, none when the scan has no point.
+	// probing tests pixel, none when the scan has no point.
 	probing, pointless bool
-	point              geom.Vec2
+	// pixel is what the scan's pixel spans there.
+	pixel geom.Rect
 	// view is what shows, when bounded.
 	view    geom.Rect
 	bounded bool
@@ -317,12 +318,20 @@ func (p *painter) sight(c *clip) sight {
 	if p.probing {
 		s := sight{probing: true, pointless: p.pointless}
 		if !p.pointless {
-			s.point = p.s.Transform().Inverse().Xform(p.point)
+			s.pixel = spanOf(pixelIn(p.s.Transform().Inverse(), p.point))
 		}
 		return s
 	}
 	view, bounded := p.view(c)
 	return sight{view: view, bounded: bounded}
+}
+
+// spanOf is the least rect round corners.
+func spanOf(corners [4]geom.Vec2) geom.Rect {
+	left, right := spread(geom.V2(1, 0), corners[:])
+	top, bottom := spread(geom.V2(0, 1), corners[:])
+
+	return geom.Rect{X: left, Y: top, W: right - left, H: bottom - top}
 }
 
 // misses reports whether c, its border box's top-left at at, and all it
@@ -336,7 +345,7 @@ func (s sight) misses(c *box.Box, at geom.Vec2) bool {
 	}
 	r := grow(geom.Rect{X: at.X + c.Ink.X, Y: at.Y + c.Ink.Y, W: c.Ink.W, H: c.Ink.H}, inkSlack)
 	if s.probing {
-		return !r.Contains(s.point)
+		return !overlaps(r, s.pixel)
 	}
 	return s.bounded && !shows(r, s.view)
 }
