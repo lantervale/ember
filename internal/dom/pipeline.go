@@ -75,6 +75,9 @@ type Pipeline struct {
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16
+	// heldAside is set once a node that stands aside was put in the node (isAside). It stays
+	// when that goes: it only says that the children have to be asked.
+	heldAside bool
 	// left is where an element was styled, once it is taken out from there.
 	left *place
 	// Placed is the node's principal box after layout, which Node.Box

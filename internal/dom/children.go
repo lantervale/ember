@@ -34,8 +34,12 @@ func (n *Node) Children() []*Node {
 // n meanwhile, but not the one after it, which it goes to next.
 func ChildrenOf(n *Node) iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
+		asks := n.pipe.heldAside
 		for c := FirstChild(n); c != nil; {
-			next := NextSibling(c)
+			next := c.next
+			if asks {
+				next = readFrom(next)
+			}
 			if !yield(c) {
 				return
 			}
@@ -150,9 +154,13 @@ func (n *Node) place() int {
 
 // counts notes that the child c came to n, or went from it.
 func (n *Node) counts(c *Node, by int32) {
-	if !c.isAside() {
-		n.count += by
+	if c.isAside() {
+		n.pipe.heldAside = true
+
+		return
 	}
+
+	n.count += by
 }
 
 // linkLast makes c the last child of n.
