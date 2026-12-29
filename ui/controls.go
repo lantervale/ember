@@ -44,7 +44,7 @@ func number(n *Node, name string, or float64) float64 {
 func newMachine(n *Node) any {
 	value, _ := n.Attr("value")
 	disabled := has(n, "disabled")
-	switch n.Behaviour() {
+	switch dom.BehaviourOf(n) {
 	case dom.Press:
 		return &control.Button{Disabled: disabled}
 	case dom.Check:

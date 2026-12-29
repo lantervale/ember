@@ -1344,7 +1344,7 @@ func (t *tree) boxed(owner *node, e *dom.Node) []item {
 
 // closed reports a disclosure that shows its summary alone.
 func closed(e *dom.Node) bool {
-	if e.Behaviour() != dom.Disclosure {
+	if dom.BehaviourOf(e) != dom.Disclosure {
 		return false
 	}
 	_, open := e.Attr("open")

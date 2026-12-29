@@ -13,7 +13,7 @@ import (
 
 // SetMarkup gives an svg element other SVG to show, drawn from the next
 // frame, while it holds nothing in the tree.
-func (n *Node) SetMarkup(markup string) {
+func SetMarkup(n *Node, markup string) {
 	if n.pipe.Markup() != markup {
 		n.pipe.SetMarkup(markup)
 		n.mark(DirtyLayout)
@@ -171,6 +171,6 @@ func (n *Node) svg(ink color.Color) string {
 	if style := StyleText(n); style != "" {
 		b.WriteString(` style="` + html.EscapeString(style) + `"`)
 	}
-	b.WriteString(">" + n.lent() + n.Markup() + "</svg>")
+	b.WriteString(">" + n.lent() + MarkupOf(n) + "</svg>")
 	return b.String()
 }

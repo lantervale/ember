@@ -111,7 +111,7 @@ func (t *tree) listBox(n *node, in input) input {
 func offered(n *node) bool {
 	e := n.box.Node
 
-	return e != nil && e.Behaviour() == dom.Offered
+	return e != nil && dom.BehaviourOf(e) == dom.Offered
 }
 
 func tagOf(n *node) dom.Tag {

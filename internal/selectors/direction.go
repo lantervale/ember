@@ -24,7 +24,7 @@ func directionOf(e *dom.Node) string {
 		if dir := AutoDirection(p); dir != "" {
 			return dir
 		}
-		if p.Behaviour() == dom.EditLine && inputType(p) == kindTel {
+		if dom.BehaviourOf(p) == dom.EditLine && inputType(p) == kindTel {
 			return dirLTR
 		}
 	}
@@ -76,14 +76,14 @@ func textDirection(e *dom.Node) string {
 // showsValue reports whether e shows a value of its own in place of what is
 // inside it.
 func showsValue(e *dom.Node) bool {
-	return dom.TagOf(e) == dom.Input || e.Behaviour().EditsText()
+	return dom.TagOf(e) == dom.Input || dom.BehaviourOf(e).EditsText()
 }
 
 // textualField reports whether a field's value is text with a direction
 // of its own: one of several lines, and an input's of the text kinds, the
 // buttons and hidden; not a date's, a number's, a checkbox's.
 func textualField(e *dom.Node) bool {
-	if e.Behaviour() == dom.EditText {
+	if dom.BehaviourOf(e) == dom.EditText {
 		return true
 	}
 

@@ -188,9 +188,9 @@ func TestPressClosesItsDialogWithItsValueAndTogglesItsPopover(t *testing.T) {
 }
 
 func TestPressReadsBack(t *testing.T) {
-	assert.Equal(t, html.Button().Behaviour(), neutralPresser().Behaviour())
-	assert.Equal(t, "press", neutralPresser().Behaviour().String())
-	assert.NotEqual(t, html.Button().Behaviour(), ui.Element("x-press").Behaviour())
+	assert.Equal(t, ui.BehaviourOf(html.Button()), ui.BehaviourOf(neutralPresser()))
+	assert.Equal(t, "press", ui.BehaviourOf(neutralPresser()).String())
+	assert.NotEqual(t, ui.BehaviourOf(html.Button()), ui.BehaviourOf(ui.Element("x-press")))
 }
 
 func TestPressGivesNoLook(t *testing.T) {

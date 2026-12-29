@@ -314,6 +314,11 @@ func BrowserSheets() DocumentOption {
 	}
 }
 
+// ExactNames is for the page of an XML document: attr() in a style looks for the name of an
+// attribute as written, on every element. On an element of HTML it looks for the lowercase name
+// otherwise. An element moved to another Document follows that one.
+func ExactNames() DocumentOption { return func(d *Document) { d.trans.ExactNames() } }
+
 // BrowserSheets reports whether the Document reads its sheets as a
 // browser does.
 func (d *Document) BrowserSheets() bool { return d.browserSheets }

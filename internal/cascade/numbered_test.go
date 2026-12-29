@@ -147,8 +147,8 @@ func copied(n *dom.Node) *dom.Node {
 	for _, a := range dom.AttributesOf(n) {
 		made.SetAttr(a.Name, a.Value)
 	}
-	if n.Behaviour() != made.Behaviour() {
-		dom.SetBehaviour(made, n.Behaviour())
+	if dom.BehaviourOf(n) != dom.BehaviourOf(made) {
+		dom.SetBehaviour(made, dom.BehaviourOf(n))
 	}
 	for _, c := range n.Children() {
 		made.Append(copied(c))

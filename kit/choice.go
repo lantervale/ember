@@ -36,7 +36,7 @@ func Choice(selected int, items []*ui.Node, args ...ui.Arg) *ui.Node {
 
 // isPressed reports whether n does what a button does, as each item of a
 // Choice.
-func isPressed(n *ui.Node) bool { return n.Behaviour().String() == "press" }
+func isPressed(n *ui.Node) bool { return ui.BehaviourOf(n).String() == "press" }
 
 // Chosen is the place of choice's selected item, -1 for none.
 func Chosen(choice *ui.Node) int {

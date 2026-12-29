@@ -160,10 +160,10 @@ func TestADiscloserOpensOnlyWhatItIsAChildOf(t *testing.T) {
 }
 
 func TestDiscloseReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, html.Details().Behaviour(), neutralDisclosure().Behaviour())
-	assert.Equal(t, html.Summary().Behaviour(), neutralDiscloser().Behaviour())
-	assert.Equal(t, "disclosure", neutralDisclosure().Behaviour().String())
-	assert.Equal(t, "discloser", neutralDiscloser().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Details()), ui.BehaviourOf(neutralDisclosure()))
+	assert.Equal(t, ui.BehaviourOf(html.Summary()), ui.BehaviourOf(neutralDiscloser()))
+	assert.Equal(t, "disclosure", ui.BehaviourOf(neutralDisclosure()).String())
+	assert.Equal(t, "discloser", ui.BehaviourOf(neutralDiscloser()).String())
 
 	bare := ui.Element("x-bare", ui.Discloser(), ui.Text("Well"))
 	word := html.Span(ui.Text("Well"))

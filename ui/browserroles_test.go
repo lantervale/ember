@@ -97,7 +97,7 @@ func writtenOf(n *ui.Node) string {
 	var b strings.Builder
 	dom.Walk(n, func(c *ui.Node) bool {
 		if !c.IsText() {
-			fmt.Fprintln(&b, c.TagName(), c.Attrs())
+			fmt.Fprintln(&b, c.TagName(), dom.OtherAttrs(c))
 		}
 
 		return true

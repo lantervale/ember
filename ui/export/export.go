@@ -189,7 +189,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		return
 	}
 	if dom.TagOf(n) == dom.Svg {
-		b.WriteString(n.Markup() + "</svg>")
+		b.WriteString(dom.MarkupOf(n) + "</svg>")
 		return
 	}
 	if ph, ok := n.Attr("placeholder"); ok && tag == dom.Select && !dom.ListBox(n) && d.Selected(n) < 0 {
@@ -323,7 +323,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 		"open": modal, styleName: true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
 		"placeholder": tag == dom.Select, "selected": tag == dom.Option,
 	}
-	for _, a := range n.Attrs() {
+	for _, a := range dom.OtherAttrs(n) {
 		if live[a.Name] {
 			continue
 		}
@@ -378,7 +378,7 @@ func standInMarks(n *dom.Node, write func(name, value string)) {
 // focusedOnlyByEmber reports an element that takes the focus by the press it was given,
 // which Chrome gives to its own buttons alone.
 func focusedOnlyByEmber(n *dom.Node) bool {
-	if n.Behaviour() != dom.Press || dom.TagOf(n) == dom.Button || dom.TagOf(n) == dom.Input {
+	if dom.BehaviourOf(n) != dom.Press || dom.TagOf(n) == dom.Button || dom.TagOf(n) == dom.Input {
 		return false
 	}
 
@@ -905,7 +905,7 @@ func markStates(write func(name, value string), n *dom.Node) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if dom.StateOf(n).Has(dom.Checked) && n.Behaviour() == dom.Check && writtenAs(n) != dom.Input {
+	if dom.StateOf(n).Has(dom.Checked) && dom.BehaviourOf(n) == dom.Check && writtenAs(n) != dom.Input {
 		// Chrome's :checked is of its own controls alone
 		write(checkedAttribute, "")
 	}

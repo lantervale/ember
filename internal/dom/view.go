@@ -117,7 +117,7 @@ func WalkStyled(n *Node, fn func(*Node) bool) {
 // for none.
 func FirstDiscloser(n *Node) *Node {
 	for c := range ChildrenOf(n) {
-		if c.Behaviour() == Discloser {
+		if BehaviourOf(c) == Discloser {
 			return c
 		}
 	}
@@ -172,7 +172,7 @@ func drawnFirst(n, x, y *Node) bool {
 
 // plainChild reports a child that is drawn where it stands among the others: none that is
 // generated, nor the summary a disclosure draws first.
-func plainChild(n *Node) bool { return n.gen == NoPseudo && n.Behaviour() != Discloser }
+func plainChild(n *Node) bool { return n.gen == NoPseudo && BehaviourOf(n) != Discloser }
 
 // lineTo is n's ancestors from the root down, then n.
 func lineTo(n *Node) []*Node {

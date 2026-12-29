@@ -15,7 +15,7 @@ func DrawnAsCheck(n *Node, st *computed.Computed) bool {
 		return strings.EqualFold(kind, "checkbox")
 	}
 
-	return n.Behaviour() == Check && takesALook(n, st)
+	return BehaviourOf(n) == Check && takesALook(n, st)
 }
 
 // DrawnAsRange reports whether the engine draws n, of style st, as a range:
@@ -30,7 +30,7 @@ func DrawnAsRange(n *Node, st *computed.Computed) bool {
 		return strings.EqualFold(kind, "range")
 	}
 
-	return n.Behaviour() == Range && takesALook(n, st)
+	return BehaviourOf(n) == Range && takesALook(n, st)
 }
 
 // DrawnAsProgress reports whether the engine draws n, of style st, as a
@@ -40,7 +40,7 @@ func DrawnAsProgress(n *Node, st *computed.Computed) bool {
 		return true
 	}
 
-	return n.Behaviour() == ShowsProgress && takesALook(n, st)
+	return BehaviourOf(n) == ShowsProgress && takesALook(n, st)
 }
 
 // takesALook reports whether n, of style st, asks for the engine's look and

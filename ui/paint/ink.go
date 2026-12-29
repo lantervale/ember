@@ -284,7 +284,7 @@ func looseItself(b *box.Box, st *computed.Computed) bool {
 	if b.Node == nil {
 		return false
 	}
-	does := b.Node.Behaviour()
+	does := dom.BehaviourOf(b.Node)
 
 	return does == dom.Choice || does == dom.OpensModal
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/dom"
 	"github.com/lantervale/ember/geom"
 	emberhtml "github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
@@ -40,35 +41,49 @@ svg { content: attr(viewBox) }`))
 }
 
 // On an HTML element attr() looks for the lowercase name and nothing else
-// (WPT attr-case-sensitivity-002); where the element says the case of its
-// names counts (MathML, an XML document), for the name as written.
+// (WPT attr-case-sensitivity-002); on one of MathML for the name as written.
 func TestAnAttrOnAnHTMLElementLooksForTheLowercaseNameOnly(t *testing.T) {
 	t.Parallel()
-	doc := usual.Document(css.CSS(`div::before { content: attr(RESULT, "none") }`))
+	doc := usual.Document(css.CSS(asksResult))
 	html := emberhtml.Div(ui.Attr("RESULT", "FAIL"))
-	exact := emberhtml.Div(ui.Attr("RESULT", "PASS"), ui.ExactNames())
-	doc.Body().Append(html, exact)
+	math := dom.NewElementNS("http://www.w3.org/1998/Math/MathML", "mi")
+	math.AddClass("asks")
+	math.SetAttr("RESULT", "PASS")
+	doc.Body().Append(html, math)
 
 	doc.Layout(geom.V2(400, 300))
 
-	content, _ := css.ComputedPseudoValue(doc, html, "before", "content")
-	assert.Equal(t, `"none"`, content, "the capitals are not result")
-	content, _ = css.ComputedPseudoValue(doc, exact, "before", "content")
-	assert.Equal(t, `"PASS"`, content)
-	assert.True(t, exact.ExactNames())
-	assert.False(t, html.ExactNames())
+	assert.Equal(t, `"none"`, resultOf(doc, html), "the capitals are not result")
+	assert.Equal(t, `"PASS"`, resultOf(doc, math))
 }
 
-func TestSayingTheCaseCountsRestylesTheElement(t *testing.T) {
+// TestTheCaseOfNamesIsThePages moves one element between the page of an XML document and one of
+// HTML: which name attr() looks for is the page's to say.
+func TestTheCaseOfNamesIsThePages(t *testing.T) {
 	t.Parallel()
-	doc := usual.Document(css.CSS(`div::before { content: attr(RESULT, "none") }`))
-	div := emberhtml.Div(ui.Attr("RESULT", "PASS"))
-	doc.Body().Append(div)
-	doc.Layout(geom.V2(400, 300))
+	xml := usual.Document(css.CSS(asksResult), ui.ExactNames())
+	html := usual.Document(css.CSS(asksResult))
+	moved := emberhtml.Div(ui.Attr("RESULT", "exact"), ui.Attr("result", "lower"))
 
-	div.SetExactNames(true)
-	doc.Layout(geom.V2(400, 300))
+	for _, at := range []struct {
+		page *ui.Document
+		want string
+	}{
+		{xml, `"exact"`},
+		{html, `"lower"`},
+		{xml, `"exact"`},
+	} {
+		at.page.Body().Append(moved)
+		at.page.Layout(geom.V2(400, 300))
 
-	content, _ := css.ComputedPseudoValue(doc, div, "before", "content")
-	assert.Equal(t, `"PASS"`, content)
+		assert.Equal(t, at.want, resultOf(at.page, moved))
+	}
+}
+
+const asksResult = `div::before, .asks::before { content: attr(RESULT, "none") }`
+
+func resultOf(d *ui.Document, n *ui.Node) string {
+	content, _ := css.ComputedPseudoValue(d, n, "before", "content")
+
+	return content
 }

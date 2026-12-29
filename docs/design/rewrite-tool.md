@@ -34,7 +34,7 @@ The game and light need the version of ember that has the names' new home, throu
 | `elements` | The 96 constructors named after a tag leave `ui` for `html`: `ui.Div` is `html.Div`, `ui.Canvas` is `html.Canvas`. `ui.Element` stays. |
 | `remove` | A node is taken out by a call on it: `parent.Remove(child)` is `child.Remove()` (ember#1656). |
 | `box` | A page says where its nodes are: `n.Box()` is `doc.BorderBox(n)`, for the one Document at hand (ember#1995). |
-| `node` | A node has the methods an app needs: `n.Tag()` and `n.Tag().String()` are `n.TagName()`, `n.SetID(id)` is `n.SetAttr("id", id)`. `Walk`, `Style`, `Classes` and `Index` are listed for a person, each with what to write (ember#1656). |
+| `node` | A node has the methods an app needs: `n.Tag()` and `n.Tag().String()` are `n.TagName()`, `n.SetID(id)` is `n.SetAttr("id", id)`. `Walk`, `Style`, `Classes`, `Index`, `Attrs`, `Markup`, `SetMarkup`, `ExactNames`, `SetExactNames` and `Behaviour` are listed for a person, each with what to write (ember#1656). |
 
 Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule is a name, the package the names leave, the one they go to, and the names. A method is written `Type.Method`; it becomes a function that takes its receiver first. A method in `OnArgument` stays where it is and is called on what it took, `parent.Remove(child)` as `child.Remove()`: the variable that held the parent may be left without a use, which the compiler says. A rule with neither moves the whole folder: the folder itself, its package's name, and every import of it and of what is under it. The names are those of decision 0299.
 

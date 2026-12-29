@@ -40,7 +40,7 @@ func isValue(text, owner *dom.Node) bool {
 		return false
 	}
 
-	return owner.Behaviour() != dom.Choice && dom.TagOf(owner) != dom.Optgroup
+	return dom.BehaviourOf(owner) != dom.Choice && dom.TagOf(owner) != dom.Optgroup
 }
 
 // TranslatedAt is s, a text shown in element e, as tr says it, or as it is when tr is
@@ -66,7 +66,7 @@ func TranslatedAt(e *dom.Node, s string, tr func(message string) string) string 
 // one run to the next, whether the text so far ends inside a word, for
 // capitalize. An edit field shows what was typed.
 func shownText(text string, st *computed.Computed, owner *dom.Node, inWord *bool) string {
-	if owner != nil && (owner.Behaviour().EditsText() || dom.TagOf(owner) == dom.Input) {
+	if owner != nil && (dom.BehaviourOf(owner).EditsText() || dom.TagOf(owner) == dom.Input) {
 		*inWord = endsInWord(text, *inWord)
 		return text
 	}

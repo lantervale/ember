@@ -123,7 +123,7 @@ func clipPathMarkup(n *dom.Node, id string) (string, bool) {
 	var walk func(*dom.Node) bool
 	walk = func(e *dom.Node) bool {
 		if dom.TagOf(e) == dom.Svg {
-			if markup, ok := clipPathIn(e.Markup(), id); ok {
+			if markup, ok := clipPathIn(dom.MarkupOf(e), id); ok {
 				found = markup
 				return true
 			}

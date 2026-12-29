@@ -129,8 +129,8 @@ func TestALabelGivenAnotherBehaviourLabelsNothing(t *testing.T) {
 }
 
 func TestLabelsReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, html.Label().Behaviour(), neutralLabeller().Behaviour())
-	assert.Equal(t, "label", neutralLabeller().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Label()), ui.BehaviourOf(neutralLabeller()))
+	assert.Equal(t, "label", ui.BehaviourOf(neutralLabeller()).String())
 
 	plain := ui.Element("x-plain", ui.Text("Torch"))
 	labelling := neutralLabeller(ui.Text("Torch"))

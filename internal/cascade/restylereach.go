@@ -322,7 +322,7 @@ func (r *restyler) readAbove(changed []string) bool {
 // its first summary: Chrome shows none of that, whatever its display.
 func closedSlot(n *dom.Node) bool {
 	p := dom.ParentOf(n)
-	if p == nil || p.Behaviour() != dom.Disclosure {
+	if p == nil || dom.BehaviourOf(p) != dom.Disclosure {
 		return false
 	}
 	if _, open := p.Attr("open"); open || dom.StateOf(p).Has(dom.Open) {

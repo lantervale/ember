@@ -241,7 +241,7 @@ func (d *Document) mismatch(n *Node, m any, kind string, group func(*Node) radio
 // is too short or too long since the player edited it, or breaks its
 // type or its pattern.
 func (d *Document) textMismatch(n *Node, t *control.Text, kind string) bool {
-	if usesOf(n)&edited != 0 && (n.Behaviour() == dom.EditText || patterned(kind)) {
+	if usesOf(n)&edited != 0 && (dom.BehaviourOf(n) == dom.EditText || patterned(kind)) {
 		size := 0
 		for _, r := range t.Editor.Runes() {
 			size += utf16.RuneLen(r)
@@ -455,7 +455,7 @@ func patterned(kind string) bool {
 
 // placeholds reports whether n shows a placeholder.
 func placeholds(n *Node, kind string) bool {
-	return n.Behaviour() == dom.EditText || editsLine(n) && (patterned(kind) || kind == typeNumber)
+	return dom.BehaviourOf(n) == dom.EditText || editsLine(n) && (patterned(kind) || kind == typeNumber)
 }
 
 // placeholderOption reports whether the select n's first option is its

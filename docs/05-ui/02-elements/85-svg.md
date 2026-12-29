@@ -19,7 +19,6 @@ A picture written in the page: the element holds SVG as text, `markup`, and show
 | `width`, `height` | the element's size, a number of pixels or a length with a unit (`3em`, `50%`), under every rule |
 | `viewBox` | what of the drawing shows, and the ratio a missing side follows; with neither a size nor a `viewBox` the element is 300 by 150 |
 | `currentColor` | the colour of the element's text, so an icon takes its button's `color`, on hover too |
-| `n.Markup()`, `n.SetMarkup(markup)` | what it holds, read and changed; drawn again from the next frame |
 | `ui.PictureOf(n)` | the address of the picture it shows, a data URL of its markup |
 
 A rule naming `svg`, its classes or its attributes sizes and places it as any element; no rule reaches the shapes inside. A program that reads web pages puts them in the tree (`dom.NewElementNS`), and the picture is drawn from there, again after each change; what a `use`, a gradient or a clip path refers to may stand in another `svg` of the page, a hidden one too. What ember's svg reader doesn't draw is a warning, as for a file ([What is missing](../10-missing.md#svg-pictures)).

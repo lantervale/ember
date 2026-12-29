@@ -31,7 +31,7 @@ func (d *Document) listBox(n *Node) *control.Select {
 // group's label or none.
 func optionUnder(lb *Node, chain []*Node) int {
 	for _, n := range chain {
-		if n.Behaviour() != dom.Offered {
+		if dom.BehaviourOf(n) != dom.Offered {
 			continue
 		}
 		for i, o := range dom.Options(lb) {

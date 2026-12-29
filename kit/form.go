@@ -43,7 +43,7 @@ func Field(label string, field *ui.Node) *ui.Node {
 // holdsValue reports a control a label is for: one that is typed in, chosen, checked or
 // dragged.
 func holdsValue(n *ui.Node) bool {
-	switch n.Behaviour().String() {
+	switch ui.BehaviourOf(n).String() {
 	case "edit-line", "edit-text", "choice", "check", "range":
 		return true
 	}
