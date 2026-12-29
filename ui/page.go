@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -78,10 +79,24 @@ func (d *Document) settleTop() {
 	if html != d.html {
 		d.takeTop(html)
 	}
+	if above := dom.Data(d.page); above.Dirty&dom.DirtyTree != 0 {
+		// it may be the html it had, put back: its box went when it was taken out, and the engine
+		// does not look at the document node, which is marked for another
+		above.Dirty = 0
+		dom.Data(html).Dirty |= dom.DirtyLayout
+	}
 
 	d.body = bodyIn(html)
 	if d.body == nil {
 		d.body = d.lone.body
+	}
+}
+
+// sayDevice writes on the html the device a person last used, which the kit's hints read. A page
+// given is its program's, and nothing is written there.
+func (d *Document) sayDevice(in *input.State) {
+	if d.page == nil {
+		dom.SetSelectorAttr(d.html, "data-input-device", in.LastDevice().String())
 	}
 }
 
@@ -111,11 +126,14 @@ func bodyIn(html *Node) *Node {
 
 // takeTop makes html the root in the place of the one d had. What is the Document's and kept
 // on its root goes to the new one: the language, where the page is scrolled, and what the
-// engine shows of its own over the page.
+// engine shows of its own over the page. A smooth scroll of the page under way stops there, and
+// a thumb held lets go.
 func (d *Document) takeTop(html *Node) {
 	was := d.html
 	from, to := dom.Data(was), dom.Data(html)
 	d.html = html
+	// the html it had is not styled meanwhile, and is to be again if it comes back
+	dom.Data(d.page).Settle(true)
 
 	to.SetRoot(true)
 	to.SetSilentNames(from.SilentNames())

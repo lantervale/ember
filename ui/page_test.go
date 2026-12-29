@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,9 +30,10 @@ const pageSheet = `
 	p { margin: var(--gap) 0; width: 20rem; height: 2rem; }
 	.half { width: 50%; height: 10vh; }
 	html > body > p:first-child { height: 3rem; }
+	@media (min-width: 500px) { p { margin-left: 30px; } }
 `
 
-var pageSize = geom.V2(400, 300)
+var pageSize = geom.V2(400, 300) //nolint:gochecknoglobals // the size of the pages here
 
 func documentNode(children ...*ui.Node) *ui.Node {
 	page := dom.NewOfKind(dom.KindDocument, "", "")
@@ -144,70 +146,95 @@ func copiedPage(n *ui.Node) *ui.Node {
 // TestAPageWhoseTopIsReplacedShowsAsOneMadeSo changes the html and the body of a page by
 // chance, and holds it against the same page given to a new Document at each step.
 func TestAPageWhoseTopIsReplacedShowsAsOneMadeSo(t *testing.T) {
-	for seed := range uint64(12) {
+	for seed := range uint64(20) {
 		by := rand.New(rand.NewPCG(seed, 9))
 		page := documentNode(classed("html", "", classed("body", "", paragraphs()...)))
 		d := pageDocument(page)
 		d.Layout(pageSize)
+		var gone []*ui.Node
 
 		for step := range 25 {
-			change := changeTop(page, by)
-			d.Layout(pageSize)
+			var change string
+			change, gone = changeTop(page, gone, by)
+			if by.IntN(4) == 0 {
+				continue // two changes in one frame
+			}
+			size := geom.V2([]float32{400, 600}[by.IntN(2)], 300)
+			d.Layout(size)
 
 			fresh := pageDocument(copiedPage(page))
-			fresh.Layout(pageSize)
+			fresh.Layout(size)
 			requireShownAlike(t, fresh, d, fmt.Sprintf("seed %d, step %d, %s", seed, step, change))
 		}
 	}
 }
 
-func changeTop(page *ui.Node, by *rand.Rand) string {
+// changeTop changes the top of page. It takes and gives the html elements taken out so far, one of
+// which it may put back, whatever changed meanwhile.
+func changeTop(page *ui.Node, gone []*ui.Node, by *rand.Rand) (string, []*ui.Node) {
 	top := dom.FirstChild(page)
-	if top == nil {
+	if top == nil && len(gone) == 0 {
 		page.Append(classed("html", "", classed("body", "", paragraphs()...)))
 
-		return "an html where there was none"
+		return "an html where there was none", gone
+	}
+	choice := by.IntN(10)
+	if top != nil && choice == 9 {
+		top.Remove()
+		page.Append(top)
+
+		return "the same html out and in", gone
+	}
+	if top == nil || choice > 6 && len(gone) > 0 {
+		back := by.IntN(len(gone))
+		if top != nil {
+			top.Remove()
+			gone = append(gone, top)
+		}
+		page.Append(gone[back])
+
+		return "an old html put back", slices.Delete(gone, back, back+1)
 	}
 
 	class := []string{"", "large", "dark", "large dark"}[by.IntN(4)]
-	switch by.IntN(7) {
+	switch choice {
 	case 0:
 		another := classed("html", class, top.Children()...)
 		top.Remove()
 		page.Append(another)
 
-		return "another html with the old body"
+		return "another html with the old body", append(gone, top)
 	case 1:
 		top.Remove()
 		page.Append(classed("html", class, classed("body", "wide", paragraphs()...)))
 
-		return "another html and another body"
+		return "another html and another body", append(gone, top)
 	case 2:
 		for _, body := range top.Children() {
 			body.Remove()
 		}
 		top.Append(classed("body", []string{"", "wide"}[by.IntN(2)], paragraphs()...))
 
-		return "another body"
+		return "another body", gone
 	case 3:
 		for _, body := range top.Children() {
 			body.Remove()
 		}
 
-		return "no body"
+		return "no body", gone
 	case 4:
 		top.Remove()
 
-		return "no html"
+		return "no html", append(gone, top)
 	case 5:
 		top.Remove()
 		page.Append(classed("feed", "", classed("body", "wide", paragraphs()...)))
 
-		return "a top that is no html"
+		return "a top that is no html", append(gone, top)
 	}
 	top.SetAttr("class", class)
 
-	return "a class of the html"
+	return "a class of the html", gone
 }
 
 // TestAnAnimationStartsAgainUnderAnotherHTML holds a body taken out with its html, and put in
