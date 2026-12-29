@@ -122,7 +122,7 @@ A program run on the desktop reads these variables from its environment, for tes
 
 | Variable | What it does |
 |---|---|
-| `EMBER_HIDDEN=1` | Opens the windows invisible and plays no sound. |
+| `EMBER_HIDDEN=1` | Opens the windows invisible and plays no sound. macOS is asked not to slow the run, as it does a program nobody sees. |
 | `EMBER_SCALE=2` | In a hidden run, the pixels a point the windows draw at, whatever the screen's. |
 | `EMBER_HIDDEN_FPS=120` | In a hidden run, the most frames a second; without it a hidden run never waits. |
 | `EMBER_FRAMES=n` | Quits after `n` frames, drawing every frame to reach them, in a window on demand too. |
