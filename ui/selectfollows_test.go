@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -35,25 +36,13 @@ func choosingOf(args ...ui.Arg) *choosing {
 
 // chosen are the labels of the options chosen, by the options there are now.
 func (c *choosing) chosen() string {
+	options := dom.Options(c.choice)
 	var labels []string
 	for _, at := range c.doc.SelectedOptions(c.choice) {
-		var option *ui.Node
-		place := 0
-		c.choice.Walk(func(n *ui.Node) bool {
-			if n.TagName() != "option" {
-				return true
-			}
-			if place == at {
-				option = n
-			}
-			place++
-
-			return false
-		})
-		if option == nil {
+		if at >= len(options) {
 			return fmt.Sprintf("an option %d there is not", at)
 		}
-		labels = append(labels, option.Text())
+		labels = append(labels, options[at].Text())
 	}
 
 	return strings.Join(labels, " ")
