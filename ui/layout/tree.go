@@ -67,6 +67,8 @@ type Retained struct {
 	unpadded map[*computed.Computed]*computed.Computed
 	// tree is the last layout's, whose InkKept the next takes on.
 	tree *box.Tree
+	// rem is the font-size of the root as the last layout read it.
+	rem float32
 }
 
 // Retain lays out reusing r's nodes, and keeps this layout's in r.
@@ -159,6 +161,7 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		if k.unit == unitsPerPoint(fonts) && k.nodes != nil {
 			t.prevNodes, t.nodes, t.out.Of = k.nodes, k.nodes, k.of
 			t.out.InkKept = k.tree != nil && k.tree.InkKept
+			k.relaySvgsInRem(root)
 		} else {
 			t.nodes, t.lost = map[*dom.Node]*node{}, k.of
 		}
@@ -169,6 +172,7 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		clear(k.dropped)
 		t.out.Written, t.out.Dropped = k.written[:0], k.dropped[:0]
 		k.nodes, k.of, k.gen, k.unit = t.nodes, t.out.Of, t.gen, unitsPerPoint(fonts)
+		k.rem = rootFontSize(root)
 		k.tree = t.out
 		defer func() { k.written, k.dropped = t.out.Written, t.out.Dropped }()
 		t.prevTurns = k.turns
