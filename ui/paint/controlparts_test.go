@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/control"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -195,4 +196,37 @@ func TestAnIndeterminateValueKeepsItsOwnWidth(t *testing.T) {
 	rects := paintOne(b).of("rect")
 	require.Len(t, rects, 2)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 30, H: 14}, rects[1].Rect)
+}
+
+// TestADashOnAPaleAccentIsDarkWhereTheBoxIsTicked has the box show neither. Chrome keeps the dash
+// white on any accent where the box is not ticked.
+func TestADashOnAPaleAccentIsDarkWhereTheBoxIsTicked(t *testing.T) {
+	for ticked, ink := range map[bool]color.Color{true: darkTick, false: color.White} {
+		b := ctl(dom.Input, 13, 13, "type", "checkbox")
+		b.Style.AccentColor, b.Style.AccentAuto = color.Hex("#ffff00"), false
+		m := &control.Checkbox{Checked: ticked, Indeterminate: true}
+
+		rounds := paintOne(b, Controls(func(*dom.Node) any { return m })).of("round")
+
+		require.Len(t, rounds, 2, "the box, then its dash")
+		assert.Equal(t, b.Style.AccentColor, rounds[0].Color)
+		assert.Equal(t, ink, rounds[1].Color)
+	}
+}
+
+func TestADisabledControlLeavesItsAccent(t *testing.T) {
+	for _, kind := range []string{"checkbox", "radio"} {
+		b := ctl(dom.Input, 13, 13, "type", kind)
+		b.Style.Color, b.Style.AccentColor, b.Style.AccentAuto = white, red, false
+		dom.SetState(b.Node, dom.Checked, true)
+		dom.SetState(b.Node, dom.Disabled, true)
+
+		r := paintOne(b)
+
+		marks := r.of("round", "border", "line", "circle")
+		assert.NotEmpty(t, marks)
+		for _, mark := range marks {
+			assert.Equal(t, white, mark.Color, "%s, in its own colour", kind)
+		}
+	}
 }

@@ -172,6 +172,26 @@ func (languageStyleReader) Declared(text string, browser bool) ([]Declaration, [
 	return p.inline()
 }
 
+// Attribute reads value as the value alone of the property name. One with a semicolon or an
+// !important in it is no value, as in Chrome: it declares neither its property nor another.
+func (languageStyleReader) Attribute(name, value string) []Declaration {
+	value = preprocess(value)
+	p := parser{src: value, toks: Tokenize(value), browser: true}
+	declaration := []Component{
+		{Token: Token{Kind: Ident, Text: name}},
+		{Token: Token{Kind: Colon, Text: ":"}},
+	}
+	for p.peek().Kind != EOF {
+		c := p.component()
+		if c.Kind == Semicolon || c.Kind == Delim && c.Text == "!" {
+			return nil
+		}
+		declaration = append(declaration, c)
+	}
+
+	return p.declarations(declaration)
+}
+
 func (p *parser) inline() ([]Declaration, []Warning) {
 	var block []Component
 	for p.peek().Kind != EOF {

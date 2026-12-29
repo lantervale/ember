@@ -95,12 +95,14 @@ func (p *painter) beginMask(e entry, st *computed.Computed, around *clip, g *gro
 // outermost first, and gives what shows them through their masks: a mask reaches the blocks
 // in an inline element too, each masked over its own box. None for a box of the top layer.
 func (p *painter) beginHeldMasks(e entry, around *clip, g *grouping, alpha *float32) func() {
+	if p.probing || !e.b.Held || p.topLayer(e.b) {
+		return func() {}
+	}
+
 	var holders []*computed.Computed
-	if e.b.Held && !p.topLayer(e.b) {
-		for n := range e.b.HeldIn() {
-			if st := dom.Data(n).Shown; st.Masked() {
-				holders = append(holders, st)
-			}
+	for n := range e.b.HeldIn() {
+		if st := dom.Data(n).Shown; st.Masked() {
+			holders = append(holders, st)
 		}
 	}
 

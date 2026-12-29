@@ -32,10 +32,10 @@ var lengthLonghands = []string{
 // lateelement_internal_test.go) whose late value is a width's kind too.
 //
 //nolint:gochecknoglobals // a test corpus
-var elementLengths = []string{"letter-spacing", "word-spacing", "outline-offset"}
+var elementLengths = []string{"letter-spacing", "word-spacing", "outline-offset", "stroke-width"}
 
 // The longhands of the table whose late value is a width's kind are the
-// length longhands, lengthLanguage's, width itself, and the three lengths of
+// length longhands, lengthLanguage's, width itself, and the four lengths of
 // the element read as one length.
 func TestTheLengthLonghandsAreThese(t *testing.T) {
 	t.Parallel()

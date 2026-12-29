@@ -1604,6 +1604,9 @@ type Text struct {
 	// TextStroke is -webkit-text-stroke: each glyph's outline drawn over
 	// its fill.
 	TextStroke TextStroke
+	// Svg is what an svg element hands to the shapes of its picture, nil for a style that none
+	// of it was given. It is never written: SetInk gives another.
+	Svg *SvgInk
 	// TextShadows is text-shadow: Spread and Inset are unused.
 	TextShadows []Shadow
 	// Decorations are the decorations drawn on the element's text, the
