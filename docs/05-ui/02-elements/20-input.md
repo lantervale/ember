@@ -67,6 +67,8 @@ Set a border or a background on a text field, and its corners are yours to set t
 
 **A type may change while the input is shown**, as a button that shows a password makes it `text`: the text, the caret, the selection and what may be undone stay. Of a type that works otherwise, as `text` made `checkbox`, the input starts anew from its attributes, and keeps what both hold: a tick between a checkbox and a radio, a value between a text, a number and a range.
 
+Space alone ticks a focused checkbox or radio, or the pad's South. Enter submits the form it is in, as in a text field; without a form, the key is the program's.
+
 What a checkbox or a range does can be given to any element, with no look of its own: [`ui.Check()`](../12-behaviours.md#check), [`ui.Range()`](../12-behaviours.md#range).
 
 Automation: its `id`, else `data-name`, `aria-label`, its label's text, then its placeholder (`name`); a text field `type`, `set`, `select-all`, `submit`; a checkbox `press`, `set` (true or false); a range `set` (a number); a button input `press`, its label its value.

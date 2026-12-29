@@ -1839,7 +1839,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	if k != input.KeyUnknown && d.browserPage() {
 		return n, d.pageKey(f, n, m, i, k)
 	}
-	if isEnter(k) && checks(n) && dom.TagOf(n) != dom.Input {
+	if isEnter(k) && (checks(n) || d.radioInput(n)) {
 		return n, d.submitsFrom(n)
 	}
 	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {
@@ -1858,8 +1858,8 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 
 func isEnter(k input.Key) bool { return k == input.KeyEnter || k == input.KeyPadEnter }
 
-// submitsFrom is Enter on the check n of a program: Space is what ticks it, and Enter submits its
-// form, as in a field. It reports whether it has one; without, the key is the program's.
+// submitsFrom is Enter on n, a check or a radio of a program: Space is what ticks it, and Enter
+// submits its form, as in a field. It reports whether it has one; without, the key is the program's.
 func (d *Document) submitsFrom(n *Node) bool {
 	if dom.FormOf(n) == nil {
 		return false

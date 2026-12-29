@@ -11,7 +11,7 @@ func placeAmong(e *dom.Node, dir int, sameType bool) int {
 	}
 	n := 1
 	for c := beside(e, -dir); c != nil; c = beside(c, -dir) {
-		if !c.IsText() && (!sameType || dom.TagOf(c) == dom.TagOf(e)) {
+		if !c.IsText() && (!sameType || dom.SameType(c, e)) {
 			n++
 		}
 	}

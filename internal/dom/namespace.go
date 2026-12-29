@@ -50,6 +50,26 @@ func NewElementNS(namespace, name string) *Node {
 	return n
 }
 
+// TagByName is the tag HTML has for the name of an element that is of none, as an a or a title
+// of SVG, which a sheet names as HTML's; false for any other element.
+func TagByName(n *Node) (Tag, bool) {
+	if n.tag != Unknown {
+		return 0, false
+	}
+
+	return n.tagByName()
+}
+
+// tagByName is TagByName for an element without a tag, apart so that the question costs the
+// others no call.
+func (n *Node) tagByName() (Tag, bool) {
+	if OfHTML(n) {
+		return 0, false
+	}
+
+	return TagNamed(strings.ToLower(n.text))
+}
+
 func tagIn(is being, name string) Tag {
 	tag, known := TagNamed(name)
 	if known && is == inHTML && tag != Svg || is == inSVG && tag == Svg {
@@ -79,6 +99,16 @@ func NamespaceOf(n *Node) string {
 	}
 
 	return ""
+}
+
+// SameType reports whether a and b are elements of one type: of one name and one namespace. The
+// elements ember has no tag for share one, a custom element's and an a of SVG's.
+func SameType(a, b *Node) bool {
+	if a.tag != b.tag {
+		return false
+	}
+
+	return a.tag != Unknown || a.text == b.text && NamespaceOf(a) == NamespaceOf(b)
 }
 
 // attributeSpaces are the namespaces of attributes ember knows, by the number an Attribute
@@ -247,6 +277,9 @@ func (n *Node) setSpacedAttr(at int, value string) {
 
 func (n *Node) spacedChanged(a Attribute) {
 	n.changed("[" + a.Name)
+	if local := a.Local(); local != a.Name {
+		n.changed("[" + local) // [*|name] asks for it so
+	}
 	if a.isXMLLang() {
 		n.changed(LangChanged)
 	}
