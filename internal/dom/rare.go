@@ -127,6 +127,24 @@ type givenPart struct {
 	focused bool
 	// order is a grid's own order of its rows.
 	order any
+	// ref is the program's own (RefOf).
+	ref any
+}
+
+// Ref is the program's own value on the node (RefOf). Few nodes have one, so it is not in the
+// node itself: 16 bytes there cost each walk of a page.
+func (p *Pipeline) Ref() any {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.ref
+}
+
+func (p *Pipeline) SetRef(ref any) {
+	if p.keepsGiven(ref != nil) {
+		p.rare.given.ref = ref
+	}
 }
 
 // overPart is of what shows over the page.
