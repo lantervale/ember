@@ -35,7 +35,7 @@ More keys do there what they do in a browser:
 
 | | |
 |---|---|
-| `ui.Attr("autofocus", "")` | the first focus, as on a page's load |
+| `ui.Attr("autofocus", "")` | the first focus, as on a page's load. A page written for a browser (`ui.BrowserSheets()` with `ui.ScrollingViewport()`) gives it once: to the first element that has the attribute and can take the focus, unless something has it already or the page has a target (`doc.SetTarget`). In a `html.Iframe` of a program it waits until the iframe has the focus, and a click in the page ends the wait |
 | `doc.Focus(n)`, `doc.Focused(n)` | give or read the focus, shown as from Tab. An element shown this frame gets it at its first layout, so a screen is shown and focused in one call; a later `Focus` replaces it, and leaving the Document drops it |
 | `doc.Blur()` | takes the focus away, as an address field after Enter: a text field commits its edit, and the keys are the game's again |
 | a modal dialog | keeps the focus inside until it closes, and owns its window's input: other Documents and twod widgets get no hover, clicks or keys, and the game reads `PointerCaptured` and `KeyboardCaptured` true ([decision 0053](../99-decisions/0053-a-modal-owns-its-windows-input.md)) |
