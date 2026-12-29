@@ -56,7 +56,7 @@ func (n *Node) enters(parent *Node) {
 	returns.Add(1)
 	if left.parent == parent && left.styled == parent.pipe.childrenStyled {
 		n.pipe.left = nil
-		parent.pipe.dropLastGone(n)
+		parent.pipe.dropBack()
 
 		return
 	}
@@ -79,15 +79,16 @@ func (p *Pipeline) setGone(nodes []*Node) {
 	}
 }
 
-// dropLastGone takes n off the list of what left, where it is the last on it: one taken out and
-// put back at once leaves none behind, however often.
-func (p *Pipeline) dropLastGone(n *Node) {
+// dropBack takes off the end of the list of what left those that are back where they were
+// styled: some taken out and put back leave none behind, however often.
+func (p *Pipeline) dropBack() {
 	gone := p.gone()
-	last := len(gone) - 1
-	if last >= 0 && gone[last] == n {
+	last := len(gone)
+	for last > 0 && gone[last-1].pipe.left == nil {
+		last--
 		gone[last] = nil
-		p.setGone(gone[:last])
 	}
+	p.setGone(gone[:last])
 }
 
 // TakeGone gives the elements taken out of p's node since the last call that css has not styled
