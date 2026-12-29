@@ -31,7 +31,7 @@ func TestElementsPutBackLeaveNoneBehind(t *testing.T) {
 			list, first, second, third := NewElement(Div), NewElement(P), NewElement(P), NewElement(P)
 			list.Append(first, second, third)
 			for _, n := range list.Children() {
-				n.pipe.Style = &computed.Computed{}
+				n.pipe.Style = computed.Initial()
 				n.pipe.Settle(false)
 			}
 			third.Remove()
