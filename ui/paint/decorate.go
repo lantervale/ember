@@ -2241,16 +2241,21 @@ func (p *painter) horizontalText(e entry, alpha float32) {
 	if p.lineSelecting {
 		parts = p.lineParts
 	}
+	first, end := p.linesInView(e, st)
 	apart := func(f box.Fragment) bool { return f.Style != nil || f.Ellipsis }
-	if !slices.ContainsFunc(b.Lines, apart) {
-		p.textLines(e, st, parts, alpha)
+	if !slices.ContainsFunc(b.Lines[first:end], apart) {
+		if end-first == len(b.Lines) {
+			p.textLines(e, st, parts, alpha)
+			return
+		}
+		p.linesIn(e, first, end, st, parts, alpha)
 		return
 	}
 
-	for from := 0; from < len(b.Lines); {
+	for from := first; from < end; {
 		own := styleOf(b, &b.Lines[from])
 		to := from + 1
-		for to < len(b.Lines) && styleOf(b, &b.Lines[to]) == own {
+		for to < end && styleOf(b, &b.Lines[to]) == own {
 			to++
 		}
 		p.linesIn(e, from, to, own, parts, alpha)
