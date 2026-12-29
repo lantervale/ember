@@ -688,6 +688,11 @@ var lineHeights = interp[computed.LineHeight]{
 		}
 		return a, false
 	},
+	add: func(a, b computed.LineHeight, _ bool) (computed.LineHeight, bool) {
+		alike := !a.Normal && !b.Normal && (a.Factor != 0) == (b.Factor != 0)
+
+		return computed.LineHeight{Factor: a.Factor + b.Factor, Px: a.Px + b.Px}, alike
+	},
 	equal: same[computed.LineHeight],
 	hold: func(v computed.LineHeight) computed.LineHeight {
 		v.Factor = max(v.Factor, 0)
@@ -709,6 +714,11 @@ var tabSizes = interp[computed.TabSize]{
 		moved := computed.TabSize{Spaces: lerpf(a.Spaces, b.Spaces, t), Px: lerpf(a.Px, b.Px, t), Length: a.Length}
 
 		return heldTabSize(moved), true
+	},
+	add: func(a, b computed.TabSize, _ bool) (computed.TabSize, bool) {
+		sum := computed.TabSize{Spaces: a.Spaces + b.Spaces, Px: a.Px + b.Px, Length: a.Length}
+
+		return sum, a.Length == b.Length
 	},
 	equal: same[computed.TabSize],
 	hold:  heldTabSize,
