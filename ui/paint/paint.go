@@ -873,7 +873,8 @@ func (p *painter) shaped(e entry, st *computed.Computed) (entry, bool) {
 		if s.bounds.W <= 0 || s.bounds.H <= 0 {
 			return e, false
 		}
-		e.clip = p.newClip(clip{rect: s.bounds, xf: p.s.Transform(), parent: e.clip, shape: &s})
+		cut := s
+		e.clip = p.newClip(clip{rect: cut.bounds, xf: p.s.Transform(), parent: e.clip, shape: &cut})
 	}
 	if p.probing && b.Kind == box.Element && st.Masked() {
 		// Chrome hits a masked element's content in its border box alone,
@@ -1195,8 +1196,9 @@ func (l *layers) stackAt(e entry, z int) {
 // under e, a box painted whole in its place, which collects its flow
 // itself.
 func (p *painter) hoist(e entry, outer *layers) {
-	var flow layers
-	p.collect(e, &flow, outer)
+	flow := newLayers()
+	p.collect(e, flow, outer)
+	flow.free()
 }
 
 // atomicInline reports a box laid out whole on a line, painted with its
