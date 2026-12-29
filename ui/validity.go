@@ -409,9 +409,13 @@ func firstLegend(f *Node) *Node {
 	return nil
 }
 
-// formOwner is the form n belongs to: the one its form attribute names,
-// none when that is no form, else the nearest above it.
+// formOwner is the form n belongs to: the one the program gave it
+// (dom.SetFormOf), the one its form attribute names, none when that is no
+// form, else the nearest above it.
 func formOwner(n *Node) *Node {
+	if form := dom.FormGiven(n); form != nil {
+		return form
+	}
 	if id, ok := n.Attr("form"); ok {
 		root := n
 		for dom.ParentOf(root) != nil {

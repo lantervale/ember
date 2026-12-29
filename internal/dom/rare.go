@@ -127,6 +127,58 @@ type givenPart struct {
 	focused bool
 	// order is a grid's own order of its rows.
 	order any
+	// handlers are the node's callbacks.
+	handlers any
+	// form is a field's form where the program gave it one, and fields are a form's fields so
+	// given (SetFormOf).
+	form   *Node
+	fields []*Node
+}
+
+// FormGiven is the form the program gave the field (SetFormOf), nil for none.
+func (p *Pipeline) FormGiven() *Node {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.form
+}
+
+func (p *Pipeline) SetFormGiven(form *Node) {
+	if p.keepsGiven(form != nil) {
+		p.rare.given.form = form
+	}
+}
+
+// FieldsGiven are the fields the program gave the form (SetFormOf).
+func (p *Pipeline) FieldsGiven() []*Node {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.fields
+}
+
+func (p *Pipeline) SetFieldsGiven(fields []*Node) {
+	if p.keepsGiven(len(fields) > 0) {
+		p.rare.given.fields = fields
+	}
+}
+
+// Handlers are the node's callbacks (decision 0057), kept by ui. Few nodes have any, and one of
+// a control's keeps them beside what the control holds.
+func (p *Pipeline) Handlers() any {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.handlers
+}
+
+func (p *Pipeline) SetHandlers(kept any) {
+	if p.keepsGiven(kept != nil) {
+		p.rare.given.handlers = kept
+	}
 }
 
 // overPart is of what shows over the page.

@@ -191,8 +191,9 @@ func (r *restyler) nodeOf(
 	}
 
 	data.Dirty |= dom.DirtyLayout
-	r.recount = true
 	if st == nil {
+		r.recount = r.recount || numbersAsBox(dom.Data(kept).Style)
+
 		return nil
 	}
 
@@ -219,8 +220,8 @@ func (r *restyler) restyleNode(data *dom.Pipeline, g *dom.Node, st *computed.Com
 		if old == nil || r.layoutChanged(old, st) {
 			gd.Dirty |= dom.DirtyLayout
 			data.Dirty |= dom.DirtyLayout
-			r.recount = true
 		}
+		r.recount = r.recount || old != nil && numbersAsBox(old)
 	} else {
 		switch {
 		case r.stored != nil:

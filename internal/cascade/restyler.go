@@ -172,6 +172,8 @@ type restyler struct {
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
 	counts, recount bool
+	// numberings counts the times the page was numbered (count), nil for nobody asking.
+	numberings *int
 	// cache answers an element like one computed before (stylecache.go);
 	// inCache is set by compute when the style it gives is the cache's,
 	// answered or stored, which restyle never recycles, and stored is the
@@ -250,6 +252,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	defer r.dropAncestors()
 
 	r.readSheets()
+	r.recount = r.recount || r.resheeted
 	if r.resheeted {
 		r.forgetAnswers(root)
 		r.resheeted = false
@@ -309,10 +312,11 @@ func (r *restyler) dropAncestors() {
 }
 
 // countsOn reports a change of an element, as dom.Pipeline.Changed names
-// it, that moves the counters: a child added or removed, or one of the
-// attributes a list counts from.
+// it, that moves the counters: a child that numbers added or removed, one
+// of the attributes a list counts from, or another behaviour, as of what
+// opens a details.
 func countsOn(key string) bool {
-	return key == dom.Children || key == "[start" || key == "[reversed" || key == "[value"
+	return key == dom.Numbers || key == dom.Behaves || key == "[start" || key == "[reversed" || key == "[value"
 }
 
 // visit restyles n where it needs it, and its subtree, and reports
@@ -627,6 +631,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 			r.spare = s
 		}
 		r.generate(n, data, rem)
+		r.numbered(n, data, old)
 		return false, nil
 	}
 	data.Style = s
@@ -641,9 +646,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	}
 	if old == nil || r.layoutChanged(old, s) {
 		data.Dirty |= dom.DirtyLayout
-		r.recount = true
 	}
 	r.generate(n, data, rem)
+	r.numbered(n, data, old)
 	return change != inheritsSame, r.passed(old, s, change)
 }
 
@@ -753,7 +758,9 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
 		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars, shown: r.customs})
 	defer r.dropCtx()
-	casc, c.Reframed = r.ownLook(x, n, casc, inline, parent)
+	if r.m.native {
+		casc, c.Reframed = r.ownLook(x, n, casc, inline, parent)
+	}
 	casc = r.baseSelect(x, n, casc, inline, parent)
 	r.overKeyframe(&casc)
 	if r.over != nil {
@@ -875,24 +882,26 @@ func (r *restyler) counting(c *computed.Computed) {
 
 // ownLook is casc without the rules of n's own look that no longer hold: all of them once
 // its appearance is none, those of its frame once the page sets its border or its
-// background, which it reports.
+// background, which it reports. Some rule of a look has matched n (matcher.native).
 func (r *restyler) ownLook(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
 	parent *computed.Computed) (cascaded, bool) {
-	if !r.m.native {
-		return casc, false
-	}
-
 	appearance := x.appearance(casc)
-	r.m.bare = !appearance.Native()
-	r.m.reframed = appearance.Native() && appearance != computed.AppearanceBaseSelect && r.reframed(x, n, casc)
-	defer func() { r.m.bare, r.m.reframed = false, false }()
-	if !r.m.bare && !r.m.reframed {
+	bare := !appearance.Native()
+	reframed := !bare && appearance != computed.AppearanceBaseSelect && r.reframed(x, n, casc)
+	if !bare && !reframed {
 		return casc, false
 	}
 
-	matched := r.m.matched(n, r.sheets, inline)
+	r.m.bare, r.m.reframed = bare, reframed
+	if r.m.mixed || matchedAgain {
+		matched := r.m.matched(n, r.sheets, inline)
+		casc = r.m.cascade(matched, parent)
+	} else {
+		casc = r.m.leaveOut(casc, parent)
+	}
+	r.m.bare, r.m.reframed = false, false
 
-	return r.m.cascade(matched, parent), r.m.reframed
+	return casc, reframed
 }
 
 // baseSelect is casc, or for a select of appearance base-select the

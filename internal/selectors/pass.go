@@ -110,10 +110,10 @@ const fewSiblings = 8
 // During a pass, once e's family is large, the places of them all are worked out at once
 // and remembered.
 func childIndex(e *dom.Node) int {
-	if !dom.IsChild(e) {
+	p := dom.FamilyOf(e)
+	if p == nil {
 		return 0
 	}
-	p := dom.ParentOf(e)
 	if dom.ChildCount(p) <= fewSiblings {
 		return placeAmong(e, 1, false)
 	}

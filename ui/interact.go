@@ -1310,16 +1310,16 @@ func (d *Document) dragPointer(c *twod.Canvas, in *input.State, at geom.Vec2) bo
 			return false
 		}
 		g.on = true
-		g.source.SetAttr("data-dragging", "")
+		d.markDrag(g.source, "data-dragging", true)
 		d.pressed = nil
 	}
 	c.ShowCursor(platform.CursorHand)
 	if over := dropTarget(d.hovered); over != g.over {
 		if g.over != nil {
-			g.over.RemoveAttr("data-drag-over")
+			d.markDrag(g.over, "data-drag-over", false)
 		}
 		if over != nil {
-			over.SetAttr("data-drag-over", "")
+			d.markDrag(over, "data-drag-over", true)
 		}
 		g.over = over
 	}
@@ -1327,6 +1327,18 @@ func (d *Document) dragPointer(c *twod.Canvas, in *input.State, at geom.Vec2) bo
 		d.endDrag(g.over != nil)
 	}
 	return true
+}
+
+// markDrag sets the attribute mark on n, for the sheets of an app, or takes it off. A page written
+// for a browser is left as it is: its scripts would read it.
+func (d *Document) markDrag(n *Node, mark string, on bool) {
+	switch {
+	case d.browserPage():
+	case on:
+		n.SetAttr(mark, "")
+	default:
+		n.RemoveAttr(mark)
+	}
 }
 
 // dropTarget is the innermost element of the chain taking OnDrop.
@@ -1347,9 +1359,9 @@ func (d *Document) endDrag(dropped bool) {
 	if g == nil || !g.on {
 		return
 	}
-	g.source.RemoveAttr("data-dragging")
+	d.markDrag(g.source, "data-dragging", false)
 	if g.over != nil {
-		g.over.RemoveAttr("data-drag-over")
+		d.markDrag(g.over, "data-drag-over", false)
 	}
 	if dropped && g.over != nil {
 		d.events = append(d.events, Dropped{Target: g.over, Dragged: g.source})

@@ -432,6 +432,8 @@ type entry struct {
 	// split is set on the copies of a selector filed under each
 	// alternative of its subject's :is(): an element tries it once.
 	split bool
+	// look is the look the selector holds in (lookOf).
+	look rules.Look
 }
 
 // indexed is what the cascade finds the rules of s by, made once.
@@ -448,7 +450,7 @@ func newIndex(s *rules.Sheet) any {
 		hinting: newHinting(s.Hints)}
 	for ri, r := range s.Rules {
 		for si, sel := range r.Selectors() {
-			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
+			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel), look: lookOf(sel, r.Look())}
 			x.indexAbove(sel, e.anc)
 			x.places |= selectors.PlacesAbove(sel)
 			selectors.LastAbove(sel, func(c *selectors.Compound) { x.lastOn.add(c, nil) })
@@ -511,13 +513,17 @@ type applied struct {
 	// element is, higher the closer; 0 out of any @scope.
 	near  int32
 	order int
+	// look is what the control has to look like for the declaration to hold.
+	look rules.Look
 }
 
 // ranked is how a rule's most specific selector matching an element
-// weighs: its specificity, then how near its @scope's root it matched.
+// weighs: its specificity, then how near its @scope's root it matched. look
+// is the look the selector holds in.
 type ranked struct {
 	spec selectors.Specificity
 	near int32
+	look rules.Look
 }
 
 // rankOf is the near of an element n generations under its @scope's
@@ -585,8 +591,11 @@ type matcher struct {
 	// asking for states it is not in holds nothing.
 	part selectors.PartState
 	// bare leaves out the rules of a control's own look, for one whose
-	// appearance is none; native is set once such a rule matched.
-	bare, native bool
+	// appearance is none; native is set once such a rule matched, and mixed
+	// once a rule matched by selectors of two looks.
+	bare, native, mixed bool
+	// matches counts the elements matched against the sheets, for the tests.
+	matches int
 	// reframed leaves out the rules of a control's own frame, for one whose
 	// border or background the page sets.
 	reframed bool
@@ -613,7 +622,8 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 		m.best = map[int]ranked{}
 	}
 	m.out, m.groups, m.decls = m.out[:0], m.groups[:0], m.decls[:0]
-	m.self, m.native = pseudo != "", false
+	m.self, m.native, m.mixed = pseudo != "", false, false
+	m.matches++
 	switch pseudo {
 	case rules.PlaceholderPart:
 		m.baseStyles(e, pseudo)
@@ -646,7 +656,8 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]
 			}
-			rank := applied{layer: layer, spec: m.best[r].spec, near: m.best[r].near}
+			best := m.best[r]
+			rank := applied{layer: layer, spec: best.spec, near: best.near, look: best.look}
 			m.groupedByLevel(s.Rules[r].Declarations(), si < m.defaults, rank)
 		}
 	}
@@ -778,10 +789,10 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		}
 		r := &s.Rules[en.rule]
 		sel := r.Selectors()[en.sel]
-		if !m.active(sel, r.Look()) {
+		if m.leavesOut(en.look) || !m.active(sel, r.Look()) {
 			continue
 		}
-		rank := ranked{spec: r.Weight(sel)}
+		rank := ranked{spec: r.Weight(sel), look: en.look}
 		if r.Scope() != nil {
 			n, ok := rules.MatchesInScope(r.Scope(), sel, e)
 			if !ok {
@@ -794,10 +805,12 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		if len(r.Containers()) > 0 && !m.contained(&r.Rule, e) {
 			continue
 		}
-		if was, ok := m.best[en.rule]; !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
+		was, ok := m.best[en.rule]
+		if !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
 			m.best[en.rule] = rank
 		}
-		m.native = m.native || ofNativeLook(sel, r.Look()) || ofPlainLook(sel, r.Look())
+		m.native = m.native || en.look == rules.NativeLook || en.look == rules.PlainLook
+		m.mixed = m.mixed || ok && was.look != en.look
 	}
 }
 
@@ -832,12 +845,6 @@ func (m *matcher) active(sel selectors.Selector, look rules.Look) bool {
 	if selectors.PartStates(sel)&^m.part != 0 {
 		return false
 	}
-	if m.bare && ofNativeLook(sel, look) {
-		return false
-	}
-	if (m.bare || m.reframed) && ofPlainLook(sel, look) {
-		return false
-	}
 	if !m.baseSelect && (look == rules.BaseSelectLook || selectors.OfBaseSelect(sel)) {
 		return false
 	}
@@ -851,12 +858,21 @@ func (m *matcher) active(sel selectors.Selector, look rules.Look) bool {
 	return m.env.inactive
 }
 
-func ofNativeLook(sel selectors.Selector, look rules.Look) bool {
-	return look == rules.NativeLook || selectors.OfNativeLook(sel)
+// lookOf is the look sel holds in, of a rule that holds in look: the narrower of the two.
+func lookOf(sel selectors.Selector, look rules.Look) rules.Look {
+	switch {
+	case look == rules.PlainLook || selectors.OfPlainLook(sel):
+		return rules.PlainLook
+	case look == rules.NativeLook || selectors.OfNativeLook(sel):
+		return rules.NativeLook
+	}
+
+	return look
 }
 
-func ofPlainLook(sel selectors.Selector, look rules.Look) bool {
-	return look == rules.PlainLook || selectors.OfPlainLook(sel)
+// leavesOut reports whether what holds in look does not hold for the control matched.
+func (m *matcher) leavesOut(look rules.Look) bool {
+	return m.bare && look == rules.NativeLook || (m.bare || m.reframed) && look == rules.PlainLook
 }
 
 func (m *matcher) contained(r *rules.Rule, e *dom.Node) bool {

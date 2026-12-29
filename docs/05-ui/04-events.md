@@ -197,7 +197,7 @@ card := kit.Panel(ui.OnContextMenu(func(e ui.Event) { doc.ShowModal(menu) }))
 
 - A `ui.Draggable()` element drags once the left button has moved it 4 points; less is a click.
 - Let go over an element with `OnDrop`, the target's `OnDrop` runs, then the source's `OnDragEnd`. Let go over no target, or Escape, cancels it.
-- While it drags, the source carries `data-dragging` and the target under the pointer `data-drag-over`, for CSS, and the pointer is a hand.
+- While it drags, the source carries `data-dragging` and the target under the pointer `data-drag-over`, for CSS, and the pointer is a hand. A page written for a browser (`ui.BrowserSheets()` with `ui.ScrollingViewport()`) gets neither, as its scripts would read them.
 - A right click on the page's `html` or `body` stays the game's.
 - Not yet: a picture following the pointer, drags by keys or pad, and drags between Documents or windows ([decision 0062](../99-decisions/0062-ui-elements-take-a-right-click-and-drag-and-drop-of-their-own.md)).
 

@@ -40,6 +40,9 @@ const (
 	// HeldGone is the Changed key of an element out of which one was taken that the
 	// Document listed, or that held one it listed (Hold).
 	HeldGone = "held gone"
+	// Numbers is the Changed key of an element that one that numbers was put in or taken out
+	// of, or one that holds such an element (Number).
+	Numbers = "numbers"
 	// Behaves is the Changed key of an element given another behaviour.
 	Behaves = "behaves"
 )
@@ -63,6 +66,10 @@ type Pipeline struct {
 	holds bool
 	// undrawn is set on an element that is never drawn, whatever its style (Undrawn).
 	undrawn bool
+	// tied is set on a field with a form given (SetFormOf), on that form, and on all above either.
+	tied bool
+	// numbers is set once the node numbers something, or one below it does (Number).
+	numbers bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16
@@ -82,8 +89,9 @@ type Pipeline struct {
 	// boxes (NewGenerated), nil while the pseudo-element generates none.
 	// css keeps them; export never writes them.
 	Before, After *Node
-	// Handlers are the node's callbacks (decision 0057), kept by ui.
-	Handlers any
+	// ref is the program's own value (RefOf). It is here and not in the rare part, as a page
+	// that scripts make has one on nearly every node.
+	ref any
 	// rare is what few nodes keep, nil until there is something to keep.
 	rare *rare
 }

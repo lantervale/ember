@@ -115,6 +115,17 @@ func NextSibling(n *Node) *Node { return readFrom(n.next) }
 // PreviousSibling is the child before n under its parent, nil for none.
 func PreviousSibling(n *Node) *Node { return readBackFrom(PreviousNode(n)) }
 
+// FamilyOf is the node n is a child of, nil for none (IsChild), to count n among its siblings. The
+// top of a page, and what stands in a fragment, have siblings as any child, though the engine finds
+// no parent above them (ParentOf).
+func FamilyOf(n *Node) *Node {
+	if !IsChild(n) {
+		return nil
+	}
+
+	return n.parent
+}
+
 // IsChild reports whether n is among its parent's children: one carried or generated has a
 // parent and is not.
 func IsChild(n *Node) bool { return n.before != nil }
@@ -161,6 +172,13 @@ func (n *Node) linkLast(c *Node) {
 	if c.pipe.holds {
 		Hold(n)
 	}
+	if c.pipe.tied {
+		n.noteTies()
+	}
+	if c.pipe.numbers {
+		Number(n)
+		n.changed(Numbers)
+	}
 	n.counts(c, 1)
 	if n.first == nil {
 		n.first, c.before = c, c
@@ -177,6 +195,13 @@ func (n *Node) linkBefore(c, next *Node) {
 	c.parent = n
 	if c.pipe.holds {
 		Hold(n)
+	}
+	if c.pipe.tied {
+		n.noteTies()
+	}
+	if c.pipe.numbers {
+		Number(n)
+		n.changed(Numbers)
 	}
 	n.counts(c, 1)
 	c.next, c.before = next, next.before
@@ -239,6 +264,12 @@ func (n *Node) ByID(id string) *Node {
 func (n *Node) unlink(c *Node) {
 	if c.pipe.holds {
 		n.changed(HeldGone)
+	}
+	if c.pipe.tied {
+		c.endTiesOut()
+	}
+	if c.pipe.numbers {
+		n.changed(Numbers)
 	}
 	next := c.next
 	if n.first == c {

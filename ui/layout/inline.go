@@ -1035,14 +1035,14 @@ func sameShaping(a, b *computed.Computed) bool {
 		a.SubpixelText == b.SubpixelText
 }
 
-// languageOf is the language of text node n, which Chrome's font description holds: the
-// lang attribute of the nearest element holding it that has one, else the Document's.
+// languageOf is the language of text node n, which Chrome's font description holds: what
+// the nearest element holding it that says one is in, else the Document's.
 func languageOf(n *dom.Node) string {
 	if n == nil {
 		return ""
 	}
 	for p := dom.DrawnIn(n); p != nil; p = dom.DrawnIn(p) {
-		if v, ok := p.Attr("lang"); ok {
+		if v, ok := dom.LangAttr(p); ok {
 			return v
 		}
 		if dom.DrawnIn(p) == nil {
