@@ -382,7 +382,7 @@ func (n *Node) refuses(c *Node) string {
 		return "nil"
 	case c == n:
 		return "that " + n.TagName() + " itself"
-	case n.isIn(c):
+	case n.hangsIn(c):
 		return "a " + c.TagName() + " that holds it"
 	case n.isAside():
 		return "a " + c.TagName() + ", which it cannot hold"

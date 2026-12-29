@@ -92,12 +92,15 @@ type picturePart struct {
 
 // innerPart is of an element that holds a drawing or a Document of its own, of the root of a
 // Document, of an element with a namespace ember does not know, or an attribute with one, of a
-// processing instruction and of a template.
+// processing instruction, of a template, of the host of a shadow tree, and of the fragment that
+// hangs on either.
 type innerPart struct {
 	namespace      string
 	namespaces     []string
 	target         string
 	content        *Node
+	shadowRoot     *Node
+	hangsOn        *Node
 	canvas         any
 	frame          any
 	broken         error
@@ -693,6 +696,37 @@ func (p *Pipeline) Content() *Node {
 func (p *Pipeline) SetContent(fragment *Node) {
 	if p.keepsInner(fragment != nil) {
 		p.rare.inner.content = fragment
+	}
+}
+
+// ShadowRoot is the root of the shadow tree the element hosts (AttachShadow).
+func (p *Pipeline) ShadowRoot() *Node {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.shadowRoot
+}
+
+func (p *Pipeline) SetShadowRoot(root *Node) {
+	if p.keepsInner(root != nil) {
+		p.rare.inner.shadowRoot = root
+	}
+}
+
+// HangsOn is what a fragment hangs on without being its child: the host of a shadow root, the
+// template of a content.
+func (p *Pipeline) HangsOn() *Node {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.hangsOn
+}
+
+func (p *Pipeline) SetHangsOn(n *Node) {
+	if p.keepsInner(n != nil) {
+		p.rare.inner.hangsOn = n
 	}
 }
 

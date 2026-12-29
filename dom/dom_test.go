@@ -22,11 +22,12 @@ var forApps = []string{"NewElement", "NewText", "Node"} //nolint:gochecknoglobal
 
 // forPages are the names a reader of web pages needs.
 var forPages = []string{ //nolint:gochecknoglobals // the guarded list
-	"AttrNS", "Attribute", "Attribute.Local", "AttributesOf", "ContentOf", "FirstChild",
+	"AssignedTo", "AttachShadow", "AttrNS", "Attribute", "Attribute.Local", "AttributesOf", "ContentOf", "FirstChild",
+	"HostOf",
 	"Kind", "KindCDATA", "KindComment", "KindDoctype", "KindDocument", "KindElement", "KindFragment",
 	"KindInstruction", "KindOf", "KindText",
 	"LastChild", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
-	"RefOf", "RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS", "SetRef",
+	"RefOf", "RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS", "SetRef", "ShadowOf", "SlotOf",
 }
 
 func TestEachNameSaysWhomItIsFor(t *testing.T) {
