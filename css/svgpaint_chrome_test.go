@@ -22,9 +22,10 @@ import (
 // attribute, by rule, by style and from above, each over the others, and asks for all six. A mix is
 // not among them: it is the right colour, written as rgb() where Chrome writes color(srgb …).
 func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
-	properties := []string{"fill", "stroke", "fill-opacity", "stroke-opacity", "stroke-width", "text-anchor", "font-size"}
+	const fill, fontSize = "fill", "font-size"
+	properties := []string{fill, "stroke", "fill-opacity", "stroke-opacity", "stroke-width", "text-anchor", fontSize}
 	values := map[string][]string{
-		"fill": {
+		fill: {
 			"none", "red", "#0f08", "currentcolor", "currentColor", "transparent", "rgb(1 2 3 / 40%)", "hsl(120 50% 50%)",
 			"url(#a)", "url(#a) none", "url(#a) red", `url("#a") currentcolor`, "var(--ink)", "var(--none, blue)",
 			"inherit", "initial", "unset", "bogus", "red blue", "red url(#a)",
@@ -34,7 +35,7 @@ func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 		"stroke-opacity": {"0.25", "inherit"},
 		"stroke-width":   {"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin"},
 		"text-anchor":    {"start", "middle", "end", "inherit", "bogus"},
-		"font-size":      {"10", "10px", "2em", "large", "50%"},
+		fontSize:         {"10", "10px", "2em", "large", "50%"},
 	}
 
 	d := usual.Document(css.CSS(`
@@ -44,6 +45,18 @@ func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 	`))
 	var svgs []*ui.Node
 	var about []string
+	// An attribute is the value of its property alone. Chrome takes "inherit !important" there and
+	// has it win over the rules of the page, which is not copied.
+	hostile := []string{
+		"red; position: fixed; left: 40px", "red;", ";red", "red !important", "red ! important", "red;fill:blue",
+		"red}", "red) ; x(",
+		"red/**/", "/* a */ red", " red ", "", "url(#a) red; opacity: 0",
+		`url("#a)b") red`, `url("#a;b")`, "var(--ink); top: 0",
+		"rgb(1 2 3; 4)", "red\\; left: 0", "{red}", "initial;",
+	}
+	values[fill] = append(values[fill], hostile...)
+	values[fontSize] = append(values[fontSize], "10px; position: fixed", "10px !important", "10;", "9px/2")
+	properties = append(properties, "position", "left", "opacity")
 	add := func(said string, holder string, args ...ui.Arg) {
 		svg := html.Svg("", append(args, ui.Attr("data-asked", ""))...)
 		d.Body().Append(html.Div(ui.Class(holder), svg))
@@ -55,7 +68,7 @@ func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 			said := name + ": " + value
 			for _, holder := range []string{"", "above"} {
 				add("attribute "+said+" in "+holder, holder, ui.Attr(name, value))
-				if said == "font-size: 10" {
+				if said == "font-size: 10" || said == "font-size: 10;" {
 					continue // no length but in an attribute
 				}
 				add("style "+said+" in "+holder, holder, css.Style(said))

@@ -143,9 +143,16 @@ func (f Font) Declarations() string {
 	return strings.Join(parts, "; ")
 }
 
+// text is p as a picture reads it. The reader of pictures knows no escape in an address: one that
+// would need it is told as one that names nothing.
 func (p SvgPaint) text() string {
 	var parts []string
-	if p.Server != "" {
+	plain := !strings.ContainsAny(p.Server, "()'\"\\; \t\n\f\r")
+	switch {
+	case p.Server == "":
+	case !plain && p.Kind == PaintUnsaid:
+		return SvgPaint{Kind: PaintNone}.text()
+	case plain:
 		parts = append(parts, "url("+p.Server+")")
 	}
 

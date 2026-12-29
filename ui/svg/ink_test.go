@@ -56,6 +56,8 @@ func TestAnSvgElementTakesItsInkFromTheCascade(t *testing.T) {
 			want: []string{"fill: currentColor", `color="rgba(0,0,255,1)"`}},
 		{name: "a gradient of the picture", sheet: `svg { fill: url(#sky) red; stroke: url("#sea") none }`,
 			want: []string{"fill: url(#sky) rgba(255,0,0,1)", "stroke: url(#sea) none"}},
+		{name: "an address no picture can name", sheet: `svg { fill: url("#a)b") red; stroke: url("#a; opacity: 0") }`,
+			args: []ui.Arg{css.Style("color: red")}, want: []string{"fill: rgba(255,0,0,1)", "stroke: none"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := usual.Document(css.CSS(c.sheet))

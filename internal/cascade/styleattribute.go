@@ -7,6 +7,9 @@ import "github.com/lantervale/ember/internal/rules"
 // styletext.Language.
 type styleReader interface {
 	Declared(text string, browser bool) ([]rules.Declaration, []rules.Warning)
+	// Attribute reads value as the value of the one property name, which an attribute of an svg
+	// element says: nothing for any other text, one that would end the declaration among them.
+	Attribute(name, value string) []rules.Declaration
 }
 
 //nolint:gochecknoglobals // the language plugs itself in once, as the program starts
@@ -26,3 +29,5 @@ func (noStyleReader) Declared(string, bool) ([]rules.Declaration, []rules.Warnin
 
 	return nil, []rules.Warning{unread}
 }
+
+func (noStyleReader) Attribute(string, string) []rules.Declaration { return nil }

@@ -35,8 +35,7 @@ func svgDeclared(written []rules.Attribute) []rules.Declaration {
 			value += "px"
 		}
 
-		read, _ := StyleReaderPlug.Declared(attribute.Name+": "+value, true)
-		declared = append(declared, read...)
+		declared = append(declared, StyleReaderPlug.Attribute(attribute.Name, value)...)
 	}
 
 	return declared
