@@ -106,7 +106,7 @@ func ChromeViewport() Media { return chromeViewport }
 
 // Supported answers an @supports condition as a sheet read as a
 // browser's does.
-func Supported(cond string) bool { return supported(componentsOf(cond)) }
+func Supported(cond string) bool { return undeclared().supported(componentsOf(cond)) }
 
 // PseudoElement is one pseudo-element of the table, as a selector with
 // an argument where it takes one, and whether ui refuses it.

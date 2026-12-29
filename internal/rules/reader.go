@@ -7,6 +7,9 @@ type Reading struct {
 	From string
 	// Browser has it read as a browser reads a page's.
 	Browser bool
+	// Beside are the rules of the sheet the text is put in, each a sheet of its own: what they say of
+	// a text's names, as @namespace does, holds in it. None for a sheet's whole text.
+	Beside []*Sheet
 }
 
 // Reader reads the stylesheets a Document is given as text, and writes their rules
