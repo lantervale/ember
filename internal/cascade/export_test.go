@@ -32,3 +32,9 @@ func (t *Transitions) MapsKept() int { return t.vars.count }
 
 // Rounds is how many times the last Compute restyled what the animations set.
 func (t *Transitions) Rounds() int { return t.rounds }
+
+// SetMatchedAgain has each control that lost its look matched a second time, or not.
+func SetMatchedAgain(again bool) { matchedAgain = again }
+
+// Matches is how many times an element was matched against the sheets.
+func (t *Transitions) Matches() int { return t.m.matches }

@@ -406,7 +406,7 @@ func compareShown(t *testing.T, d *ui.Document, props map[string]func(*computed.
 		t.Errorf("warning: %v", w)
 	}
 	var got []*dom.Node
-	d.HTML().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.HTML(), func(n *dom.Node) bool {
 		if !n.IsText() {
 			got = append(got, n)
 		}
@@ -434,7 +434,7 @@ func compareShown(t *testing.T, d *ui.Document, props map[string]func(*computed.
 }
 
 func where(n *dom.Node) string {
-	s := n.Tag().String()
+	s := dom.TagOf(n).String()
 	if n.ID() != "" {
 		s += "#" + n.ID()
 	}
@@ -1091,8 +1091,8 @@ div.x.on { transform: scale(2, 1.5) skewX(20deg) translate(30px, -6px); }
 	els.forEach(e => getComputedStyle(e).color);
 	document.getAnimations().forEach(a => { a.pause(); a.currentTime = 350; });`
 	then := func() {
-		d.HTML().Walk(func(n *dom.Node) bool {
-			if n.Tag() == dom.Div {
+		dom.Walk(d.HTML(), func(n *dom.Node) bool {
+			if dom.TagOf(n) == dom.Div {
 				n.AddClass("on")
 			}
 			return true
@@ -1202,7 +1202,7 @@ div { width: 100px; height: 10px; position: relative; left: 0; right: 0; border:
 	els.forEach(e => getComputedStyle(e).marginLeft);
 	document.getAnimations().forEach(a => { a.pause(); a.currentTime = 350; });`
 	then := func() {
-		d.HTML().Walk(func(n *dom.Node) bool {
+		dom.Walk(d.HTML(), func(n *dom.Node) bool {
 			if n.HasClass("t") {
 				n.AddClass("on")
 			}
@@ -1260,7 +1260,7 @@ textarea::placeholder { color: rebeccapurple; }
 	}
 	d.Layout(geom.V2(800, 600))
 	var got []*dom.Node
-	d.Body().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.Body(), func(n *dom.Node) bool {
 		if n != d.Body() && !n.IsText() {
 			got = append(got, n)
 		}
@@ -1280,7 +1280,7 @@ textarea::placeholder { color: rebeccapurple; }
 			positionCSS(s.BackgroundLayer(0).Position.Y, s.BackgroundLayer(0).Position.FromBottom),
 			image(s.BackgroundLayer(0).Image.Source), rgb(s.PlaceholderColor), selection}
 		w := want[i]
-		if !s.HasPlaceholder || n.Tag() != dom.Input && n.Tag() != dom.Textarea {
+		if !s.HasPlaceholder || dom.TagOf(n) != dom.Input && dom.TagOf(n) != dom.Textarea {
 			ours[4], w[4] = "", ""
 		}
 		if !s.HasSelection {
@@ -1375,7 +1375,7 @@ func TestAFocusedElementRestylesItsDescendantsAsChrome(t *testing.T) {
 	d.Body().Append(lb)
 	d.Layout(geom.V2(800, 600))
 	then := func() {
-		d.HTML().Walk(func(n *dom.Node) bool {
+		dom.Walk(d.HTML(), func(n *dom.Node) bool {
 			if n.HasClass("lb") {
 				dom.SetState(n, dom.Focus, true)
 			}

@@ -26,7 +26,7 @@ func TestAnAnchoredTipIsMeasuredFromTheInlineThatPlacesIt(t *testing.T) {
 	size := geom.V2(400, 300)
 	under := func(when string) {
 		d.Layout(size)
-		at, a := tip.Box(), anchor.Box()
+		at, a := d.BorderBox(tip), d.BorderBox(anchor)
 		assert.InDelta(t, a.X, at.X, 0.02, when)
 		assert.InDelta(t, a.Y+a.H, at.Y, 0.02, when)
 	}
@@ -49,7 +49,7 @@ func TestATipInAnInlineTakesAnAnchorFromTheSameLines(t *testing.T) {
 	width := func() float32 {
 		d.Layout(geom.V2(400, 300))
 
-		return tip.Box().W
+		return d.BorderBox(tip).W
 	}
 
 	assert.Zero(t, width())

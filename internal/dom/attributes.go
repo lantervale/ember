@@ -9,10 +9,12 @@ import (
 type Attr struct{ Name, Value string }
 
 // Attribute is one attribute as written, id, class and style too, with NameHash of its
-// name, which the cascade files its selectors by.
+// name in lower case, which the cascade files its selectors by.
 type Attribute struct {
 	Attr
 	Hash uint32
+	// space is the number of its namespace (attributeSpaces), 0 for none.
+	space uint32
 }
 
 // Class is one class of an element, with NameHash of it.
@@ -61,8 +63,9 @@ func ClassesOf(n *Node) []Class { return n.classes }
 // IDHash is NameHash of n's id, 0 without one.
 func IDHash(n *Node) uint32 { return n.idHash }
 
-// Attrs are n's attributes but its id, class and style, which ID, Classes and Style give.
-func (n *Node) Attrs() []Attr {
+// OtherAttrs are n's attributes but its id, class and style, which ID, ClassNames and StyleText
+// give.
+func OtherAttrs(n *Node) []Attr {
 	var attrs []Attr
 	for _, a := range n.attrs {
 		switch a.Name {
@@ -75,9 +78,39 @@ func (n *Node) Attrs() []Attr {
 	return attrs
 }
 
-// Attr is an attribute's value as written, with id, class and style among them.
+// Attr is an attribute's value as written, with id, class and style among them. One with a
+// namespace is named with its prefix.
 func (n *Node) Attr(name string) (string, bool) {
 	if i := n.attrAt(name); i >= 0 {
+		return n.attrs[i].Value, true
+	}
+
+	return "", false
+}
+
+// SheetAttr is the attribute of no namespace that [name] asks for in a sheet, name in lower case.
+// On an element that is not of HTML the case of a name is left aside, as Chrome has it: viewBox.
+func SheetAttr(n *Node, name string) (string, bool) {
+	if OfHTML(n) {
+		return PlainAttr(n, name)
+	}
+	for i := range n.attrs {
+		if n.attrs[i].space == 0 && strings.EqualFold(n.attrs[i].Name, name) {
+			return n.attrs[i].Value, true
+		}
+	}
+
+	return "", false
+}
+
+// attributeKey is how a change of the attribute name is noted in Changed: in lower case, as a
+// sheet's selectors ask for it.
+func attributeKey(name string) string { return "[" + strings.ToLower(name) }
+
+// PlainAttr is Attr for an attribute of no namespace alone, as a sheet asks for one: another
+// may be written with the same name, in a namespace of its own.
+func PlainAttr(n *Node, name string) (string, bool) {
+	if i := n.plainAt(name); i >= 0 {
 		return n.attrs[i].Value, true
 	}
 
@@ -94,20 +127,33 @@ func (n *Node) attrAt(name string) int {
 	return -1
 }
 
-func (n *Node) ID() string {
-	id, _ := n.Attr(idAttr)
+// plainAt is attrAt of an attribute with no namespace, as id, class and style have none.
+func (n *Node) plainAt(name string) int {
+	for i := range n.attrs {
+		if n.attrs[i].Name == name && n.attrs[i].space == 0 {
+			return i
+		}
+	}
 
-	return id
+	return -1
 }
 
-func (n *Node) Style() string {
-	style, _ := n.Attr(styleAttr)
+func (n *Node) plain(name string) string {
+	i := n.plainAt(name)
+	if i < 0 {
+		return ""
+	}
 
-	return style
+	return n.attrs[i].Value
 }
 
-// Classes is n's classes, in a slice of the caller's own.
-func (n *Node) Classes() []string {
+func (n *Node) ID() string { return n.plain(idAttr) }
+
+// StyleText is the text of n's style attribute, "" without one.
+func StyleText(n *Node) string { return n.plain(styleAttr) }
+
+// ClassNames is n's classes, in a slice of the caller's own.
+func ClassNames(n *Node) []string {
 	if len(n.classes) == 0 {
 		return nil
 	}
@@ -126,8 +172,20 @@ func hasClass(classes []Class, name string) bool {
 	return slices.ContainsFunc(classes, func(c Class) bool { return c.Name == name })
 }
 
-// SetAttr sets an attribute, whose text Attr gives back as written.
+// SetAttr sets an attribute, whose text Attr gives back as written. A new one has no
+// namespace.
 func (n *Node) SetAttr(name, value string) {
+	i := n.attrAt(name)
+	if i >= 0 && n.attrs[i].space != 0 {
+		n.setSpacedAttr(i, value)
+
+		return
+	}
+
+	n.setPlainAttr(name, value)
+}
+
+func (n *Node) setPlainAttr(name, value string) {
 	switch name {
 	case idAttr:
 		n.setID(value)
@@ -135,6 +193,9 @@ func (n *Node) SetAttr(name, value string) {
 		n.setClasses(value)
 	case styleAttr:
 		n.setStyle(value)
+	case formAttr:
+		n.endTie()
+		n.setAttr(name, value, DirtyStyle|DirtyTree|DirtyLayout)
 	default:
 		n.setAttr(name, value, DirtyStyle|DirtyTree|DirtyLayout)
 	}
@@ -149,16 +210,21 @@ func SetSelectorAttr(n *Node, name, value string) {
 
 func (n *Node) setAttr(name, value string, dirty Dirty) {
 	if n.write(name, value) {
-		n.changed("[" + name)
+		if name == typeAttr {
+			n.typeWritten()
+		}
+		n.changed(attributeKey(name))
 		n.mark(dirty)
 	}
 }
 
-// write puts the attribute's text among n's, and reports whether that changed them.
+// write puts the text of an attribute with no namespace among n's, and reports whether that
+// changed them.
 func (n *Node) write(name, value string) bool {
-	i := n.attrAt(name)
+	i := n.plainAt(name)
 	if i < 0 {
-		n.attrs = append(n.attrs, Attribute{Attr{name, value}, NameHash('a', name)})
+		written := Attribute{Attr: Attr{name, value}, Hash: NameHash('a', strings.ToLower(name))}
+		n.attrs = append(n.attrs, written)
 
 		return true
 	}
@@ -175,17 +241,33 @@ func (n *Node) write(name, value string) bool {
 // style attribute goes (SetStyled).
 func (n *Node) RemoveAttr(name string) {
 	i := n.attrAt(name)
-	if i < 0 {
+	if i >= 0 {
+		n.removeAttrAt(i)
+	}
+}
+
+func (n *Node) removeAttrAt(i int) {
+	gone := n.attrs[i]
+	name, was := gone.Name, gone.Value
+	n.attrs = slices.Delete(n.attrs, i, i+1)
+	if gone.space != 0 {
+		n.spacedChanged(gone)
+
 		return
 	}
 
-	was := n.attrs[i].Value
-	n.attrs = slices.Delete(n.attrs, i, i+1)
 	if name != styleAttr {
-		n.changed("[" + name)
+		n.changed(attributeKey(name))
+	}
+	if name == typeAttr {
+		n.typeWritten()
 	}
 	switch name {
+	case formAttr:
+		n.endTie()
+		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 	case idAttr:
+		identities.Add(1)
 		n.idHash = 0
 		n.changed("#" + was)
 		n.mark(DirtyStyle | DirtyTree)
@@ -202,23 +284,13 @@ func (n *Node) RemoveAttr(name string) {
 	}
 }
 
-// SetID gives n an id, or takes the one it has away for "".
-func (n *Node) SetID(id string) {
-	if id == "" {
-		n.RemoveAttr(idAttr)
-
-		return
-	}
-
-	n.setID(id)
-}
-
 func (n *Node) setID(id string) {
 	was := n.ID()
 	if !n.write(idAttr, id) {
 		return
 	}
 
+	identities.Add(1)
 	n.idHash = 0
 	if id != "" {
 		n.idHash = NameHash('i', id)
@@ -271,7 +343,7 @@ func (n *Node) RemoveClass(c string) {
 
 // classesChanged writes the class attribute as its classes are now, c added or taken away.
 func (n *Node) classesChanged(c string) {
-	n.write(classAttr, strings.Join(n.Classes(), " "))
+	n.write(classAttr, strings.Join(ClassNames(n), " "))
 	n.changed("."+c, ClassChanged)
 	n.mark(DirtyStyle | DirtyTree)
 }

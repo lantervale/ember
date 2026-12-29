@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -72,14 +73,14 @@ func TestAnInlineABlockCutsPlacesAsWideAsItReaches(t *testing.T) {
 
 	for i, page := range pages {
 		var tip *ui.Node
-		page.Walk(func(n *ui.Node) bool {
+		dom.Walk(page, func(n *ui.Node) bool {
 			if !n.IsText() && n.HasClass("tip") {
 				tip = n
 			}
 
 			return true
 		})
-		from, at := page.Box(), tip.Box()
+		from, at := d.BorderBox(page), d.BorderBox(tip)
 		got := []float32{at.X - from.X, at.Y - from.Y, at.W, at.H}
 		assert.InDeltaSlice(t, want[i], got, 0.6, "%s: want %v, got %v", names[i], want[i], got)
 	}

@@ -39,23 +39,23 @@ func TestAnInsetBoxFillsItsVerticalInline(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			inline, out := filled(mode, "", dom.NewText("XXXX"))
 
-			assert.Equal(t, inline.Box(), out.Box())
+			assert.Equal(t, dom.BorderBoxOf(inline), dom.BorderBoxOf(out))
 		})
 
 		t.Run(mode+" with a border", func(t *testing.T) {
 			inline, out := filled(mode, "framed", dom.NewText("XXXX"))
 
-			border := inline.Box()
+			border := dom.BorderBoxOf(inline)
 			padding := geom.Rect{X: border.X + 4, Y: border.Y, W: border.W - 13, H: border.H}
 
-			assert.Equal(t, padding, out.Box())
+			assert.Equal(t, padding, dom.BorderBoxOf(out))
 		})
 
 		t.Run(mode+" on two lines", func(t *testing.T) {
 			inline, out := filled(mode, "", dom.NewText("XXXX"), Br(), dom.NewText("XXXXXXXXXX"))
 
-			assert.Equal(t, inline.Box().X, out.Box().X)
-			assert.Equal(t, inline.Box().W, out.Box().W)
+			assert.Equal(t, dom.BorderBoxOf(inline).X, dom.BorderBoxOf(out).X)
+			assert.Equal(t, dom.BorderBoxOf(inline).W, dom.BorderBoxOf(out).W)
 		})
 	}
 }

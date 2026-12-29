@@ -14,7 +14,7 @@ func sameStyles(t *testing.T, a, b *dom.Node) {
 		return
 	}
 	if !dom.Data(a).Style.Equal(dom.Data(b).Style) {
-		t.Errorf("%s#%s.%v is styled otherwise than when styled whole", a.Tag(), a.ID(), a.Classes())
+		t.Errorf("%s#%s.%v is styled otherwise than when styled whole", dom.TagOf(a), a.ID(), dom.ClassNames(a))
 		return
 	}
 	ak, bk := a.Children(), b.Children()

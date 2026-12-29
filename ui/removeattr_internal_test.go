@@ -26,7 +26,7 @@ func TestAnElementWithoutItsStyleClassOrIDIsStyledWithoutIt(t *testing.T) {
 			)
 			doc.Body().Append(box, after)
 			doc.Layout(geom.V2(200, 100))
-			assert.InDelta(t, 50, box.Box().W, 0.01)
+			assert.InDelta(t, 50, doc.BorderBox(box).W, 0.01)
 
 			box.RemoveAttr(name)
 			doc.Layout(geom.V2(200, 100))
@@ -34,8 +34,8 @@ func TestAnElementWithoutItsStyleClassOrIDIsStyledWithoutIt(t *testing.T) {
 			said, has := box.Attr(name)
 			assert.Empty(t, said)
 			assert.False(t, has)
-			assert.Greater(t, box.Box().W, float32(100), "as wide as the page again")
-			assert.InDelta(t, box.Box().W, after.Box().W, 0.01, "the element after it is styled again too")
+			assert.Greater(t, doc.BorderBox(box).W, float32(100), "as wide as the page again")
+			assert.InDelta(t, doc.BorderBox(box).W, doc.BorderBox(after).W, 0.01, "the element after it is styled again too")
 		})
 	}
 }
@@ -52,14 +52,14 @@ func TestAnEmptyAttributeTakenAwayLeavesNoRuleOn(t *testing.T) {
 			doc.Body().Append(box, after)
 			box.SetAttr(name, "")
 			doc.Layout(size)
-			assert.InDelta(t, 30, box.Box().H, 0.01, "an empty one is there")
-			assert.InDelta(t, 50, after.Box().H, 0.01)
+			assert.InDelta(t, 30, doc.BorderBox(box).H, 0.01, "an empty one is there")
+			assert.InDelta(t, 50, doc.BorderBox(after).H, 0.01)
 
 			box.RemoveAttr(name)
 			doc.Layout(size)
 
-			assert.Zero(t, box.Box().H)
-			assert.Zero(t, after.Box().H)
+			assert.Zero(t, doc.BorderBox(box).H)
+			assert.Zero(t, doc.BorderBox(after).H)
 		})
 	}
 
@@ -68,9 +68,9 @@ func TestAnEmptyAttributeTakenAwayLeavesNoRuleOn(t *testing.T) {
 	doc.Body().Append(box)
 	box.SetAttr("style", "")
 	doc.Layout(size)
-	assert.InDelta(t, 30, box.Box().H, 0.01)
+	assert.InDelta(t, 30, doc.BorderBox(box).H, 0.01)
 
 	box.RemoveAttr("style")
 	doc.Layout(size)
-	assert.Zero(t, box.Box().H)
+	assert.Zero(t, doc.BorderBox(box).H)
 }

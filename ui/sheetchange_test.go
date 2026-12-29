@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -55,7 +56,7 @@ func screen() *ui.Document {
 // styles are every element's computed style, in tree order.
 func styles(d *ui.Document) []string {
 	var out []string
-	d.HTML().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.HTML(), func(n *ui.Node) bool {
 		if n.IsText() {
 			return true
 		}

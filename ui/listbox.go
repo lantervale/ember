@@ -3,6 +3,7 @@ package ui
 import (
 	"math"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
 
@@ -11,7 +12,8 @@ import (
 // selects, the selected one with aria-selected="true", those with aria-disabled="true"
 // shown but skipped. A click or the arrows, Home and End select an option, emitting
 // Changed for the listbox: Left and Right step through them in order, Up and Down to the
-// nearest on the line above or below. Enter, Space, the pad's south button or a double
+// nearest on the line above or below, the pages a page of lines, and a letter goes to
+// what starts with it. Enter, Space, the pad's south button or a double
 // click activate the selection, emitting Submitted for it. The selection scrolls into
 // view.
 
@@ -19,7 +21,7 @@ func isListbox(n *Node) bool { return roleOf(n) == "listbox" }
 
 // listboxOf is the listbox n is in, or is, nil for none.
 func listboxOf(n *Node) *Node {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if isListbox(p) {
 			return p
 		}
@@ -28,12 +30,12 @@ func listboxOf(n *Node) *Node {
 }
 
 // isOption reports whether n is a listbox's option.
-func isOption(n *Node) bool { return roleOf(n) == roleOption && listboxOf(n.Parent()) != nil }
+func isOption(n *Node) bool { return roleOf(n) == roleOption && listboxOf(dom.ParentOf(n)) != nil }
 
 // listOptions are listbox's options, in tree order.
 func listOptions(listbox *Node) []*Node {
 	var out []*Node
-	listbox.Walk(func(n *Node) bool {
+	dom.Walk(listbox, func(n *Node) bool {
 		if n.IsText() || n != listbox && isListbox(n) {
 			return false
 		}
@@ -78,7 +80,7 @@ func (d *Document) listboxClick(n *Node) bool {
 	if !isOption(n) {
 		return false
 	}
-	lb := listboxOf(n.Parent())
+	lb := listboxOf(dom.ParentOf(n))
 	if selectOption(lb, n) {
 		d.fire(lb, control.Changed)
 	} else if n == d.lastPress && d.clock-d.lastPressAt <= doubleClick && !ariaDisabled(n) {
@@ -93,16 +95,7 @@ func (d *Document) listboxClick(n *Node) bool {
 // listboxIntent moves listbox's selection for i, or activates it; false for intents a
 // listbox doesn't take.
 func (d *Document) listboxIntent(listbox *Node, i control.Intent) bool {
-	var live []*Node
-	at := -1
-	for _, o := range listOptions(listbox) {
-		if !ariaDisabled(o) {
-			if ariaSelected(o) {
-				at = len(live)
-			}
-			live = append(live, o)
-		}
-	}
+	live, at := picks(listbox)
 	switch i {
 	case control.Activate:
 		if at >= 0 {
@@ -110,7 +103,10 @@ func (d *Document) listboxIntent(listbox *Node, i control.Intent) bool {
 		}
 		return true
 	case control.Left, control.Right, control.Up, control.Down, control.Home, control.End:
-	case control.None, control.Back, control.PageUp, control.PageDown:
+	case control.PageUp, control.PageDown:
+		d.pagePick(listbox, i == control.PageDown)
+		return true
+	case control.None, control.Back:
 		return false
 	}
 	if len(live) == 0 {
@@ -132,10 +128,7 @@ func (d *Document) listboxIntent(listbox *Node, i control.Intent) bool {
 			return false
 		}
 	}
-	if selectOption(listbox, live[next]) {
-		d.fire(listbox, control.Changed)
-	}
-	d.reveal(live[next], false)
+	d.pick(listbox, live[next])
 	return true
 }
 

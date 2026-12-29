@@ -105,7 +105,8 @@ func TestTheKitsPaddingStaysWhenTheStyleAttributeIsSetOrCleared(t *testing.T) {
 		css.SetStyle(row, text)
 		s.frames(1)
 
-		assert.Equal(t, text, row.Style())
+		own, _ := row.Attr("style")
+		assert.Equal(t, text, own)
 		assert.Equal(t, "24px", computed(s, row, "padding-top"), "beside %q", text)
 	}
 }
@@ -114,13 +115,13 @@ func TestAFormsFieldsStretchAgainAfterAWidthOfTheirOwn(t *testing.T) {
 	field := kit.TextInput("Ayla")
 	form := kit.Form(kit.Field("Name", field))
 	s := show(t, form)
-	stretched := field.Box().W
+	stretched := s.doc.BorderBox(field).W
 
 	kit.SetFieldWidth(form, 120)
 	s.frames(1)
-	assert.Equal(t, float32(120), field.Box().W)
+	assert.Equal(t, float32(120), s.doc.BorderBox(field).W)
 
 	kit.SetFieldWidth(form, 0)
 	s.frames(1)
-	assert.Equal(t, stretched, field.Box().W)
+	assert.Equal(t, stretched, s.doc.BorderBox(field).W)
 }

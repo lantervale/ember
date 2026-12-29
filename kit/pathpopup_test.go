@@ -30,12 +30,12 @@ func TestAPathPopUpListsTheFoldersUpToTheRoot(t *testing.T) {
 		}
 	}
 	assert.Equal(t, []string{"crypt", "survivors", "assets", root}, items, "from the folder up to the root")
-	p.Walk(func(n *ui.Node) bool {
-		if v, _ := n.Attr("aria-label"); v == "assets" && n != p {
+	for n := range p.Descendants() {
+		if v, _ := n.Attr("aria-label"); v == "assets" {
 			assets = n
+			break
 		}
-		return assets == nil
-	})
+	}
 	require.NotNil(t, assets)
 
 	s.click(assets)

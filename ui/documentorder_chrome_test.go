@@ -99,8 +99,8 @@ func TestBoxesOfALayerPaintInTheOrderOfTheDocument(t *testing.T) {
 
 	for i, holder := range holders {
 		var all []*ui.Node
-		holder.Walk(func(n *ui.Node) bool {
-			if n != holder && !n.IsText() && (n.Tag() == dom.Div || n.HasClass("label")) {
+		dom.Walk(holder, func(n *ui.Node) bool {
+			if n != holder && !n.IsText() && (dom.TagOf(n) == dom.Div || n.HasClass("label")) {
 				all = append(all, n)
 			}
 
@@ -109,7 +109,7 @@ func TestBoxesOfALayerPaintInTheOrderOfTheDocument(t *testing.T) {
 		var got []int
 		for _, x := range []float32{2, 60, 90} {
 			for _, y := range []float32{8, 30} {
-				from := holder.Box()
+				from := d.BorderBox(holder)
 				at := d.ElementAt(geom.V2(from.X+x, from.Y+y))
 				got = append(got, slices.Index(all, at))
 			}

@@ -29,6 +29,7 @@ func (s *Settings) Update(f world.Frame) {
 | `ui.OnChange` | `ui.Changed{Node}` | a value committed: a checkbox, or an element given [`ui.Check()`](12-behaviours.md#check), toggled, an option chosen, a text field left or submitted after an edit |
 | `ui.OnSubmit` | `ui.Submitted{Node}` | Enter in a one-line text field, or a textarea's submit shortcut; on a `form`, the form submitted and valid ([below](#forms)) |
 | `ui.OnToggle` | `ui.Toggled{Node}` | a `details`, or an element given [`ui.Disclose()`](12-behaviours.md#disclosure), opened or closed: by a press, or by its `open` attribute set or removed |
+| `ui.OnAttributeWritten` | `ui.AttributeWritten{Node, Name, Was, Had}` | an attribute the Document wrote by itself, on the element or below it: `open` on a `details` a person opened, `style` on an element resized by its corner. For a program that shows web pages and tells their scripts. Sent only where a callback asks for it |
 | `ui.OnClose` | `ui.Closed{Node, Value}` | a dialog closed, with its return value, "" for Escape |
 | `ui.OnSort` | `ui.Sorted{Node, Column, Descending}` | a table's column header pressed |
 | `ui.OnKey` | `ui.KeyPressed{Node, Key, Text, Command, Shift, Alt, Control, Super, Pad}` | a key nothing took, on the focused element or the open modal dialog ([below](#keys)) |
@@ -85,11 +86,18 @@ Most events stay on their element. These bubble: `OnBack`, `OnKey`, `OnContextMe
 - So one `OnBack` on a screen's root hears its Escape and the pad's East. On `body` or `html` it also hears a Back with nothing focused, which emits no World event ([decision 0060](../99-decisions/0060-back-and-key-callbacks-bubble.md)).
 - In a Document shown by an iframe, a key or a Back nothing stopped goes on from the iframe into the Document round it, with `e.Node` the iframe there. That includes a key in a focused field, whose default `e.PreventDefault()` still holds back ([decision 0141](../99-decisions/0141-keys-and-the-arrows-cross-a-frame-the-frame-fades-and-moves-with-its-iframe.md)).
 
+### The pointer's click
+
+`doc.PreventClick()` keeps the release the Document is about to see from being a click: nothing is ticked, opened, chosen or sent by it, and no `Clicked` goes out. Call it before the Document's frame. It is for a program that hears of the release first, as a browser asks a page's scripts whether the click stands. The focus has moved with the press already. A program that then ticks a checkbox itself calls `doc.MarkChanged(box)`, so that `:user-valid` and `:user-invalid` say what its person did.
+
 ### Keys
 
 - `KeyPressed` carries the modifiers held, either side's. `Command` is Super on macOS and Control elsewhere.
 - A pad button that focus navigation leaves (West, North, the shoulders, the triggers, Back, Start) is a `KeyPressed` too, as `Pad`, with `Key` `input.KeyUnknown`.
 - In a focused text field, `OnKey` hears every key before the field, as a keydown, and `e.PreventDefault()` keeps it from the field. Those keys emit no World event. [Focus and keys](05-focus-and-keys.md) has more.
+- `ui.OnKeyUp` hears each key as it is let go of, as a page's keyup: on the element that has the focus then, else the open modal dialog, else the body. It hears those that a field or a control took, and the modifiers. No World event tells of it.
+- A slow frame may see several letters typed: each is told with its own key and its own `Text`, and one that is prevented takes nothing from the others.
+- `e.Repeat` says that the system repeats a key held down.
 
 ### Forms
 
@@ -125,7 +133,7 @@ ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(
 | a press on a button, a link, a control, a `summary`, a `label` or an element given [`ui.Labels()`](12-behaviours.md#label), an element with a `tabindex` and an `OnClick`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
 | Cmd+C (Ctrl+C elsewhere) | copies it, while no field has the focus |
 | Cmd+A (Ctrl+A elsewhere) | selects all the Document's text that can be, while no field has the focus |
-| Shift and an arrow, Home or End (with the platform's word and line keys) | moves the end of a selection that exists, by a character, a word, a line, to the line's or the text's end |
+| Shift and an arrow, Home or End (with the platform's word and line keys) | moves the end of a selection that exists, by a character, a word, a line, to the line's or the text's end; on macOS Home and End go to the text's |
 | Escape | leaves it, as Chrome |
 
 Over text a press would select, the pointer is `platform.CursorText` while the element's `cursor` is `auto`; an author's `cursor` wins.
@@ -197,7 +205,7 @@ card := kit.Panel(ui.OnContextMenu(func(e ui.Event) { doc.ShowModal(menu) }))
 
 - A `ui.Draggable()` element drags once the left button has moved it 4 points; less is a click.
 - Let go over an element with `OnDrop`, the target's `OnDrop` runs, then the source's `OnDragEnd`. Let go over no target, or Escape, cancels it.
-- While it drags, the source carries `data-dragging` and the target under the pointer `data-drag-over`, for CSS, and the pointer is a hand.
+- While it drags, the source carries `data-dragging` and the target under the pointer `data-drag-over`, for CSS, and the pointer is a hand. A page written for a browser (`ui.BrowserSheets()` with `ui.ScrollingViewport()`) gets neither, as its scripts would read them.
 - A right click on the page's `html` or `body` stays the game's.
 - Not yet: a picture following the pointer, drags by keys or pad, and drags between Documents or windows ([decision 0062](../99-decisions/0062-ui-elements-take-a-right-click-and-drag-and-drop-of-their-own.md)).
 

@@ -43,7 +43,7 @@ kit.RemoveRow(files, row)
 
 | Event | When |
 |---|---|
-| `ui.Changed{Node}` | a row selected by a click or Up, Down, Home, End, `Node` the `TableGrid` |
+| `ui.Changed{Node}` | a row selected by a click or a key, `Node` the `TableGrid` |
 | `ui.Submitted{Node}` | the selected row activated: Enter, Space, the pad's South, a double click |
 | `ui.Clicked{Node}` | a `Sortable` title pressed, `Node` the title |
 
@@ -52,11 +52,15 @@ A table is one Tab stop. With the keyboard or a pad:
 | Key | |
 |---|---|
 | Up, Down, Home, End | select a row |
+| Page Up, Page Down | select the row a page away: as many rows as show |
+| letters | select the next row whose first cell starts with them; those typed within a second spell one name, spaces included |
 | Up from the first row | goes to the title the rows are sorted by, else the first `Sortable` one; without one, it stays |
 | Left, Right, Home, End on a title | move along the `Sortable` titles that show, Left and Right as they stand in a table from right to left |
 | Enter, Space, the pad's South on a title | sort by it, then the other way |
 | Down on a title | goes back to the rows, the selection as it was |
 | Tab, Shift-Tab on a title | leave for what follows the table, or go back to its rows |
+
+Where a `ui.OnKey` listens on the table or on what holds it, the letters are the program's, and select nothing. A program that reads the keyboard itself (`win.Input()`) still gets every letter, and the list moves too while it has the focus.
 
 ### Scrolled
 

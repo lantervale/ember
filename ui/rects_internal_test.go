@@ -16,7 +16,7 @@ import (
 func placedRight(t *testing.T, d *Document) {
 	t.Helper()
 	for n, b := range d.tree.Of {
-		require.Equal(t, b.Rect(), n.Box(), "%s", n.Tag())
+		require.Equal(t, b.Rect(), d.BorderBox(n), "%s", dom.TagOf(n))
 	}
 }
 
@@ -49,13 +49,13 @@ func TestLayoutPlacesEveryNodeAtItsBox(t *testing.T) {
 func TestAScrollMovesTheBoxesAndTouchesNoNode(t *testing.T) {
 	d, list, items, _ := scrollingList(20)
 	d.Layout(geom.V2(300, 200))
-	top, placed := items[0].Box().Y, d.placed
+	top, placed := d.BorderBox(items[0]).Y, d.placed
 
 	dom.Data(list).SetScroll(geom.V2(0, 60))
 	d.Layout(geom.V2(300, 200))
 
 	assert.Equal(t, placed, d.placed)
-	assert.InDelta(t, top-60, items[0].Box().Y, 0.01)
+	assert.InDelta(t, top-60, d.BorderBox(items[0]).Y, 0.01)
 	placedRight(t, d)
 }
 
@@ -72,24 +72,24 @@ func TestAHiddenNodeLosesItsRect(t *testing.T) {
 	shown := Span(Text("shown"))
 	outside.Append(shown)
 	d.Layout(geom.V2(300, 200))
-	require.Positive(t, shown.Box().W)
+	require.Positive(t, d.BorderBox(shown).W)
 
 	shown.SetAttr("style", "display: none")
 	d.Layout(geom.V2(300, 200))
-	assert.Equal(t, geom.Rect{}, shown.Box())
+	assert.Equal(t, geom.Rect{}, d.BorderBox(shown))
 	placedRight(t, d)
 }
 
 func TestARemovedNodeLosesItsBox(t *testing.T) {
 	d, _, items, outside := scrollingList(3)
 	d.Layout(geom.V2(300, 200))
-	require.Positive(t, items[1].Box().W)
+	require.Positive(t, d.BorderBox(items[1]).W)
 
 	items[1].Remove()
 	outside.SetText("replaced")
 	d.Layout(geom.V2(300, 200))
 
-	assert.Equal(t, geom.Rect{}, items[1].Box())
+	assert.Equal(t, geom.Rect{}, d.BorderBox(items[1]))
 	placedRight(t, d)
 }
 
@@ -100,14 +100,14 @@ func TestWhatAHiddenElementHoldsLosesItsBox(t *testing.T) {
 	d := usualDocument()
 	d.Body().Append(wrap, P(Text("a "), inline))
 	d.Layout(geom.V2(300, 200))
-	require.Positive(t, inner.Box().W)
-	require.Positive(t, inline.Box().W)
+	require.Positive(t, d.BorderBox(inner).W)
+	require.Positive(t, d.BorderBox(inline).W)
 
 	wrap.SetAttr("style", "display: none")
 	inline.SetAttr("style", "display: none")
 	d.Layout(geom.V2(300, 200))
-	assert.Equal(t, geom.Rect{}, inner.Box(), "under a hidden block")
-	assert.Equal(t, geom.Rect{}, inline.Box(), "a hidden inline element")
+	assert.Equal(t, geom.Rect{}, d.BorderBox(inner), "under a hidden block")
+	assert.Equal(t, geom.Rect{}, d.BorderBox(inline), "a hidden inline element")
 }
 
 func TestAnotherDeviceLaysNothingOutAgainUnlessAStyleReadsIt(t *testing.T) {
@@ -128,16 +128,16 @@ func TestAnotherDeviceLaysNothingOutAgainUnlessAStyleReadsIt(t *testing.T) {
 		}
 	}
 	d, p, mouse := run(`p { height: 20px }`)
-	placed, height := d.placed, p.Box().H
+	placed, height := d.placed, d.BorderBox(p).H
 	mouse()
 	device, _ := d.HTML().Attr("data-input-device")
 	require.Equal(t, "mouse", device)
 	assert.Equal(t, placed, d.placed, "no style reads the device: nothing is laid out again")
-	assert.InDelta(t, height, p.Box().H, 0.01)
+	assert.InDelta(t, height, d.BorderBox(p).H, 0.01)
 
 	d, p, mouse = run(`p { height: 20px } [data-input-device="mouse"] p { height: 30px }`)
 	placed = d.placed
 	mouse()
 	assert.Greater(t, d.placed, placed, "a style that reads it lays out what it changed")
-	assert.InDelta(t, 30, p.Box().H, 0.01)
+	assert.InDelta(t, 30, d.BorderBox(p).H, 0.01)
 }

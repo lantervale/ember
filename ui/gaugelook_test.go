@@ -43,9 +43,9 @@ func TestAnElementDrawnAsARangeIsLaidOutAsARangeInput(t *testing.T) {
 			)
 			l.frames(1)
 
-			assert.Positive(t, input.Box().W)
-			assert.Equal(t, input.Box().W, drawn.Box().W)
-			assert.Equal(t, input.Box().H, drawn.Box().H)
+			assert.Positive(t, l.doc.BorderBox(input).W)
+			assert.Equal(t, l.doc.BorderBox(input).W, l.doc.BorderBox(drawn).W)
+			assert.Equal(t, l.doc.BorderBox(input).H, l.doc.BorderBox(drawn).H)
 		})
 	}
 }
@@ -61,7 +61,7 @@ func TestAPercentageOfARowCountsForNothingInAnElementDrawnAsARange(t *testing.T)
 	l := liveDoc(t, inRow(input), inRow(drawn))
 	l.frames(1)
 
-	assert.Equal(t, input.Box().W, drawn.Box().W)
+	assert.Equal(t, l.doc.BorderBox(input).W, l.doc.BorderBox(drawn).W)
 }
 
 func TestARangeTakesItsSizeWithItsLook(t *testing.T) {
@@ -77,15 +77,15 @@ func TestARangeTakesItsSizeWithItsLook(t *testing.T) {
 	n := ui.Element("x-range", ui.Range())
 	l := liveDocWith(t, []ui.DocumentOption{look}, n)
 	l.frames(1)
-	assert.Zero(t, n.Box().W, "nothing of its own")
+	assert.Zero(t, l.doc.BorderBox(n).W, "nothing of its own")
 
 	n.AddClass(drawn)
 	l.frames(1)
-	assert.Equal(t, geom.V2(129, 16), geom.V2(n.Box().W, n.Box().H), "drawn: a range input's size")
+	assert.Equal(t, geom.V2(129, 16), geom.V2(l.doc.BorderBox(n).W, l.doc.BorderBox(n).H), "drawn: a range input's size")
 
 	n.RemoveClass(drawn)
 	l.frames(1)
-	assert.Zero(t, n.Box().W, "and left to its rules again")
+	assert.Zero(t, l.doc.BorderBox(n).W, "and left to its rules again")
 }
 
 func TestARangeInputTakesItsSizeWithItsLook(t *testing.T) {
@@ -94,13 +94,13 @@ func TestARangeInputTakesItsSizeWithItsLook(t *testing.T) {
 	n := html.Input(ui.Type("range"), ui.Class(bare))
 	l := liveDocWith(t, []ui.DocumentOption{sheet}, n)
 	l.frames(1)
-	thin := n.Box().H
+	thin := l.doc.BorderBox(n).H
 
 	n.RemoveClass(bare)
 	l.frames(1)
-	assert.Equal(t, float32(16), n.Box().H)
+	assert.Equal(t, float32(16), l.doc.BorderBox(n).H)
 
 	n.AddClass(bare)
 	l.frames(1)
-	assert.Equal(t, thin, n.Box().H)
+	assert.Equal(t, thin, l.doc.BorderBox(n).H)
 }

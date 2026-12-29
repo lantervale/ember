@@ -10,7 +10,7 @@ import (
 
 func clean(nodes ...*Node) {
 	for _, n := range nodes {
-		n.Walk(func(d *Node) bool { Data(d).Dirty = 0; return true })
+		Walk(n, func(d *Node) bool { Data(d).Dirty = 0; return true })
 	}
 }
 
@@ -38,7 +38,7 @@ func TestAppendOfANodeToItselfPanics(t *testing.T) {
 
 func TestAppendOfATableToItsOwnRowLeavesTheTreeAsItWas(t *testing.T) {
 	table, row := NewElement(Table), NewElement(Tr)
-	table.Append(row)
+	row.Apply(table)
 	body := row.Parent()
 
 	assert.PanicsWithValue(t, "ui: Append to a tr: node 1 of 1 is a table that holds it", func() {
@@ -90,7 +90,7 @@ func TestAttrReadsIDClassAndStyleToo(t *testing.T) {
 	}
 	assert.True(t, n.HasClass("b"))
 	n.RemoveClass("a")
-	assert.Equal(t, []string{"b"}, n.Classes())
+	assert.Equal(t, []string{"b"}, ClassNames(n))
 }
 
 func TestTextIsTheSubtreesText(t *testing.T) {
@@ -118,7 +118,7 @@ func TestANamedElementIsOfTheUnknownTagAndCarriesItsName(t *testing.T) {
 	marquee := NewNamedElement("MARQUEE")
 	div := NewElement(Div)
 
-	assert.Equal(t, Unknown, marquee.Tag())
+	assert.Equal(t, Unknown, TagOf(marquee))
 	assert.Equal(t, "marquee", marquee.TagName(), "its own name, in lower case")
 	assert.Equal(t, "div", div.TagName(), "a tag's name")
 	assert.Equal(t, "", Unknown.String(), "the tag alone has no name")
@@ -144,13 +144,30 @@ func TestAShadowIsOutsideTheChildren(t *testing.T) {
 	assert.Same(t, s, Data(n).Shadow())
 }
 
-func TestRowsGivenToATableGoInATbody(t *testing.T) {
+func TestAppendPutsARowAndAColExactlyThere(t *testing.T) {
+	table, row, col := NewElement(Table), NewElement(Tr), NewElement(Col)
+
+	table.Append(col, row)
+
+	assert.Equal(t, []*Node{col, row}, table.Children())
+}
+
+func TestANilNodeAmongOptionsIsRefusedByName(t *testing.T) {
+	var none *Node
+
+	assert.PanicsWithValue(t, "ui: Append to a table: node 1 of 1 is nil", func() {
+		none.Apply(NewElement(Table))
+	})
+}
+
+func TestRowsWrittenInATableGoInATbody(t *testing.T) {
 	table, head, a, b := NewElement(Table), NewElement(Thead), NewElement(Tr), NewElement(Tr)
-	table.Append(head, a)
-	table.Append(b)
+	head.Apply(table)
+	a.Apply(table)
+	b.Apply(table)
 	require.Len(t, table.Children(), 2)
 	body := table.Children()[1]
-	assert.Equal(t, Tbody, body.Tag())
+	assert.Equal(t, Tbody, TagOf(body))
 	assert.True(t, slices.Equal([]*Node{a, b}, body.Children()), "one implied tbody for consecutive rows")
 
 	c := NewElement(Tr)
@@ -192,13 +209,14 @@ func TestSettingAnElementsTextToWhatItHoldsChangesNothing(t *testing.T) {
 	assert.NotZero(t, Data(root).Dirty&DirtyDescendant)
 }
 
-func TestColsGivenToATableGoInAColgroup(t *testing.T) {
+func TestColsWrittenInATableGoInAColgroup(t *testing.T) {
 	table := NewElement(Table)
 	a, b := NewElement(Col), NewElement(Col)
-	table.Append(a, b)
+	a.Apply(table)
+	b.Apply(table)
 	require.Len(t, table.Children(), 1)
 	group := table.Children()[0]
-	assert.Equal(t, Colgroup, group.Tag())
+	assert.Equal(t, Colgroup, TagOf(group))
 	assert.True(t, slices.Equal([]*Node{a, b}, group.Children()), "one implied colgroup for consecutive cols")
 	assert.True(t, Col.Void())
 	tag, ok := TagNamed("colgroup")

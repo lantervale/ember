@@ -33,8 +33,8 @@ func TestASumIsMeasuredOnItsElement(t *testing.T) {
 		),
 	))
 
-	assert.InDelta(t, 160, p.inner.Box().W, 0.01)
-	assert.InDelta(t, 18, p.inner.Box().H, 0.01)
+	assert.InDelta(t, 160, p.doc.BorderBox(p.inner).W, 0.01)
+	assert.InDelta(t, 18, p.doc.BorderBox(p.inner).H, 0.01)
 	assert.Empty(t, p.doc.Warnings())
 }
 
@@ -42,15 +42,15 @@ func TestAValueMadeOfAVariableFollowsIt(t *testing.T) {
 	t.Parallel()
 	gap := style.Custom("gap", style.Px(12))
 	p := newVariablePage(sheetOf(style.Rule(inner(), style.Width(style.VarInto(gap, plus8)))))
-	assert.InDelta(t, 20, p.inner.Box().W, 0.01, "of its first value")
+	assert.InDelta(t, 20, p.doc.BorderBox(p.inner).W, 0.01, "of its first value")
 
 	ui.SetStyled(p.outer, style.Set(gap, style.Px(40)))
 	p.lay()
-	assert.InDelta(t, 48, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 48, p.doc.BorderBox(p.inner).W, 0.01)
 
 	ui.SetStyled(p.outer, style.Set(gap, style.Px(50)))
 	p.lay()
-	assert.InDelta(t, 58, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 58, p.doc.BorderBox(p.inner).W, 0.01)
 	assert.Empty(t, p.doc.Warnings())
 }
 
@@ -69,7 +69,7 @@ func TestAValueIsMadeOfWhatASheetSets(t *testing.T) {
 			t.Parallel()
 			p := newVariablePage(reader, css.CSS(".outer { "+text+" }"))
 
-			assert.InDelta(t, want, p.inner.Box().W, 0.01)
+			assert.InDelta(t, want, p.doc.BorderBox(p.inner).W, 0.01)
 			assert.Empty(t, p.doc.Warnings())
 		})
 	}
@@ -139,12 +139,12 @@ func TestAValueIsMadeOfOneMadeOfAVariable(t *testing.T) {
 	gap := style.Custom("gap", style.Px(12))
 	wider := style.VarInto(gap, plus8)
 	p := newVariablePage(sheetOf(style.Rule(inner(), style.Width(style.Into(wider, plus8)))))
-	assert.InDelta(t, 28, p.inner.Box().W, 0.01, "of its first value")
+	assert.InDelta(t, 28, p.doc.BorderBox(p.inner).W, 0.01, "of its first value")
 
 	ui.SetStyled(p.outer, style.Set(gap, style.Px(40)))
 	p.lay()
 
-	assert.InDelta(t, 56, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 56, p.doc.BorderBox(p.inner).W, 0.01)
 }
 
 func TestAValueMadeOfAnInvalidOneLeavesThePropertyUnset(t *testing.T) {
@@ -209,7 +209,7 @@ func TestAVariableGivesTheWidthOfAColumn(t *testing.T) {
 		),
 	))
 
-	assert.InDelta(t, 60, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 60, p.doc.BorderBox(p.inner).W, 0.01)
 }
 
 // A property that takes nothing below 0 counts what a calculation comes to as 0, and
@@ -248,7 +248,7 @@ func TestASumBelowZeroCountsAsZero(t *testing.T) {
 				style.Rule(inner(), c.inner...),
 			))
 
-			assert.InDelta(t, c.want, p.inner.Box().W, 0.01)
+			assert.InDelta(t, c.want, p.doc.BorderBox(p.inner).W, 0.01)
 			assert.Equal(t, c.warns, len(p.doc.Warnings()) > 0)
 		})
 	}
@@ -264,7 +264,7 @@ func TestAVariablesFirstValueIsTheLengthOfItsSum(t *testing.T) {
 	))
 
 	assert.Equal(t, "-28px", p.computed(p.inner, "margin-left"))
-	assert.InDelta(t, 428, p.inner.Box().W, 0.01, "auto, as width: -28px is")
+	assert.InDelta(t, 428, p.doc.BorderBox(p.inner).W, 0.01, "auto, as width: -28px is")
 }
 
 func TestAFontSizeMadeOfAVariableInItsOwnFontIsACycle(t *testing.T) {

@@ -21,6 +21,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -149,7 +150,7 @@ func TestAnImgChoosesThePictureChromeChoosesAndShowsItAtItsDensity(t *testing.T)
 			require.NoError(t, json.Unmarshal(out, &want))
 			delete(want, "auto")
 			require.Len(t, want, 19)
-			d.HTML().Walk(func(n *ui.Node) bool {
+			dom.Walk(d.HTML(), func(n *ui.Node) bool {
 				if w, ok := want[n.ID()]; ok {
 					got, _ := ui.PictureOf(n)
 					assert.Equal(t, w, c.names[got], "#%s", n.ID())

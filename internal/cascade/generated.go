@@ -20,7 +20,7 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 		!data.HasMarkerText() {
 		return
 	}
-	baseSelect := n.Tag() == dom.Select && data.Style.Appearance == computed.AppearanceBaseSelect
+	baseSelect := dom.TagOf(n) == dom.Select && data.Style.Appearance == computed.AppearanceBaseSelect
 	shows := data.Style.Display != computed.DisplayNone && (generates(n) || baseSelect)
 	before := r.pseudoBox(r.before && shows, n, data.Style, rem, "before")
 	data.Before = r.nodeOf(n, data, data.Before, dom.Before, before)
@@ -43,7 +43,7 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 // Chrome lays them out in as any block, and a range, a progress bar and
 // a meter, which it lays them out among their own parts.
 func generates(n *dom.Node) bool {
-	switch n.Tag() {
+	switch dom.TagOf(n) {
 	case dom.Input:
 		typ, _ := n.Attr("type")
 		t := strings.ToLower(strings.TrimSpace(typ))
@@ -191,8 +191,9 @@ func (r *restyler) nodeOf(
 	}
 
 	data.Dirty |= dom.DirtyLayout
-	r.recount = true
 	if st == nil {
+		r.recount = r.recount || numbersAsBox(dom.Data(kept).Style)
+
 		return nil
 	}
 
@@ -219,8 +220,8 @@ func (r *restyler) restyleNode(data *dom.Pipeline, g *dom.Node, st *computed.Com
 		if old == nil || r.layoutChanged(old, st) {
 			gd.Dirty |= dom.DirtyLayout
 			data.Dirty |= dom.DirtyLayout
-			r.recount = true
 		}
+		r.recount = r.recount || old != nil && numbersAsBox(old)
 	} else {
 		switch {
 		case r.stored != nil:

@@ -307,12 +307,7 @@ func (d *Document) stillLeavingTop() bool {
 
 // holdsNode reports whether n is in the Document's tree.
 func (d *Document) holdsNode(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
-			return true
-		}
-	}
-	return false
+	return d.inDocument(n)
 }
 
 // placedTolerance is how far, in device pixels, a vertex of a placed frame
@@ -320,6 +315,11 @@ func (d *Document) holdsNode(n *Node) bool {
 // float position rounds as the whole paint's arithmetic does not, within
 // a 256th of a pixel, below what any pixel shows (decision 0286).
 const placedTolerance = 1.0 / 256
+
+// glyphStep is how far apart the places are that text is drawn at, in device
+// pixels: as far as a chunk placed between two pixels may have it from where a
+// whole paint would.
+const glyphStep = 0.5
 
 // checkKept holds the frame replayed since m to a whole paint of the
 // same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
@@ -332,6 +332,10 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	var scratch paint.LiveSet
 	frame := d.replay.frame
 	frame.Time, frame.Live = d.clock, &scratch
+	tolerance := float32(placedTolerance)
+	if kept.TookBetween() {
+		tolerance += glyphStep
+	}
 	opts := append(slices.Clone(d.options()), paint.Each(&frame))
 	var what string
 	var same bool
@@ -341,9 +345,9 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 		case d.replay.chunk.built:
 			// the frame is a screen ahead, placed: held inside the viewport,
 			// its translation rounded as a float is
-			what, same = c.SameDrawingInside(m, placedTolerance, d.placing(c, geom.Vec2{}).Clip, whole)
+			what, same = c.SameDrawingInside(m, tolerance, d.placing(c, geom.Vec2{}).Clip, whole)
 		case placed:
-			what, same = c.SameDrawingWithin(m, placedTolerance, whole)
+			what, same = c.SameDrawingWithin(m, tolerance, whole)
 		default:
 			what, same = c.SameDrawing(m, whole)
 		}

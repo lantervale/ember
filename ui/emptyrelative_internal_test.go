@@ -26,7 +26,7 @@ func TestAnEmptyInlineOfPositionRelativeTakesNoRoom(t *testing.T) {
 	d := usualDocument(sheetText(sheet))
 	d.Body().Append(list)
 	size := geom.V2(300, 300)
-	at := func(n *Node) float32 { return n.Box().Y - list.Box().Y }
+	at := func(n *Node) float32 { return d.BorderBox(n).Y - d.BorderBox(list).Y }
 
 	d.Layout(size)
 	assert.Zero(t, at(tip))
@@ -72,7 +72,7 @@ func TestAnEmptyInlineOfPositionRelativeIsNoLineToCount(t *testing.T) {
 			d.Body().Append(row)
 			d.Layout(geom.V2(400, 300))
 
-			return row.Box().H, block.Box().Y
+			return d.BorderBox(row).H, d.BorderBox(block).Y
 		}
 		tip := Div(Attr("style", "position: absolute"))
 		placing := Span(Attr("style", "position: relative"), tip)
@@ -96,9 +96,9 @@ func TestATopInPercentMovesAnInlineInABlockWithAHeight(t *testing.T) {
 	d.Body().Append(block)
 	place := func() []float32 {
 		d.Layout(geom.V2(400, 300))
-		y := block.Box().Y
+		y := d.BorderBox(block).Y
 
-		return []float32{moved.Box().Y - y, inside.Box().Y - y, tip.Box().Y - y}
+		return []float32{d.BorderBox(moved).Y - y, d.BorderBox(inside).Y - y, d.BorderBox(tip).Y - y}
 	}
 
 	assert.Equal(t, []float32{50, 50, 50}, place())

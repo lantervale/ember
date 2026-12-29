@@ -62,12 +62,17 @@ func barOf(w *Node) *Node {
 
 // windowOf is the window n is in, or is, nil for none.
 func windowOf(n *Node) *Node {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if opens(p) && barOf(p) != nil {
 			return p
 		}
 	}
 	return nil
+}
+
+// isWindowLight reports a button of a window's bar that closes, folds or zooms it.
+func isWindowLight(n *Node) bool {
+	return n != nil && has(n, "data-window-action") && windowOf(n) != nil
 }
 
 // windowAction is a click on a window's light: close, minimise or zoom.
@@ -106,7 +111,7 @@ func edgeAt(w *Node, at geom.Vec2) (windowMode, bool) {
 	if !has(w, "data-resizable") || has(w, "data-zoomed") {
 		return 0, false
 	}
-	r := w.Box()
+	r := dom.BorderBoxOf(w)
 	if !r.Contains(at) {
 		return 0, false
 	}
@@ -166,8 +171,8 @@ func (d *Document) windowPointer(in *input.State, at geom.Vec2) bool {
 	if !edge {
 		mode = moveWindow
 	}
-	d.held = &windowDrag{win: w, mode: mode, from: at, start: w.Box()}
-	d.place(w, w.Box().X, w.Box().Y)
+	d.held = &windowDrag{win: w, mode: mode, from: at, start: dom.BorderBoxOf(w)}
+	d.place(w, dom.BorderBoxOf(w).X, dom.BorderBoxOf(w).Y)
 	return true
 }
 
@@ -178,7 +183,7 @@ func (d *Document) dropped(g *windowDrag) {
 	case g.mode == moveWindow && g.to != (geom.Vec2{}) && g.to != geom.V2(g.start.X, g.start.Y):
 		d.events = append(d.events, WindowMoved{g.win, g.to})
 	case g.mode != moveWindow && g.to != (geom.Vec2{}):
-		b := g.win.Box()
+		b := dom.BorderBoxOf(g.win)
 		if size := geom.V2(b.W, b.H); size != geom.V2(g.start.W, g.start.H) {
 			d.events = append(d.events, WindowResized{g.win, size})
 		}

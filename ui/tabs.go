@@ -18,7 +18,7 @@ func isTab(n *Node) bool { return roleOf(n) == "tab" }
 
 // tablistOf is the tablist the tab n is in, nil for none.
 func tablistOf(n *Node) *Node {
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if roleOf(p) == roleTablist {
 			return p
 		}
@@ -31,7 +31,7 @@ func tablistOf(n *Node) *Node {
 func tabsOf(list *Node) []*Node {
 	var out []*Node
 	for c := range dom.ChildrenOf(list) {
-		c.Walk(func(n *Node) bool {
+		dom.Walk(c, func(n *Node) bool {
 			if n.IsText() || roleOf(n) == roleTablist {
 				return false
 			}
@@ -103,7 +103,7 @@ func (d *Document) showPanel(n *Node) {
 func (d *Document) tabArrow(n *Node, i control.Intent) bool {
 	var live []*Node
 	for _, t := range siblingTabs(n) {
-		if !has(t, "disabled") && t.Box().W > 0 || t == n {
+		if !has(t, "disabled") && dom.BorderBoxOf(t).W > 0 || t == n {
 			live = append(live, t)
 		}
 	}

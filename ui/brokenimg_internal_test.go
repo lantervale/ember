@@ -25,9 +25,10 @@ func TestABrokenImageTakesItsPicturesSizeOnceItsSrcNamesOne(t *testing.T) {
 	win.Add(d)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
-	broken := door.Box()
+	broken := d.BorderBox(door)
 	assert.Greater(t, broken.W, float32(16), "broken, as wide as its icon and its alt text")
 	door.SetAttr("src", "door.png")
 	w.RunFrames(2)
-	assert.Equal(t, geom.V2(40, 30), geom.V2(door.Box().W, door.Box().H), "its picture's size once it names one")
+	assert.Equal(t, geom.V2(40, 30), geom.V2(d.BorderBox(door).W, d.BorderBox(door).H),
+		"its picture's size once it names one")
 }

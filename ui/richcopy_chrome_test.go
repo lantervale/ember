@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -161,7 +162,7 @@ func TestARichCopyIsChromes(t *testing.T) {
 // textNode is d's text node of text s.
 func textNode(d *ui.Document, s string) *ui.Node {
 	var found *ui.Node
-	d.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.Body(), func(n *ui.Node) bool {
 		if found == nil && n.IsText() && n.Text() == s {
 			found = n
 		}

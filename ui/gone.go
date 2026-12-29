@@ -41,13 +41,13 @@ func (d *Document) endModal(n *Node) {
 	d.closed(n, m)
 }
 
-// detached reports whether n is in no page: what is above it ends at no html.
+// detached reports whether n is in no page: what is above it ends at no Document's root.
 func detached(n *Node) bool {
-	for n.Parent() != nil {
-		n = n.Parent()
+	for dom.ParentOf(n) != nil {
+		n = dom.ParentOf(n)
 	}
 
-	return n.Tag() != dom.HTML
+	return !dom.Data(n).Root()
 }
 
 // forgetPast clears the room past list's end, which a longer one before it filled: what is

@@ -15,7 +15,6 @@ type textKind int
 const (
 	plainText textKind = iota
 	searchText
-	passwordText
 	areaText
 )
 
@@ -31,9 +30,11 @@ type Text struct {
 	kind   textKind
 	// committed is the value at the last commit, or when the focus came.
 	committed string
-	// shown is Shown's last string, and shownOf the text it was made for.
-	shown   string
-	shownOf []rune
+	// shown is Shown's last string, shownOf the text it was made for, and shownHidden whether it
+	// was a password's then.
+	shown       string
+	shownOf     []rune
+	shownHidden bool
 	// composing is what an input method has not finished.
 	composing composing
 }
@@ -43,9 +44,10 @@ func NewText(value string) *Text { return newText(textedit.New(value), plainText
 // NewSearch is a search input: Back clears it.
 func NewSearch(value string) *Text { return newText(textedit.New(value), searchText) }
 
-// NewPassword is a password input: it shows bullets and never copies.
+// NewPassword is a password input: it shows bullets and never copies, while its Editor.Password
+// is on.
 func NewPassword(value string) *Text {
-	t := newText(textedit.New(value), passwordText)
+	t := newText(textedit.New(value), plainText)
 	t.Editor.Password = true
 	return t
 }
@@ -77,7 +79,7 @@ func (t *Text) Focus()               { t.committed = t.Value() }
 func (t *Text) Blur() Events         { return t.commit() }
 func (t *Text) Multiline() bool      { return t.kind == areaText }
 func (t *Text) Type(s string) Events { return when(t.Editor.Type(s), Input) }
-func (t *Text) Password() bool       { return t.kind == passwordText }
+func (t *Text) Password() bool       { return t.Editor.Password }
 func (t *Text) Search() bool         { return t.kind == searchText }
 
 // Shown is the text as drawn: a bullet per character for a password, and nothing for a
@@ -85,9 +87,10 @@ func (t *Text) Search() bool         { return t.kind == searchText }
 // is the same string while the text is the same, made only on a change.
 func (t *Text) Shown() string {
 	r := t.Drawn()
-	if t.shownOf != nil && slices.Equal(r, t.shownOf) {
+	if t.shownOf != nil && t.shownHidden == t.Password() && slices.Equal(r, t.shownOf) {
 		return t.shown
 	}
+	t.shownHidden = t.Password()
 	t.shownOf = append(t.shownOf[:0:0], r...)
 	if t.Password() {
 		t.shown = strings.Repeat("•", len(r))

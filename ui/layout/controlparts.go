@@ -47,19 +47,29 @@ func controlPartOf(e *dom.Node) partKind {
 	if d.Before == nil && d.After == nil {
 		return noPart
 	}
-	if e.Tag() == dom.Progress || e.Tag() == dom.Meter {
+	if dom.TagOf(e) == dom.Progress || dom.TagOf(e) == dom.Meter {
 		return innerPart
 	}
-	if e.Tag() == dom.Input && dom.DrawnAsRange(e, d.Style) {
+	if dom.TagOf(e) == dom.Input && dom.DrawnAsRange(e, d.Style) {
 		return sliderPart
 	}
 	return noPart
 }
 
-// ranged reports a range, which a block shrinks to its natural width as Chrome does a
-// form control.
+// ranged reports a range.
 func (n *node) ranged() bool {
 	return n.box.Node != nil && dom.DrawnAsRange(n.box.Node, n.box.Style)
+}
+
+// formControl reports an element HTML has as a form control, which a block shrinks to its
+// natural width, as Chrome: no other element that a behaviour makes a field.
+func (n *node) formControl() bool {
+	if n.box.Node == nil {
+		return false
+	}
+	tag := dom.TagOf(n.box.Node)
+
+	return tag == dom.Input || tag == dom.Textarea || tag == dom.Select || tag == dom.Button || n.ranged()
 }
 
 // Chrome's range: its track's length, its own thumb's side.

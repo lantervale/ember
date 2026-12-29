@@ -71,8 +71,8 @@ func TestRestyleWholeKeepsStyles(t *testing.T) {
 	want, _, _ := typedArticleStyled(4)
 
 	var got, wanted []*dom.Node
-	root.Walk(func(n *dom.Node) bool { got = append(got, n); return true })
-	want.Walk(func(n *dom.Node) bool { wanted = append(wanted, n); return true })
+	dom.Walk(root, func(n *dom.Node) bool { got = append(got, n); return true })
+	dom.Walk(want, func(n *dom.Node) bool { wanted = append(wanted, n); return true })
 	if len(got) != len(wanted) {
 		t.Fatalf("%d nodes, want %d", len(got), len(wanted))
 	}

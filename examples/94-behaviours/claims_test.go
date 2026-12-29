@@ -1,6 +1,7 @@
 package main
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -50,7 +51,7 @@ func (s *stage) frames(n int) {
 
 func (s *stage) click(n *ui.Node) {
 	in := s.win.Input()
-	in.SetMouse(n.Box().Center())
+	in.SetMouse(s.doc.BorderBox(n).Center())
 	s.w.RunFrames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	s.w.RunFrames(1)
@@ -64,6 +65,17 @@ func (s *stage) key(k input.Key) {
 	s.w.RunFrames(1)
 	in.SetKey(k, false)
 	s.w.RunFrames(2)
+}
+
+// toLineEnd takes the caret of a field to the end of its line by the platform's keys.
+func toLineEnd(in *input.State, key func(input.Key)) {
+	if runtime.GOOS != "darwin" {
+		key(input.KeyEnd)
+		return
+	}
+	in.SetKey(input.KeyLeftSuper, true)
+	key(input.KeyRight)
+	in.SetKey(input.KeyLeftSuper, false)
 }
 
 func (s *stage) typed(text string) {
@@ -88,12 +100,12 @@ func (c *counter) call() { c.n++ }
 func TestAnElementHasOneBehaviourAndTheLastGivenHolds(t *testing.T) {
 	button := html.Button(ui.Check())
 
-	assert.Equal(t, "check", button.Behaviour().String())
+	assert.Equal(t, "check", ui.BehaviourOf(button).String())
 }
 
 func TestATagAsksForItsBehaviourTheSameWay(t *testing.T) {
-	assert.Equal(t, "press", html.Button().Behaviour().String())
-	assert.Equal(t, "press", ui.Element("card", ui.Press()).Behaviour().String())
+	assert.Equal(t, "press", ui.BehaviourOf(html.Button()).String())
+	assert.Equal(t, "press", ui.BehaviourOf(ui.Element("card", ui.Press())).String())
 }
 
 func TestABehaviourGivesNoLook(t *testing.T) {
@@ -141,7 +153,7 @@ func TestEachTagAsksForTheBehaviourTheTableSays(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, tt.node.Behaviour().String())
+			assert.Equal(t, tt.want, ui.BehaviourOf(tt.node).String())
 		})
 	}
 }
@@ -164,7 +176,7 @@ func TestEachArgumentGivesItsBehaviour(t *testing.T) {
 	}
 	for name, arg := range tests {
 		t.Run(name, func(t *testing.T) {
-			assert.Equal(t, name, ui.Element("any", arg).Behaviour().String())
+			assert.Equal(t, name, ui.BehaviourOf(ui.Element("any", arg)).String())
 		})
 	}
 }

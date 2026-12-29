@@ -2,7 +2,7 @@ package ui
 
 import "github.com/lantervale/ember/internal/dom"
 
-// Behaviour is what an element does, read back with Node.Behaviour: given
+// Behaviour is what an element does, read back with BehaviourOf: given
 // by an argument such as Press, or asked for by its tag, as a button's
 // (decision 0300). An element has one at most, the last given.
 type Behaviour = dom.Behaviour
@@ -126,46 +126,50 @@ func ShowProgress() Arg { return behaviour(dom.ShowsProgress) }
 // none.
 func ShowPicture() Arg { return behaviour(dom.ShowsPicture) }
 
+// BehaviourOf is what n does: the behaviour it was given last, else the one
+// its tag asks for.
+func BehaviourOf(n *Node) Behaviour { return dom.BehaviourOf(n) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { dom.SetBehaviour(n, b) })
 }
 
 // presses reports whether n does what a button does.
-func presses(n *Node) bool { return n.Behaviour() == dom.Press }
+func presses(n *Node) bool { return dom.BehaviourOf(n) == dom.Press }
 
 // checks reports whether n does what a checkbox does.
-func checks(n *Node) bool { return n.Behaviour() == dom.Check }
+func checks(n *Node) bool { return dom.BehaviourOf(n) == dom.Check }
 
 // slides reports whether n does what a range input does.
-func slides(n *Node) bool { return n.Behaviour() == dom.Range }
+func slides(n *Node) bool { return dom.BehaviourOf(n) == dom.Range }
 
 // labels reports whether n does what a label does.
-func labels(n *Node) bool { return n.Behaviour() == dom.Labels }
+func labels(n *Node) bool { return dom.BehaviourOf(n) == dom.Labels }
 
 // editsLine reports whether n does what a text input does.
-func editsLine(n *Node) bool { return n.Behaviour() == dom.EditLine }
+func editsLine(n *Node) bool { return dom.BehaviourOf(n) == dom.EditLine }
 
 // edits reports whether n holds text the user edits, on one line or
 // several.
-func edits(n *Node) bool { return n.Behaviour().EditsText() }
+func edits(n *Node) bool { return dom.BehaviourOf(n).EditsText() }
 
 // opens reports whether n does what a dialog does.
-func opens(n *Node) bool { return n.Behaviour() == dom.OpensModal }
+func opens(n *Node) bool { return dom.BehaviourOf(n) == dom.OpensModal }
 
 // chooses reports whether n does what a select does.
-func chooses(n *Node) bool { return n.Behaviour() == dom.Choice }
+func chooses(n *Node) bool { return dom.BehaviourOf(n) == dom.Choice }
 
 // discloses reports whether n does what a details does.
-func discloses(n *Node) bool { return n.Behaviour() == dom.Disclosure }
+func discloses(n *Node) bool { return dom.BehaviourOf(n) == dom.Disclosure }
 
 // toggles reports whether n does what a summary does.
-func toggles(n *Node) bool { return n.Behaviour() == dom.Discloser }
+func toggles(n *Node) bool { return dom.BehaviourOf(n) == dom.Discloser }
 
 // progresses reports whether n does what a progress does.
-func progresses(n *Node) bool { return n.Behaviour() == dom.ShowsProgress }
+func progresses(n *Node) bool { return dom.BehaviourOf(n) == dom.ShowsProgress }
 
 // pictures reports whether n does what an img does.
-func pictures(n *Node) bool { return n.Behaviour() == dom.ShowsPicture }
+func pictures(n *Node) bool { return dom.BehaviourOf(n) == dom.ShowsPicture }
 
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.

@@ -24,7 +24,7 @@ func TestAnEmptyGridTakesItsTracks(t *testing.T) {
 	grid := html.Div(css.Style("display: inline-grid; grid: 50px 50px / 50px 50px; padding: 5px; border: 5px solid"))
 	d := wptDoc("", grid)
 	d.Layout(geom.V2(800, 600))
-	assert.Equal(t, geom.V2(120, 120), geom.V2(grid.Box().W, grid.Box().H))
+	assert.Equal(t, geom.V2(120, 120), geom.V2(d.BorderBox(grid).W, d.BorderBox(grid).H))
 }
 
 // The items of WPT's css/css-grid/abspos/positioned-grid-items-025.html: in a right to
@@ -36,8 +36,8 @@ func TestPositionedItemsOfARightToLeftGridTakeItsLines(t *testing.T) {
 padding-left: 50px; padding-right: 80px; position: absolute }
 .g > div { position: absolute; top: 0; right: 0; bottom: 0; left: 0 }`, html.Div(ui.Class("g"), start, end))
 	d.Layout(geom.V2(800, 600))
-	assert.Equal(t, geom.Rect{X: 200, W: 80, H: 100}, start.Box())
-	assert.Equal(t, geom.Rect{W: 50, H: 100}, end.Box())
+	assert.Equal(t, geom.Rect{X: 200, W: 80, H: 100}, d.BorderBox(start))
+	assert.Equal(t, geom.Rect{W: 50, H: 100}, d.BorderBox(end))
 }
 
 // A positioned grid or flex container after text in a line starts the next line, as a
@@ -47,6 +47,6 @@ func TestAPositionedGridAfterTextStartsALine(t *testing.T) {
 		box := html.Span(css.Style("display: " + display + "; position: absolute; width: 10px; height: 10px"))
 		d := wptDoc("body { margin: 0; font: 20px/1 monospace }", html.P(css.Style("margin: 0"), ui.Text("text "), box))
 		d.Layout(geom.V2(800, 600))
-		assert.Equal(t, float32(20), box.Box().Y, display)
+		assert.Equal(t, float32(20), d.BorderBox(box).Y, display)
 	}
 }

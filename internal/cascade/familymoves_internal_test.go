@@ -87,7 +87,7 @@ func TestContentReadsAnAttributeAndIsThenTheElementsOwn(t *testing.T) {
 	node := dom.NewNamedElement("div")
 	node.SetAttr("data-x", "seen")
 	shown := func(part values.ContentPart) (string, bool) {
-		x := &ctx{c: computed.Blank(), node: node}
+		x := &ctx{c: computed.Blank(), node: node, env: &measures{}}
 		content := x.resolveContent(values.Content{
 			Kind:  computed.ContentItems,
 			Parts: []values.ContentPart{part},

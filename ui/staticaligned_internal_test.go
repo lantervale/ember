@@ -28,8 +28,8 @@ func TestAPositionedElementIsAlignedInItsLine(t *testing.T) {
 
 		d.Layout(geom.V2(400, 300))
 
-		assert.InDelta(t, want.X, tip.Box().X-line.Box().X, 0.01, style)
-		assert.InDelta(t, want.Y, tip.Box().Y-line.Box().Y, 0.01, style)
+		assert.InDelta(t, want.X, d.BorderBox(tip).X-d.BorderBox(line).X, 0.01, style)
+		assert.InDelta(t, want.Y, d.BorderBox(tip).Y-d.BorderBox(line).Y, 0.01, style)
 	}
 }
 
@@ -52,6 +52,6 @@ func TestAnElementsOwnSidesInAVerticalLineAreTheLines(t *testing.T) {
 
 		d.Layout(geom.V2(400, 300))
 
-		assert.InDelta(t, c.want, tip.Box().Y-line.Box().Y, 0.01, c.style)
+		assert.InDelta(t, c.want, d.BorderBox(tip).Y-d.BorderBox(line).Y, 0.01, c.style)
 	}
 }

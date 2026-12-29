@@ -35,14 +35,14 @@ func walked(d *Document) collected {
 		choosing:    []*Node{},
 		prioritized: []*Node{},
 	}
-	d.html.Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
 		if newMachine(n) != nil {
 			c.controls = append(c.controls, n)
 		}
-		if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
+		if dom.TagOf(n) == dom.Form || dom.TagOf(n) == dom.Fieldset {
 			c.forms = append(c.forms, n)
 		}
 		if pictures(n) && has(n, "fetchpriority") {
@@ -121,7 +121,7 @@ func TestTheControlsKeptOverAnyChangeAreTheWholeWalks(t *testing.T) {
 			d.Layout(size)
 
 			require.Equal(t, walked(d), listsOf(d), step)
-			d.html.Walk(func(n *Node) bool {
+			dom.Walk(d.top(), func(n *Node) bool {
 				if progresses(n) {
 					require.Equal(t, !has(n, "value"), dom.StateOf(n).Has(dom.Indeterminate), step)
 				}
@@ -166,7 +166,7 @@ func controlBlocks(d *Document) ([]*Node, []*Node) {
 func changeControls(r *rand.Rand, d *Document, texts, blocks []*Node) string {
 	block := blocks[r.IntN(len(blocks))]
 	var held []*Node
-	block.Walk(func(n *Node) bool {
+	dom.Walk(block, func(n *Node) bool {
 		if !n.IsText() {
 			held = append(held, n)
 		}

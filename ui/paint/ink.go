@@ -156,7 +156,8 @@ func settle(b *box.Box) {
 	r, loose := ownInk(b, st), looseItself(b, st)
 	cuts := st.Overflow.Width != computed.Visible && st.Overflow.Height != computed.Visible &&
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
-	canvas := b.Kind == box.Element && b.Node != nil && (b.Node.Tag() == dom.Canvas || b.Node.Tag() == dom.Iframe)
+	drawsItself := func(n *dom.Node) bool { return dom.TagOf(n) == dom.Canvas || dom.TagOf(n) == dom.Iframe }
+	canvas := b.Kind == box.Element && b.Node != nil && drawsItself(b.Node)
 	// a clip widened by overflow-clip-margin shows its children up to it
 	margin, widened := geom.Rect{}, false
 	if cuts && st.ClipMargin != (computed.ClipMargin{}) {
@@ -283,7 +284,7 @@ func looseItself(b *box.Box, st *computed.Computed) bool {
 	if b.Node == nil {
 		return false
 	}
-	does := b.Node.Behaviour()
+	does := dom.BehaviourOf(b.Node)
 
 	return does == dom.Choice || does == dom.OpensModal
 }

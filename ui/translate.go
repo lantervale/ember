@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -65,7 +66,7 @@ func say(n *Node, text func(*Node) string) string {
 		return text(n)
 	}
 	var b strings.Builder
-	n.Walk(func(c *Node) bool {
+	dom.WalkShown(n, func(c *Node) bool {
 		if c.IsText() {
 			b.WriteString(text(c))
 		}

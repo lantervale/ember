@@ -90,12 +90,12 @@ type ctx struct {
 	list []applied
 }
 
-// setLanguage gives c the element's language: its lang attribute, the
+// setLanguage gives c the element's language: what it says, the
 // Document's on the root, else the parent's, which its text group holds
 // already.
 func setLanguage(c *computed.Computed, n *dom.Node, parent *computed.Computed, root bool) {
 	lang := parent.Font.Lang
-	if v, ok := n.Attr("lang"); ok {
+	if v, ok := dom.LangAttr(n); ok {
 		lang = v
 	} else if root {
 		lang = dom.Data(n).Language()
@@ -426,7 +426,7 @@ func describe(n *dom.Node) string {
 	if id := n.ID(); id != "" {
 		s += "#" + id
 	}
-	for _, c := range n.Classes() {
+	for _, c := range dom.ClassNames(n) {
 		s += "." + c
 	}
 	return s + ">"

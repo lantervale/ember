@@ -36,7 +36,7 @@ func TestAHiddenMenuBarTakesNoRoom(t *testing.T) {
 	bar.SetAttr("hidden", "")
 	show(t, bar)
 
-	assert.Zero(t, bar.Box())
+	assert.Zero(t, dom.BorderBoxOf(bar))
 }
 
 func TestAProgramAlwaysChangesATitleUnderThePointer(t *testing.T) {

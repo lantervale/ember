@@ -31,14 +31,14 @@ func titledRow() (*ui.Node, *ui.Node, *ui.Node) {
 func TestATitleShowsAfterHalfASecondBelowThePointer(t *testing.T) {
 	row, link, _ := titledRow()
 	l := liveDoc(t, row)
-	at := link.Box().Center()
+	at := l.doc.BorderBox(link).Center()
 	l.rest(at, 20)
 	assert.Nil(t, l.doc.TitleTip(), "not before half a second")
 	l.frames(15)
 	tip := l.doc.TitleTip()
 	require.NotNil(t, tip)
 	assert.Equal(t, "https://example.test/a\nsecond line", tip.Text())
-	box := tip.Box()
+	box := l.doc.BorderBox(tip)
 	assert.Equal(t, at.Add(geom.V2(10, 15)), geom.V2(box.X, box.Y), "10 right of the pointer and 15 below it")
 	assert.Greater(t, box.H, float32(25), "its lines are kept")
 
@@ -51,10 +51,10 @@ func TestATitleShowsAfterHalfASecondBelowThePointer(t *testing.T) {
 func TestAnEmptyTitleHidesItsAncestorsAndAPressDismisses(t *testing.T) {
 	row, link, quiet := titledRow()
 	l := liveDoc(t, row)
-	l.rest(quiet.Box().Center(), 40)
+	l.rest(l.doc.BorderBox(quiet).Center(), 40)
 	assert.Nil(t, l.doc.TitleTip(), "an empty title shows none, not its row's")
 
-	l.rest(link.Box().Center(), 40)
+	l.rest(l.doc.BorderBox(link).Center(), 40)
 	require.NotNil(t, l.doc.TitleTip())
 	l.win.Input().SetMouseButton(input.MouseLeft, true)
 	l.frames(1)
@@ -62,7 +62,7 @@ func TestAnEmptyTitleHidesItsAncestorsAndAPressDismisses(t *testing.T) {
 	l.frames(40)
 	assert.Nil(t, l.doc.TitleTip(), "a press hides it until another title")
 
-	l.rest(geom.V2(row.Box().X+row.Box().W-10, row.Box().Y+5), 40)
+	l.rest(geom.V2(l.doc.BorderBox(row).X+l.doc.BorderBox(row).W-10, l.doc.BorderBox(row).Y+5), 40)
 	require.NotNil(t, l.doc.TitleTip())
 	assert.Equal(t, "the row", l.doc.TitleTip().Text())
 }
@@ -71,11 +71,11 @@ func TestATitleNearTheFootShowsAboveThePointerInsideTheWindow(t *testing.T) {
 	foot := html.Div(ui.Attr("title", "a rather long title that needs some room to show itself"),
 		css.Style("position: fixed; right: 0; bottom: 0; width: 40px; height: 20px"))
 	l := liveDoc(t, foot)
-	at := foot.Box().Center()
+	at := l.doc.BorderBox(foot).Center()
 	l.rest(at, 40)
 	tip := l.doc.TitleTip()
 	require.NotNil(t, tip)
-	box := tip.Box()
+	box := l.doc.BorderBox(tip)
 	assert.LessOrEqual(t, box.X+box.W, float32(640-4), "held inside the right edge")
 	assert.InDelta(t, at.Y, box.Y+box.H, 0.5, "above the pointer")
 }

@@ -12,7 +12,7 @@ import (
 // order; else the form emits Submitted (OnSubmit on the form). ui sends
 // nothing anywhere: what a submission does is the program's.
 func (d *Document) RequestSubmit(n *Node) {
-	if n != nil && n.Tag() == dom.Form {
+	if n != nil && dom.TagOf(n) == dom.Form {
 		d.submit(n, nil)
 	}
 }
@@ -20,8 +20,8 @@ func (d *Document) RequestSubmit(n *Node) {
 // submit runs the submission of form by submitter, nil for none.
 func (d *Document) submit(form, submitter *Node) {
 	var first *Node
-	d.html.Walk(func(c *Node) bool {
-		if m := d.machine(c); m != nil && formOwner(c) == form {
+	dom.Walk(d.top(), func(c *Node) bool {
+		if m := d.machine(c); m != nil && dom.FormOf(c) == form {
 			if !presses(c) && !submits(c) {
 				use(c, changed, 0)
 			}
@@ -41,7 +41,7 @@ func (d *Document) submit(form, submitter *Node) {
 // submitClick is a click on n: a submit button submits its form.
 func (d *Document) submitClick(n *Node) {
 	if submits(n) && !disabledField(n) {
-		if f := formOwner(n); f != nil {
+		if f := dom.FormOf(n); f != nil {
 			d.submit(f, n)
 		}
 	}
@@ -53,14 +53,14 @@ func (d *Document) submitClick(n *Node) {
 // one is submitted when n is its only field that blocks implicit
 // submission.
 func (d *Document) implicitSubmit(n *Node) {
-	form := formOwner(n)
+	form := dom.FormOf(n)
 	if form == nil {
 		return
 	}
 	var button *Node
 	fields := 0
-	d.html.Walk(func(c *Node) bool {
-		if formOwner(c) == form && d.machine(c) != nil {
+	dom.Walk(d.top(), func(c *Node) bool {
+		if dom.FormOf(c) == form && d.machine(c) != nil {
 			if button == nil && submits(c) {
 				button = c
 			}
@@ -93,5 +93,5 @@ var blocksImplicit = map[string]bool{
 // blocksSubmission reports whether n is a field of the kinds HTML says block implicit submission:
 // a form of two of them and no submit button is not submitted by Enter.
 func blocksSubmission(n *Node) bool {
-	return (n.Tag() == dom.Input || editsLine(n)) && blocksImplicit[inputType(n)]
+	return (dom.TagOf(n) == dom.Input || editsLine(n)) && blocksImplicit[inputType(n)]
 }

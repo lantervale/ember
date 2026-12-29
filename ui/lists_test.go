@@ -122,8 +122,8 @@ ul { list-style-image: image-set("pic.png" 2x) }
 	_, left, ok := ui.MarkerText(d, item)
 	require.True(t, ok)
 	assert.Equal(t, float32(-27), left, "20 points wide, 7 before the item's content")
-	assert.Equal(t, geom.V2(20, 10), geom.V2(pic.Box().W, pic.Box().H))
-	assert.InDelta(t, 80, gen.Box().W, 0)
+	assert.Equal(t, geom.V2(20, 10), geom.V2(d.BorderBox(pic).W, d.BorderBox(pic).H))
+	assert.InDelta(t, 80, d.BorderBox(gen).W, 0)
 	assert.Empty(t, d.Warnings())
 }
 
@@ -133,8 +133,8 @@ func TestContentURLReplacesAnElementByItsPicture(t *testing.T) {
 	pic, wide := html.Div(ui.Class("pic"), ui.Text("gone")), html.Div(ui.Class("pic", "wide"), ui.Text("gone"))
 	d.Body().Append(pic, wide)
 	d.Layout(geom.V2(400, 300))
-	assert.Equal(t, geom.V2(30, 20), geom.V2(pic.Box().W, pic.Box().H))
-	assert.Equal(t, geom.V2(60, 40), geom.V2(wide.Box().W, wide.Box().H), "sized as an img, its ratio kept")
+	assert.Equal(t, geom.V2(30, 20), geom.V2(d.BorderBox(pic).W, d.BorderBox(pic).H))
+	assert.Equal(t, geom.V2(60, 40), geom.V2(d.BorderBox(wide).W, d.BorderBox(wide).H), "sized as an img, its ratio kept")
 	src, ok := ui.PictureOf(pic)
 	assert.True(t, ok)
 	assert.Equal(t, "pic.png", src)

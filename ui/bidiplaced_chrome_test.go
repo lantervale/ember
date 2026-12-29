@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -85,9 +86,9 @@ func TestAPositionedElementPartsTheTextsRoundIt(t *testing.T) {
 
 	for i, page := range pages {
 		var got []float32
-		page.Walk(func(n *ui.Node) bool {
+		dom.Walk(page, func(n *ui.Node) bool {
 			if n != page && !n.IsText() && !n.HasClass("tip") {
-				got = append(got, n.Box().X-page.Box().X, n.Box().W)
+				got = append(got, d.BorderBox(n).X-d.BorderBox(page).X, d.BorderBox(n).W)
 			}
 
 			return true

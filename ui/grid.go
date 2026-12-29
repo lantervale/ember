@@ -16,8 +16,8 @@ import (
 // stop whose body rows the player selects (a tr outside thead and tfoot,
 // or an element of role row without a columnheader in it), the
 // selected one with aria-selected="true", those with aria-disabled="true"
-// dimmed and skipped. A click or Up, Down, Home and End select a row,
-// emitting Changed for the grid; Enter, Space, the pad's south button or
+// dimmed and skipped. A click or Up, Down, Home, End, the pages and
+// the letters a row starts with select a row, emitting Changed for the grid; Enter, Space, the pad's south button or
 // a double click activate the selection, emitting Submitted for it. Up
 // from the first row goes to the titles that sort (titleIntent). A
 // header cell, a th or a columnheader, with aria-sort sorts the rows by its column when pressed,
@@ -55,7 +55,7 @@ func isGrid(n *Node) bool { return roleOf(n) == roleGrid }
 
 // gridOf is the grid n is in, or is, nil for none.
 func gridOf(n *Node) *Node {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if isGrid(p) {
 			return p
 		}
@@ -66,16 +66,16 @@ func gridOf(n *Node) *Node {
 func inHead(n *Node) bool { return inGroup(n, computed.TableHeaderGroup) }
 
 // isRow reports a table's row, of its body or not, by its tag or its role.
-func isRow(n *Node) bool { return n.Tag() == dom.Tr || roleOf(n) == roleRow }
+func isRow(n *Node) bool { return dom.TagOf(n) == dom.Tr || roleOf(n) == roleRow }
 
 // isTitle reports a cell that heads a column, by its tag or its role.
-func isTitle(n *Node) bool { return n.Tag() == dom.Th || roleOf(n) == roleColumnHeader }
+func isTitle(n *Node) bool { return dom.TagOf(n) == dom.Th || roleOf(n) == roleColumnHeader }
 
 // holdsTitles reports a row told by its role that heads the columns wherever it is: all
 // its cells are titles, where a body's row may start with one. A tr is told by the thead
 // it is in.
 func holdsTitles(row *Node) bool {
-	if row.Tag() == dom.Tr {
+	if dom.TagOf(row) == dom.Tr {
 		return false
 	}
 
@@ -95,7 +95,7 @@ func holdsTitles(row *Node) bool {
 
 // inGroup reports whether n is inside a row group of its grid that is part.
 func inGroup(n *Node, part computed.TablePart) bool {
-	for p := n.Parent(); p != nil && !isGrid(p); p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil && !isGrid(p); p = dom.ParentOf(p) {
 		if tablePartOf(p) == part {
 			return true
 		}
@@ -113,7 +113,7 @@ func isHeadOrFoot(n *Node) bool {
 // gridRows are grid's body rows, in tree order: its head's and foot's are not.
 func gridRows(grid *Node) []*Node {
 	var out []*Node
-	grid.Walk(func(n *Node) bool {
+	dom.Walk(grid, func(n *Node) bool {
 		if n.IsText() || n != grid && isGrid(n) || isHeadOrFoot(n) {
 			return false
 		}
@@ -195,16 +195,7 @@ func (d *Document) gridClick(n *Node) bool {
 // gridIntent moves grid's selection for i, or activates it; false for
 // intents a grid doesn't take.
 func (d *Document) gridIntent(grid *Node, i control.Intent) bool {
-	var live []*Node
-	at := -1
-	for _, r := range gridRows(grid) {
-		if !ariaDisabled(r) {
-			if ariaSelected(r) {
-				at = len(live)
-			}
-			live = append(live, r)
-		}
-	}
+	live, at := picks(grid)
 	if i == control.Up && at <= 0 && d.focusTitles(grid) {
 		return true
 	}
@@ -226,13 +217,13 @@ func (d *Document) gridIntent(grid *Node, i control.Intent) bool {
 		next = 0
 	case control.End:
 		next = len(live) - 1
-	case control.None, control.Back, control.Left, control.Right, control.PageUp, control.PageDown:
+	case control.PageUp, control.PageDown:
+		d.pagePick(grid, i == control.PageDown)
+		return true
+	case control.None, control.Back, control.Left, control.Right:
 		return false
 	}
-	if selectRow(grid, live[next]) {
-		d.fire(grid, control.Changed)
-	}
-	d.revealRow(grid, live[next])
+	d.pick(grid, live[next])
 	return true
 }
 
@@ -247,7 +238,7 @@ func (d *Document) sortGrid(grid, th *Node) {
 // grid's SortBy order if it has one, and shows the header's arrow, the
 // others none; it emits nothing.
 func (d *Document) Sort(grid *Node, column int, descending bool) {
-	grid.Walk(func(n *Node) bool {
+	dom.Walk(grid, func(n *Node) bool {
 		if isSortHeader(n) {
 			switch {
 			case cellIndex(n) != column:
@@ -273,7 +264,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 		return c
 	})
 	for _, r := range sorted {
-		r.Parent().Append(r)
+		dom.ParentOf(r).Append(r)
 	}
 }
 
@@ -283,7 +274,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 // cell's place in its own row.
 func cellIndex(n *Node) int {
 	i := 0
-	for c := range dom.ChildrenOf(n.Parent()) {
+	for c := range dom.ChildrenOf(dom.ParentOf(n)) {
 		if c == n {
 			return i
 		}
@@ -352,6 +343,22 @@ func firstCellText(row *Node, text func(*Node) string) string {
 	return ""
 }
 
+// stuckTitles is how much of its scroller grid's titles hide as they stick to its top.
+func (d *Document) stuckTitles(grid *Node) float32 {
+	height := float32(0)
+	dom.Walk(grid, func(n *Node) bool {
+		if isTitle(n) && (inHead(n) || holdsTitles(dom.ParentOf(n))) {
+			if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.Position == computed.Sticky {
+				height = max(height, b.Rect().H)
+			}
+		}
+
+		return !n.IsText()
+	})
+
+	return height
+}
+
 // revealRow scrolls the containers holding grid's row, as reveal does,
 // the innermost one's view starting below the grid's sticky header, so
 // the header never hides the row.
@@ -363,15 +370,7 @@ func (d *Document) revealRow(grid, row *Node) {
 	if b == nil {
 		return
 	}
-	header := float32(0)
-	grid.Walk(func(n *Node) bool {
-		if isTitle(n) && (inHead(n) || holdsTitles(n.Parent())) {
-			if hb := d.tree.Of[n]; hb != nil && hb.Style != nil && hb.Style.Position == computed.Sticky {
-				header = max(header, hb.Rect().H)
-			}
-		}
-		return !n.IsText()
-	})
+	header := d.stuckTitles(grid)
 	for i, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)

@@ -19,7 +19,7 @@ import (
 func everyStyle(root *dom.Node) ([]*computed.Computed, []string) {
 	var out []*computed.Computed
 	var names []string
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
 		}

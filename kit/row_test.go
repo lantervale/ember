@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -39,9 +40,9 @@ func TestARowLinesItsChildrenUpFourPointsApart(t *testing.T) {
 	a, b := chip(20, 10), chip(30, 20)
 	row := kit.Row(a, b)
 	d := laidOut(row)
-	assert.Equal(t, a.Box().X+20+4, b.Box().X)
-	assert.Equal(t, a.Box().Y, b.Box().Y)
-	assert.Equal(t, float32(20), row.Box().H)
+	assert.Equal(t, d.BorderBox(a).X+20+4, d.BorderBox(b).X)
+	assert.Equal(t, d.BorderBox(a).Y, d.BorderBox(b).Y)
+	assert.Equal(t, float32(20), d.BorderBox(row).H)
 	assert.Empty(t, d.Warnings())
 }
 
@@ -49,32 +50,32 @@ func TestAColumnStacksItsChildren(t *testing.T) {
 	a, b := chip(20, 10), chip(30, 20)
 	col := kit.Column(a, b)
 	laidOut(col)
-	assert.Equal(t, a.Box().Y+10+4, b.Box().Y)
-	assert.Equal(t, a.Box().X, b.Box().X)
+	assert.Equal(t, dom.BorderBoxOf(a).Y+10+4, dom.BorderBoxOf(b).Y)
+	assert.Equal(t, dom.BorderBoxOf(a).X, dom.BorderBoxOf(b).X)
 }
 
 func TestExpandTakesTheRoomLeft(t *testing.T) {
 	a, grow := chip(20, 10), html.Div(ui.Class("kit-expand"))
 	row := kit.Row(css.Style("width: 200px"), kit.Gap(0), a, grow)
 	laidOut(row)
-	assert.Equal(t, float32(180), grow.Box().W)
+	assert.Equal(t, float32(180), dom.BorderBoxOf(grow).W)
 }
 
 func TestJustifyAndAlignPlaceTheChildren(t *testing.T) {
 	a, b := chip(20, 10), chip(20, 30)
 	row := kit.Row(ui.Class("kit-justify-between", "kit-align-center"), css.Style("width: 200px"), a, b)
 	laidOut(row)
-	assert.Equal(t, row.Box().X+180, b.Box().X)
-	assert.Equal(t, row.Box().Y+10, a.Box().Y, "centred across the 30-point row")
+	assert.Equal(t, dom.BorderBoxOf(row).X+180, dom.BorderBoxOf(b).X)
+	assert.Equal(t, dom.BorderBoxOf(row).Y+10, dom.BorderBoxOf(a).Y, "centred across the 30-point row")
 }
 
 func TestGapAndPaddingAddUp(t *testing.T) {
 	a, b := chip(20, 10), chip(20, 10)
 	row := kit.Row(kit.Gap(12), kit.Padding(6), a, b)
 	laidOut(row)
-	assert.Equal(t, row.Box().X+6, a.Box().X)
-	assert.Equal(t, a.Box().X+20+12, b.Box().X)
-	assert.Equal(t, float32(22), row.Box().H)
+	assert.Equal(t, dom.BorderBoxOf(row).X+6, dom.BorderBoxOf(a).X)
+	assert.Equal(t, dom.BorderBoxOf(a).X+20+12, dom.BorderBoxOf(b).X)
+	assert.Equal(t, float32(22), dom.BorderBoxOf(row).H)
 }
 
 func TestToolbarBodyAndFooterPad(t *testing.T) {
@@ -82,6 +83,6 @@ func TestToolbarBodyAndFooterPad(t *testing.T) {
 		a := chip(20, 10)
 		row := kit.Row(ui.Class(class), a)
 		laidOut(row)
-		assert.Equal(t, row.Box().X+pad, a.Box().X, class)
+		assert.Equal(t, dom.BorderBoxOf(row).X+pad, dom.BorderBoxOf(a).X, class)
 	}
 }

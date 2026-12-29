@@ -20,7 +20,7 @@ func TestASheetThatGoesWithWhatItReadUnstylesWhatItStyled(t *testing.T) {
 		},
 		"an id above": {
 			"#list p { color: #f00 }",
-			func(list, _ *dom.Node) { list.SetID("other") },
+			func(list, _ *dom.Node) { list.SetAttr("id", "other") },
 		},
 		"an attribute above": {
 			"[data-on] :not(.x) { color: #f00 }",

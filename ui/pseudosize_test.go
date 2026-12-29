@@ -49,7 +49,7 @@ body { margin: 0; font: 20px/1 monospace; }
 	assert.Equal(t, "40px", width, "the border box, which box-sizing sizes")
 	assert.Equal(t, "14px", height, "the border box, as wide as its padding and borders where the height is less")
 	width, _ = css.ComputedPseudoValue(d, text, "after", "width")
-	assert.Equal(t, usedPx(ref.Box().W), width, "an inline-block's content: its text's width")
+	assert.Equal(t, usedPx(d.BorderBox(ref).W), width, "an inline-block's content: its text's width")
 	width, _ = css.ComputedPseudoValue(d, inline, "before", "width")
 	assert.Equal(t, "auto", width, "an inline box keeps the computed value")
 	assert.Empty(t, d.Warnings())

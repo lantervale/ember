@@ -83,6 +83,8 @@ func (s *subjects) add(c *selectors.Compound, names []uint32) {
 		need(&s.names, c.Type(), names)
 	case selectors.TagOf(c) != dom.TextTag:
 		need(&s.tags, selectors.TagOf(c), names)
+	case len(c.Attributes()) > 0 && selectors.IsEverywhere(c.Attributes()[0]):
+		s.addAny(names)
 	case len(c.Attributes()) > 0 && namesID(c.Attributes()[0]):
 		need(&s.ids, c.Attributes()[0].Value(), names)
 	case len(c.Attributes()) > 0 && namesClass(c.Attributes()[0]):
@@ -165,14 +167,19 @@ func (s *subjects) some() bool {
 // holds reports whether e, under the ancestors above, nil for unknown ones, can be one of
 // the subjects.
 func (s *subjects) holds(e *dom.Node, above *ancestors) bool {
-	if s.any.above(above) || s.ids[e.ID()].above(above) || s.tags[e.Tag()].above(above) {
+	if s.any.above(above) || s.ids[e.ID()].above(above) || s.tags[dom.TagOf(e)].above(above) {
 		return true
 	}
-	if e.Tag() == dom.Unknown && s.names[e.TagName()].above(above) {
-		return true
+	if dom.TagOf(e) == dom.Unknown {
+		if named, foreign := dom.TagByName(e); foreign && s.tags[named].above(above) {
+			return true
+		}
+		if s.names[selectors.ASCIILower(e.TagName())].above(above) {
+			return true
+		}
 	}
 	for name, needs := range s.attrs {
-		if _, has := e.Attr(name); has && needs.above(above) {
+		if _, has := dom.SheetAttr(e, name); has && needs.above(above) {
 			return true
 		}
 	}

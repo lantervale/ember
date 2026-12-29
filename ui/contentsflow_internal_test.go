@@ -35,7 +35,7 @@ func TestTheFirstTextOfABlockIsFoundThroughContents(t *testing.T) {
 		)
 		d.Layout(geom.V2(400, 300))
 
-		return letter.Box().W, line.Box().W
+		return d.BorderBox(letter).W, d.BorderBox(line).W
 	}
 
 	wantLetter, wantLine := widths("")
@@ -63,7 +63,7 @@ func TestAContentsElementHoldsNoPositionedBox(t *testing.T) {
 
 		assert.Same(t, holder, d.containingBlock(absolute, dom.Data(absolute).Style), said)
 		assert.Nil(t, d.containingBlock(fixed, dom.Data(fixed).Style), said)
-		assert.Equal(t, geom.V2(holder.Box().X, holder.Box().Y), d.containerOrigin(absolute), said)
+		assert.Equal(t, geom.V2(d.BorderBox(holder).X, d.BorderBox(holder).Y), d.containerOrigin(absolute), said)
 	}
 }
 

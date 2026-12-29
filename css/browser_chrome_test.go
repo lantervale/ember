@@ -358,7 +358,7 @@ return out;`, &chromes)
 	for i, n := range center.Children() {
 		if got := names[dom.Data(n).Style.TextAlign]; got != chromes[i] {
 			typ, _ := n.Attr("type")
-			t.Errorf("%s %s: ember %s, Chrome %s", n.Tag(), typ, got, chromes[i])
+			t.Errorf("%s %s: ember %s, Chrome %s", dom.TagOf(n), typ, got, chromes[i])
 		}
 	}
 }
@@ -404,7 +404,7 @@ return out;`, &chromes)
 		}
 		if got != chromes[i] {
 			typ, _ := n.Attr("type")
-			t.Errorf("%s %s: ember %v, Chrome %v", n.Tag(), typ, got, chromes[i])
+			t.Errorf("%s %s: ember %v, Chrome %v", dom.TagOf(n), typ, got, chromes[i])
 		}
 	}
 }
@@ -450,12 +450,12 @@ return out;`, &chromes)
 			compared["font-weight"](s) + " " + compared["font-style"](s) + " " + compared["font-stretch"](s), lh,
 			compared["color"](s), compared["white-space"](s)}
 		if !same("font-size", got[1], chromes[i][1]) {
-			t.Errorf("%s: font-size ember %s, Chrome %s", n.Tag(), got[1], chromes[i][1])
+			t.Errorf("%s: font-size ember %s, Chrome %s", dom.TagOf(n), got[1], chromes[i][1])
 		}
 		got[1] = chromes[i][1]
 		if got != chromes[i] {
 			typ, _ := n.Attr("type")
-			t.Errorf("%s %s: ember %v, Chrome %v", n.Tag(), typ, got, chromes[i])
+			t.Errorf("%s %s: ember %v, Chrome %v", dom.TagOf(n), typ, got, chromes[i])
 		}
 	}
 }

@@ -166,7 +166,7 @@ func TestATabIndexGivesAnyElementTheFocusAndAClick(t *testing.T) {
 
 	s.click(plain)
 	assert.Equal(t, 1, clicked.n)
-	assert.Equal(t, "", plain.Behaviour().String(), "and nothing more")
+	assert.Equal(t, "", ui.BehaviourOf(plain).String(), "and nothing more")
 }
 
 // TestAGapATabIndexElementWithDisabledTakesNoFocusButOneClick holds today's

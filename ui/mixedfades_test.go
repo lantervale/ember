@@ -53,6 +53,7 @@ func TestAMixOfCurrentColourFollowsAFade(t *testing.T) {
 		"#up { animation: FADE; } #n { D; }",
 		"#up { animation: FADE; } #n { animation: kept 1s -0.5s paused; }",
 		"#n { animation: FADE, kept 1s -0.5s paused; }",
+		"#up { animation: FADE; } #n { animation: kept 1s -0.5s paused, grows 1s -0.5s paused; }",
 		"#up { D; animation: FADE; } #n { font-style: italic; }",
 		"#up { D; animation: FADE; } #n { all: inherit; animation: none; }",
 		"#up { --d: currentcolor; animation: FADE; } #n { D; font-size: 20px; }",

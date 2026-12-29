@@ -44,10 +44,10 @@ func TestItemsPastASubgridAreClampedBeforeTheyArePlaced(t *testing.T) {
 
 	doc.Layout(geom.V2(800, 600))
 
-	top := subgrid.Box().Y
+	top := doc.BorderBox(subgrid).Y
 	for i, item := range []*ui.Node{last, past, further} {
-		box := item.Box()
-		assert.InDelta(t, 45, box.X-subgrid.Box().X, 0.01, "item %d's column", i+1)
+		box := doc.BorderBox(item)
+		assert.InDelta(t, 45, box.X-doc.BorderBox(subgrid).X, 0.01, "item %d's column", i+1)
 		assert.InDelta(t, float32(8*i), box.Y-top, 0.01, "item %d's row", i+1)
 	}
 }

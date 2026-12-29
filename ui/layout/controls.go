@@ -34,7 +34,7 @@ func controlOf(e *dom.Node) controlKind {
 	if dom.Data(e).Shadow() == nil {
 		return noControl
 	}
-	switch e.Behaviour() { //nolint:exhaustive // the others have no text of their own
+	switch dom.BehaviourOf(e) { //nolint:exhaustive // the others have no text of their own
 	case dom.EditLine:
 		return inputControl
 	case dom.EditText:
@@ -46,7 +46,7 @@ func controlOf(e *dom.Node) controlKind {
 
 		return selectControl
 	}
-	switch e.Tag() {
+	switch dom.TagOf(e) {
 	case dom.Input:
 		return inputControl
 	// no control
@@ -106,7 +106,7 @@ func (t *tree) buildSelectParts(n *node) {
 // baseSelectParted reports a select of appearance base-select with a ::before or an
 // ::after, laid out round its label by buildSelectParts.
 func baseSelectParted(e *dom.Node, st *computed.Computed) bool {
-	if e.Tag() != dom.Select || st.Appearance != computed.AppearanceBaseSelect {
+	if dom.TagOf(e) != dom.Select || st.Appearance != computed.AppearanceBaseSelect {
 		return false
 	}
 	d := dom.Data(e)
@@ -121,7 +121,7 @@ func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 	switch {
 	case kind != textareaControl:
 		st.WhiteSpace = computed.Pre
-	case n.box.Node.Tag() != dom.Textarea && !st.WhiteSpace.KeepsSpaces():
+	case dom.TagOf(n.box.Node) != dom.Textarea && !st.WhiteSpace.KeepsSpaces():
 		st.WhiteSpace = computed.WhiteSpaceOf(computed.Preserve, st.WhiteSpace.Wraps())
 	}
 	text := Translated(shadow, t.translate)
@@ -143,7 +143,7 @@ func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 
 // isField reports an input whose text a person writes, on one line.
 func (n *node) isField() bool {
-	return n.control == inputControl && n.box.Node.Tag() == dom.Input && !isButtonInput(n.box.Node)
+	return n.control == inputControl && dom.TagOf(n.box.Node) == dom.Input && !isButtonInput(n.box.Node)
 }
 
 // dropsLineHeight reports the line-height a field does without, as Chrome's inner editor:
@@ -211,8 +211,8 @@ func centresContent(n *node) bool {
 		return false
 	}
 	e := n.box.Node
-	if e.Tag() != dom.Input {
-		return e.Tag() == dom.Button || e.Tag() == dom.Select && !dom.ListBox(e)
+	if dom.TagOf(e) != dom.Input {
+		return dom.TagOf(e) == dom.Button || dom.TagOf(e) == dom.Select && !dom.ListBox(e)
 	}
 	t, _ := e.Attr("type")
 	t = strings.ToLower(strings.TrimSpace(t))
@@ -330,11 +330,11 @@ func compressibleControl(n *node) bool {
 		return false
 	}
 
-	does := e.Behaviour()
+	does := dom.BehaviourOf(e)
 	if does.EditsText() || does == dom.Choice || n.ranged() {
 		return true
 	}
-	if e.Tag() != dom.Input {
+	if dom.TagOf(e) != dom.Input {
 		return false
 	}
 
@@ -403,7 +403,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 // GroupIndent is what Chrome sets before the text of an option in an
 // optgroup to measure a select's width and to show it in the list.
 func GroupIndent(o *dom.Node) string {
-	if p := o.Parent(); p != nil && p.Tag() == dom.Optgroup {
+	if p := dom.ParentOf(o); p != nil && dom.TagOf(p) == dom.Optgroup {
 		return "    "
 	}
 	return ""

@@ -93,7 +93,7 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 
 			width := lengthsOf(t, styles[3]["width"])
 			require.Len(t, width, 1)
-			assert.InDelta(t, width[0], p.inner.Box().W, layoutUnit, "width")
+			assert.InDelta(t, width[0], p.doc.BorderBox(p.inner).W, layoutUnit, "width")
 
 			tracks := lengthsOf(t, styles[3]["grid-template-columns"])
 			ours := lengthsOf(t, p.computed(p.inner, "grid-template-columns"))

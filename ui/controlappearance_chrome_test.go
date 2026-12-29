@@ -72,7 +72,7 @@ func TestAppearanceComputesAsChromes(t *testing.T) {
 	for i, n := range els {
 		want := got[i+2]["appearance"]
 		if ours := dom.Data(n).Style.Appearance.String(); ours != want {
-			t.Errorf("%s %q: ours %s, Chrome's %s", n.Tag(), n.Style(), ours, want)
+			t.Errorf("%s %q: ours %s, Chrome's %s", dom.TagOf(n), dom.StyleText(n), ours, want)
 		}
 	}
 }

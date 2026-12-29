@@ -91,9 +91,9 @@ func (m *measures) containerUnit(e *dom.Node, self bool, u values.RelUnit) float
 	}
 	a := e
 	if !self && a != nil {
-		a = a.Parent()
+		a = dom.ParentOf(a)
 	}
-	for ; a != nil && m != nil; a = a.Parent() {
+	for ; a != nil && m != nil; a = dom.ParentOf(a) {
 		st := dom.Data(a).Style
 		if st == nil || conditions.AxesOf(st.ContainerType)&axis == 0 {
 			continue

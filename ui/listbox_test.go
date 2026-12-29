@@ -68,7 +68,7 @@ func TestAListboxIsWalkedALineAtATime(t *testing.T) {
 	assert.Equal(t, 3, l.doc.Selected(lb), "up to the nearest on the line above")
 	l.key(input.KeyEnd)
 	assert.Equal(t, 6, l.doc.Selected(lb))
-	box, sel := lb.Box(), opts[6].Box()
+	box, sel := l.doc.BorderBox(lb), l.doc.BorderBox(opts[6])
 	assert.LessOrEqual(t, sel.Y+sel.H, box.Y+box.H+0.5, "the selection scrolled into view")
 	l.key(input.KeyHome)
 	assert.Equal(t, 0, l.doc.Selected(lb))

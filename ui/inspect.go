@@ -30,7 +30,7 @@ func (d *Document) resolvedByLayout(n *Node, name string) (string, bool) {
 // inGrid reports whether n is laid out in its parent's grid: a grid container is a
 // subgrid only there.
 func (d *Document) inGrid(n *Node) bool {
-	parent := n.Parent()
+	parent := dom.ParentOf(n)
 	if parent == nil {
 		return false
 	}
@@ -51,7 +51,7 @@ func (d *Document) transformed(n *Node) (*computed.Computed, geom.Vec2, bool) {
 	if shown == nil {
 		return nil, geom.Vec2{}, false
 	}
-	border := n.Box()
+	border := dom.BorderBoxOf(n)
 
 	return shown, geom.V2(border.W, border.H), true
 }
@@ -123,7 +123,7 @@ func (d *Document) restyled() {
 	d.take()
 
 	const own = dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
-	root := dom.Data(d.html).Dirty
+	root := dom.Data(d.top()).Dirty
 	below := root&dom.DirtyDescendant != 0 && d.styledAt != d.changesNow()
 	if root&own != 0 || below || d.restated {
 		d.style()
@@ -153,7 +153,7 @@ func (d *Document) BoxesOf(n *Node) (Boxes, bool) {
 		return Boxes{}, false
 	}
 	b := d.tree.Of[n]
-	border := n.Box()
+	border := dom.BorderBoxOf(n)
 	padding := geom.Rect{X: border.X + b.Border.Left, Y: border.Y + b.Border.Top,
 		W: border.W - b.Border.Horizontal(), H: border.H - b.Border.Vertical()}
 	margin := geom.Rect{X: border.X - b.Margin.Left, Y: border.Y - b.Margin.Top,

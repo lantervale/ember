@@ -40,7 +40,7 @@ func TestATransitionRunsOnALayoutProperty(t *testing.T) {
 	if w := styleOf(b).Size.Width; !nearf(w.Px, 100) {
 		t.Errorf("at the start: %+v", w)
 	}
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 	if !tr.Step(0.25) || dom.Data(b).Dirty&dom.DirtyStyle == 0 {
 		t.Fatal("a transition on Style restyles its element each step")
 	}

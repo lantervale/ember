@@ -26,8 +26,7 @@ import (
 // inline by its writing mode), in the size box-sizing names, within its
 // min and max sizes, no smaller than its resizer's corner, from the
 // bottom-left corner right to left, and its style attribute says the
-// same width and height as Chrome writes there, a textarea's margins
-// beside them.
+// same width and height as Chrome writes there.
 func TestResizersDragTheirBoxAsChromes(t *testing.T) {
 	d := usual.Document(css.CSS(`body { margin: 10px; }
 .r { width: 100px; height: 60px; overflow: auto; margin: 6px; border: 3px solid #888; padding: 4px; }
@@ -85,15 +84,15 @@ textarea { resize: both; }`))
 		s.Eval(`[...document.body.children].map(e => { const r = e.getBoundingClientRect();
 	return {X: r.x, Y: r.y, W: r.width, H: r.height, Width: e.style.width, Height: e.style.height}; })`, &want)
 		for i, b := range boxes {
-			if pinned && b.Tag() == dom.Textarea {
+			if pinned && dom.TagOf(b) == dom.Textarea {
 				continue // textareaNarrower
 			}
-			got := b.Box()
+			got := d.BorderBox(b)
 			if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 ||
 				math.Abs(float64(got.Y-want[i].Y)) > 0.5 {
-				t.Errorf("%s: box %d (%s): ui %v, Chrome %v", step, i, b.Style(), got, want[i])
+				t.Errorf("%s: box %d (%s): ui %v, Chrome %v", step, i, dom.StyleText(b), got, want[i])
 			}
-			if w, h := declaredIn(b.Style(), "width"), declaredIn(b.Style(), "height"); w != want[i].Width ||
+			if w, h := declaredIn(dom.StyleText(b), "width"), declaredIn(dom.StyleText(b), "height"); w != want[i].Width ||
 				h != want[i].Height {
 				t.Errorf("%s: box %d: ui's style says width %q and height %q, Chrome's %q and %q", step, i, w, h,
 					want[i].Width, want[i].Height)
@@ -102,14 +101,14 @@ textarea { resize: both; }`))
 	}
 	check("at first")
 	for i, b := range boxes {
-		r := b.Box()
+		r := d.BorderBox(b)
 		corner, way := geom.V2(r.X+r.W-4, r.Y+r.H-4), geom.V2(1, 1)
 		if i == 7 {
 			corner, way = geom.V2(r.X+4, r.Y+r.H-4), geom.V2(-1, 1)
 		}
 		drag(corner, geom.V2(40*way.X, 30))
 		check(fmt.Sprintf("box %d out", i))
-		r = b.Box()
+		r = d.BorderBox(b)
 		corner = geom.V2(r.X+r.W-4, r.Y+r.H-4)
 		if i == 7 {
 			corner = geom.V2(r.X+4, r.Y+r.H-4)
@@ -149,7 +148,7 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 			w.RunFrames(3)
 			s := uichrome.Open(t, srv.URL, size, 1)
 			for i, b := range boxes {
-				r := b.Box()
+				r := d.BorderBox(b)
 				from, way := geom.V2(r.X+r.W-3, r.Y+r.H-3), float32(1)
 				if i == 2 {
 					from, way = geom.V2(r.X+3, r.Y+r.H-3), -1
@@ -172,11 +171,11 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 				}
 				s.Eval(`[...document.querySelectorAll('textarea')].map(e => { const r = e.getBoundingClientRect();
 	return {W: r.width, H: r.height, Width: e.style.width, Height: e.style.height}; })`, &want)
-				got := b.Box()
+				got := d.BorderBox(b)
 				if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 {
 					t.Errorf("textarea %d: ui %v, Chrome %vx%v", i, got, want[i].W, want[i].H)
 				}
-				if w, h := declaredIn(b.Style(), "width"), declaredIn(b.Style(), "height"); w != want[i].Width ||
+				if w, h := declaredIn(dom.StyleText(b), "width"), declaredIn(dom.StyleText(b), "height"); w != want[i].Width ||
 					h != want[i].Height {
 					t.Errorf("textarea %d: ui's style says width %q and height %q, Chrome's %q and %q", i, w, h,
 						want[i].Width, want[i].Height)

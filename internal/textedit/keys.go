@@ -95,14 +95,8 @@ func Resolve(p Platform, key input.Key, m Mods) (Action, bool) {
 		a = pick(p == Mac && m.Super, Start, Up)
 	case input.KeyDown:
 		a = pick(p == Mac && m.Super, End, Down)
-	case input.KeyHome:
-		a = pick(m.Control, Start, LineStart)
-	case input.KeyEnd:
-		a = pick(m.Control, End, LineEnd)
-	case input.KeyPageUp:
-		a = PageUp
-	case input.KeyPageDown:
-		a = PageDown
+	case input.KeyHome, input.KeyEnd, input.KeyPageUp, input.KeyPageDown:
+		a = paging(p, key, m)
 	case input.KeyBackspace:
 		a = pick(p == Mac && m.Super, DeleteToLineStart, pick(word, DeleteWord, Backspace))
 	case input.KeyDelete:
@@ -140,6 +134,32 @@ func Resolve(p Platform, key input.Key, m Mods) (Action, bool) {
 		input.KeyControl, input.KeyAlt, input.KeySuper: // keys an editor ignores
 	}
 	return a, m.Shift && moves(a)
+}
+
+// paging is what Home, End and the page keys ask. On macOS they move the caret only with a
+// modifier held (Scrolls).
+func paging(p Platform, key input.Key, m Mods) Action {
+	mac := p == Mac
+	switch {
+	case mac && (key == input.KeyHome || key == input.KeyEnd) && !m.Shift, mac && !m.Shift && !m.Alt:
+		return None
+	case key == input.KeyPageUp:
+		return PageUp
+	case key == input.KeyPageDown:
+		return PageDown
+	case key == input.KeyHome:
+		return pick(mac || m.Control, Start, LineStart)
+	default:
+		return pick(mac || m.Control, End, LineEnd)
+	}
+}
+
+// Scrolls reports whether k scrolls what is round the caret on p and leaves the caret where it is:
+// on macOS, Home, End and the page keys, but where a modifier has them move it.
+func Scrolls(p Platform, k input.Key, m Mods) bool {
+	pages := k == input.KeyHome || k == input.KeyEnd || k == input.KeyPageUp || k == input.KeyPageDown
+
+	return p == Mac && pages && m == Mods{}
 }
 
 func pick(cond bool, yes, no Action) Action {

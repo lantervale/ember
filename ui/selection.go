@@ -109,7 +109,7 @@ func (d *Document) Select(anchor, focus Position) {
 
 // SelectAll selects all the text of the Document that takes a selection,
 // as Cmd+A or Ctrl+A does, and reports whether there is any.
-func (d *Document) SelectAll() bool { return d.SelectContents(d.html) }
+func (d *Document) SelectAll() bool { return d.SelectContents(d.top()) }
 
 // SelectContents selects the text inside n that takes a selection, from
 // its first character to its last, and reports whether there is any.
@@ -152,7 +152,7 @@ func (d *Document) setSelection(anchor, focus Position) {
 	}
 	s.anchor, s.focus = anchor, focus
 	d.replay.repaint = true
-	d.events = append(d.events, SelectionChanged{Node: d.body})
+	d.events = append(d.events, SelectionChanged{Node: d.unfocused()})
 }
 
 // keepSelection drops a selection whose ends left the Document, and one
@@ -203,20 +203,20 @@ func (d *Document) textRuns() []*Node {
 	if d.tree == nil {
 		return nil
 	}
-	d.html.Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if n.IsText() {
 			if b := d.tree.Of[n]; b != nil && b.Kind == box.TextRun && (len(b.Lines) > 0 || dom.Data(n).Letter() != nil) {
 				s.runs = append(s.runs, n)
 			}
 			return false
 		}
-		if n.Tag() == dom.Br {
+		if dom.TagOf(n) == dom.Br {
 			if d.tree.Of[n] != nil {
 				s.breaks = append(s.breaks, n)
 			}
 			return false
 		}
-		if n.Tag() == dom.Input || chooses(n) || edits(n) {
+		if dom.TagOf(n) == dom.Input || chooses(n) || edits(n) {
 			return false
 		}
 		st := dom.Data(n).Style
@@ -493,11 +493,12 @@ func (p piece) at(d *Document, j int) Position {
 
 // pieces calls each for the fragments that take a selection and show,
 // those inside scope when it is not nil, in the text's order, at the
-// point at: a text's first letter before the rest of it.
-func (d *Document) pieces(at geom.Vec2, scope *box.Box, each func(p piece)) {
+// point at: a text's first letter before the rest of it. With all, those
+// that take none are among them.
+func (d *Document) pieces(at geom.Vec2, scope *box.Box, all bool, each func(p piece)) {
 	for _, n := range d.textRuns() {
 		b := d.tree.Of[n]
-		if !selects(b.Style) || scope != nil && !under(b, scope) {
+		if !all && !selects(b.Style) || scope != nil && !under(b, scope) {
 			continue
 		}
 		if l, ok := d.letterOf(n); ok {
@@ -545,13 +546,18 @@ func under(b, scope *box.Box) bool {
 // the nearest one, the character edge nearest across it; the text's start
 // above all of it and its end below, as Chrome on macOS.
 func (d *Document) positionNear(at geom.Vec2, scope *box.Box) (Position, bool) {
+	return d.nearest(at, scope, false)
+}
+
+// nearest is positionNear, among the text that takes no selection too with all.
+func (d *Document) nearest(at geom.Vec2, scope *box.Box, all bool) (Position, bool) {
 	if d.tree == nil {
 		return Position{}, false
 	}
 	var best, first, last piece
 	var bestY, bestX, top, bottom float32
 	found := false
-	d.pieces(at, scope, func(p piece) {
+	d.pieces(at, scope, all, func(p piece) {
 		dy, dx := away(p.q.Y, p.r.Y, p.r.Y+p.r.H-0.01), away(p.q.X, p.r.X, p.r.X+p.r.W)
 		if !found {
 			first, top, bottom = p, p.r.Y, p.r.Y+p.r.H
@@ -595,21 +601,21 @@ func treeBefore(a, b *Node) bool {
 	da, db := depth(a), depth(b)
 	x, y := a, b
 	for ; da > db; da-- {
-		x = x.Parent()
+		x = dom.ParentOf(x)
 	}
 	for ; db > da; db-- {
-		y = y.Parent()
+		y = dom.ParentOf(y)
 	}
 	if x == y {
 		return x == a
 	}
-	for x.Parent() != y.Parent() {
-		x, y = x.Parent(), y.Parent()
+	for dom.ParentOf(x) != dom.ParentOf(y) {
+		x, y = dom.ParentOf(x), dom.ParentOf(y)
 	}
-	if x.Parent() == nil {
+	if dom.ParentOf(x) == nil {
 		return false
 	}
-	for c := range dom.ChildrenOf(x.Parent()) {
+	for c := range dom.ChildrenOf(dom.ParentOf(x)) {
 		if c == x || c == y {
 			return c == x
 		}
@@ -619,14 +625,14 @@ func treeBefore(a, b *Node) bool {
 
 func depth(n *Node) int {
 	k := 0
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		k++
 	}
 	return k
 }
 
 func nodeInside(n, e *Node) bool {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if n == e {
 			return true
 		}
@@ -735,13 +741,13 @@ func (d *Document) joined(a, b *Node) bool {
 	if container(d.tree.Of[a]) != container(d.tree.Of[b]) || !selects(d.tree.Of[b].Style) {
 		return false
 	}
-	top := a.Parent()
-	for ; top != nil && !nodeInside(b, top); top = top.Parent() {
+	top := dom.ParentOf(a)
+	for ; top != nil && !nodeInside(b, top); top = dom.ParentOf(top) {
 		if !plainInline(top) {
 			return false
 		}
 	}
-	for e := b.Parent(); e != nil && e != top; e = e.Parent() {
+	for e := dom.ParentOf(b); e != nil && e != top; e = dom.ParentOf(e) {
 		if !plainInline(e) {
 			return false
 		}
@@ -770,7 +776,7 @@ func plainInline(e *Node) bool {
 	if edits(e) || pictures(e) {
 		return false
 	}
-	switch e.Tag() { //nolint:exhaustive // the inline elements that break a stretch of text
+	switch dom.TagOf(e) { //nolint:exhaustive // the inline elements that break a stretch of text
 	case dom.Br, dom.Svg, dom.Input, dom.Select, dom.Button, dom.Canvas, dom.Iframe:
 		return false
 	}
@@ -785,7 +791,7 @@ func emptyInline(n *Node) bool {
 	if n.IsText() {
 		return true
 	}
-	if st := dom.Data(n).Style; st != nil && st.Display == computed.DisplayNone {
+	if st := dom.Data(n).Style; dom.Undrawn(n) || st != nil && st.Display == computed.DisplayNone {
 		return true
 	}
 	if !plainInline(n) {
@@ -802,9 +808,9 @@ func emptyInline(n *Node) bool {
 // blockAt is the text of the block p's text is in, as a triple click
 // takes it.
 func (d *Document) blockAt(p Position) (Position, Position) {
-	e := p.Node.Parent()
-	for e != nil && e.Parent() != nil && inlineLevel(e) {
-		e = e.Parent()
+	e := dom.ParentOf(p.Node)
+	for e != nil && dom.ParentOf(e) != nil && inlineLevel(e) {
+		e = dom.ParentOf(e)
 	}
 	if first, last, ok := d.textIn(e); ok {
 		return first, last
@@ -817,7 +823,7 @@ func inlineLevel(e *Node) bool {
 	if st == nil {
 		return true
 	}
-	switch e.Tag() { //nolint:exhaustive // the table's parts, blocks whatever their display
+	switch dom.TagOf(e) { //nolint:exhaustive // the table's parts, blocks whatever their display
 	case dom.Table, dom.Caption, dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr, dom.Td, dom.Th:
 		return false
 	}
@@ -832,7 +838,7 @@ func inlineLevel(e *Node) bool {
 // flexItem reports a child of a flex or grid container, a block whatever
 // its display.
 func flexItem(e *Node) bool {
-	p := e.Parent()
+	p := dom.ParentOf(e)
 	if p == nil || dom.Data(p).Style == nil {
 		return false
 	}
@@ -864,7 +870,7 @@ func (d *Document) wholes(start, end Position) (Position, Position) {
 // run of such elements, nil for none.
 func allOf(n *Node) *Node {
 	var all *Node
-	for e := n.Parent(); e != nil; e = e.Parent() {
+	for e := dom.ParentOf(n); e != nil; e = dom.ParentOf(e) {
 		st := dom.Data(e).Style
 		if st == nil || st.UserSelect != computed.SelectAll {
 			break
@@ -906,6 +912,10 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 	runs := s.runs
 	lo := sort.Search(len(runs), func(i int) bool { return !treeBefore(runs[i], start.Node) })
 	hi := sort.Search(len(runs), func(i int) bool { return treeBefore(end.Node, runs[i]) })
+	seen := hi - 1 // the last text of the selection that shows
+	for seen >= lo && !d.tree.Of[runs[seen]].Style.Visible {
+		seen--
+	}
 	for i := lo; i < hi; i++ {
 		n := runs[i]
 		b := d.tree.Of[n]
@@ -930,7 +940,7 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 				s.order = append(s.order, l.run)
 			}
 		}
-		if ps := d.partsOf(n, b, from, to, n != end.Node, d.tailTo(b, next)); len(ps) > 0 {
+		if ps := d.partsOf(n, b, from, to, i < seen || d.breaksBetween(n, end.Node), d.tailTo(b, next)); len(ps) > 0 {
 			s.parts[b] = ps
 			s.order = append(s.order, b)
 		}
@@ -957,6 +967,13 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 		})
 	}
 	return s.parts
+}
+
+// breaksBetween reports whether a br that shows stands after n and before end.
+func (d *Document) breaksBetween(n, end *Node) bool {
+	return slices.ContainsFunc(d.sel.breaks, func(br *Node) bool {
+		return treeBefore(n, br) && treeBefore(br, end)
+	})
 }
 
 // aloneOnLine reports whether the br b holds a line no text of its block
@@ -1039,6 +1056,7 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 	mode := b.Style.Mode
 	ws := b.Style.WhiteSpace
 	keeps := ws.KeepsBreaks()
+	last := lastFragment(b)
 	var out []paint.Selected
 	for k, f := range b.Lines {
 		if k > 0 && keeps {
@@ -1047,7 +1065,7 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 		if f.Ellipsis {
 			continue
 		}
-		x0, x1, goesOn := float32(0), f.Rect.W, true
+		x0, x1, goesOn := float32(0), f.Rect.W, on || k < last || keeps && d.breaksAfter(n, k)
 		if mode.Vertical() {
 			x1 = f.Rect.H
 		}
@@ -1089,6 +1107,26 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 		out = append(out, paint.Selected{Line: k, Rect: geom.Rect{X: f.Rect.X + x0, Y: top, W: x1 - x0, H: bottom - top}})
 	}
 	return out
+}
+
+// lastFragment is the place of b's last fragment of text, the "…" of a cut line left out.
+func lastFragment(b *box.Box) int {
+	last := len(b.Lines) - 1
+	for last > 0 && b.Lines[last].Ellipsis {
+		last--
+	}
+
+	return last
+}
+
+// breaksAfter reports whether a line break stands in the text n past its fragment k: one that text
+// that keeps its breaks ends with.
+func (d *Document) breaksAfter(n *Node, k int) bool {
+	m := d.mapOf(n)
+	offs := m.frags[k].offs
+	end := offs[len(offs)-1]
+
+	return slices.Contains(m.src[end:], '\n')
 }
 
 // tabRoom is the room the tabs from to to take between fragment k of b
@@ -1240,7 +1278,7 @@ func (d *Document) textBetween(start, end Position) string {
 		return ""
 	}
 	c := copier{d: d, start: start, end: end}
-	c.node(d.html)
+	c.node(d.top())
 	return c.out.String()
 }
 
@@ -1258,7 +1296,7 @@ func (c *copier) node(n *Node) {
 		return
 	}
 	st := dom.Data(n).Style
-	tag := n.Tag()
+	tag := dom.TagOf(n)
 	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || chooses(n) ||
 		edits(n)
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
@@ -1295,7 +1333,7 @@ func (c *copier) node(n *Node) {
 // a block in the flow, a table row, never the page's html and body nor a
 // table's cell.
 func (c *copier) breaks(n *Node) bool {
-	if n.Tag() == dom.HTML || n.Tag() == dom.Body {
+	if dom.TagOf(n) == dom.HTML || dom.TagOf(n) == dom.Body {
 		return false
 	}
 	switch tablePartOf(n) { //nolint:exhaustive // the others by their style
@@ -1315,7 +1353,7 @@ func (c *copier) breaks(n *Node) bool {
 // tablePartOf is the part of a table n is, by its tag or, where that names none, by its
 // display.
 func tablePartOf(n *Node) computed.TablePart {
-	switch n.Tag() { //nolint:exhaustive // the others by their display
+	switch dom.TagOf(n) { //nolint:exhaustive // the others by their display
 	case dom.Td, dom.Th:
 		return computed.TableCell
 	case dom.Tr:

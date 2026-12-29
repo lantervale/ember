@@ -79,10 +79,24 @@ func (x *ctx) noteMixed(l *longhand) {
 }
 
 // frame is a keyframe's declarations, over the custom properties the element shows where
-// its animations set them: moving.
+// its animations set them, moving, and over what of its font they are worked out under
+// (keyframefont.go).
 type frame struct {
 	decls  []*rules.Declaration
 	moving bool
+	font   []override
+}
+
+// over is p, for f's declarations on n.
+func (f *frame) over(n *dom.Node, p probing) probing {
+	if f.moving {
+		p.customs = &dom.Data(n).Style.Customs
+	}
+	if len(f.font) > 0 {
+		p.over = func(*dom.Node) []override { return f.font }
+	}
+
+	return p
 }
 
 // tint is a colour an element shows, now, in place of the one its style has, own.
@@ -117,11 +131,7 @@ func (t *Transitions) mixedIn(n *dom.Node, f *frame, c *color.Color) *computed.C
 		p.tint = &tint{now: *c, own: dom.Data(n).Style.Color}
 	}
 	if f != nil {
-		if f.moving {
-			p.customs = &dom.Data(n).Style.Customs
-		}
-
-		return t.probeWith(n, f.decls, p)
+		return t.probeWith(n, f.decls, f.over(n, p))
 	}
 
 	p.customs = &dom.Data(n).Style.Customs

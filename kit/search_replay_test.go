@@ -33,13 +33,13 @@ func liveFrames(t *testing.T, field *ui.Node, caret input.Key, n int) int {
 }
 
 func TestASearchFieldsCaretAwayFromItsClearButtonReplays(t *testing.T) {
-	assert.Equal(t, 5, liveFrames(t, kit.SearchField("crypt"), input.KeyEnd, 5),
+	assert.Equal(t, 5, liveFrames(t, kit.SearchField("crypt"), input.KeyDown, 5),
 		"the × lies beside the caret, not over it")
 }
 
 func TestACaretUnderTheClearButtonReplaysRoundIt(t *testing.T) {
 	field := kit.SearchField("crypt")
 	css.SetStyle(field.Children()[1], "left: 22px; right: auto")
-	assert.Equal(t, 5, liveFrames(t, field, input.KeyHome, 5),
+	assert.Equal(t, 5, liveFrames(t, field, input.KeyUp, 5),
 		"the × moved over the text's start, where the caret is: drawn again in its gap, under the ×")
 }

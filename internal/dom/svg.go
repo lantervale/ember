@@ -11,12 +11,9 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// Markup is what an svg element holds: the SVG inside it, as text.
-func (n *Node) Markup() string { return n.pipe.Markup() }
-
-// SetMarkup gives an svg element other SVG to hold, drawn from the next
-// frame.
-func (n *Node) SetMarkup(markup string) {
+// SetMarkup gives an svg element other SVG to show, drawn from the next
+// frame, while it holds nothing in the tree.
+func SetMarkup(n *Node, markup string) {
 	if n.pipe.Markup() != markup {
 		n.pipe.SetMarkup(markup)
 		n.mark(DirtyLayout)
@@ -45,7 +42,7 @@ func Picture(n *Node) (string, bool) {
 
 	n.pipe.keepsPicture(true)
 	kept := n.pipe.rare.picture
-	if kept.url == "" || kept.ink != ink {
+	if kept.url == "" || kept.ink != ink || n.borrowsElsewhere() {
 		kept.url = "data:image/svg+xml," + url.PathEscape(n.svg(ink))
 		kept.ink = ink
 	}
@@ -171,9 +168,9 @@ func (n *Node) svg(ink color.Color) string {
 		}
 		b.WriteString(" " + a.Name + `="` + html.EscapeString(a.Value) + `"`)
 	}
-	if style := n.Style(); style != "" {
+	if style := StyleText(n); style != "" {
 		b.WriteString(` style="` + html.EscapeString(style) + `"`)
 	}
-	b.WriteString(">" + n.pipe.Markup() + "</svg>")
+	b.WriteString(">" + n.lent() + MarkupOf(n) + "</svg>")
 	return b.String()
 }

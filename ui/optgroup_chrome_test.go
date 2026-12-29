@@ -115,15 +115,15 @@ return {
 		t.Fatal(err)
 	}
 	k := 0
-	d.Body().Walk(func(n *ui.Node) bool {
-		if n.Tag() != dom.Optgroup && n.Tag() != dom.Option {
+	dom.Walk(d.Body(), func(n *ui.Node) bool {
+		if dom.TagOf(n) != dom.Optgroup && dom.TagOf(n) != dom.Option {
 			return true
 		}
 		if got := dom.StateOf(n).Has(dom.Disabled); got != want.Disabled[k] {
-			t.Errorf("%s %d: ui :disabled %v, Chrome %v", n.Tag(), k, got, want.Disabled[k])
+			t.Errorf("%s %d: ui :disabled %v, Chrome %v", dom.TagOf(n), k, got, want.Disabled[k])
 		}
 		if got := enabled[0].Matches(n); got != want.Enabled[k] {
-			t.Errorf("%s %d: ui :enabled %v, Chrome %v", n.Tag(), k, got, want.Enabled[k])
+			t.Errorf("%s %d: ui :enabled %v, Chrome %v", dom.TagOf(n), k, got, want.Enabled[k])
 		}
 		k++
 		return true

@@ -95,8 +95,8 @@ div { width: 100px; height: 50px; transition: clip-path 1s linear; }
 	els.forEach(e => getComputedStyle(e).clipPath);
 	document.getAnimations().forEach(a => { a.pause(); a.currentTime = 350; });`
 	then := func() {
-		d.HTML().Walk(func(n *dom.Node) bool {
-			if n.Tag() == dom.Div {
+		dom.Walk(d.HTML(), func(n *dom.Node) bool {
+			if dom.TagOf(n) == dom.Div {
 				n.AddClass("on")
 			}
 			return true

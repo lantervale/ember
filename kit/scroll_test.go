@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 )
@@ -26,19 +27,19 @@ func TestAScrollTurnsByTheWheel(t *testing.T) {
 	sc := kit.Scroll(append([]ui.Arg{css.Style("height: 60px")}, items()...)...)
 	s := show(t, sc)
 	first := sc.Children()[0]
-	top := first.Box().Y
-	s.in.SetMouse(sc.Box().Center())
+	top := s.doc.BorderBox(first).Y
+	s.in.SetMouse(s.doc.BorderBox(sc).Center())
 	s.frames(1)
 	s.in.AddWheel(geom.V2(0, 1))
 	s.frames(14)
-	assert.Less(t, first.Box().Y, top, "the content moved up")
+	assert.Less(t, s.doc.BorderBox(first).Y, top, "the content moved up")
 }
 
 func TestAScrollFillsTheWidthAndClipsItsContent(t *testing.T) {
 	sc := kit.Scroll(append([]ui.Arg{css.Style("height: 60px")}, items()...)...)
 	show(t, sc)
-	assert.Equal(t, float32(60), sc.Box().H)
-	assert.Equal(t, float32(400), sc.Box().W)
+	assert.Equal(t, float32(60), dom.BorderBoxOf(sc).H)
+	assert.Equal(t, float32(400), dom.BorderBoxOf(sc).W)
 }
 
 func TestBarModesAreOverflows(t *testing.T) {
@@ -76,18 +77,19 @@ func TestBarNeverStillTurnsByTheWheel(t *testing.T) {
 	sc := kit.Scroll(append([]ui.Arg{css.Style("height: 60px"), kit.VerticalBar(kit.BarNever)}, items()...)...)
 	s := show(t, sc)
 	first := sc.Children()[0]
-	top := first.Box().Y
-	assert.Equal(t, float32(400), first.Box().W, "no gutter")
-	s.in.SetMouse(sc.Box().Center())
+	top := s.doc.BorderBox(first).Y
+	assert.Equal(t, float32(400), s.doc.BorderBox(first).W, "no gutter")
+	s.in.SetMouse(s.doc.BorderBox(sc).Center())
 	s.frames(1)
 	s.in.AddWheel(geom.V2(0, 1))
 	s.frames(14)
-	assert.Less(t, first.Box().Y, top)
+	assert.Less(t, s.doc.BorderBox(first).Y, top)
 }
 
 func TestAScrollInAColumnShrinksBelowItsContent(t *testing.T) {
 	sc := kit.Scroll(append([]ui.Arg{ui.Class("kit-expand")}, items()...)...)
 	col := kit.Column(css.Style("height: 100px"), kit.Label("title"), sc)
 	show(t, col)
-	assert.LessOrEqual(t, sc.Box().Y+sc.Box().H, col.Box().Y+100, "min-height 0, as the old ember/ui's Scroll")
+	assert.LessOrEqual(t, dom.BorderBoxOf(sc).Y+dom.BorderBoxOf(sc).H, dom.BorderBoxOf(col).Y+100,
+		"min-height 0, as the old ember/ui's Scroll")
 }

@@ -134,7 +134,7 @@ func TestSetValueSetsARangeWithoutEvents(t *testing.T) {
 func TestARangeRunsFromTheRightInADirectionRtlElement(t *testing.T) {
 	bar := volumeBar(css.Style(barLook + "; direction: rtl"))
 	s := stageOf(bar)
-	box := bar.Box()
+	box := s.doc.BorderBox(bar)
 	left := box.Center()
 	left.X = box.X + 4
 

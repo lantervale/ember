@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -23,20 +24,23 @@ func TestAFormLinesItsLabelsAndFieldsUp(t *testing.T) {
 
 	nameLabel, musicLabel := kit.FieldLabel(name), kit.FieldLabel(music)
 	assert.Equal(t, "Name", nameLabel.Text())
-	assert.InDelta(t, nameLabel.Box().X+nameLabel.Box().W, musicLabel.Box().X+musicLabel.Box().W, 0.01, "one label column")
-	assert.Equal(t, name.Box().X, music.Box().X, "one field column")
-	assert.InDelta(t, form.Box().X+form.Box().W, name.Box().X+name.Box().W, 0.01, "fields stretch across their column")
-	assert.Equal(t, name.Box().W, volume.Box().W)
-	assert.Equal(t, float32(90), sized.Box().W, "a field with a width of its own keeps it")
-	assert.InDelta(t, form.Box().W, rule.Box().W, 0.01, "a separator runs across the form")
-	assert.Greater(t, rule.Box().Y, volume.Box().Y)
+	assert.InDelta(t, s.doc.BorderBox(nameLabel).X+s.doc.BorderBox(nameLabel).W,
+		s.doc.BorderBox(musicLabel).X+s.doc.BorderBox(musicLabel).W, 0.01, "one label column")
+	assert.Equal(t, s.doc.BorderBox(name).X, s.doc.BorderBox(music).X, "one field column")
+	assert.InDelta(t, s.doc.BorderBox(form).X+s.doc.BorderBox(form).W, s.doc.BorderBox(name).X+s.doc.BorderBox(name).W,
+		0.01, "fields stretch across their column")
+	assert.Equal(t, s.doc.BorderBox(name).W, s.doc.BorderBox(volume).W)
+	assert.Equal(t, float32(90), s.doc.BorderBox(sized).W, "a field with a width of its own keeps it")
+	assert.InDelta(t, s.doc.BorderBox(form).W, s.doc.BorderBox(rule).W, 0.01, "a separator runs across the form")
+	assert.Greater(t, s.doc.BorderBox(rule).Y, s.doc.BorderBox(volume).Y)
 
 	kit.SetLabelWidth(form, 150)
 	kit.SetFieldWidth(form, 120)
 	s.frames(2)
-	assert.GreaterOrEqual(t, name.Box().X-form.Box().X, float32(150), "the label column is at least 150 wide")
-	assert.Equal(t, float32(120), name.Box().W, "fields take the form's field width")
-	assert.Equal(t, float32(90), sized.Box().W)
+	assert.GreaterOrEqual(t, s.doc.BorderBox(name).X-s.doc.BorderBox(form).X, float32(150),
+		"the label column is at least 150 wide")
+	assert.Equal(t, float32(120), s.doc.BorderBox(name).W, "fields take the form's field width")
+	assert.Equal(t, float32(90), s.doc.BorderBox(sized).W)
 
 	s.doc.Focus(name)
 	s.frames(1)
@@ -69,8 +73,8 @@ func TestAFormOfNoSaidWidthHasALabelColumn(t *testing.T) {
 	css.SetStyle(form, "width: 320px")
 	show(t, form)
 
-	label := kit.FieldLabel(name).Box()
-	field := name.Box()
+	label := dom.BorderBoxOf(kit.FieldLabel(name))
+	field := dom.BorderBoxOf(name)
 
 	assert.InDelta(t, label.Y+label.H/2, field.Y+field.H/2, 1, "the label and its field share a row")
 	assert.GreaterOrEqual(t, field.X, label.X+label.W)

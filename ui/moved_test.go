@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 )
 
@@ -20,5 +21,5 @@ func TestANodeMovedToAnotherDocumentKeepsTheBoxItsNewOneGaveIt(t *testing.T) {
 	to.Body().Append(moved)
 	to.Layout(geom.V2(200, 100))
 	from.Layout(geom.V2(200, 100))
-	assert.Equal(t, float32(50), moved.Box().W, "the old document laying out after leaves it alone")
+	assert.Equal(t, float32(50), dom.BorderBoxOf(moved).W, "the old document laying out after leaves it alone")
 }

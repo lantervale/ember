@@ -260,6 +260,6 @@ func TestAChangeThatMovesABoxOutsideItsChunkPaintsWhole(t *testing.T) {
 
 // hoverOver puts the window's pointer at the middle of n's box.
 func hoverOver(win *platform.Window, n *Node) {
-	b := n.Box()
+	b := dom.BorderBoxOf(n)
 	win.Input().SetMouse(geom.V2(b.X+b.W/2, b.Y+b.H/2))
 }

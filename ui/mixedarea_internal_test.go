@@ -20,7 +20,7 @@ func TestAnInlinePlacesFromTheRightInARightToLeftBlock(t *testing.T) {
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.InDelta(t, word.Box().X, tip.Box().X, 0.01)
-	assert.InDelta(t, word.Box().W, tip.Box().W, 0.01)
-	assert.InDelta(t, page.Box().X+200, tip.Box().X+tip.Box().W, 0.01)
+	assert.InDelta(t, d.BorderBox(word).X, d.BorderBox(tip).X, 0.01)
+	assert.InDelta(t, d.BorderBox(word).W, d.BorderBox(tip).W, 0.01)
+	assert.InDelta(t, d.BorderBox(page).X+200, d.BorderBox(tip).X+d.BorderBox(tip).W, 0.01)
 }

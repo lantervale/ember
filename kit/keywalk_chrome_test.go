@@ -430,14 +430,13 @@ func walkEmber(c keyedControl, nodes []*ui.Node, page bool, keys string) string 
 	k.w = ember.New().AddEntities(k.win)
 	k.win.Input().SetMouse(geom.V2(630, 290))
 	k.w.RunFrames(3)
-	k.doc.Body().Walk(func(n *ui.Node) bool {
+	k.hear(k.doc.Body())
+	for n := range k.doc.Body().Descendants() {
 		k.hear(n)
 		if n.ID() == c.start {
 			k.doc.Focus(n)
 		}
-
-		return true
-	})
+	}
 	k.w.RunFrames(3)
 
 	var out []string
@@ -516,13 +515,11 @@ func (k *keyedEmber) state() string {
 	} else if y > 0 {
 		out = append(out, "scrolled")
 	}
-	k.doc.Body().Walk(func(n *ui.Node) bool {
+	for n := range k.doc.Body().Descendants() {
 		if n.ID() != "" {
 			out = append(out, k.stateOf(n, at)...)
 		}
-
-		return true
-	})
+	}
 	for _, heard := range slices.Sorted(maps.Keys(k.events)) {
 		out = append(out, fmt.Sprintf("%s %d", heard, k.events[heard]))
 	}
@@ -563,13 +560,11 @@ var stillDiffers = map[string]string{ //nolint:gochecknoglobals // a test's tabl
 	"button, ArrowRight: kit":             "chosen: the arrows of a program move the focus",
 	"checkbox, ArrowLeft: kit":            "chosen: the arrows of a program move the focus",
 	"checkbox, ArrowRight: kit":           "chosen: the arrows of a program move the focus",
-	"checkbox, Enter: kit":                "C1",
-	"radios, none chosen, Tab Enter: kit": "C1",
-	"range, ArrowDown: kit":               "C2",
-	"range, ArrowUp: kit":                 "C2",
+	"radios, none chosen, Tab Enter: kit": "chosen: Enter picks an item of a Choice",
+	"range, ArrowDown: kit":               "chosen: Up and Down leave a Slider",
+	"range, ArrowUp: kit":                 "chosen: Up and Down leave a Slider",
 	"switch, ArrowLeft: kit":              "chosen: the arrows of a program move the focus",
 	"switch, ArrowRight: kit":             "chosen: the arrows of a program move the focus",
-	"switch, Enter: kit":                  "C1",
 	"text area, Tab Escape: kit":          "chosen: Escape leaves a field of a program, whose caret starts at its end",
 	"text area, Tab Tab: kit":             "chosen: the caret of a program's field starts at its end",
 	"text area, Tab b Tab Shift+Tab: kit": "chosen: the caret of a program's field starts at its end",

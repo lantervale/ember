@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -98,9 +99,9 @@ return {widths: [...document.querySelectorAll("i")].map(e => e.getBoundingClient
 	}
 	d.Layout(geom.V2(600, 800))
 	var got []float32
-	d.HTML().Walk(func(n *ui.Node) bool {
-		if n.Tag().String() == "i" {
-			got = append(got, n.Box().W)
+	dom.Walk(d.HTML(), func(n *ui.Node) bool {
+		if dom.TagOf(n).String() == "i" {
+			got = append(got, d.BorderBox(n).W)
 		}
 		return true
 	})

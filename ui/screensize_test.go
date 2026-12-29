@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -32,7 +33,7 @@ func TestThePageAndItsIframesAnswerTheDeviceAsTheScreen(t *testing.T) {
 	heights := func() [2]float32 {
 		w.RunFrames(3)
 
-		return [2]float32{line.Box().H, framed.Box().H}
+		return [2]float32{dom.BorderBoxOf(line).H, dom.BorderBoxOf(framed).H}
 	}
 	assert.Equal(t, [2]float32{1, 1}, heights(), "no screen known: the window's 800 by 500")
 

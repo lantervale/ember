@@ -35,26 +35,28 @@ func tipIn(t *testing.T, state dom.State, tipClass ...string) (*ui.Node, *ui.Nod
 
 func TestATooltipShowsBesideItsElementOnHoverOrKeyboardFocus(t *testing.T) {
 	_, tip := tipIn(t, 0)
-	assert.Equal(t, float32(0), tip.Box().W, "hidden until hovered")
+	assert.Equal(t, float32(0), dom.BorderBoxOf(tip).W, "hidden until hovered")
 
 	target, tip := tipIn(t, dom.Hover)
-	r, tr := target.Box(), tip.Box()
+	r, tr := dom.BorderBoxOf(target), dom.BorderBoxOf(tip)
 	assert.Equal(t, r.X+r.W+8, tr.X, "8 points right of its element")
 	assert.Equal(t, r.Y, tr.Y, "level with its top")
 	assert.Greater(t, tr.W, float32(100))
 
 	_, tip = tipIn(t, dom.Focus|dom.FocusVisible)
-	assert.Greater(t, tip.Box().W, float32(0), "keyboard focus shows it")
+	assert.Greater(t, dom.BorderBoxOf(tip).W, float32(0), "keyboard focus shows it")
 
 	_, tip = tipIn(t, dom.Focus)
-	assert.Equal(t, float32(0), tip.Box().W, "a click's focus doesn't")
+	assert.Equal(t, float32(0), dom.BorderBoxOf(tip).W, "a click's focus doesn't")
 
 	target, tip = tipIn(t, dom.Hover, "kit-left")
-	assert.Equal(t, target.Box().X-8, tip.Box().X+tip.Box().W, "class left: 8 points left of it")
+	assert.Equal(t, dom.BorderBoxOf(target).X-8, dom.BorderBoxOf(tip).X+dom.BorderBoxOf(tip).W,
+		"class left: 8 points left of it")
 
 	target, tip = tipIn(t, dom.Hover, "kit-below")
-	assert.Equal(t, target.Box().Y+target.Box().H+8, tip.Box().Y, "class below: 8 points under it")
-	assert.Equal(t, target.Box().X, tip.Box().X)
+	assert.Equal(t, dom.BorderBoxOf(target).Y+dom.BorderBoxOf(target).H+8, dom.BorderBoxOf(tip).Y,
+		"class below: 8 points under it")
+	assert.Equal(t, dom.BorderBoxOf(target).X, dom.BorderBoxOf(tip).X)
 }
 
 func TestATooltipKeepsItsOwnLook(t *testing.T) {
@@ -65,8 +67,9 @@ func TestATooltipKeepsItsOwnLook(t *testing.T) {
 	uitest.Pin(d, b, dom.Hover)
 	d.Layout(geom.V2(400, 300))
 	d.Layout(geom.V2(400, 300))
-	assert.Equal(t, "tooltip", tip.Attrs()[len(tip.Attrs())-1].Value)
-	assert.Greater(t, tip.Box().W, float32(0))
+	role, _ := tip.Attr("role")
+	assert.Equal(t, "tooltip", role)
+	assert.Greater(t, d.BorderBox(tip).W, float32(0))
 }
 
 func TestATipAtTheWindowsEdgeFlipsAndStaysWhileThePointerMoves(t *testing.T) {
@@ -74,12 +77,12 @@ func TestATipAtTheWindowsEdgeFlipsAndStaysWhileThePointerMoves(t *testing.T) {
 		css.Style("position: absolute; right: 8px; top: 40px"))
 	s := showIn(t, 300, 200, save)
 	tip := save.Children()[1]
-	at := save.Box()
+	at := s.doc.BorderBox(save)
 	s.in.SetMouse(geom.V2(at.X+2, at.Y+at.H/2))
 	s.frames(2)
 	side, _ := tip.Attr("data-side")
 	assert.Equal(t, "left", side)
-	r := tip.Box()
+	r := s.doc.BorderBox(tip)
 	assert.True(t, r.X >= 0 && r.X+r.W <= 300, "%v inside the window", r)
 	for x := at.X + 2; x < at.X+at.W-1; x += 4 {
 		s.in.SetMouse(geom.V2(x, at.Y+at.H/2))
@@ -106,22 +109,22 @@ func TestAGamesOwnDisplayDoesntOpenWhatKitKeepsClosed(t *testing.T) {
 	}
 	d.Body().Append(save, html.Div(menu), hint)
 	d.Layout(geom.V2(400, 300))
-	assert.Zero(t, tip.Box().W, "a closed tip")
-	assert.Zero(t, menu.Box().W, "a closed menu")
-	assert.Zero(t, hint.Children()[1].Box().W, "another device's hint")
+	assert.Zero(t, d.BorderBox(tip).W, "a closed tip")
+	assert.Zero(t, d.BorderBox(menu).W, "a closed menu")
+	assert.Zero(t, d.BorderBox(hint.Children()[1]).W, "another device's hint")
 
 	uitest.Pin(d, save, dom.Hover)
 	d.Layout(geom.V2(400, 300))
-	assert.Positive(t, tip.Box().W, "hovered, the tip shows")
+	assert.Positive(t, d.BorderBox(tip).W, "hovered, the tip shows")
 }
 
 func TestATooltipHangsPastAFixedSizeElementAsMeant(t *testing.T) {
 	tip := kit.Label("a tip wider than its slot")
 	slot := html.Button(css.Style("width: 30px; height: 30px"), ui.Text("·"), kit.Tooltip(tip))
 	s := show(t, slot)
-	s.in.SetMouse(slot.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(slot).Center())
 	s.frames(2)
-	require.NotZero(t, tip.Box().W, "the tip is open")
+	require.NotZero(t, s.doc.BorderBox(tip).W, "the tip is open")
 	_, marked := tip.Attr(align.OverflowOK)
 	assert.True(t, marked, "a tooltip carries align's mark")
 	for _, f := range align.Check(s.doc) {

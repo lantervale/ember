@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -61,7 +62,7 @@ func newScrollingPage(t *testing.T, sheet string) *tallPage {
 }
 
 // scrolled is how far the page has moved up in the viewport.
-func (p *tallPage) scrolled() float32 { return -p.doc.HTML().Box().Y }
+func (p *tallPage) scrolled() float32 { return -p.doc.BorderBox(p.doc.HTML()).Y }
 
 func (p *tallPage) wheel(at geom.Vec2, lines float32) {
 	p.in.SetMouse(at)
@@ -82,8 +83,8 @@ const pageHeight = 40 + 20 + 100 + 2000 + 30
 func TestAScrollingViewportLeavesHTMLItsOwnHeight(t *testing.T) {
 	p := newScrollingPage(t, "")
 	assert.True(t, p.doc.ScrollingViewport())
-	assert.Equal(t, geom.Rect{W: 400, H: pageHeight}, p.doc.HTML().Box())
-	assert.Equal(t, geom.Rect{X: 320, Y: 270, W: 50, H: 20}, p.badge.Box())
+	assert.Equal(t, geom.Rect{W: 400, H: pageHeight}, p.doc.BorderBox(p.doc.HTML()))
+	assert.Equal(t, geom.Rect{X: 320, Y: 270, W: 50, H: 20}, p.doc.BorderBox(p.badge))
 }
 
 func TestWithoutTheOptionAWindowsDocumentNeverScrollsAsAWhole(t *testing.T) {
@@ -96,8 +97,8 @@ func TestWithoutTheOptionAWindowsDocumentNeverScrollsAsAWhole(t *testing.T) {
 
 func TestPercentHeightsOfHTMLAndBodyAreOfTheViewport(t *testing.T) {
 	p := newScrollingPage(t, "html, body { height: 100%; }")
-	assert.Equal(t, float32(300), p.doc.HTML().Box().H)
-	assert.Equal(t, float32(300), p.doc.Body().Box().H)
+	assert.Equal(t, float32(300), p.doc.BorderBox(p.doc.HTML()).H)
+	assert.Equal(t, float32(300), p.doc.BorderBox(p.doc.Body()).H)
 	p.key(input.KeyEnd)
 	assert.InDelta(t, pageHeight-300, p.scrolled(), 1e-3, "what overflows them still scrolls")
 }
@@ -107,7 +108,7 @@ func TestTheWheelScrollsThePageFromAnywhereInTheViewport(t *testing.T) {
 	p.wheel(geom.V2(300, 200), 1)
 	first := p.scrolled()
 	assert.Greater(t, first, float32(20), "three lines a notch")
-	assert.InDelta(t, 60-first, p.list.Box().Y, 1e-3, "Box and BoxOf follow the page")
+	assert.InDelta(t, 60-first, p.doc.BorderBox(p.list).Y, 1e-3, "Box and BoxOf follow the page")
 	box, ok := p.doc.BoxOf(p.filler)
 	require.True(t, ok)
 	assert.InDelta(t, 160-first, box.Y, 1e-3)
@@ -119,17 +120,17 @@ func TestTheWheelScrollsThePageFromAnywhereInTheViewport(t *testing.T) {
 	short := newScrollingPage(t, shortPage)
 	short.doc.Body().Append(html.Div(ui.ID("low")))
 	short.w.RunFrames(2)
-	require.Less(t, short.doc.HTML().Box().H, float32(300))
+	require.Less(t, dom.BorderBoxOf(short.doc.HTML()).H, float32(300))
 	short.wheel(geom.V2(300, 280), 1)
 	assert.Positive(t, short.scrolled(), "below html's own box, the viewport still takes the wheel")
 }
 
 func TestAScrollerInThePageTakesTheWheelFirstThenThePage(t *testing.T) {
 	p := newScrollingPage(t, "")
-	at := p.list.Box().Center()
+	at := p.doc.BorderBox(p.list).Center()
 	p.wheel(at, 1)
 	assert.Zero(t, p.scrolled())
-	assert.Positive(t, p.list.Box().Y-p.list.Children()[0].Box().Y)
+	assert.Positive(t, p.doc.BorderBox(p.list).Y-p.doc.BorderBox(p.list.Children()[0]).Y)
 	for range 12 {
 		p.in.AddWheel(geom.V2(0, 1))
 		p.w.RunFrames(2)
@@ -149,17 +150,17 @@ func TestPageKeysScrollTheViewport(t *testing.T) {
 
 func TestAFixedBoxStaysPutAndAStickyOneSticksToTheViewport(t *testing.T) {
 	p := newScrollingPage(t, "")
-	badge := p.badge.Box()
+	badge := p.doc.BorderBox(p.badge)
 	p.key(input.KeyPageDown)
-	assert.Equal(t, badge, p.badge.Box())
-	assert.InDelta(t, 0, p.header.Box().Y, 1e-3, "stuck to the viewport's top")
+	assert.Equal(t, badge, p.doc.BorderBox(p.badge))
+	assert.InDelta(t, 0, p.doc.BorderBox(p.header).Y, 1e-3, "stuck to the viewport's top")
 	p.key(input.KeyHome)
-	assert.InDelta(t, 40, p.header.Box().Y, 1e-3)
+	assert.InDelta(t, 40, p.doc.BorderBox(p.header).Y, 1e-3)
 }
 
 // stuckIn is where the sticky header lies in the frame drawn: its box
 // and the page's are read from the same tree paint walked.
-func (p *tallPage) stuckIn() float32 { return p.header.Box().Y }
+func (p *tallPage) stuckIn() float32 { return p.doc.BorderBox(p.header).Y }
 
 func TestAStickyBoxIsAtItsPlaceInTheFrameTheTrackpadScrollsIn(t *testing.T) {
 	p := newScrollingPage(t, "")
@@ -211,8 +212,8 @@ func TestAStickyBoxIsAtItsPlaceInEachFrameTheScrollbarIsDraggedThrough(t *testin
 
 func TestAClassicViewportBarTakesItsRoomAndDrags(t *testing.T) {
 	p := newTallPage(t, "", ui.ScrollingViewport())
-	assert.InDelta(t, 385, p.filler.Box().W, 1e-3, "the bar keeps 15 points of the window")
-	assert.InDelta(t, 385-30-50, p.badge.Box().X, 1e-3, "and of what a fixed box is placed in")
+	assert.InDelta(t, 385, p.doc.BorderBox(p.filler).W, 1e-3, "the bar keeps 15 points of the window")
+	assert.InDelta(t, 385-30-50, p.doc.BorderBox(p.badge).X, 1e-3, "and of what a fixed box is placed in")
 	grab := geom.V2(400-10+2+3, 4+5)
 	p.in.SetMouse(grab)
 	p.w.RunFrames(1)
@@ -228,7 +229,7 @@ func TestAClassicViewportBarTakesItsRoomAndDrags(t *testing.T) {
 	assert.Zero(t, r.Count(p.w))
 
 	fits := newTallPage(t, "#filler { height: 10px; }", ui.ScrollingViewport())
-	assert.InDelta(t, 400, fits.filler.Box().W, 1e-3, "no bar while the page fits")
+	assert.InDelta(t, 400, dom.BorderBoxOf(fits.filler).W, 1e-3, "no bar while the page fits")
 }
 
 func TestOverflowOnHTMLOrBodyIsTheViewports(t *testing.T) {
@@ -238,21 +239,21 @@ func TestOverflowOnHTMLOrBodyIsTheViewports(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := newTallPage(t, sheet, ui.ScrollingViewport())
-			assert.InDelta(t, 400, p.filler.Box().W, 1e-3, "no bar, so no room for one")
-			assert.Equal(t, float32(pageHeight), p.doc.Body().Box().H, "the element itself clips nothing")
+			assert.InDelta(t, 400, p.doc.BorderBox(p.filler).W, 1e-3, "no bar, so no room for one")
+			assert.Equal(t, float32(pageHeight), p.doc.BorderBox(p.doc.Body()).H, "the element itself clips nothing")
 			p.wheel(geom.V2(300, 200), 3)
 			p.key(input.KeyEnd)
 			assert.Zero(t, p.scrolled(), "hidden: neither the wheel nor the keys scroll it")
 		})
 	}
 	p := newTallPage(t, "html { overflow-y: scroll; } #filler { height: 10px; }", ui.ScrollingViewport())
-	assert.InDelta(t, 385, p.filler.Box().W, 1e-3, "scroll keeps the bar's room though the page fits")
+	assert.InDelta(t, 385, p.doc.BorderBox(p.filler).W, 1e-3, "scroll keeps the bar's room though the page fits")
 }
 
 func TestAClickLandsOnWhatThePageScrolledUnderThePointer(t *testing.T) {
 	p := newScrollingPage(t, "")
 	p.key(input.KeyEnd)
-	at := p.end.Box().Center()
+	at := p.doc.BorderBox(p.end).Center()
 	require.Less(t, at.Y, float32(300))
 	p.in.SetMouse(at)
 	p.w.RunFrames(1)
@@ -268,8 +269,10 @@ func TestFocusAndScrollIntoViewRevealThroughTheViewport(t *testing.T) {
 	p.doc.Focus(p.top)
 	p.w.RunFrames(1)
 	p.key(input.KeyTab)
+	require.True(t, p.doc.Focused(p.list), "it scrolls, and holds nothing to stop at")
+	p.key(input.KeyTab)
 	require.True(t, p.doc.Focused(p.end))
-	b := p.end.Box()
+	b := p.doc.BorderBox(p.end)
 	assert.InDelta(t, 300, b.Y+b.H, 1e-3, "the button just shows at the viewport's bottom")
 
 	p.doc.ScrollIntoView(p.list)

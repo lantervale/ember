@@ -43,7 +43,7 @@ func (r *restyler) controlParts(c *computed.Computed, n *dom.Node, rem float32) 
 		return r.part(n, in, rem, name, s)
 	}
 	t, _ := n.Attr("type")
-	switch tag := n.Tag(); {
+	switch tag := dom.TagOf(n); {
 	case tag == dom.Progress:
 		p.Inner = r.part(n, c, rem, selectors.ProgressInner, outer)
 		p.Bar = part(selectors.ProgressBar, p.Inner, middle)

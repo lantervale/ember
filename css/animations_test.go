@@ -277,7 +277,7 @@ div { animation: hide 1s linear forwards }`)
 func TestALengthInterpolatesAndRelaysOut(t *testing.T) {
 	tr, root, d, sheets := animationPage(t, `@keyframes grow { from { width: 0 } to { width: 10em } }
 div { font-size: 10px; width: auto; animation: grow 1s linear }`)
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 	tr.Step(0.25)
 	if dom.Data(d).Dirty&dom.DirtyStyle == 0 || dom.Data(root).Dirty&dom.DirtyDescendant == 0 {
 		t.Fatal("a length that moves restyles the element")

@@ -25,7 +25,7 @@ func TestAPositionedElementTakesNoLineFromTheTextsRoundIt(t *testing.T) {
 	height := func() float32 {
 		d.Layout(size)
 
-		return holder.Box().H
+		return d.BorderBox(holder).H
 	}
 	line := func() float32 {
 		alone := Div(Text("some text"))
@@ -33,7 +33,7 @@ func TestAPositionedElementTakesNoLineFromTheTextsRoundIt(t *testing.T) {
 		page.Body().Append(alone)
 		page.Layout(size)
 
-		return alone.Box().H
+		return dom.BorderBoxOf(alone).H
 	}()
 	assert.Equal(t, 3*line+20, height(), "a block between them")
 
@@ -58,7 +58,7 @@ func TestAPositionedElementBeforeAFloatIsDrawnUnderIt(t *testing.T) {
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.True(t, d.ElementAt(card.Box().Center()) == card, "the card is over the backdrop")
+	assert.True(t, d.ElementAt(d.BorderBox(card).Center()) == card, "the card is over the backdrop")
 }
 
 func TestAPositionedElementAfterTheLastBreakTakesNoLine(t *testing.T) {
@@ -70,8 +70,8 @@ func TestAPositionedElementAfterTheLastBreakTakesNoLine(t *testing.T) {
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.Equal(t, plain.Box().H, broken.Box().H)
-	assert.Equal(t, broken.Box().Y+broken.Box().H, out.Box().Y, "it stands under the text")
+	assert.Equal(t, d.BorderBox(plain).H, d.BorderBox(broken).H)
+	assert.Equal(t, d.BorderBox(broken).Y+d.BorderBox(broken).H, d.BorderBox(out).Y, "it stands under the text")
 }
 
 // TestAPositionedElementAfterTheLastBreakIsNoLineToCount holds such an element in what counts
@@ -99,8 +99,8 @@ func TestAPositionedElementAfterTheLastBreakIsNoLineToCount(t *testing.T) {
 		block, beside := page(Div(Attr("style", "position: absolute")))
 		want, wantBeside := page()
 
-		assert.Equal(t, want.Box(), block.Box(), style)
-		assert.Equal(t, wantBeside.Box(), beside.Box(), style)
+		assert.Equal(t, dom.BorderBoxOf(want), dom.BorderBoxOf(block), style)
+		assert.Equal(t, dom.BorderBoxOf(wantBeside), dom.BorderBoxOf(beside), style)
 	}
 }
 
@@ -119,7 +119,7 @@ func TestAPositionedElementInALineIsDrawnUnderTheFloatAfterIt(t *testing.T) {
 	onTop := func() *Node {
 		d.Layout(geom.V2(400, 300))
 
-		return d.ElementAt(card.Box().Center())
+		return d.ElementAt(d.BorderBox(card).Center())
 	}
 
 	assert.True(t, onTop() == card, "the card is after the backdrop")

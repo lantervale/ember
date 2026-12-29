@@ -84,7 +84,7 @@ func TestAThumbnailShowsItsState(t *testing.T) {
 	picture := func(n *ui.Node) *ui.Node { return n.Children()[0] }
 	name := func(n *ui.Node) *ui.Node { return n.Children()[1] }
 
-	assert.Equal(t, "normal", computed(s, name(plain), "font-weight"))
+	assert.Equal(t, "400", computed(s, name(plain), "font-weight"))
 	assert.Equal(t, "700", computed(s, name(chosen), "font-weight"))
 	assert.Equal(t, "1", computed(s, picture(plain), "opacity"))
 	assert.Equal(t, "0.35", computed(s, picture(dimmed), "opacity"))

@@ -52,7 +52,7 @@ func ratioGrows(st *computed.Computed, ratio float32) bool {
 // standsBesideFloats reports a block-level box the floats never overlap though it is no
 // block container: a replaced element, a control, a table.
 func standsBesideFloats(n *node) bool {
-	return n.replaced || n.control != noControl || n.role == roleTable
+	return n.replaced || n.control != noControl || n.formControl() || n.role == roleTable
 }
 
 // block lays out a block container whose children are blocks, Taffy's compute_block_layout.
@@ -189,7 +189,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	if ctx.root || newBFC {
 		res.height = fmax(res.height, ctx.floatHeight+rInset.b)
 	}
-	if n.box.Node != nil && n.box.Node.Tag() == dom.Fieldset {
+	if n.box.Node != nil && dom.TagOf(n.box.Node) == dom.Fieldset {
 		n.captionRoom = [2]float32{}
 		if legend != nil && legend.final != nil {
 			n.captionRoom[0] = fmax(0, (legend.final.size.h-rBorder.t)/2)
@@ -347,8 +347,30 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	return out
 }
 
-// renderedLegend is the legend a fieldset sets on its top border: its first box, when
-// that is a legend in the flow.
+// floatRoom is the room a float is laid out in, availW wide beside its margins, and its own width
+// where that is known before its content is laid out.
+func (t *tree) floatRoom(it *blockItem, availW, innerW float32, parent size) (space, size) {
+	room, known := def(availW), noSize
+	switch k, s := resolveSizingKeyword(it.sizeStyle.Width, availW, innerW); k {
+	case keywordMeasure:
+		room = s
+	case keywordExact:
+		known.w = mClamp(s.v, it.minSize.w, it.maxSize.w)
+	case keywordNone:
+	}
+	if it.sizeStyle.Width.Sized {
+		known.w = t.sizedFloatWidth(it, known.w, room, parent, innerW)
+	}
+
+	if !some(known.w) && it.node.st.Display == computed.FlexDisplay {
+		// the shares its items ask for are of this width, as in an inline-flex box
+		known.w = t.measureChildSize(it.node, noSize, parent, spaces{room, maxContentSpace},
+			inherentSize, horizontal, [2]bool{})
+	}
+
+	return room, known
+}
+
 // sizedFloatWidth is the width of a float whose width is calc-size(): the
 // width its basis gives it, measured where the basis doesn't say it,
 // worked through the calculation.
@@ -404,12 +426,14 @@ func calcOfSize(l computed.Length, size, parent float32) float32 {
 	return v
 }
 
+// renderedLegend is the legend a fieldset sets on its top border: its first box, when
+// that is a legend in the flow.
 func renderedLegend(n *node, items []*blockItem) *blockItem {
-	if e := n.box.Node; e == nil || e.Tag() != dom.Fieldset || len(items) == 0 {
+	if e := n.box.Node; e == nil || dom.TagOf(e) != dom.Fieldset || len(items) == 0 {
 		return nil
 	}
 	it := items[0]
-	if e := it.node.box.Node; e == nil || e.Tag() != dom.Legend || outOfFlow(it.position) ||
+	if e := it.node.box.Node; e == nil || dom.TagOf(e) != dom.Legend || outOfFlow(it.position) ||
 		it.float != computed.FloatNone {
 		return nil
 	}
@@ -778,17 +802,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			// A float with an auto width shrinks to fit: the room left, between its
 			// min-content and max-content widths.
 			availW := fmax(innerW-nonAuto.horizontal(), 0)
-			itemAvail, floatKnown := def(availW), noSize
-			switch k, s := resolveSizingKeyword(it.sizeStyle.Width, availW, innerW); k {
-			case keywordMeasure:
-				itemAvail = s
-			case keywordExact:
-				floatKnown.w = mClamp(s.v, it.minSize.w, it.maxSize.w)
-			case keywordNone:
-			}
-			if it.sizeStyle.Width.Sized {
-				floatKnown.w = t.sizedFloatWidth(it, floatKnown.w, itemAvail, parent, innerW)
-			}
+			itemAvail, floatKnown := t.floatRoom(it, availW, innerW, parent)
 			lo := t.computeChild(it.node, input{
 				run:             run,
 				sizing:          inherentSize,
@@ -871,7 +885,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		nonStretch := justify != computed.AlignNormal && justify != computed.AlignStretch
 		widthStyle := it.sizeStyle.Width
 		shrinks := nonStretch || it.node.role == roleTable || it.node.replaced || it.node.st.Table || it.node.across ||
-			it.node.ranged()
+			it.node.formControl()
 		if shrinks && widthStyle.Kind == computed.Auto {
 			widthStyle = computed.Length{Kind: computed.FitContent, Sized: widthStyle.Sized}
 		}

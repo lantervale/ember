@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -77,7 +78,7 @@ func TestAStyleReadInAHiddenPartIsChromes(t *testing.T) {
 
 	d.Layout(size)
 	var hidden []*ui.Node
-	menu.Walk(func(n *ui.Node) bool {
+	dom.Walk(menu, func(n *ui.Node) bool {
 		if !n.IsText() {
 			hidden = append(hidden, n)
 		}

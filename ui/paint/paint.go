@@ -314,6 +314,9 @@ type painter struct {
 	// and probe its surface.
 	found *box.Box
 	probe *probe
+	// every has a hit test keep in all each box it met holding point, in paint order.
+	every bool
+	all   []*box.Box
 	// slabs hold the walk's clips, reused paint after paint; used of them
 	// are taken.
 	slabs [][]clip
@@ -682,11 +685,19 @@ func roundWindow(outer, inner geom.Rect) []geom.Rect {
 // bodyBox is the box of the root element's body child, wherever the
 // root's display or the body's position put it: an anonymous table
 // wrapper, or a positioned body's containing block.
-func bodyBox(root *box.Box) *box.Box { return bodyUnder(root, root.Node) }
+//
+// A root that is no html has none: a body in it is an element as any other.
+func bodyBox(root *box.Box) *box.Box {
+	if root.Node == nil || dom.TagOf(root.Node) != dom.HTML {
+		return nil
+	}
+
+	return bodyUnder(root, root.Node)
+}
 
 func bodyUnder(b *box.Box, html *dom.Node) *box.Box {
 	for _, c := range b.Children {
-		if c.Kind == box.Element && c.Node != nil && c.Node.Tag() == dom.Body && c.Node.Parent() == html {
+		if c.Kind == box.Element && c.Node != nil && dom.TagOf(c.Node) == dom.Body && dom.ParentOf(c.Node) == html {
 			return c
 		}
 		if c.Node == nil || c.Node == html {
@@ -805,7 +816,7 @@ func (p *painter) inFlow(e entry, l *layers, alpha float32) {
 				p.use(c.clip)
 				p.decorate(c, alpha)
 			}
-			if p.sel != nil && c.b.Node != nil && c.b.Node.Tag() == dom.Br {
+			if p.sel != nil && c.b.Node != nil && dom.TagOf(c.b.Node) == dom.Br {
 				p.use(c.clip)
 				p.lineBreak(c, alpha)
 			}

@@ -24,6 +24,9 @@ import (
 // second Defaults adds its sets after the first's. So a set that clears what
 // another gives, at the same weight, stands before it: kit.Base before html.Controls.
 // What a set gets wrong is in Warnings.
+//
+// The sets are a program's base and not a page's rule: a border or a background they give a
+// field, a select or a button leaves it its own frame (decision 0324).
 func Defaults(sets ...style.Stylesheet) DocumentOption {
 	return later(func(d *Document) {
 		d.lookGiven = true

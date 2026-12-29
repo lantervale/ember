@@ -80,7 +80,7 @@ func TestATipCentredOnItsAnchorStaysInItsContainer(t *testing.T) {
 	d.Layout(size)
 
 	for i, a := range all {
-		from, at := boxes[i].Box(), tips[i].Box()
+		from, at := d.BorderBox(boxes[i]), d.BorderBox(tips[i])
 		got := []float32{at.X - from.X, at.Y - from.Y, at.W, at.H}
 		assert.InDeltaSlice(t, want[i], got, 0.6, "%s, anchor %s, tip %s", a.name, a.anchor, a.tip)
 	}

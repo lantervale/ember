@@ -46,6 +46,8 @@ const (
 	EventPointerMove
 	EventPointerUp
 	EventPointerCancel
+	EventAttributeWritten
+	EventKeyUp
 )
 
 // Event is what a callback is told: the event's type and element, and
@@ -55,14 +57,16 @@ type Event struct {
 	Node *Node
 	// Clicks is 2 or 3 for a double or triple click, else 1 (EventClick).
 	Clicks int
-	// Value is a dialog's return value (Close).
+	// Value is a dialog's return value (Close), or what an attribute was
+	// (AttributeWritten).
 	Value string
 	// Column and Descending are a sort's (Sort).
 	Column     int
 	Descending bool
 	// Key, Text, the modifiers held and Command, the platform's shortcut
-	// modifier, are a key's (Key), as KeyPressed says; Pad is a pad
-	// button's, Key then KeyUnknown.
+	// modifier, are a key's (Key, KeyUp), as KeyPressed says; Pad is a pad
+	// button's, Key then KeyUnknown. Repeat is whether a key held down
+	// is repeated (Key).
 	Key     input.Key
 	Text    string
 	Command bool
@@ -71,6 +75,7 @@ type Event struct {
 	Control bool
 	Super   bool
 	Pad     input.GamepadButton
+	Repeat  bool
 	// At is a window's top-left once moved (Move), or the pointer's place
 	// in the Document's points (Context, PointerDown, PointerMove,
 	// PointerUp, PointerCancel); Size is a window's size once resized (Resize), and Folded
@@ -82,6 +87,10 @@ type Event struct {
 	// whether a target took the element's drag (DragEnd).
 	Dragged *Node
 	Dropped bool
+	// Attribute is the name of an attribute the Document wrote, Value what it
+	// was before and Had whether it was there (AttributeWritten).
+	Attribute string
+	Had       bool
 	// Animation is the @keyframes name of an animation event, and
 	// Elapsed its time then (AnimationStart, AnimationIteration,
 	// AnimationEnd, AnimationCancel).
@@ -106,7 +115,8 @@ func (e Event) StopPropagation() {
 
 // PreventDefault keeps a focused text field from the key its OnKey heard,
 // as a page's keydown preventDefault: no character typed, no caret moved,
-// no Enter submitted, no Tab or Escape leaving it (decision 0142). Other
+// no Enter submitted, no Tab or Escape leaving it (decision 0142). In a page
+// for browsers, that of Space in OnKeyUp keeps it from clicking. Other
 // events have no default it holds back.
 func (e Event) PreventDefault() {
 	if e.prevented != nil {
@@ -118,10 +128,10 @@ func (e Event) PreventDefault() {
 // first, as a DOM keydown, contextmenu or pointerdown does: Back and keys,
 // which land on the focused element (decision 0060), a right click
 // (decision 0062) and the pointer's presses, moves and releases (decision
-// 0142). Every other event stays on its element.
+// 0142), and an attribute the Document wrote. Every other event stays on its element.
 func bubbles(t EventType) bool {
-	return t == EventBack || t == EventKey || t == EventContext || t == EventSelectionChange ||
-		t == EventRightDragSelect || t >= EventPointerDown && t <= EventPointerCancel
+	return t == EventBack || t == EventKey || t == EventKeyUp || t == EventContext || t == EventSelectionChange ||
+		t == EventRightDragSelect || t == EventAttributeWritten || t >= EventPointerDown && t <= EventPointerCancel
 }
 
 // OnClick runs fn after each Clicked on the element.
@@ -152,6 +162,11 @@ func OnSort[F Handler](fn F) Arg { return on(EventSort, fn) }
 // field from it (decision 0142). Those keys are the field's, and emit no
 // KeyPressed.
 func OnKey[F Handler](fn F) Arg { return on(EventKey, fn) }
+
+// OnKeyUp runs fn as a key is let go of, on the focused element, else the open modal dialog,
+// else the body, and on each ancestor, as a page's keyup. It hears every key, one that a
+// control or a text field took too, and the modifiers. No World event tells of it.
+func OnKeyUp[F Handler](fn F) Arg { return on(EventKeyUp, fn) }
 
 // OnBack runs fn after each BackPressed on the element or one inside it,
 // innermost first, so one OnBack on a screen's root hears its Escape and
@@ -275,10 +290,10 @@ func hears(n *Node, t EventType) bool {
 }
 
 func handlersOf(n *Node, create bool) *handlers {
-	hs, _ := dom.Data(n).Handlers.(*handlers)
+	hs, _ := dom.Data(n).Handlers().(*handlers)
 	if hs == nil && create {
 		hs = &handlers{}
-		dom.Data(n).Handlers = hs
+		dom.Data(n).SetHandlers(hs)
 	}
 	return hs
 }
@@ -304,7 +319,7 @@ func wrap[F Handler](fn F) func(*world.World, Event) {
 func (d *Document) dispatch(w *world.World, raw any) bool {
 	e, ok := eventOf(raw)
 	if _, body := raw.(bodyBack); body {
-		e, ok = Event{Type: EventBack, Node: d.body}, true
+		e, ok = Event{Type: EventBack, Node: d.unfocused()}, true
 	}
 	if !ok || e.Node == nil || !d.holds(e.Node) {
 		return false
@@ -337,7 +352,7 @@ func (d *Document) bubble(w *world.World, e Event) {
 			return
 		}
 	}
-	if f := d.framed; f != nil && !*e.stopped && (e.Type == EventKey || e.Type == EventBack) {
+	if f := d.framed; f != nil && !*e.stopped && (e.Type == EventKey || e.Type == EventKeyUp || e.Type == EventBack) {
 		e.Node = f.n
 		f.host.bubble(w, e)
 	}
@@ -359,28 +374,21 @@ func handles(n *Node, t EventType) bool {
 	return false
 }
 
-// hasBack reports whether n or an ancestor has a Back handler.
-func hasBack(n *Node) bool {
+// heardAbove reports whether n or an ancestor has a handler for t, the document node of a page
+// given (Page) among them.
+func heardAbove(n *Node, t EventType) bool {
 	for ; n != nil; n = n.Parent() {
-		if hs := handlersOf(n, false); hs != nil {
-			for _, h := range hs.list {
-				if h.t == EventBack {
-					return true
-				}
-			}
-		}
-	}
-	return false
-}
-
-// holds reports whether n is in d's tree.
-func (d *Document) holds(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
+		if handles(n, t) {
 			return true
 		}
 	}
+
 	return false
+}
+
+// holds reports whether n is in d's tree, or is the document node of its page.
+func (d *Document) holds(n *Node) bool {
+	return d.inDocument(n) || n != nil && n == d.page
 }
 
 func eventOf(raw any) (Event, bool) {
@@ -395,17 +403,12 @@ func eventOf(raw any) (Event, bool) {
 		return Event{Type: EventSubmit, Node: e.Node}, true
 	case Toggled:
 		return Event{Type: EventToggle, Node: e.Node}, true
+	case AttributeWritten:
+		return Event{Type: EventAttributeWritten, Node: e.Node, Attribute: e.Name, Value: e.Was, Had: e.Had}, true
 	case Closed:
 		return Event{Type: EventClose, Node: e.Node, Value: e.Value}, true
 	case Sorted:
 		return Event{Type: EventSort, Node: e.Node, Column: e.Column, Descending: e.Descending}, true
-	case KeyPressed:
-		return Event{
-			Type: EventKey, Node: e.Node, Key: e.Key, Text: e.Text, Command: e.Command,
-			Shift: e.Shift, Alt: e.Alt, Control: e.Control, Super: e.Super, Pad: e.Pad,
-		}, true
-	case BackPressed:
-		return Event{Type: EventBack, Node: e.Node}, true
 	case PointerEntered:
 		return Event{Type: EventPointerEnter, Node: e.Node}, true
 	case PointerLeft:
@@ -435,7 +438,30 @@ func eventOf(raw any) (Event, bool) {
 	case AnimationCanceled:
 		return Event{Type: EventAnimationCancel, Node: e.Node, Animation: e.Name, Elapsed: e.Elapsed}, true
 	}
+	if e, ok := keyEventOf(raw); ok {
+		return e, true
+	}
+
 	return pointerEventOf(raw)
+}
+
+func keyEventOf(raw any) (Event, bool) {
+	switch e := raw.(type) {
+	case KeyPressed:
+		return Event{
+			Type: EventKey, Node: e.Node, Key: e.Key, Text: e.Text, Command: e.Command,
+			Shift: e.Shift, Alt: e.Alt, Control: e.Control, Super: e.Super, Pad: e.Pad, Repeat: e.Repeat,
+		}, true
+	case keyReleased:
+		return Event{
+			Type: EventKeyUp, Node: e.Node, Key: e.Key, Command: e.Command,
+			Shift: e.Shift, Alt: e.Alt, Control: e.Control, Super: e.Super,
+		}, true
+	case BackPressed:
+		return Event{Type: EventBack, Node: e.Node}, true
+	}
+
+	return Event{}, false
 }
 
 func pointerEventOf(raw any) (Event, bool) {

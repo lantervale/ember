@@ -28,15 +28,15 @@ func TestATextAreaTakesLinesAndIsATextField(t *testing.T) {
 func TestATextAreaIsFiveLinesUnlessRowsSays(t *testing.T) {
 	five, two := kit.TextArea("x"), kit.TextArea("x", kit.Rows(2))
 	show(t, five, two)
-	assert.Equal(t, float32(5*18+12), five.Box().H, "the old ember/ui's five lines and 12")
-	assert.Equal(t, float32(2*18+12), two.Box().H)
+	assert.Equal(t, float32(5*18+12), dom.BorderBoxOf(five).H, "the old ember/ui's five lines and 12")
+	assert.Equal(t, float32(2*18+12), dom.BorderBoxOf(two).H)
 }
 
 func TestNoWrapKeepsLinesWhole(t *testing.T) {
 	long := "a line far longer than the area is wide, to see it wrap or not"
 	wrapped, whole := kit.TextArea(long), kit.TextArea(long, kit.NoWrap())
 	show(t, wrapped, whole)
-	assert.Equal(t, wrapped.Box().W, whole.Box().W)
+	assert.Equal(t, dom.BorderBoxOf(wrapped).W, dom.BorderBoxOf(whole).W)
 	assert.True(t, whole.HasClass("kit-no-wrap"))
 }
 
