@@ -68,3 +68,28 @@ func TestKeyframesFollowWhatTheParentHas(t *testing.T) {
 		}
 	}
 }
+
+// TestKeyframesFollowTheParentsOwnAnimation has the parent take its value from an animation too,
+// which is there only once the parent's keyframes are worked out.
+func TestKeyframesFollowTheParentsOwnAnimation(t *testing.T) {
+	for _, property := range [][4]string{
+		{"letter-spacing", "4px", "0px", "2px"},
+		{"text-indent", "4px", "0px", "2px"},
+		{"margin-left", "4px", "0px", "2px"},
+		{"font-size", "20px", "0px", "10px"},
+		{"font-stretch", "50%", "0%", "25%"},
+	} {
+		name, above, from, want := property[0], property[1], property[2], property[3]
+		d := usual.Document(ui.BrowserSheets(), css.CSS(fmt.Sprintf(`
+			@keyframes above { from { %[1]s: %[2]s } to { %[1]s: %[2]s } }
+			@keyframes inside { from { %[1]s: %[3]s } to { %[1]s: inherit } }
+			div { animation: above 1s linear paused both; }
+			p { animation: inside 1s linear -0.5s paused both; }`, name, above, from)))
+		inside := html.P(ui.Text("words"))
+		d.Body().Append(html.Div(inside))
+
+		d.Layout(geom.V2(300, 200))
+
+		assert.Equal(t, want, valueOf(d, inside, name), name)
+	}
+}
