@@ -338,7 +338,12 @@ func (t *tree) flexPreliminary(n *node, in input) output {
 		c.innerContainerSize.set(d.main(), inner)
 		c.containerSize.set(d.main(), inner+d.mainSum(c.contentBoxInset))
 	} else {
-		t.flexContainerMainSize(avail, lines, c)
+		narrowest := func() float32 {
+			narrow := in.avail.with(d.main(), minContentSpace)
+
+			return t.measureChildSize(n, in.known, in.parent, narrow, inherentSize, d.main(), [2]bool{})
+		}
+		t.flexContainerMainSize(avail, lines, c, narrowest)
 		c.nodeInnerSize.set(d.main(), c.innerContainerSize.get(d.main()))
 		c.nodeOuterSize.set(d.main(), c.containerSize.get(d.main()))
 		gapLen := n.st.Gap.Width
@@ -468,7 +473,7 @@ func (t *tree) flexEmpty(in input, c *flexConstants) output {
 		c.innerContainerSize.set(d.main(), inner)
 		c.containerSize.set(d.main(), inner+d.mainSum(c.contentBoxInset))
 	} else {
-		t.flexContainerMainSize(avail, nil, c)
+		t.flexContainerMainSize(avail, nil, c, func() float32 { return 0 })
 	}
 	if in.run == computeSize && mainIsRequested(d, in.axis) {
 		return sizeOutput(size{}.with(d.main(), c.containerSize.get(d.main())))
@@ -808,6 +813,42 @@ func compressedSize(n *node, adj size) size {
 	return out
 }
 
+// asksNoWidth reports an item of a row that asks its container for no width at its narrowest:
+// a picture or a compressible control whose width or max-width is a share of the container's
+// (CSS Sizing 3, compressible replaced elements).
+func (it *flexItem) asksNoWidth(d flexDir) bool {
+	if !d.isRow() {
+		return false
+	}
+	if !it.node.replaced && !compressibleControl(it.node) {
+		return false
+	}
+	st := it.node.st
+
+	return hasPercent(st.Size.Width) || hasPercent(st.MaxSize.Width)
+}
+
+// heldBasis is the outer main size that an item which may not shrink keeps whatever the room,
+// its basis within its limits; 0 for one that may, and at the container's narrowest for one that
+// asks for no width there.
+func (it *flexItem) heldBasis(d flexDir, atNarrowest bool) float32 {
+	if it.shrink != 0 || atNarrowest && it.asksNoWidth(d) {
+		return 0
+	}
+	basis := mClamp(it.flexBasis, it.minSize.get(d.main()), it.maxSize.get(d.main()))
+
+	return basis + d.mainSum(it.margin)
+}
+
+// leastWidth is the outer width of an item that asks for none: its min-width, or its padding
+// and border.
+func (it *flexItem) leastWidth() float32 {
+	edges := it.padding.add(it.border)
+	least := fmax(or(it.minSize.w, 0), edges.horizontal())
+
+	return least + it.margin.horizontal()
+}
+
 // replacedMain is the main size measured of a replaced item with proportions and no
 // definite cross size, made to keep the cross size they give it within its min and max
 // cross sizes, as Chrome sizes a picture: an img 20×50 with min-width: 40px is 100 tall
@@ -1100,10 +1141,16 @@ func sumAxisGaps(gap float32, items int) float32 {
 	return gap * float32(items-1)
 }
 
-func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexConstants) {
+// flexContainerMainSize gives a container without a main size the one its lines and the room
+// make; narrowest measures the smallest it may be, for a row wider than its room.
+func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexConstants, narrowest func() float32) {
 	d := c.dir
 	inset := d.mainSum(c.contentBoxInset)
+	atNarrowest := avail.get(d.main()).kind == minContent
 	itemMainLength := func(it *flexItem) float32 {
+		if atNarrowest && it.asksNoWidth(d) {
+			return it.leastWidth()
+		}
 		pb := d.mainSum(it.padding.add(it.border))
 		return fmax(mClamp(it.flexBasis, it.minSize.get(d.main()), it.maxSize.get(d.main())), pb) + d.mainSum(it.margin)
 	}
@@ -1128,10 +1175,10 @@ func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexCon
 			switch {
 			case c.balance && c.lineCount > 1:
 				s = fmax(fmin(balancedMaxContent(lines, c), a.v), minContentMainSize(lines, c)) + inset
+			case c.isRow && (len(lines) > 1 || s > a.v+inset):
+				s = fmax(a.v+inset, narrowest())
 			case len(lines) > 1:
 				s = fmax(s, a.v)
-			case c.isRow:
-				s = fmin(s, fmax(a.v+inset, minContentMainSize(lines, c)+inset))
 			}
 			outer = s
 		case a.kind == minContent && c.isWrap:
@@ -1147,9 +1194,22 @@ func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexCon
 	c.nodeInnerSize.set(d.main(), inner)
 }
 
+// fractionOf is the flex fraction that brings the item from its basis to one further by diff.
+func (it *flexItem) fractionOf(diff float32) float32 {
+	switch {
+	case diff > 0:
+		return diff / fmax(1, it.grow)
+	case diff < 0:
+		return diff / (fmax(1, it.shrink) * it.innerFlexBasis)
+	}
+
+	return 0
+}
+
 //nolint:funlen,gocognit // Taffy's determine_container_main_size, kept in its shape
 func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexConstants) float32 {
 	d := c.dir
+	atNarrowest := avail.get(d.main()).kind == minContent
 	mainSize := float32(0)
 	for _, l := range lines {
 		for _, it := range l.items {
@@ -1163,7 +1223,7 @@ func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexCon
 			}
 			basisMin, basisMax := none, none
 			if it.shrink == 0 {
-				basisMin = clampingBasis
+				basisMin = mMin(clampingBasis, styleMax)
 			}
 			if it.grow == 0 {
 				basisMax = clampingBasis
@@ -1173,6 +1233,8 @@ func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexCon
 			maxMain := or(or(mMin(styleMax, basisMax), basisMax), float32(math.Inf(1)))
 			var contribution float32
 			switch {
+			case atNarrowest && it.asksNoWidth(d):
+				contribution = it.leastWidth()
 			case some(stylePreferred) && (maxMain <= minMain || maxMain <= stylePreferred):
 				contribution = fmax(fmin(stylePreferred, maxMain), minMain) + marginSum
 			case maxMain <= minMain:
@@ -1219,15 +1281,8 @@ func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexCon
 					contribution = mClamp(fmax(innerMain, it.flexBasis), styleMin, styleMax) + marginSum
 				}
 			}
-			diff := contribution - marginSum - it.flexBasis
-			switch {
-			case diff > 0:
-				it.contentFlexFraction = diff / fmax(1, it.grow)
-			case diff < 0:
-				it.contentFlexFraction = diff / (fmax(1, it.shrink) * it.innerFlexBasis)
-			default:
-				it.contentFlexFraction = 0
-			}
+			contribution = fmax(contribution, it.heldBasis(d, atNarrowest))
+			it.contentFlexFraction = it.fractionOf(contribution - marginSum - it.flexBasis)
 		}
 		floor := c.isWrap && c.isRow
 		largest := float32(0)
