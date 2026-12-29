@@ -6740,6 +6740,7 @@ ui: func (*Document) Invalidate(n *Node)
 ui: func (*Document) Language() string
 ui: func (*Document) Layout(size geom.Vec2)
 ui: func (*Document) LoadFonts(families []string, weight int, italic bool, text string) bool
+ui: func (*Document) MarkChanged(n *Node)
 ui: func (*Document) Measure(size geom.Vec2)
 ui: func (*Document) MovedByUser(w *Node) bool
 ui: func (*Document) Open(n *Node) bool
@@ -6751,6 +6752,7 @@ ui: func (*Document) PointerOn(n *Node) (geom.Vec2, bool)
 ui: func (*Document) PopoverOpen(n *Node) bool
 ui: func (*Document) PopoverSource(n *Node) *Node
 ui: func (*Document) Preferences() *platform.Preferences
+ui: func (*Document) PreventClick()
 ui: func (*Document) Profile(on bool)
 ui: func (*Document) ReducedMotion() bool
 ui: func (*Document) RenderScale() float32
