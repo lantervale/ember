@@ -66,6 +66,8 @@ type inlineContent struct {
 	unit float32
 	// inWord is set while the runs gathered so far end inside a word, for capitalize.
 	inWord bool
+	// place is where around last looked.
+	place textPlace
 	// stamp counts the lines whose boxes were aligned, and pending holds the boxes of the
 	// one being aligned that wait for their parent's size or the line's.
 	stamp   int
@@ -1241,7 +1243,7 @@ func (c *inlineContent) around(i int, from, to int32) (string, string) {
 	for k := i; k >= 0 && nb < contextRunes; k-- {
 		text := c.runText(k)
 		if k == i {
-			text = firstRunes(text, int(from))
+			text = text[:c.place.find(text, int(from))]
 		}
 		for len(text) > 0 && nb < contextRunes {
 			r, n := utf8.DecodeLastRuneInString(text)
@@ -1254,7 +1256,7 @@ func (c *inlineContent) around(i int, from, to int32) (string, string) {
 	for k := i; k < len(c.runs) && na < contextRunes; k++ {
 		text := c.runText(k)
 		if k == i {
-			text = pastRunes(text, int(to))
+			text = text[c.place.find(text, int(to)):]
 		}
 		for len(text) > 0 && na < contextRunes {
 			r, n := utf8.DecodeRuneInString(text)
@@ -1279,30 +1281,6 @@ func (c *inlineContent) runText(k int) string {
 	}
 
 	return c.runs[k].text
-}
-
-// firstRunes is the first n characters of s, s when it has fewer; pastRunes is what
-// follows them.
-func firstRunes(s string, n int) string {
-	return s[:runeOffset(s, n)]
-}
-
-func pastRunes(s string, n int) string {
-	return s[runeOffset(s, n):]
-}
-
-// runeOffset is where the character n of s starts, len(s) when it has fewer.
-func runeOffset(s string, n int) int {
-	at := 0
-	for range n {
-		if at >= len(s) {
-			break
-		}
-		_, size := utf8.DecodeRuneInString(s[at:])
-		at += size
-	}
-
-	return at
 }
 
 // cutFirst cuts the runs again as the first line has them, into firstPieces: the same
