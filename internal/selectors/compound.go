@@ -15,6 +15,11 @@ type Compound struct {
 	// name is the element name a type selector of dom.Unknown matches: one
 	// ui has no tag for, in lower case.
 	name string
+	// asked is the element name as it was given, whose case counts outside HTML.
+	asked string
+	// everywhere is set for a type selector that asks for its name in every namespace, as
+	// a sheet's does.
+	everywhere bool
 	// nesting is set when & stands in the compound: the nesting selector,
 	// read to write a nested rule's selectors as CSSOM does; the rule
 	// matches by its resolved selectors, this compound nothing.
@@ -22,10 +27,11 @@ type Compound struct {
 }
 
 // Parts are what a compound selector is made of. Type is the element's name,
-// empty for any. Written is the compound as CSSOM writes it, which the parts
+// empty for any, of HTML alone unless Everywhere is set. Written is the compound as CSSOM writes it, which the parts
 // can't give back: their order, a vendor's name.
 type Parts struct {
 	Type          string
+	Everywhere    bool
 	IDs, Classes  []string
 	Attributes    []Attribute
 	PseudoClasses []PseudoClass
@@ -45,12 +51,14 @@ func NewCompound(p Parts) Compound {
 	}
 	if p.Type != "" {
 		c.setType(p.Type)
+		c.everywhere = p.Everywhere
 	}
 
 	return c
 }
 
 func (c *Compound) setType(name string) {
+	c.asked = name
 	name = ASCIILower(name)
 
 	tag, known := dom.TagNamed(name)
@@ -112,13 +120,30 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 	return true
 }
 
+// asksFor reports whether e is of the element name c asks for, whatever the case the sheet writes
+// it in, but on an element of HTML in an XML document. An element of another namespace has the
+// name in any case, as Chrome has it in a page of HTML; ember does not tell one of an XML
+// document, whose case would count.
+func (c *Compound) asksFor(e *dom.Node) bool {
+	tag := e.Tag()
+	switch {
+	case c.tag == dom.TextTag:
+		return true
+	case tag != dom.Unknown:
+		return c.tag == tag
+	case dom.InXHTML(e):
+		return c.tag == dom.Unknown && c.asked == e.TagName()
+	case e.ExactNames():
+		return (c.everywhere || c.tag == dom.Unknown) && c.Type() == ASCIILower(e.TagName())
+	}
+
+	return c.tag == dom.Unknown && c.name == e.TagName()
+}
+
 // Names reports whether e has c's type, ids, classes and attributes: all
 // of c but its pseudo-classes, so what no state of e changes.
 func Names(c *Compound, e *dom.Node) bool {
-	if c.nesting || c.tag != dom.TextTag && c.tag != e.Tag() {
-		return false
-	}
-	if c.tag == dom.Unknown && c.name != e.TagName() {
+	if c.nesting || !c.asksFor(e) {
 		return false
 	}
 	for _, id := range c.ids {

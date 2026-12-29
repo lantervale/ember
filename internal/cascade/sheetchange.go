@@ -31,7 +31,7 @@ func (k *keys) add(c selectors.Compound) bool {
 		k.classes = marked(k.classes, c.Classes()[0])
 	case selectors.TagOf(&c) != dom.TextTag:
 		k.tags = marked(k.tags, selectors.TagOf(&c))
-	case len(c.Attributes()) > 0:
+	case len(c.Attributes()) > 0 && !selectors.IsEverywhere(c.Attributes()[0]):
 		k.attributes = marked(k.attributes, c.Attributes()[0].Name())
 	case isRoot(c):
 		k.root = true
@@ -117,6 +117,9 @@ func named(c selectors.Compound) bool {
 
 // of reports whether n has one of k.
 func (k *keys) of(n *dom.Node) bool {
+	if named, foreign := dom.TagByName(n); foreign && k.tags[named] {
+		return true
+	}
 	if k.tags[n.Tag()] || n.ID() != "" && k.ids[n.ID()] || k.root && dom.ParentOf(n) == nil {
 		return true
 	}

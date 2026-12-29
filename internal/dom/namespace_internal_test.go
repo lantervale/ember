@@ -36,16 +36,16 @@ func TestAnAttributeWithANamespaceMarksItsElement(t *testing.T) {
 		do   func()
 		keys []string
 	}{
-		{"set", func() { SetAttrNS(n, namespaceXLink, "xlink:href", "1") }, []string{"[xlink:href"}},
+		{"set", func() { SetAttrNS(n, namespaceXLink, "xlink:href", "1") }, []string{"[xlink:href", "[href"}},
 		{"set again", func() { SetAttrNS(n, namespaceXLink, "xlink:href", "1") }, nil},
-		{"another value", func() { SetAttrNS(n, namespaceXLink, "xlink:href", "2") }, []string{"[xlink:href"}},
-		{"by its name", func() { n.SetAttr("xlink:href", "3") }, []string{"[xlink:href"}},
+		{"another value", func() { SetAttrNS(n, namespaceXLink, "xlink:href", "2") }, []string{"[xlink:href", "[href"}},
+		{"by its name", func() { n.SetAttr("xlink:href", "3") }, []string{"[xlink:href", "[href"}},
 		{
 			"another prefix",
 			func() { ReplaceAttrNS(n, namespaceXLink, "l:href", "3") },
-			[]string{"[xlink:href", "[l:href"},
+			[]string{"[xlink:href", "[href", "[l:href"},
 		},
-		{"taken away", func() { RemoveAttrNS(n, namespaceXLink, "href") }, []string{"[l:href"}},
+		{"taken away", func() { RemoveAttrNS(n, namespaceXLink, "href") }, []string{"[l:href", "[href"}},
 		{"not there", func() { RemoveAttrNS(n, namespaceXLink, "href") }, nil},
 	} {
 		clean(n)

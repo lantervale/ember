@@ -143,11 +143,11 @@ const (
 )
 
 // bucketAttribute is the name of c's first attribute selector, empty when
-// c has none or when the first is id, class or style, which too many
-// elements have for a bucket to narrow anything.
+// c has none, when the first asks for any namespace, or when it is id, class
+// or style, which too many elements have for a bucket to narrow anything.
 func bucketAttribute(c *selectors.Compound) string {
 	attrs := selectors.Attributes(c)
-	if len(attrs) == 0 {
+	if len(attrs) == 0 || selectors.IsEverywhere(attrs[0]) {
 		return ""
 	}
 	switch name := attrs[0].Name(); name {
@@ -173,6 +173,9 @@ func asksRoot(c *selectors.Compound) bool {
 // may reports whether some selector of b can match e, by its bucket.
 func (b *buckets) may(e *dom.Node) bool {
 	if len(b.any) > 0 || len(b.byTag[e.Tag()]) > 0 {
+		return true
+	}
+	if named, foreign := dom.TagByName(e); foreign && len(b.byTag[named]) > 0 {
 		return true
 	}
 	if dom.ParentOf(e) == nil && len(b.root) > 0 {
@@ -763,6 +766,9 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 		}
 	}
 	m.try(s, x.byTag[e.Tag()], e, off)
+	if named, foreign := dom.TagByName(e); foreign {
+		m.try(s, x.byTag[named], e, off)
+	}
 	if dom.ParentOf(e) == nil {
 		m.try(s, x.root, e, off)
 	}
