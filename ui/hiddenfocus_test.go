@@ -96,3 +96,17 @@ func TestOneThatFadesKeepsTheFocusUntilItIsHidden(t *testing.T) {
 	l.w.RunFrames(20)
 	assert.Equal(t, "-", l.state(), "at its end")
 }
+
+func TestAListThatScrollsLosesTheFocusOnceItIsHidden(t *testing.T) {
+	for _, fade := range []string{"", "transition: visibility 100ms; "} {
+		list := aList(css.Style(fade), tallText())
+		l := listed(true, list)
+		assert.Equal(t, "list", l.pressed("Tab"))
+
+		css.SetStyle(list, fade+"visibility: hidden")
+		l.w.RunFrames(20)
+
+		assert.Equal(t, "-", l.state(), "%q", fade)
+		assert.Equal(t, "before, after", l.pressed("Tab Tab"), "%q", fade)
+	}
+}

@@ -20,12 +20,12 @@ func (d *Document) scrollStop(n *Node) bool {
 	}
 	b := d.tree.Of[n]
 
-	return b != nil && b.Kind == box.Element && hasWidth(n) && scrollsFurther(b)
+	return b != nil && b.Kind == box.Element && canHoldFocus(n) && scrollsFurther(b)
 }
 
-// scrollsFurther reports whether b is seen, and holds more than it shows a way its user scrolls it.
+// scrollsFurther reports whether b holds more than it shows a way its user scrolls it.
 func scrollsFurther(b *box.Box) bool {
-	if b.Style == nil || !b.Style.Visible {
+	if b.Style == nil {
 		return false
 	}
 	across, down := scrolls(b.Style.Overflow.Width), scrolls(b.Style.Overflow.Height)
