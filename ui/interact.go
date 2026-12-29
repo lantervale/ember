@@ -1682,6 +1682,8 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	if child := frameOf(n); child != nil && child.framed != nil {
 		return
 	}
+	d.keysUp(c, f, n)
+	n = d.focused()
 	m := d.machine(n)
 	if t := textOf(m); t != nil && n != nil {
 		f.CaptureKeyboard()
@@ -1759,7 +1761,7 @@ func (d *Document) typedIn(n *Node, f inputfeed.Feed, in *input.State) bool {
 	if s, ok := d.machine(n).(*control.Select); ok && !d.commandHeld(f) {
 		d.selectType(n, s, in.Text())
 	}
-	if n != nil && (isGrid(n) || isListbox(n)) && !d.commandHeld(f) && !d.heardKeys(n) {
+	if n != nil && (isGrid(n) || isListbox(n)) && !d.commandHeld(f) && !d.heardKeys(n, EventKey) {
 		d.typedPick(n, in.Text())
 	}
 	return false
@@ -1981,6 +1983,7 @@ func (d *Document) keyPressed(f inputfeed.Feed, n *Node, k input.Key, text strin
 		Alt:     f.RawDown(int(input.KeyAlt)),
 		Control: f.RawDown(int(input.KeyControl)),
 		Super:   f.RawDown(int(input.KeySuper)),
+		Repeat:  f.RawRepeated(int(k)) && !f.RawPressed(int(k)),
 	}
 	e.Command = e.Control
 	if d.platform == textedit.Mac {
@@ -2138,13 +2141,19 @@ func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *contro
 	if c != nil {
 		w = c.World()
 	}
-	if w == nil || !d.heardKeys(n) {
+	if w == nil || !d.heardKeys(n, EventKey) {
 		return prevented, typed, true
 	}
 	f := inputfeed.Of(in)
 	text := string(typed)
 	for k := input.Key(0); k <= input.KeyMenu; k++ {
-		if modifier(k) || !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
+		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
+			continue
+		}
+		if modifier(k) {
+			if d.keysFirst {
+				d.dispatch(w, d.keyPressed(f, n, k, ""))
+			}
 			continue
 		}
 		e := d.keyPressed(f, n, k, text)
@@ -2162,14 +2171,14 @@ func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *contro
 	return prevented, typed, true
 }
 
-// heardKeys reports whether a key on n reaches an OnKey: of n, of an
-// ancestor, or of the Document round d from its iframe up.
-func (d *Document) heardKeys(n *Node) bool {
-	if heardUp(n, EventKey) {
+// heardKeys reports whether a key on n, that goes down (EventKey) or comes up (EventKeyUp),
+// reaches a callback: of n, of an ancestor, or of the Document round d from its iframe up.
+func (d *Document) heardKeys(n *Node, t EventType) bool {
+	if heardUp(n, t) {
 		return true
 	}
 	f := d.framed
-	return f != nil && f.host.heardKeys(f.n)
+	return f != nil && f.host.heardKeys(f.n, t)
 }
 
 // heardUp reports whether n or an ancestor has a handler for t, the document node of a page
