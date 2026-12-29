@@ -18,7 +18,7 @@ const focusSheet = `
 	.gone { display: none; }
 	.thin { width: 0; padding: 0; border: 0; }
 	.pushed { margin-top: 35px; }
-	.port { overflow: auto; height: 70px; }
+	.port { overflow: hidden; height: 70px; }
 	.float { float: right; }
 	.turned { transform: translate(90px, 12px); }
 `
@@ -63,7 +63,7 @@ func TestATextChangeAsksForNoPlaceOfWhatTakesTheFocus(t *testing.T) {
 	require.True(t, d.focus.Set(one, true))
 	require.True(t, d.focusTowards(geom.V2(0, 1)))
 	assert.Same(t, two, d.focused())
-	assert.Equal(t, d.BorderBox(two), targets[1].Rect)
+	assert.Equal(t, d.BorderBox(two), d.targets[d.flip][1].Rect)
 }
 
 func TestAMoveTowardsASideGoesWhereEveryPlaceKnownWouldSendIt(t *testing.T) {

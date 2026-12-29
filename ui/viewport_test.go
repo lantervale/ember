@@ -269,6 +269,8 @@ func TestFocusAndScrollIntoViewRevealThroughTheViewport(t *testing.T) {
 	p.doc.Focus(p.top)
 	p.w.RunFrames(1)
 	p.key(input.KeyTab)
+	require.True(t, p.doc.Focused(p.list), "it scrolls, and holds nothing to stop at")
+	p.key(input.KeyTab)
 	require.True(t, p.doc.Focused(p.end))
 	b := p.doc.BorderBox(p.end)
 	assert.InDelta(t, 300, b.Y+b.H, 1e-3, "the button just shows at the viewport's bottom")
