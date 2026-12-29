@@ -157,6 +157,10 @@ func reaches(r geom.Rect, back geom.Transform2D, p geom.Vec2) bool {
 	}
 
 	q := pixelIn(back, p)
+	if upright := back.X.Y == 0 && back.Y.X == 0; upright {
+		return overlaps(spanOf(q), r)
+	}
+
 	box := cornersOf(r)
 	for _, axis := range [4]geom.Vec2{geom.V2(1, 0), geom.V2(0, 1), perp(q[1].Sub(q[0])), perp(q[3].Sub(q[0]))} {
 		a0, a1 := spread(axis, q[:])
