@@ -195,7 +195,8 @@ func (p *randomPage) play(report func(what string)) {
 		case "scroll":
 			ScrollTo(page, page.HTML(), geom.V2(0, s.by))
 		case "inner":
-			if strings.Contains(strings.Join(boxes[at].styles, ""), "overflow") {
+			shown := page.scroller(nodes[at]) != nil
+			if shown && strings.Contains(strings.Join(boxes[at].styles, ""), "overflow") {
 				ScrollTo(page, nodes[at], geom.V2(0, float32(int(s.by)%40)))
 			}
 		case "change":
