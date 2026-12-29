@@ -107,9 +107,11 @@ func TestALostCallbackIsPushedOnceTheQueueIsEmpty(t *testing.T) {
 		timeout: time.Minute,
 		now:     clock.time,
 		pause:   clock.pause,
-		push: func(left time.Duration) {
+		push: func(left time.Duration) bool {
 			pushes = append(pushes, left)
 			came = true
+
+			return true
 		},
 	}
 
@@ -117,14 +119,33 @@ func TestALostCallbackIsPushedOnceTheQueueIsEmpty(t *testing.T) {
 	assert.Equal(t, []time.Duration{57 * time.Second}, pushes)
 }
 
+func TestAPushThatBringsNothingIsSaid(t *testing.T) {
+	for back, want := range map[bool]string{
+		true:  "came back without it",
+		false: "did not come back",
+	} {
+		clock := &ticking{step: time.Minute}
+		w := readWait{
+			what:    "read back",
+			done:    func() bool { return false },
+			poll:    func() bool { return true },
+			said:    func() string { return "" },
+			timeout: time.Minute,
+			now:     clock.time,
+			pause:   clock.pause,
+			push:    func(time.Duration) bool { return back },
+		}
+
+		assert.ErrorContains(t, w.await(), want)
+	}
+}
+
 func TestAPushThatHangsEndsWithTheWait(t *testing.T) {
 	hangs := make(chan struct{})
 	defer close(hangs)
 
-	began := time.Now()
-	within(20*time.Millisecond, func() { <-hangs })
-
-	assert.Less(t, time.Since(began), 5*time.Second)
+	assert.False(t, within(20*time.Millisecond, func() { <-hangs }))
+	assert.True(t, within(time.Minute, func() {}))
 }
 
 func TestNoTimeoutWaitsWithoutBound(t *testing.T) {

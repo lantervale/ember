@@ -52,13 +52,13 @@ type readWait struct {
 	pause   func()
 	// push, where it is set, waits for the device in the library, for a callback that no poll
 	// brings though the queue is empty: a software GPU loses it so (#1337). It may take what is
-	// left of the wait.
-	push func(left time.Duration)
+	// left of the wait, and reports whether the library came back.
+	push func(left time.Duration) bool
 }
 
 func (w readWait) await() error {
 	start := w.now()
-	pushed := false
+	pushed, back := false, false
 	for {
 		queueEmpty := w.poll()
 		if w.done() {
@@ -66,11 +66,11 @@ func (w readWait) await() error {
 		}
 		spent := w.now().Sub(start)
 		if w.timeout > 0 && spent >= w.timeout {
-			return w.gaveNoAnswer(queueEmpty)
+			return w.gaveNoAnswer(queueEmpty, pushed, back)
 		}
 		if queueEmpty && !pushed && w.push != nil {
 			pushed = true
-			w.push(w.timeout - spent)
+			back = w.push(w.timeout - spent)
 
 			continue
 		}
@@ -79,8 +79,9 @@ func (w readWait) await() error {
 }
 
 // within runs work on a goroutine of its own and waits for it, for as long as limit (0: without
-// end): the library's own wait has none, and stood once for half an hour.
-func within(limit time.Duration, work func()) {
+// end): the library's own wait has none, and stood once for half an hour. It reports whether
+// work ended.
+func within(limit time.Duration, work func()) bool {
 	finished := make(chan struct{})
 	go func() {
 		defer close(finished)
@@ -89,18 +90,27 @@ func within(limit time.Duration, work func()) {
 
 	if limit <= 0 {
 		<-finished
-		return
+
+		return true
 	}
 	select {
 	case <-finished:
+		return true
 	case <-time.After(limit):
+		return false
 	}
 }
 
-func (w readWait) gaveNoAnswer(queueEmpty bool) error {
+func (w readWait) gaveNoAnswer(queueEmpty, pushed, back bool) error {
 	queue := "the queue still had work"
 	if queueEmpty {
 		queue = "the queue was empty"
+	}
+	switch {
+	case pushed && back:
+		queue += ", the library's own wait came back without it"
+	case pushed:
+		queue += ", the library's own wait did not come back"
 	}
 	reported := w.said()
 	if reported == "" {
