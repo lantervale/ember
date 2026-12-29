@@ -33,6 +33,8 @@ const numberingSheet = `
 	.quote::before { content: open-quote; }
 	.quote::after { content: close-quote; }
 	.opens::before { content: no-open-quote; }
+	.flat { display: block; }
+	.plain::before { content: "plain"; }
 	.marked::marker { content: "[" counter(part) "]"; }
 	.wide { width: 90px; padding: 3px; }
 	.nth > :nth-child(3) { counter-increment: part 5; }
@@ -226,24 +228,100 @@ func TestWhatNumbersNothingHasThePageNotNumberedAgain(t *testing.T) {
 
 	suggestion := dom.NewElement(dom.Div)
 	suggestion.Append(dom.NewText("suggestion"), dom.NewElement(dom.Span))
-	for name, test := range map[string]struct {
+	for _, test := range []struct {
+		name   string
 		change func()
 		again  bool
 	}{
-		"a text":               {func() { word.SetText("words") }, false},
-		"a menu as wide":       {func() { menu.AddClass("wide") }, false},
-		"the list as wide":     {func() { list.AddClass("wide") }, false},
-		"a suggestion in":      {func() { menu.Append(suggestion) }, false},
-		"beside the list":      {func() { root.InsertBefore(dom.NewElement(dom.Span), list) }, false},
-		"an item more":         {func() { list.Append(dom.NewElement(dom.Li)) }, true},
-		"the list in the menu": {func() { menu.Append(list) }, true},
-		"another start":        {func() { list.SetAttr("start", list.TagName()+"5") }, true},
+		{"a text", func() { word.SetText("words") }, false},
+		{"a menu as wide", func() { menu.AddClass("wide") }, false},
+		{"the list as wide", func() { list.AddClass("wide") }, false},
+		{"a suggestion in", func() { menu.Append(suggestion) }, false},
+		{"beside the list", func() { root.InsertBefore(dom.NewElement(dom.Span), list) }, false},
+		{"an item more", func() { list.Append(dom.NewElement(dom.Li)) }, true},
+		{"the list in the menu", func() { menu.Append(list) }, true},
+		{"another start", func() { list.SetAttr("start", list.TagName()+"5") }, true},
 	} {
 		before := tr.Numberings()
 
 		test.change()
 		tr.Compute(root, sheets)
 
-		assert.Equal(t, test.again, tr.Numberings() > before, name)
+		assert.Equal(t, test.again, tr.Numberings() > before, test.name)
+	}
+}
+
+// TestOneChangeHasThePageNumberedAgain makes a single change of a page at rest, of each kind
+// that the numbering reads, and holds it to a fresh page.
+func TestOneChangeHasThePageNumberedAgain(t *testing.T) {
+	sheets := numberingSheets(t)
+	classed := func(tag dom.Tag, classes ...string) *dom.Node {
+		n := dom.NewElement(tag)
+		for _, class := range classes {
+			n.AddClass(class)
+		}
+		n.Append(dom.NewText("word"))
+
+		return n
+	}
+
+	for name, test := range map[string]struct {
+		page   func() (page []*dom.Node, changed *dom.Node)
+		change func(n *dom.Node)
+	}{
+		"a list style": {
+			func() ([]*dom.Node, *dom.Node) {
+				item := classed(dom.Div, "item")
+				return []*dom.Node{item}, item
+			},
+			func(n *dom.Node) { n.AddClass("roman") },
+		},
+		"a style that contains": {
+			func() ([]*dom.Node, *dom.Node) {
+				part := classed(dom.Div)
+				part.Append(classed(dom.Div, "step"))
+				return []*dom.Node{classed(dom.Div, "reset"), part, classed(dom.Div, "before")}, part
+			},
+			func(n *dom.Node) { n.AddClass("apart") },
+		},
+		"a generated box that shows a number no more": {
+			func() ([]*dom.Node, *dom.Node) {
+				n := classed(dom.Div, "opens")
+				return []*dom.Node{n, classed(dom.Div, "quote")}, n
+			},
+			func(n *dom.Node) { n.AddClass("plain") },
+		},
+		"a summary put in first": {
+			func() ([]*dom.Node, *dom.Node) {
+				details := classed(dom.Details)
+				details.SetAttr("open", "")
+				details.Append(classed(dom.Div, "step", "before"), classed(dom.Summary, "flat", "step", "before"))
+				return []*dom.Node{details}, details
+			},
+			func(n *dom.Node) { n.InsertBefore(classed(dom.Summary, "flat"), n.Children()[0]) },
+		},
+		"a part that hides": {
+			func() ([]*dom.Node, *dom.Node) {
+				part := classed(dom.Div)
+				part.Append(classed(dom.Div, "step"))
+				return []*dom.Node{part, classed(dom.Div, "before")}, part
+			},
+			func(n *dom.Node) { n.AddClass("gone") },
+		},
+	} {
+		root := dom.NewElement(dom.HTML)
+		page, changed := test.page()
+		root.Append(page...)
+		tr := cascade.NewUsualTransitions()
+		tr.Compute(root, sheets)
+		was := numbersOf(root)
+
+		test.change(changed)
+		tr.Compute(root, sheets)
+
+		fresh := copied(root)
+		cascade.NewUsualTransitions().Compute(fresh, sheets)
+		assert.Equal(t, numbersOf(fresh), numbersOf(root), name)
+		assert.NotEqual(t, was, numbersOf(root), name)
 	}
 }
