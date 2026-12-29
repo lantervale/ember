@@ -1705,6 +1705,8 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	if child := frameOf(n); child != nil && child.framed != nil {
 		return
 	}
+	d.keysUp(c, f, n)
+	n = d.focused()
 	m := d.machine(n)
 	if t := textOf(m); t != nil && n != nil {
 		f.CaptureKeyboard()
@@ -1720,7 +1722,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	}
 	var taken keySet
 	defer d.keysLeft(in, n, &taken)
-	prevented := d.heardFirst(c, f, in, n, &taken)
+	prevented, typed := d.heardFirst(c, f, in, n, &taken)
 	pressed = func(k input.Key) bool {
 		return !prevented.has(k) && (f.RawPressed(int(k)) || f.RawRepeated(int(k)))
 	}
@@ -1735,7 +1737,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	}
 	if n != nil && menuBoxOf(n) != nil && isMenuItem(n) {
 		f.CaptureKeys(navKeys...)
-		for _, r := range in.Text() {
+		for _, r := range typed {
 			d.menuType(n, r)
 			n = d.focused()
 		}
@@ -1749,7 +1751,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 		d.tab(f.RawDown(int(input.KeyShift)))
 		return
 	}
-	if d.typedIn(n, f, in) {
+	if d.typedIn(n, f, typed) {
 		return
 	}
 	d.keyIntents(f, n, m, pressed, &taken)
@@ -1775,15 +1777,15 @@ func (d *Document) keyIntents(f inputfeed.Feed, n *Node, m any, pressed func(inp
 // typedIn hands the focused n what was typed: a select finds an option
 // by it, a grid a row and a listbox an option, unless an OnKey round it
 // hears the keys: the letters are then the program's. It reports a grid with a shortcut held, which leaves the keys.
-func (d *Document) typedIn(n *Node, f inputfeed.Feed, in *input.State) bool {
+func (d *Document) typedIn(n *Node, f inputfeed.Feed, typed []rune) bool {
 	if n != nil && isGrid(n) && (f.RawDown(int(input.KeySuper)) || f.RawDown(int(input.KeyControl))) {
 		return true
 	}
 	if s, ok := d.machine(n).(*control.Select); ok && !d.commandHeld(f) {
-		d.selectType(n, s, in.Text())
+		d.selectType(n, s, typed)
 	}
-	if n != nil && (isGrid(n) || isListbox(n)) && !d.commandHeld(f) && !d.heardKeys(n) {
-		d.typedPick(n, in.Text())
+	if n != nil && (isGrid(n) || isListbox(n)) && !d.commandHeld(f) && !d.heardKeys(n, EventKey) {
+		d.typedPick(n, typed)
 	}
 	return false
 }
@@ -2008,6 +2010,7 @@ func (d *Document) keyPressed(f inputfeed.Feed, n *Node, k input.Key, text strin
 		Alt:     f.RawDown(int(input.KeyAlt)),
 		Control: f.RawDown(int(input.KeyControl)),
 		Super:   f.RawDown(int(input.KeySuper)),
+		Repeat:  f.RawRepeated(int(k)) && !f.RawPressed(int(k)),
 	}
 	e.Command = e.Control
 	if d.platform == textedit.Mac {
@@ -2189,13 +2192,19 @@ func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *contro
 	if c != nil {
 		w = c.World()
 	}
-	if w == nil || !d.heardKeys(n) {
+	if w == nil || !d.heardKeys(n, EventKey) {
 		return prevented, typed, true
 	}
 	f := inputfeed.Of(in)
 	text := string(typed)
 	for k := input.Key(0); k <= input.KeyMenu; k++ {
-		if modifier(k) || !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
+		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
+			continue
+		}
+		if modifier(k) {
+			if d.keysFirst {
+				d.dispatch(w, d.keyPressed(f, n, k, ""))
+			}
 			continue
 		}
 		e := d.keyPressed(f, n, k, text)
@@ -2213,14 +2222,14 @@ func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *contro
 	return prevented, typed, true
 }
 
-// heardKeys reports whether a key on n reaches an OnKey: of n, of an
-// ancestor, or of the Document round d from its iframe up.
-func (d *Document) heardKeys(n *Node) bool {
-	if heardUp(n, EventKey) {
+// heardKeys reports whether a key on n, that goes down (EventKey) or comes up (EventKeyUp),
+// reaches a callback: of n, of an ancestor, or of the Document round d from its iframe up.
+func (d *Document) heardKeys(n *Node, t EventType) bool {
+	if heardUp(n, t) {
 		return true
 	}
 	f := d.framed
-	return f != nil && f.host.heardKeys(f.n)
+	return f != nil && f.host.heardKeys(f.n, t)
 }
 
 // heardUp reports whether n or an ancestor has a handler for t, the document node of a page
