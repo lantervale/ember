@@ -81,29 +81,29 @@ func TestAnSvgThatHoldsNothingIsDrawnFromItsMarkup(t *testing.T) {
 }
 
 func TestAChangeInAnSvgHasItDrawnAgain(t *testing.T) {
-	word := dom.NewText("one")
-	path := shape("path", "d", "M0 0")
-	group := holding(shape("g"), path, holding(shape("text"), word))
-	svg := holding(shape("svg"), group)
-	page := holding(dom.NewElement(dom.Div), svg)
+	type picture struct{ svg, group, path, word *dom.Node }
 
-	for name, change := range map[string]func(){
-		"an attribute":   func() { path.SetAttr("d", "M1 1") },
-		"a class":        func() { path.AddClass("on") },
-		"a text":         func() { word.SetText("two") },
-		"a child more":   func() { group.Append(shape("rect")) },
-		"a child less":   func() { path.Remove() },
-		"one of its own": func() { svg.Append(shape("line")) },
+	for name, change := range map[string]func(p picture){
+		"an attribute":   func(p picture) { p.path.SetAttr("d", "M1 1") },
+		"a class":        func(p picture) { p.path.AddClass("on") },
+		"a text":         func(p picture) { p.word.SetText("two") },
+		"a child more":   func(p picture) { p.group.Append(shape("rect")) },
+		"a child less":   func(p picture) { p.path.Remove() },
+		"one of its own": func(p picture) { p.svg.Append(shape("line")) },
 	} {
-		before := drawnFrom(t, svg)
-		for _, n := range []*dom.Node{page, svg} {
+		p := picture{word: dom.NewText("one"), path: shape("path", "d", "M0 0")}
+		p.group = holding(shape("g"), p.path, holding(shape("text"), p.word))
+		p.svg = holding(shape("svg"), p.group)
+		page := holding(dom.NewElement(dom.Div), p.svg)
+		before := drawnFrom(t, p.svg)
+		for _, n := range []*dom.Node{page, p.svg} {
 			dom.Data(n).Dirty = 0
 		}
 
-		change()
+		change(p)
 
-		assert.NotEqual(t, before, drawnFrom(t, svg), name)
-		assert.NotZero(t, dom.Data(svg).Dirty&dom.DirtyLayout, name)
+		assert.NotEqual(t, before, drawnFrom(t, p.svg), name)
+		assert.NotZero(t, dom.Data(p.svg).Dirty&dom.DirtyLayout, name)
 		assert.NotZero(t, dom.Data(page).Dirty&dom.DirtyDescendant, name)
 	}
 }
@@ -186,6 +186,23 @@ func TestAnSvgIsDrawnAgainWhenWhatItBorrowedChanges(t *testing.T) {
 	}
 }
 
+// A hidden icon is not drawn, and asks for no layout at each change of its symbol.
+func TestAnSvgThatIsNotDrawnIsToldOnceThatItsSymbolChanged(t *testing.T) {
+	p := newIcons()
+	drawnFrom(t, p.icon)
+	path := dom.FirstChild(p.symbol)
+
+	path.SetAttr("d", "M1 1")
+	assert.True(t, p.again(t))
+
+	path.SetAttr("d", "M2 2")
+	assert.False(t, p.again(t))
+	assert.Contains(t, drawnFrom(t, p.icon), "M2 2", "what it is now, once it is drawn")
+
+	path.SetAttr("d", "M3 3")
+	assert.True(t, p.again(t))
+}
+
 func TestAnSvgIsDrawnAgainOnceWhatItRefersToComes(t *testing.T) {
 	icon := holding(shape("svg"), shape("use", "href", "#bell"))
 	page := holding(dom.NewElement(dom.HTML), icon)
@@ -262,4 +279,21 @@ func TestAnSvgThatBorrowsMovesToAnotherPage(t *testing.T) {
 		assert.True(t, moved.again(t), "it follows the page it is in")
 		assert.Contains(t, drawnFrom(t, one.icon), "M7 7")
 	}
+}
+
+// What holds an icon goes to another page, as a body put in a new html, and the old page is
+// followed no more: the icon, not touched itself, takes the new page's symbols and follows them.
+func TestAnSvgFollowsThePageThatWhatHoldsItMovedTo(t *testing.T) {
+	old, page := newIcons(), newIcons()
+	page.symbol.AddClass("other")
+	require.NotContains(t, drawnFrom(t, old.icon), "other")
+
+	page.page.Append(old.icon.Parent())
+
+	assert.Contains(t, drawnFrom(t, old.icon), `class="other"`)
+	moved := icons{page: page.page, icon: old.icon}
+	require.False(t, moved.again(t))
+	dom.FirstChild(page.symbol).SetAttr("d", "M7 7")
+	assert.True(t, moved.again(t))
+	assert.Contains(t, drawnFrom(t, old.icon), "M7 7")
 }

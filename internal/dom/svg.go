@@ -42,7 +42,7 @@ func Picture(n *Node) (string, bool) {
 
 	n.pipe.keepsPicture(true)
 	kept := n.pipe.rare.picture
-	if kept.url == "" || kept.ink != ink {
+	if kept.url == "" || kept.ink != ink || n.borrowsElsewhere() {
 		kept.url = "data:image/svg+xml," + url.PathEscape(n.svg(ink))
 		kept.ink = ink
 	}

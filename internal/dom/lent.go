@@ -62,8 +62,10 @@ func lendingOf(root *Node) *lending {
 }
 
 func (l *lending) identify(n *Node) {
-	if id := n.ID(); id != "" && l.ids[id] == nil {
-		l.ids[id] = n
+	if n.idHash != 0 {
+		if id := n.ID(); l.ids[id] == nil {
+			l.ids[id] = n
+		}
 	}
 	for c := range ChildrenOf(n) {
 		if !c.IsText() {
@@ -97,6 +99,14 @@ func (n *Node) lent() string {
 	}
 
 	return n.borrow(l, own)
+}
+
+// borrowsElsewhere reports whether the picture of the svg n was written under another root
+// than it stands under now: what holds it moved, which marks nothing on n itself.
+func (n *Node) borrowsElsewhere() bool {
+	drawn := n.pipe.rare.picture.drawing
+
+	return drawn != nil && drawn.listedBy != nil && drawn.listedBy != n.top()
 }
 
 // borrow writes what refs and what they lead to stand for elsewhere in the page.
@@ -187,6 +197,9 @@ func FollowLent(n *Node) {
 			return true
 		}
 		if drawn.isOutdated(l) {
+			// It is told once: what it borrows is asked again when it is drawn, which for
+			// one that is hidden may be never.
+			drawn.borrowed = nil
 			b.unpictured()
 			b.pipe.Dirty |= DirtyLayout
 			MarkAbove(b)
