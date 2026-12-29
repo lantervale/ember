@@ -200,3 +200,26 @@ func TestAnOptionRenamedLaterIsOfferedByItsNewName(t *testing.T) {
 		})
 	}
 }
+
+// Chrome 158 leaves such a pop-up without a choice until an option comes or goes.
+func TestAPopUpLeftWithNoneChosenKeepsNoneWhileItsOptionsStay(t *testing.T) {
+	for name, c := range map[string]struct {
+		change func(c *choosing)
+		want   string
+	}{
+		"one is renamed":  {func(c *choosing) { c.options[1].SetText("two") }, ""},
+		"one is disabled": {func(c *choosing) { c.options[1].SetAttr("disabled", "") }, ""},
+		"one comes":       {func(c *choosing) { c.choice.Append(html.Option(ui.Text("4"))) }, "1"},
+		"one goes":        {func(c *choosing) { c.options[1].Remove() }, "1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			chooser := choosingOf()
+			chooser.doc.SetSelected(chooser.choice, -1)
+			assert.Empty(t, chooser.chosen())
+
+			c.change(chooser)
+
+			assert.Equal(t, c.want, chooser.chosen())
+		})
+	}
+}
