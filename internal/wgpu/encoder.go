@@ -157,6 +157,7 @@ func (p *Pass) End() {
 func (e *Encoder) Submit() {
 	cmd := C.e_wgpuCommandEncoderFinish(e.h, nil)
 	C.e_wgpuQueueSubmit(e.d.q, 1, &cmd) //nolint:gocritic // cgo's own pointer check on &cmd, not this line
+	e.d.frames.sent()
 	C.e_wgpuCommandBufferRelease(cmd)
 	C.e_wgpuCommandEncoderRelease(e.h)
 }
@@ -237,6 +238,10 @@ func (d *Device) Poll() {
 	C.e_wgpuDevicePoll(d.h, 1, nil)
 	C.e_wgpuInstanceProcessEvents(d.inst.h)
 }
+
+// BeginFrame begins a frame, once fewer than framesUnderWay are with the GPU: it waits for the
+// oldest there, so that frames never queue where the GPU falls behind.
+func (d *Device) BeginFrame() { d.frames.begin() }
 
 // pollOnce polls the device without waiting, runs the callbacks that are
 // due, and says whether the queue is empty.
