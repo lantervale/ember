@@ -212,8 +212,9 @@ func changeTop(page *ui.Node, by *rand.Rand) string {
 
 // TestAnAnimationStartsAgainUnderAnotherHTML holds a body taken out with its html, and put in
 // another, against a page made so at that moment: what ran in it has started anew.
+// The steps keep the last digits of two clocks out of it.
 func TestAnAnimationStartsAgainUnderAnotherHTML(t *testing.T) {
-	moving := css.CSS(`@keyframes fade { from { opacity: 0 } to { opacity: 1 } } p { animation: fade 10s linear }`)
+	moving := css.CSS(`@keyframes fade { from { opacity: 0 } to { opacity: 1 } } p { animation: fade 10s steps(100) }`)
 	page := documentNode(classed("html", "", classed("body", "", paragraphs()...)))
 	d := pageDocument(page, moving)
 	run := running(d)

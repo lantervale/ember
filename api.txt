@@ -6946,6 +6946,7 @@ ui: func On[F Handler](n *Node, t EventType, fn F) func()
 ui: func Open() Arg
 ui: func Option() Arg
 ui: func OverlayScrollbars() DocumentOption
+ui: func Page(document *Node) DocumentOption
 ui: func PictureOf(n *Node) (string, bool)
 ui: func Placeholder(text string) Arg
 ui: func Preferences(prefs *platform.Preferences) DocumentOption
