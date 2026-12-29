@@ -23,6 +23,6 @@ func DrawnElement(n *Node) bool { return n.tag != TextTag && !Undrawn(n) }
 func isUndrawnName(name string) bool { return slices.Contains(undrawnNames, name) }
 
 // Covers reports an element that shows something of its own in place of what it holds: a
-// canvas, a frame, or an svg, drawn from its markup. What it holds is in the tree, and has
+// canvas, a frame, or an svg, drawn as one picture. What it holds is in the tree, and has
 // no style and no box, as in an element never drawn.
 func Covers(n *Node) bool { return n.tag == Canvas || n.tag == Iframe || n.tag == Svg }

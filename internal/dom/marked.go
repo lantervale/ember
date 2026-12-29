@@ -18,6 +18,9 @@ const (
 func MarkAbove(n *Node) {
 	for c, p := n, n.parent; p != nil; c, p = p, p.parent {
 		p.markBelow(c)
+		if p.tag == Svg {
+			p.redrawn()
+		}
 	}
 }
 

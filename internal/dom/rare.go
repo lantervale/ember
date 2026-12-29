@@ -79,6 +79,10 @@ type picturePart struct {
 	// url is the address of the picture the markup makes in the colour ink.
 	url string
 	ink color.Color
+	// drawing is what an svg holds, as text, nil until it is asked for, and version counts
+	// the changes of it.
+	drawing *drawing
+	version uint64
 
 	// chosen is the picture an img shows in place of its src while
 	// choosing, of density device pixels a point, and source the source
@@ -108,6 +112,7 @@ type innerPart struct {
 	guarded        bool
 	root           bool
 	silentNames    bool
+	lending        *lending
 	counts, firsts bool
 }
 
