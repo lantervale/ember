@@ -1,0 +1,111 @@
+package ui
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/control"
+)
+
+// retyped is the control of the input n, whose type changed since was was made. One of the same
+// kind stays, with its text, caret, selection and undo: a password that is shown is still the
+// field it was. Another is made anew from n's attributes, and takes over what both kinds hold:
+// a tick, or a value, as HTML has it.
+func (d *Document) retyped(n *Node, was any) any {
+	now := newMachine(n)
+	line, wasLine := was.(*control.Text)
+	asked, isLine := now.(*control.Text)
+	if wasLine && isLine && line.Search() == asked.Search() {
+		line.Editor.Password = asked.Editor.Password
+
+		return line
+	}
+
+	d.leaveKind(n, was)
+	switch now := now.(type) {
+	case *control.Checkbox:
+		now.Checked = ticked(was, now.Checked)
+	case *control.Radio:
+		now.Checked = ticked(was, now.Checked)
+	case *control.Range:
+		if v, err := strconv.ParseFloat(valueLeftIn(was), 64); err == nil {
+			now.SetValue(v)
+		}
+	case *control.Number:
+		now.SetValue(valueLeftIn(was))
+		if _, reads := now.Number(); !reads {
+			now.SetValue("")
+		}
+	case *control.Text:
+		if editsValue(was) {
+			now.SetValue(valueLeftIn(was))
+		}
+	}
+
+	return now
+}
+
+// leaveKind ends what n shows and does as the kind of control was is.
+func (d *Document) leaveKind(n *Node, was any) {
+	if t := textOf(was); t != nil {
+		d.dropComposed(t)
+	}
+	if d.typing == n {
+		d.typing = nil
+	}
+	dom.SetState(n, dom.Checked, false)
+	dom.Data(n).SetShadow(nil)
+}
+
+// ticked reports whether m is, or answers what the markup says where m is nothing to tick.
+func ticked(m any, marked bool) bool {
+	switch m := m.(type) {
+	case *control.Checkbox:
+		return m.Checked
+	case *control.Radio:
+		return m.Checked
+	}
+
+	return marked
+}
+
+// editsValue reports whether the reader changes the value of m itself, not whether it is ticked.
+func editsValue(m any) bool {
+	_, slides := m.(*control.Range)
+
+	return slides || textOf(m) != nil
+}
+
+// valueLeftIn is the value that the reader left in m, "" for a control that holds none.
+func valueLeftIn(m any) string {
+	if slider, ok := m.(*control.Range); ok {
+		return strconv.FormatFloat(slider.Value, 'g', -1, 64)
+	}
+	if t := textOf(m); t != nil {
+		return strings.TrimSpace(t.Value())
+	}
+
+	return ""
+}
+
+func holdsColour(n *Node) bool {
+	if dom.TagOf(n) != dom.Input {
+		return false
+	}
+	kind, _ := n.Attr("type")
+
+	return strings.EqualFold(kind, "color")
+}
+
+var writtenColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+// colourIn is the colour that text says as HTML writes one, black where it says none.
+func colourIn(text string) string {
+	if !writtenColour.MatchString(text) {
+		return "#000000"
+	}
+
+	return strings.ToLower(text)
+}
