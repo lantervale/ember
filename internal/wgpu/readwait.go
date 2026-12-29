@@ -37,12 +37,13 @@ func readTimeoutFrom(env string) time.Duration {
 	return told
 }
 
-// readWait is a read-back's wait for the GPU: done says the map's callback
-// ran, poll polls the device once without blocking and says whether its
+// readWait is a wait for the GPU, a read-back's or a frame's: done says its
+// callback ran, poll polls the device once without blocking and says whether its
 // queue is empty, said is what the device reported since. The wait ends
-// when done, or after timeout (0: never) with an error naming the device's
-// state.
+// when done, or after timeout (0: never) with an error naming what was waited
+// for and the device's state.
 type readWait struct {
+	what    string
 	done    func() bool
 	poll    func() bool
 	said    func() string
@@ -76,7 +77,7 @@ func (w readWait) gaveNoAnswer(queueEmpty bool) error {
 	}
 
 	return fmt.Errorf(
-		"wgpu: read back: the GPU gave no answer in %s: %s, the map was still pending, %s",
-		w.timeout, queue, reported,
+		"wgpu: %s: the GPU gave no answer in %s: %s, its callback was still to come, %s",
+		w.what, w.timeout, queue, reported,
 	)
 }
