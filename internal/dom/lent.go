@@ -89,9 +89,10 @@ func (n *Node) lent() string {
 		return ""
 	}
 
-	l := lendingOf(n.top())
-	if !drawn.listed {
-		drawn.listed = true
+	root := n.top()
+	l := lendingOf(root)
+	if drawn.listedBy != root {
+		drawn.listedBy = root
 		l.borrowers = append(l.borrowers, n)
 	}
 
@@ -176,8 +177,11 @@ func FollowLent(n *Node) {
 	l.followed = now
 	l.borrowers = slices.DeleteFunc(l.borrowers, func(b *Node) bool {
 		drawn := b.drawing()
+		if drawn.listedBy != root {
+			return true
+		}
 		if b.top() != root || b.count == 0 {
-			drawn.listed = false
+			drawn.listedBy = nil
 			b.unpictured()
 
 			return true

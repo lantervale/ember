@@ -237,3 +237,29 @@ func TestOfTwoElementsOfAnIDThePagesFirstIsTaken(t *testing.T) {
 
 	assert.True(t, strings.HasPrefix(drawn, `<defs><linearGradient id="a" class="first">`), drawn)
 }
+
+// An icon goes to another page, whose symbols it follows from then on, and back.
+func TestAnSvgThatBorrowsMovesToAnotherPage(t *testing.T) {
+	one, two := newIcons(), newIcons()
+	two.symbol.AddClass("other")
+	require.NotContains(t, drawnFrom(t, one.icon), "other")
+
+	for _, there := range []struct {
+		page, home icons
+		want       string
+	}{
+		{two, one, `class="other"`},
+		{one, two, `id="bell"`},
+	} {
+		there.page.page.Append(one.icon)
+		dom.FollowLent(there.page.page)
+		assert.Contains(t, drawnFrom(t, one.icon), there.want)
+		dom.FollowLent(there.home.page)
+
+		moved := icons{page: there.page.page, icon: one.icon}
+		require.False(t, moved.again(t))
+		dom.FirstChild(there.page.symbol).SetAttr("d", "M7 7"+there.want[:2])
+		assert.True(t, moved.again(t), "it follows the page it is in")
+		assert.Contains(t, drawnFrom(t, one.icon), "M7 7")
+	}
+}

@@ -19,8 +19,8 @@ type drawing struct {
 	refs []string
 	// borrowed is what it was last drawn with of the rest of the page.
 	borrowed []borrowed
-	// listed is set while the root of its tree lists it as one that borrows.
-	listed bool
+	// listedBy is the root of a tree that lists the svg as one that borrows, nil for none.
+	listedBy *Node
 	// stale is set once what the svg holds changed, until it is written again.
 	stale bool
 }
@@ -65,7 +65,7 @@ func (n *Node) redrawn() {
 	if kept == nil || kept.drawing == nil {
 		return
 	}
-	kept.drawing = &drawing{stale: true, listed: kept.drawing.listed}
+	kept.drawing = &drawing{stale: true, listedBy: kept.drawing.listedBy}
 }
 
 // versioned notes that the svg n is another drawing now, for those that borrow from it.
