@@ -184,6 +184,8 @@ ui.Element("price-tag", ui.EditLine(), ui.Type("number"),
 | `min`, `max` | its bounds, none without them; `:in-range`, `:out-of-range` |
 | `step` | its step (1); `"any"` leaves it free |
 
+In a page for browsers (`ui.BrowserSheets()` with `ui.ScrollingViewport()`) an `input` that asks for a number, a date, a month, a week or a time is empty where the page gives it a value that writes none, as in Chrome. A game's holds what it is given.
+
 It has no arrows to click. Give them to two elements beside it, with `ui.Press()`, and set the number with `doc.SetValue`.
 
 ## Edit text

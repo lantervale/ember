@@ -31,6 +31,7 @@ func (d *Document) retyped(n *Node, was any) any {
 	asked, isLine := now.(*control.Text)
 	if wasLine && isLine && line.Search() == asked.Search() {
 		line.Editor.Password = asked.Editor.Password
+		d.holdRead(n, line)
 
 		return line
 	}
@@ -52,7 +53,7 @@ func (d *Document) retyped(n *Node, was any) any {
 		}
 	case *control.Text:
 		if editsValue(was) {
-			now.SetValue(valueLeftIn(was))
+			now.SetValue(d.heldValue(n, valueLeftIn(was)))
 		}
 	}
 
