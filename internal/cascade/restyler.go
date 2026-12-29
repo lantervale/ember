@@ -130,6 +130,8 @@ type restyler struct {
 	again func(n *dom.Node)
 	// hid is told of an element that loses its style, under one that hides what it holds.
 	hid func(n *dom.Node)
+	// redrawn is told of an element that keeps its style and shows another state of its own.
+	redrawn func(n *dom.Node)
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -632,6 +634,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 		case !r.inCache:
 			r.spare = s
 		}
+		if r.redrawn != nil && drawnByState(n, data) {
+			r.redrawn(n)
+		}
 		r.generate(n, data, rem)
 		r.numbered(n, data, old)
 		return false, nil
@@ -652,6 +657,15 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	r.generate(n, data, rem)
 	r.numbered(n, data, old)
 	return change != inheritsSame, r.passed(old, s, change)
+}
+
+// drawnByState reports whether the element n, of pipeline data, is drawn otherwise since its state
+// moved, though its style is the same: a control, whose accent darkens under the pointer, and a
+// scroll container, whose thumbs do.
+func drawnByState(n *dom.Node, data *dom.Pipeline) bool {
+	control := dom.BehaviourOf(n) != dom.NoBehaviour
+
+	return control && movedStates(n) != 0 || slices.Contains(data.Changed, dom.ThumbMoved)
 }
 
 // layoutChanged reports whether a and b differ in what layout reads: not
