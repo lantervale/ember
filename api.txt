@@ -6656,6 +6656,7 @@ ui: const EventDrop
 ui: const EventFold
 ui: const EventInput
 ui: const EventKey
+ui: const EventKeyUp
 ui: const EventMove
 ui: const EventPointerCancel
 ui: const EventPointerDown
@@ -6914,6 +6915,7 @@ ui: func OnDragEnd[F Handler](fn F) Arg
 ui: func OnDrop[F Handler](fn F) Arg
 ui: func OnFold[F Handler](fn F) Arg
 ui: func OnInput[F Handler](fn F) Arg
+ui: func OnKeyUp[F Handler](fn F) Arg
 ui: func OnKey[F Handler](fn F) Arg
 ui: func OnMove[F Handler](fn F) Arg
 ui: func OnPointerCancel[F Handler](fn F) Arg
@@ -7045,6 +7047,7 @@ ui: type Event field Had bool
 ui: type Event field Key input.Key
 ui: type Event field Node *Node
 ui: type Event field Pad input.GamepadButton
+ui: type Event field Repeat bool
 ui: type Event field Shift bool
 ui: type Event field Size geom.Vec2
 ui: type Event field Super bool
@@ -7073,6 +7076,7 @@ ui: type KeyPressed field Control bool
 ui: type KeyPressed field Key input.Key
 ui: type KeyPressed field Node *Node
 ui: type KeyPressed field Pad input.GamepadButton
+ui: type KeyPressed field Repeat bool
 ui: type KeyPressed field Shift bool
 ui: type KeyPressed field Super bool
 ui: type KeyPressed field Text string

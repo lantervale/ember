@@ -47,6 +47,7 @@ const (
 	EventPointerUp
 	EventPointerCancel
 	EventAttributeWritten
+	EventKeyUp
 )
 
 // Event is what a callback is told: the event's type and element, and
@@ -63,8 +64,9 @@ type Event struct {
 	Column     int
 	Descending bool
 	// Key, Text, the modifiers held and Command, the platform's shortcut
-	// modifier, are a key's (Key), as KeyPressed says; Pad is a pad
-	// button's, Key then KeyUnknown.
+	// modifier, are a key's (Key, KeyUp), as KeyPressed says; Pad is a pad
+	// button's, Key then KeyUnknown. Repeat is whether a key held down
+	// is repeated (Key).
 	Key     input.Key
 	Text    string
 	Command bool
@@ -73,6 +75,7 @@ type Event struct {
 	Control bool
 	Super   bool
 	Pad     input.GamepadButton
+	Repeat  bool
 	// At is a window's top-left once moved (Move), or the pointer's place
 	// in the Document's points (Context, PointerDown, PointerMove,
 	// PointerUp, PointerCancel); Size is a window's size once resized (Resize), and Folded
@@ -126,7 +129,7 @@ func (e Event) PreventDefault() {
 // (decision 0062) and the pointer's presses, moves and releases (decision
 // 0142), and an attribute the Document wrote. Every other event stays on its element.
 func bubbles(t EventType) bool {
-	return t == EventBack || t == EventKey || t == EventContext || t == EventSelectionChange ||
+	return t == EventBack || t == EventKey || t == EventKeyUp || t == EventContext || t == EventSelectionChange ||
 		t == EventRightDragSelect || t == EventAttributeWritten || t >= EventPointerDown && t <= EventPointerCancel
 }
 
@@ -158,6 +161,11 @@ func OnSort[F Handler](fn F) Arg { return on(EventSort, fn) }
 // field from it (decision 0142). Those keys are the field's, and emit no
 // KeyPressed.
 func OnKey[F Handler](fn F) Arg { return on(EventKey, fn) }
+
+// OnKeyUp runs fn as a key is let go of, on the focused element, else the open modal dialog,
+// else the body, and on each ancestor, as a page's keyup. It hears every key, one that a
+// control or a text field took too, and the modifiers. No World event tells of it.
+func OnKeyUp[F Handler](fn F) Arg { return on(EventKeyUp, fn) }
 
 // OnBack runs fn after each BackPressed on the element or one inside it,
 // innermost first, so one OnBack on a screen's root hears its Escape and
@@ -343,7 +351,7 @@ func (d *Document) bubble(w *world.World, e Event) {
 			return
 		}
 	}
-	if f := d.framed; f != nil && !*e.stopped && (e.Type == EventKey || e.Type == EventBack) {
+	if f := d.framed; f != nil && !*e.stopped && (e.Type == EventKey || e.Type == EventKeyUp || e.Type == EventBack) {
 		e.Node = f.n
 		f.host.bubble(w, e)
 	}
@@ -400,13 +408,6 @@ func eventOf(raw any) (Event, bool) {
 		return Event{Type: EventClose, Node: e.Node, Value: e.Value}, true
 	case Sorted:
 		return Event{Type: EventSort, Node: e.Node, Column: e.Column, Descending: e.Descending}, true
-	case KeyPressed:
-		return Event{
-			Type: EventKey, Node: e.Node, Key: e.Key, Text: e.Text, Command: e.Command,
-			Shift: e.Shift, Alt: e.Alt, Control: e.Control, Super: e.Super, Pad: e.Pad,
-		}, true
-	case BackPressed:
-		return Event{Type: EventBack, Node: e.Node}, true
 	case PointerEntered:
 		return Event{Type: EventPointerEnter, Node: e.Node}, true
 	case PointerLeft:
@@ -436,7 +437,30 @@ func eventOf(raw any) (Event, bool) {
 	case AnimationCanceled:
 		return Event{Type: EventAnimationCancel, Node: e.Node, Animation: e.Name, Elapsed: e.Elapsed}, true
 	}
+	if e, ok := keyEventOf(raw); ok {
+		return e, true
+	}
+
 	return pointerEventOf(raw)
+}
+
+func keyEventOf(raw any) (Event, bool) {
+	switch e := raw.(type) {
+	case KeyPressed:
+		return Event{
+			Type: EventKey, Node: e.Node, Key: e.Key, Text: e.Text, Command: e.Command,
+			Shift: e.Shift, Alt: e.Alt, Control: e.Control, Super: e.Super, Pad: e.Pad, Repeat: e.Repeat,
+		}, true
+	case keyReleased:
+		return Event{
+			Type: EventKeyUp, Node: e.Node, Key: e.Key, Command: e.Command,
+			Shift: e.Shift, Alt: e.Alt, Control: e.Control, Super: e.Super,
+		}, true
+	case BackPressed:
+		return Event{Type: EventBack, Node: e.Node}, true
+	}
+
+	return Event{}, false
 }
 
 func pointerEventOf(raw any) (Event, bool) {
