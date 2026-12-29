@@ -54,8 +54,8 @@ extern void (*p_wgpuDeviceRelease)(WGPUDevice device);
 static inline void e_wgpuDeviceRelease(WGPUDevice device) { p_wgpuDeviceRelease(device); }
 extern WGPUBool (*p_wgpuDevicePoll)(WGPUDevice device, WGPUBool wait, WGPU_NULLABLE WGPUSubmissionIndex const *submissionIndex);
 static inline WGPUBool e_wgpuDevicePoll(WGPUDevice device, WGPUBool wait, WGPU_NULLABLE WGPUSubmissionIndex const *submissionIndex) { return p_wgpuDevicePoll(device, wait, submissionIndex); }
-extern void (*p_wgpuQueueSubmit)(WGPUQueue queue, size_t commandCount, WGPUCommandBuffer const * commands);
-static inline void e_wgpuQueueSubmit(WGPUQueue queue, size_t commandCount, WGPUCommandBuffer const * commands) { p_wgpuQueueSubmit(queue, commandCount, commands); }
+extern WGPUSubmissionIndex (*p_wgpuQueueSubmitForIndex)(WGPUQueue queue, size_t commandCount, WGPUCommandBuffer const *commands);
+static inline WGPUSubmissionIndex e_wgpuQueueSubmitForIndex(WGPUQueue queue, size_t commandCount, WGPUCommandBuffer const *commands) { return p_wgpuQueueSubmitForIndex(queue, commandCount, commands); }
 extern void (*p_wgpuQueueWriteBuffer)(WGPUQueue queue, WGPUBuffer buffer, uint64_t bufferOffset, void const * data, size_t size);
 static inline void e_wgpuQueueWriteBuffer(WGPUQueue queue, WGPUBuffer buffer, uint64_t bufferOffset, void const * data, size_t size) { p_wgpuQueueWriteBuffer(queue, buffer, bufferOffset, data, size); }
 extern void (*p_wgpuQueueWriteTexture)(WGPUQueue queue, WGPUTexelCopyTextureInfo const * destination, void const * data, size_t dataSize, WGPUTexelCopyBufferLayout const * dataLayout, WGPUExtent3D const * writeSize);

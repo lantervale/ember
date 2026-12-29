@@ -129,6 +129,8 @@ type Device struct {
 	// onError hears the errors no error scope caught, for TakeError;
 	// onLost hears the device's loss.
 	onError, onLost js.Func
+	// frames are named by the browser's promises that their work is done.
+	frames underWay[js.Value]
 }
 
 // lastError is the last error no error scope caught, for TakeError.
@@ -150,6 +152,7 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 		return nil, fmt.Errorf("wgpu: no device: %w", err)
 	}
 	d := &Device{v: v, q: v.Get("queue")}
+	d.frames.wait = func(done js.Value) { _, _ = await(done) }
 	d.onError = js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) > 0 {
 			lastError = args[0].Get("error").Get("message").String()
@@ -228,6 +231,9 @@ func (d *Device) scoped(create func()) error {
 }
 
 func (d *Device) Poll() {}
+
+// BeginFrame begins a frame, once fewer than framesUnderWay are with the GPU, as wgpu-native's does.
+func (d *Device) BeginFrame() { d.frames.begin() }
 
 // bytesOf copies n bytes at p into the device's staging array and gives
 // the part of it that holds them.

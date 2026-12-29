@@ -538,6 +538,7 @@ func (s scripts) apply(in *input.State, win *platform.Window, frame int) {
 // drawAll draws every window, in order, capturing each into path (the
 // later ones suffixed) when final.
 func (d *driver) drawAll(final bool, path string) {
+	d.beginFrame()
 	for i, n := range d.sorted() {
 		if final {
 			n.window.Capture(path)
@@ -553,6 +554,18 @@ func (d *driver) drawAll(final bool, path string) {
 		d.pending = append(d.pending, n)
 	}
 	wm.SetCurrent(d.world, nil)
+}
+
+// beginFrame waits until the GPU is close enough behind to be given
+// another frame, once a window has opened the device.
+func (d *driver) beginFrame() {
+	if d.gpu == nil {
+		return
+	}
+
+	start := time.Now()
+	d.gpu.Device.BeginFrame()
+	d.world.Stats().Record("wait for the GPU", time.Since(start))
 }
 
 // keeps reports whether n shows this frame what it showed the frame
@@ -939,6 +952,7 @@ func (d *driver) refresh() {
 	}
 	d.world.Tick(0)
 	d.swapPending()
+	d.beginFrame()
 	for _, n := range d.sorted() {
 		d.present(n)
 	}

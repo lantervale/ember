@@ -156,7 +156,9 @@ func (p *Pass) End() {
 // Submit finishes e's commands and runs them.
 func (e *Encoder) Submit() {
 	cmd := C.e_wgpuCommandEncoderFinish(e.h, nil)
-	C.e_wgpuQueueSubmit(e.d.q, 1, &cmd) //nolint:gocritic // cgo's own pointer check on &cmd, not this line
+	//nolint:gocritic // cgo's own pointer check on &cmd, not this line
+	submission := C.e_wgpuQueueSubmitForIndex(e.d.q, 1, &cmd)
+	e.d.frames.sent(submission)
 	C.e_wgpuCommandBufferRelease(cmd)
 	C.e_wgpuCommandEncoderRelease(e.h)
 }
@@ -235,6 +237,17 @@ func (d *Device) readBy(t *Texture, poll func() bool) (*image.RGBA, error) {
 // callbacks that are due.
 func (d *Device) Poll() {
 	C.e_wgpuDevicePoll(d.h, 1, nil)
+	C.e_wgpuInstanceProcessEvents(d.inst.h)
+}
+
+// BeginFrame begins a frame, once fewer than framesUnderWay are with the GPU: it waits for the
+// oldest there, so that frames never queue where the GPU falls behind.
+func (d *Device) BeginFrame() { d.frames.begin() }
+
+// waitFor waits for the GPU to finish submission and what was sent before it, and runs the
+// callbacks that are due.
+func (d *Device) waitFor(submission C.WGPUSubmissionIndex) {
+	C.e_wgpuDevicePoll(d.h, 1, &submission)
 	C.e_wgpuInstanceProcessEvents(d.inst.h)
 }
 
