@@ -54,7 +54,7 @@ func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
 	data.SetBarsStale(stale)
 	data.SetBarHover(computed.BarThumb | computed.BarHorizontal)
 	data.SetBarPressed(computed.BarThumb | computed.BarHorizontal)
-	dom.Invalidate(n, ":scrollbar")
+	dom.Invalidate(n, dom.BarsMoved)
 	Compute(root, sheets)
 	p = styleOf(n).Scrollbar
 	if p.V.Thumb.Background != color.Hex("#444") || p.H.Thumb.Background != color.Hex("#666") {
@@ -121,7 +121,7 @@ func TestABoxsHoverRestylesItsPartsAsThePointerReachesThem(t *testing.T) {
 	stale.Mark(computed.BarForwardTrack)
 	data.SetBarsStale(stale)
 	data.SetBarHover(computed.BarForwardTrack)
-	dom.Invalidate(n, ":scrollbar")
+	dom.Invalidate(n, dom.BarsMoved)
 	Compute(root, sheets)
 	p = styleOf(n).Scrollbar
 	if p.V.Thumb.Background != color.Hex("#111") || p.V.End.Background != color.Hex("#444") ||

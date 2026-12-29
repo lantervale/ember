@@ -476,6 +476,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		changed:       t.changed,
 		again:         t.recounted,
 		hid:           t.hid,
+		redrawn:       t.watcher,
 		m:             &t.m,
 		pm:            &t.pm,
 		over:          t.overrides,

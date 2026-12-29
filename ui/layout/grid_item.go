@@ -389,6 +389,9 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 	if it.node == nil {
 		return 0
 	}
+	if a == horizontal && fallback.kind == minContent && it.asksNoWidth() {
+		return it.leastWidth(area)
+	}
 	known := it.knownDimensions(area)
 	if hasContentLimit(it.st) {
 		lo, hi := t.withContentLimits(it.node, noSize, noSize, area)
@@ -399,12 +402,6 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 	}
 	if a == vertical && it.st.Size.Width.Sized && !some(known.w) && some(area.w) {
 		known.w = t.sizedWidthIn(it, area)
-	}
-	if st := it.st; a == horizontal && fallback.kind == minContent && it.node.replaced &&
-		(st.Size.Width.IsPercent || st.MaxSize.Width.IsPercent) {
-		// A picture as wide as a share of its track asks it for no width at its narrowest,
-		// CSS Sizing 3 (compressible replaced elements).
-		return it.paddingBorderSize(area.w).w
 	}
 	am := it.availMinusMargins(area, avail)
 	space := spaces{spaceOr(am.w, fallback), spaceOr(am.h, fallback)}
@@ -458,9 +455,30 @@ func (t *tree) maxContentContributionCached(it *gridItem, a axis, area, avail si
 	return v
 }
 
+// asksNoWidth reports a picture as wide as a share of its track, or no wider than one: it asks the
+// track for no width at its narrowest, CSS Sizing 3 (compressible replaced elements).
+func (it *gridItem) asksNoWidth() bool {
+	if it.node == nil || !it.node.replaced {
+		return false
+	}
+
+	return hasPercent(it.st.Size.Width) || hasPercent(it.st.MaxSize.Width)
+}
+
+// leastWidth is the width of a picture that asks for none: its min-width, else its edges.
+func (it *gridItem) leastWidth(area size) float32 {
+	edges := it.paddingBorderSize(area.w)
+	least := mAdd(resolve(it.st.MinSize.Width, area.w), boxSizingAdjustment(it.st, edges).w)
+
+	return fmax(or(least, 0), edges.w)
+}
+
 // minimumContribution is the item's automatic minimum size in a, Taffy's
 // minimum_contribution.
 func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, area, inner size) float32 {
+	if a == horizontal && it.asksNoWidth() {
+		return it.leastWidth(area)
+	}
 	st := it.st
 	ratio := ratioOf(it.node, st)
 	pbSize := it.paddingBorderSize(area.w)
@@ -507,6 +525,9 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	}
 	if !spansAuto || (to-from != 1 && anyFr) {
 		return 0
+	}
+	if it.node != nil && it.node.isSvg() {
+		return pbSize.get(a)
 	}
 	contribution := t.minContentContributionCached(it, a, area, area)
 	limit := it.spannedLimit(a, tracks, inner.get(a), definiteValue)
