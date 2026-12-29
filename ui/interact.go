@@ -776,6 +776,8 @@ func emit(w *world.World, e any) {
 		world.Emit(w, e)
 	case Toggled:
 		world.Emit(w, e)
+	case AttributeWritten:
+		world.Emit(w, e)
 	case Closed:
 		world.Emit(w, e)
 	case Sorted:
@@ -804,14 +806,6 @@ func emit(w *world.World, e any) {
 		world.Emit(w, e)
 	case RightDragSelected:
 		world.Emit(w, e)
-	case AnimationStarted:
-		world.Emit(w, e)
-	case AnimationIterated:
-		world.Emit(w, e)
-	case AnimationEnded:
-		world.Emit(w, e)
-	case AnimationCanceled:
-		world.Emit(w, e)
 	default:
 		emitPointer(w, e)
 	}
@@ -828,12 +822,20 @@ func emitPointer(w *world.World, e any) {
 	case PointerCanceled:
 		world.Emit(w, e)
 	default:
-		emitTransition(w, e)
+		emitMotion(w, e)
 	}
 }
 
-func emitTransition(w *world.World, e any) {
+func emitMotion(w *world.World, e any) {
 	switch e := e.(type) {
+	case AnimationStarted:
+		world.Emit(w, e)
+	case AnimationIterated:
+		world.Emit(w, e)
+	case AnimationEnded:
+		world.Emit(w, e)
+	case AnimationCanceled:
+		world.Emit(w, e)
 	case TransitionRan:
 		world.Emit(w, e)
 	case TransitionStarted:
@@ -1810,7 +1812,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	if n == nil {
-		if i == control.Back && (hasBack(d.unfocused()) || d.framed != nil) {
+		if i == control.Back && (heardAbove(d.unfocused(), EventBack) || d.framed != nil) {
 			d.events = append(d.events, bodyBack{})
 			return n, true
 		}
@@ -1855,7 +1857,7 @@ func isEnter(k input.Key) bool { return k == input.KeyEnter || k == input.KeyPad
 // submitsFrom is Enter on the check n of a program: Space is what ticks it, and Enter submits its
 // form, as in a field. It reports whether it has one; without, the key is the program's.
 func (d *Document) submitsFrom(n *Node) bool {
-	if formOwner(n) == nil {
+	if dom.FormOf(n) == nil {
 		return false
 	}
 	d.implicitSubmit(n)

@@ -91,6 +91,13 @@ func (r *restyler) reframed(x *ctx, n *dom.Node, casc cascaded) bool {
 	return drawn == fieldFrame && r.m.fromPage(shadowLonghand) && x.shadowed(casc)
 }
 
+// ofMenulistButton reports whether n is a select that drops down, of appearance
+// menulist-button: Chrome draws its border and its background from the sheet, as it does
+// once the page sets one.
+func ofMenulistButton(n *dom.Node, appearance computed.Appearance) bool {
+	return appearance == computed.AppearanceMenulistButton && dom.TagOf(n) == dom.Select && !dom.ListBox(n)
+}
+
 // fromPage reports whether the page's own styles gave the longhand at place its value in
 // the last cascade, not the default's sheets nor a base style.
 func (m *matcher) fromPage(place int) bool {

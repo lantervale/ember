@@ -24,7 +24,7 @@ var forApps = []string{"NewElement", "NewText", "Node"} //nolint:gochecknoglobal
 // forPages are the names a reader of web pages needs.
 var forPages = []string{ //nolint:gochecknoglobals // the guarded list
 	"AssignedTo", "AttachShadow", "AttrNS", "Attribute", "Attribute.Local", "AttributesOf", "ContentOf", "FirstChild",
-	"HostOf",
+	"FormOf", "HostOf",
 	"Kind", "KindCDATA", "KindComment", "KindDoctype", "KindDocument", "KindElement", "KindFragment",
 	"KindInstruction", "KindOf", "KindText",
 	"LastChild", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",

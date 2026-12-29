@@ -21,7 +21,7 @@ func (d *Document) RequestSubmit(n *Node) {
 func (d *Document) submit(form, submitter *Node) {
 	var first *Node
 	dom.Walk(d.top(), func(c *Node) bool {
-		if m := d.machine(c); m != nil && formOwner(c) == form {
+		if m := d.machine(c); m != nil && dom.FormOf(c) == form {
 			if !presses(c) && !submits(c) {
 				use(c, changed, 0)
 			}
@@ -41,7 +41,7 @@ func (d *Document) submit(form, submitter *Node) {
 // submitClick is a click on n: a submit button submits its form.
 func (d *Document) submitClick(n *Node) {
 	if submits(n) && !disabledField(n) {
-		if f := formOwner(n); f != nil {
+		if f := dom.FormOf(n); f != nil {
 			d.submit(f, n)
 		}
 	}
@@ -53,14 +53,14 @@ func (d *Document) submitClick(n *Node) {
 // one is submitted when n is its only field that blocks implicit
 // submission.
 func (d *Document) implicitSubmit(n *Node) {
-	form := formOwner(n)
+	form := dom.FormOf(n)
 	if form == nil {
 		return
 	}
 	var button *Node
 	fields := 0
 	dom.Walk(d.top(), func(c *Node) bool {
-		if formOwner(c) == form && d.machine(c) != nil {
+		if dom.FormOf(c) == form && d.machine(c) != nil {
 			if button == nil && submits(c) {
 				button = c
 			}

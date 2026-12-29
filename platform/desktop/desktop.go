@@ -58,7 +58,9 @@
 //	EMBER_HIDDEN=1          create invisible windows, on a screen of 1920 by
 //	                        1080, and play no sound; a
 //	                        window keeps the size it asks for, larger than
-//	                        the screen too (unless maximized or fullscreen)
+//	                        the screen too (unless maximized or fullscreen).
+//	                        macOS is asked not to slow the run, as it does a
+//	                        program nobody sees
 //	EMBER_SCALE=2           in a hidden run, pixels per point the windows draw
 //	                        at, whatever the screen's (a CI screen is 1×)
 //	EMBER_HIDDEN_FPS=120    in a hidden run, frames a second at most, as a
@@ -156,6 +158,7 @@ func (p Plugin) Build(w *world.World) {
 	d.notes.system = systemNotifications()
 	w.AddView(&d.notes.notifiers)
 	d.awake.system = systemDisplay()
+	d.activity = beginActivity
 	w.AddView(&d.awake.requests)
 	d.shell.system = systemShell()
 	w.AddView(&d.shell.trays)
@@ -448,7 +451,9 @@ type driver struct {
 	scripted  bool
 	capturing bool
 	counting  bool
-	windows   world.Group[platform.Windowed]
+	// activity has the system keep the program's speed for a reason, until what it answers is called.
+	activity func(reason string) func()
+	windows  world.Group[platform.Windowed]
 	// preferences are the World's, kept as the system's as last read;
 	// focused is whether one of the program's windows had the focus then.
 	preferences world.Group[platform.Preferred]
@@ -771,6 +776,7 @@ func (d *driver) run() error {
 	if err != nil {
 		return err
 	}
+	defer d.unslowed()()
 	stats, report := d.statsFromEnv()
 	defer report()
 	defer pprof.StopCPUProfile()
