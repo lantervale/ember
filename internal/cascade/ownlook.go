@@ -1,6 +1,7 @@
 package cascade
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -110,4 +111,31 @@ func (x *ctx) shadowed(casc cascaded) bool {
 	y.apply(&longhands[shadowLonghand], casc.longhands[shadowLonghand])
 
 	return len(c.Shadows) > 0
+}
+
+// matchedAgain has each control that lost its look matched a second time, for the tests that
+// hold leaveOut to it.
+//
+//nolint:gochecknoglobals // a test's switch
+var matchedAgain bool
+
+// leaveOut is casc, the cascade made last, without the declarations of the looks m leaves
+// out by now. They are those it would have matched, as none but these ask for a look: only
+// a rule that matched by selectors of two looks may weigh otherwise without one (mixed).
+func (m *matcher) leaveOut(casc cascaded, parent *computed.Computed) cascaded {
+	won := false
+	for i, d := range m.long {
+		won = won || d != nil && m.leavesOut(m.out[m.at[i]].look)
+	}
+	for _, a := range m.out {
+		won = won || m.leavesOut(a.look) && strings.HasPrefix(a.Decl.Name(), "--")
+	}
+
+	m.out = slices.DeleteFunc(m.out, func(a applied) bool { return m.leavesOut(a.look) })
+	if won {
+		return m.cascade(m.out, parent)
+	}
+	casc.list = m.out
+
+	return casc
 }

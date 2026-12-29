@@ -753,7 +753,9 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
 		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars, shown: r.customs})
 	defer r.dropCtx()
-	casc, c.Reframed = r.ownLook(x, n, casc, inline, parent)
+	if r.m.native {
+		casc, c.Reframed = r.ownLook(x, n, casc, inline, parent)
+	}
 	casc = r.baseSelect(x, n, casc, inline, parent)
 	r.overKeyframe(&casc)
 	if r.over != nil {
@@ -875,24 +877,26 @@ func (r *restyler) counting(c *computed.Computed) {
 
 // ownLook is casc without the rules of n's own look that no longer hold: all of them once
 // its appearance is none, those of its frame once the page sets its border or its
-// background, which it reports.
+// background, which it reports. Some rule of a look has matched n (matcher.native).
 func (r *restyler) ownLook(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
 	parent *computed.Computed) (cascaded, bool) {
-	if !r.m.native {
-		return casc, false
-	}
-
 	appearance := x.appearance(casc)
-	r.m.bare = !appearance.Native()
-	r.m.reframed = appearance.Native() && appearance != computed.AppearanceBaseSelect && r.reframed(x, n, casc)
-	defer func() { r.m.bare, r.m.reframed = false, false }()
-	if !r.m.bare && !r.m.reframed {
+	bare := !appearance.Native()
+	reframed := !bare && appearance != computed.AppearanceBaseSelect && r.reframed(x, n, casc)
+	if !bare && !reframed {
 		return casc, false
 	}
 
-	matched := r.m.matched(n, r.sheets, inline)
+	r.m.bare, r.m.reframed = bare, reframed
+	if r.m.mixed || matchedAgain {
+		matched := r.m.matched(n, r.sheets, inline)
+		casc = r.m.cascade(matched, parent)
+	} else {
+		casc = r.m.leaveOut(casc, parent)
+	}
+	r.m.bare, r.m.reframed = false, false
 
-	return r.m.cascade(matched, parent), r.m.reframed
+	return casc, reframed
 }
 
 // baseSelect is casc, or for a select of appearance base-select the
