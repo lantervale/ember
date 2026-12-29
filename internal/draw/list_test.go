@@ -381,6 +381,24 @@ func TestAClipUnderARotationOrASkewCutsInItsOwnSpace(t *testing.T) {
 	}
 }
 
+// TestAClipMovedWithinATurnedOneCutsTheirOverlap moves the second clip in the space of the first: it
+// is turned alike and counts from another place.
+func TestAClipMovedWithinATurnedOneCutsTheirOverlap(t *testing.T) {
+	turn := geom.Transform2DFrom(geom.V2(40, 10), 0.3, 0, geom.V2(2, 2))
+	move := geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(8, 6)}
+	var c List
+	c.SetTransform(turn)
+	c.PushClip(geom.Rect{W: 20, H: 20})
+	c.SetTransform(turn.Mul(move))
+	c.PushClip(geom.Rect{W: 5, H: 30})
+	c.Rect(geom.Rect{W: 1, H: 1}, color.White)
+
+	overlap := Rounded{Rect: geom.Rect{X: 8, Y: 6, W: 5, H: 14}, ToLocal: turn.Inverse(), Scale: 2}
+	if got := c.Batches[0].Round; !sameRound(got, overlap, 0.001) {
+		t.Fatalf("it cuts to %+v, want %+v", got, overlap)
+	}
+}
+
 func TestARoundedClipSplitsBatchesAndShiftsWithTheList(t *testing.T) {
 	var c List
 	c.Rect(geom.Rect{W: 5, H: 5}, color.White)

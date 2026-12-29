@@ -576,12 +576,17 @@ func (c *List) PushClip(r geom.Rect) {
 		switch {
 		case s.round.IsZero():
 			s.round = own
-		case s.round.Radii == [4]float32{} && s.round.ToLocal == own.ToLocal && s.round.Scale == own.Scale:
+		case s.round.Radii == [4]float32{} && turnedAlike(s.round.ToLocal, own.ToLocal):
+			apart := s.round.ToLocal.Origin.Sub(own.ToLocal.Origin)
+			local.X, local.Y = local.X+apart.X, local.Y+apart.Y
 			s.round.Rect = Intersect(s.round.Rect, local)
 		}
 	}
 	c.clips = append(c.clips, s)
 }
+
+// turnedAlike reports whether a and b differ at most in where they count from.
+func turnedAlike(a, b geom.Transform2D) bool { return a.X == b.X && a.Y == b.Y }
 
 // turned reports whether the transform rotates or skews.
 func (c *List) turned() bool {

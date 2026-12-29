@@ -43,6 +43,9 @@ const (
 	// Numbers is the Changed key of an element that one that numbers was put in or taken out
 	// of, or one that holds such an element (Number).
 	Numbers = "numbers"
+	// BarsMoved is the Changed key of a scroll container whose bars have another part under the
+	// pointer, or pressed.
+	BarsMoved = ":scrollbar"
 	// Behaves is the Changed key of an element given another behaviour.
 	Behaves = "behaves"
 )
