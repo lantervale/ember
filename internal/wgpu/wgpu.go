@@ -305,8 +305,7 @@ type Device struct {
 	// timestamps is whether passes can be timed.
 	timestamps bool
 	frames     underWay[*C.ember_wait]
-	// unanswered is set once the GPU let a frame wait too long, which is said once.
-	unanswered bool
+	silence    silence
 }
 
 // RequestDevice opens the adapter's device and its queue.
