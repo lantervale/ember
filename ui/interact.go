@@ -258,6 +258,9 @@ func (d *Document) FocusedElement() *Node {
 func (d *Document) Focus(n *Node) {
 	d.askedOf()
 	d.pendingFocus = nil
+	if d.scrollStop(n) {
+		d.targetScrollStops()
+	}
 	if !d.moveFocus(func() bool { return d.focus.Set(n, true) }) {
 		d.pendingFocus = n
 	}
@@ -446,6 +449,9 @@ func (d *Document) focusPending() {
 		d.pendingFocus = nil
 		return
 	}
+	if d.scrollStop(n) {
+		d.targetScrollStops()
+	}
 	if d.moveFocus(func() bool { return d.focus.Set(n, true) }) {
 		d.pendingFocus = nil
 	}
@@ -567,6 +573,9 @@ func (d *Document) retarget() {
 		}
 		targets = append(targets, control.Target[*Node]{Key: n, TabIndex: i, Scope: d.scopeOf(n)})
 	}
+	if n := d.focused(); d.scrollStop(n) {
+		targets = append(targets, control.Target[*Node]{Key: n, Scope: d.scopeOf(n)})
+	}
 	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
@@ -595,6 +604,7 @@ func (d *Document) placeTargets() {
 // focusTowards moves the focus to the nearest target towards dir.
 func (d *Document) focusTowards(dir geom.Vec2) bool {
 	return d.moveFocus(func() bool {
+		d.targetScrollStops()
 		d.placeTargets()
 
 		return d.focus.Move(dir)
@@ -608,6 +618,7 @@ func (d *Document) focusFrom(from geom.Rect, dir geom.Vec2, outside bool) bool {
 		if outside {
 			d.focus.Blur()
 		}
+		d.targetScrollStops()
 		d.placeTargets()
 
 		return d.focus.MoveFrom(from, dir)
@@ -689,6 +700,9 @@ func (d *Document) autofocusPage(in *input.State) {
 		}
 
 		dom.Data(n).SetAutofocused(true)
+		if d.scrollStop(n) {
+			d.targetScrollStops()
+		}
 		if d.moveFocus(func() bool { return d.focus.Set(n, true) }) {
 			d.autofocusOver, d.asking = true, nil
 
@@ -1842,6 +1856,10 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	if isEnter(k) && checks(n) && dom.TagOf(n) != dom.Input {
 		return n, d.submitsFrom(n)
 	}
+	if d.stopKey(n, i, k, f.RawDown(int(input.KeyShift))) {
+		f.CaptureKeys(int(scrollingKey(i, k)))
+		return n, true
+	}
 	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {
 		return n, true
 	}
@@ -2375,33 +2393,44 @@ func (d *Document) scrollKey(n *Node, i control.Intent, k input.Key, free, shift
 		return false
 	}
 	for _, s := range scrollContainers(d.tree.Of[n]) {
-		bars := paint.BarsOf(s, origin(s))
-		from := d.userAim(s)
-		off := from
-		dir := way
-		if kind == snapPage && k == input.KeySpace || kind == snapEnd && d.platform == textedit.Mac {
-			dir = alongBlocks(s, way)
+		if d.scrollBox(s, way, kind, k) || overscrollContained(s, d.keyWay(s, way, kind, k)) {
+			return true
 		}
-		switch kind {
-		case snapEnd:
-			off = toEnd(off, dir, bars.Start)
-		case snapPage:
-			port := snapportOf(s)
-			off = off.Add(geom.V2(dir.X*pageStep(port.X), dir.Y*pageStep(port.Y)))
-		case snapAhead, snapNext:
-			off = off.Add(dir.Scale(lineScroll))
-		}
-		off = bars.Clamp(off)
-		if off == from {
-			if overscrollContained(s, dir) {
-				return true
-			}
-			continue
-		}
-		d.userScroll(s, bars.Clamp(d.snap(s, from, off, kind)), byKeys)
-		return true
 	}
 	return false
+}
+
+// keyWay is the way the key k scrolls s for way.
+func (d *Document) keyWay(s *box.Box, way geom.Vec2, kind snapKind, k input.Key) geom.Vec2 {
+	if kind == snapPage && k == input.KeySpace || kind == snapEnd && d.platform == textedit.Mac {
+		return alongBlocks(s, way)
+	}
+
+	return way
+}
+
+// scrollBox scrolls s by the key k, and reports whether it could go further that way.
+func (d *Document) scrollBox(s *box.Box, way geom.Vec2, kind snapKind, k input.Key) bool {
+	bars := paint.BarsOf(s, origin(s))
+	from := d.userAim(s)
+	off := from
+	dir := d.keyWay(s, way, kind, k)
+	switch kind {
+	case snapEnd:
+		off = toEnd(off, dir, bars.Start)
+	case snapPage:
+		port := snapportOf(s)
+		off = off.Add(geom.V2(dir.X*pageStep(port.X), dir.Y*pageStep(port.Y)))
+	case snapAhead, snapNext:
+		off = off.Add(dir.Scale(lineScroll))
+	}
+	off = bars.Clamp(off)
+	if off == from {
+		return false
+	}
+	d.userScroll(s, bars.Clamp(d.snap(s, from, off, kind)), byKeys)
+
+	return true
 }
 
 // alongBlocks is the way down, way, as Space, and Home and End on macOS,
