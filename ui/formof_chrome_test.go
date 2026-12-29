@@ -14,6 +14,12 @@ import (
 	"github.com/lantervale/ember/internal/uichrome"
 )
 
+// tiedMarkup is the page tiedPage makes by hand.
+const tiedMarkup = `<!doctype html><table id=table><form id=f><tbody id=body><tr><td id=cell>
+	<input id=field name=n value=written required><button id=send name=b>Send</button>
+	<button id=reset type=reset>Reset</button></table></form>
+	<form id=g></form><div id=aside></div><table id=another></table>`
+
 // TestATieIsAsInChrome holds the table of tieChanges, and what a tied field does, to Chrome's
 // own reading of the page.
 func TestATieIsAsInChrome(t *testing.T) {

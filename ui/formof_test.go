@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// tiedPage is what HTML's parser makes of tiedMarkup: the form f stands empty in the table, and
-// the fields in the cell are tied to it.
+// tiedPage is what HTML's parser makes of tiedMarkup, the page TestATieIsAsInChrome serves: the
+// form f stands empty in the table, and the fields in the cell are tied to it.
 type tiedPage struct {
 	table, body, cell    *ui.Node
 	f, g, aside, another *ui.Node
@@ -21,11 +21,6 @@ type tiedPage struct {
 	// heard are the ids of the forms submitted.
 	heard []string
 }
-
-const tiedMarkup = `<!doctype html><table id=table><form id=f><tbody id=body><tr><td id=cell>
-	<input id=field name=n value=written required><button id=send name=b>Send</button>
-	<button id=reset type=reset>Reset</button></table></form>
-	<form id=g></form><div id=aside></div><table id=another></table>`
 
 func newTiedPage() *tiedPage {
 	p := &tiedPage{
