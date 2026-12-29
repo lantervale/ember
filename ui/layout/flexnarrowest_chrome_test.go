@@ -3,8 +3,6 @@
 package layout_test
 
 import (
-	"slices"
-	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -49,11 +47,9 @@ func TestAFlexRowIsAsNarrowAsItsPicturesMayBeAsInChrome(t *testing.T) {
 		"width: 100%; flex-shrink: 0",
 		"width: 100%; flex: 1",
 		"max-width: 100%; flex: none",
-	}
-	// an svg with these gives way in Chrome where the row is too short for it, and not in ember (#2027)
-	givesWay := []string{
-		"width: calc(50% + 7px)",
-		"width: 100%; padding: 0 3px; border: 1px solid; margin: 0 2px",
+		"width: 60px; flex-shrink: 0; max-width: 100%",
+		"flex: 0 0 25px",
+		"flex: 1 0 25px; max-width: 100%",
 	}
 	fsys := fstest.MapFS{"wide.png": {Data: rectPNG(100, 40)}}
 	for _, room := range []string{"20px", "160px"} {
@@ -63,11 +59,10 @@ func TestAFlexRowIsAsNarrowAsItsPicturesMayBeAsInChrome(t *testing.T) {
 		`))
 		for _, row := range narrowRows {
 			for _, size := range sizes {
-				pictures := []*ui.Node{html.Img(ui.Attr("src", "wide.png"))}
-				if !slices.Contains(givesWay, size) {
-					pictures = append(pictures,
-						html.Svg(`<svg><path d="M0 0H9V9H0z"/></svg>`),
-						html.Svg(`<svg viewBox="0 0 10 10"><path d="M0 0H9V9H0z"/></svg>`))
+				pictures := []*ui.Node{
+					html.Img(ui.Attr("src", "wide.png")),
+					html.Svg(`<svg><path d="M0 0H9V9H0z"/></svg>`),
+					html.Svg(`<svg viewBox="0 0 10 10"><path d="M0 0H9V9H0z"/></svg>`),
 				}
 				for _, picture := range pictures {
 					css.SetStyle(picture, size)
@@ -98,8 +93,6 @@ func TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome(t *testing.T) {
 		"flex: 1",
 		"flex: none; width: 60px",
 		"flex: none; width: 60px; max-width: 30px",
-	}
-	bases := []string{
 		"flex: 0 0 60px",
 		"flex: 1 0 60px",
 		"flex: 1 1 60px",
@@ -107,6 +100,8 @@ func TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome(t *testing.T) {
 		"flex: 1 0 10px",
 		"flex: 0 1 10px",
 		"flex: 1 0 60px; max-width: 50px; margin: 0 3px",
+		"flex: 0 1 0",
+		"flex: 1; width: 60px",
 	}
 	d := usual.Document(css.CSS(`
 		body { margin: 0; }
@@ -114,11 +109,7 @@ func TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome(t *testing.T) {
 		.held { width: 40px; height: 9px; }
 	`))
 	for _, row := range narrowRows {
-		asked := items
-		if !strings.Contains(row, "wrap") { // a wrapping row has a basis otherwise (#2027)
-			asked = slices.Concat(items, bases)
-		}
-		for _, item := range asked {
+		for _, item := range items {
 			first := html.Div(css.Style(item), html.Div(ui.Class("held")))
 			second := html.Div(css.Style("width: 15px"))
 			d.Body().Append(html.Div(ui.Class("room"), html.Span(css.Style(row), first, second)))

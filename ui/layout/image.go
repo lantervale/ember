@@ -269,6 +269,10 @@ func ratioOf(n *node, st *computed.Computed) float32 {
 // and adds nothing to its block's own width.
 func (n *node) fills() bool { return n.sized && fillsRoom(n.shape) }
 
+// isSvg reports an svg element, which Chrome lets get narrower than its picture in a row that is
+// too short, unlike an img.
+func (n *node) isSvg() bool { return n.box.Node != nil && n.box.Node.Tag() == dom.Svg }
+
 // framed reports a replaced box of no natural size whose proportions are its
 // aspect-ratio's: they hold between the boxes box-sizing names.
 func (n *node) framed() bool { return n.fills() && n.styledRatio() == n.shape.Ratio }
