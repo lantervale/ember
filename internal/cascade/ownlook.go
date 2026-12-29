@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // frameLonghands are the places of the longhands that take a control's own look away once
@@ -20,6 +21,9 @@ var frameLonghands = placesOf(
 	"background-position-x", "background-position-y", "background-size",
 	"background-attachment", "background-origin", "background-clip",
 )
+
+//nolint:gochecknoglobals // lookup table
+var cornerLonghands = placesOf("border-radius")
 
 //nolint:gochecknoglobals // lookup table
 var shadowLonghand = properties.Index["box-shadow"]
@@ -96,6 +100,21 @@ func (r *restyler) reframed(x *ctx, n *dom.Node, casc cascaded) bool {
 // once the page sets one.
 func ofMenulistButton(n *dom.Node, appearance computed.Appearance) bool {
 	return appearance == computed.AppearanceMenulistButton && n.Tag() == dom.Select && !dom.ListBox(n)
+}
+
+// withoutOwnCorners takes from casc, the cascade the matcher made last, the corners that the
+// frame of the control n gives, for a value to be read: Chrome paints them apart from the
+// style, and answers that there are none.
+func (m *matcher) withoutOwnCorners(n *dom.Node, casc cascaded) {
+	if frameOf(n) == noFrame {
+		return
+	}
+
+	for _, place := range cornerLonghands {
+		if casc.longhands[place] != nil && casc.list[m.at[place]].look == rules.PlainLook {
+			casc.longhands[place] = nil
+		}
+	}
 }
 
 // fromPage reports whether the page's own styles gave the longhand at place its value in
