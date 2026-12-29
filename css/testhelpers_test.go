@@ -33,7 +33,14 @@ func with(n *dom.Node, kids ...*dom.Node) *dom.Node {
 }
 
 func page(kids ...*dom.Node) *dom.Node {
-	return with(dom.NewElement(dom.HTML), with(dom.NewElement(dom.Body), kids...))
+	return topOf(with(dom.NewElement(dom.HTML), with(dom.NewElement(dom.Body), kids...)))
+}
+
+// topOf has root be the root of a page, as a Document has its html.
+func topOf(root *dom.Node) *dom.Node {
+	dom.Data(root).SetRoot(true)
+
+	return root
 }
 
 func styleOf(n *dom.Node) *computed.Computed { return dom.Data(n).Style }
