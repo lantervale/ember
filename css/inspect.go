@@ -517,6 +517,11 @@ func initialText(name string) string {
 	if width, ok := keywordWidth(name, initial); ok {
 		return width
 	}
+	switch name {
+	case computed.PropFontSize, computed.PropFontWeight, computed.PropFontStretch:
+		return movingText[name](computed.Initial())
+	}
+
 	return initial
 }
 
