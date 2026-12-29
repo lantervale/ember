@@ -19,8 +19,7 @@ func (d *Document) machine(n *Node) any {
 	data := dom.Data(n)
 	if m := data.Control(); m != nil {
 		if data.TakeRetyped() {
-			m = d.retyped(n, m)
-			data.SetControl(m)
+			m = d.retype(n, m)
 		}
 		if choice, ok := m.(*control.Select); ok {
 			d.followOffer(n, choice)

@@ -9,6 +9,18 @@ import (
 	"github.com/lantervale/ember/ui/control"
 )
 
+// retype gives the input n, whose type changed, the control of its type now, which it answers.
+// One that comes ticked among radios unticks the others.
+func (d *Document) retype(n *Node, was any) any {
+	now := d.retyped(n, was)
+	dom.Data(n).SetControl(now)
+	if radio, ok := now.(*control.Radio); ok && radio.Checked {
+		d.SetChecked(n, true)
+	}
+
+	return now
+}
+
 // retyped is the control of the input n, whose type changed since was was made. One of the same
 // kind stays, with its text, caret, selection and undo: a password that is shown is still the
 // field it was. Another is made anew from n's attributes, and takes over what both kinds hold:
@@ -30,13 +42,13 @@ func (d *Document) retyped(n *Node, was any) any {
 	case *control.Radio:
 		now.Checked = ticked(was, now.Checked)
 	case *control.Range:
-		if v, err := strconv.ParseFloat(valueLeftIn(was), 64); err == nil {
+		if v, reads := numberLeftIn(was); reads {
 			now.SetValue(v)
 		}
 	case *control.Number:
-		now.SetValue(valueLeftIn(was))
-		if _, reads := now.Number(); !reads {
-			now.SetValue("")
+		now.SetValue("")
+		if _, reads := numberLeftIn(was); reads {
+			now.SetValue(valueLeftIn(was))
 		}
 	case *control.Text:
 		if editsValue(was) {
@@ -84,10 +96,21 @@ func valueLeftIn(m any) string {
 		return strconv.FormatFloat(slider.Value, 'g', -1, 64)
 	}
 	if t := textOf(m); t != nil {
-		return strings.TrimSpace(t.Value())
+		return t.Value()
 	}
 
 	return ""
+}
+
+// numberLeftIn is the number that the reader left in m, false where HTML reads none.
+func numberLeftIn(m any) (float64, bool) {
+	left := valueLeftIn(m)
+	if !validFloat(left) {
+		return 0, false
+	}
+	v, err := strconv.ParseFloat(left, 64)
+
+	return v, err == nil
 }
 
 func holdsColour(n *Node) bool {
@@ -103,6 +126,7 @@ var writtenColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // colourIn is the colour that text says as HTML writes one, black where it says none.
 func colourIn(text string) string {
+	text = strings.TrimSpace(text)
 	if !writtenColour.MatchString(text) {
 		return "#000000"
 	}

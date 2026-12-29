@@ -95,6 +95,14 @@ func TestWhatWasTypedGoesOverToAnotherKindOfValue(t *testing.T) {
 		{"text", "42", "range", "42"},
 		{"text", "cats", "number", ""},
 		{"text", "cats", "range", "50"},
+		{"text", " 42 ", "number", ""},
+		{"text", " 42 ", "range", "50"},
+		{"text", "+5", "number", ""},
+		{"text", "1_0", "range", "50"},
+		{"text", "NaN", "range", "50"},
+		{"text", "inf", "range", "50"},
+		{"text", "1e2", "number", "1e2"},
+		{"text", " #FF0000 ", "color", "#ff0000"},
 		{"number", "42", "text", "42"},
 		{"range", "42", "text", "42"},
 		{"text", "cats", "search", "cats"},
@@ -151,4 +159,18 @@ func TestAColourFieldHoldsAColour(t *testing.T) {
 
 		assert.Equal(t, want, l.doc.Value(field), given)
 	}
+}
+
+func TestACheckboxThatComesTickedAmongRadiosUnticksTheOther(t *testing.T) {
+	ticked := func(kind string) *ui.Node { return inputOf(kind, ui.Attr("name", "g"), ui.Attr("checked", "")) }
+	first, second := ticked("radio"), ticked("checkbox")
+	l := liveDoc(t, first, second)
+
+	second.SetAttr("type", "radio")
+	l.frames(1)
+
+	assert.False(t, l.doc.Checked(first))
+	assert.False(t, dom.StateOf(first).Has(dom.Checked))
+	assert.True(t, l.doc.Checked(second))
+	assert.True(t, dom.StateOf(second).Has(dom.Checked))
 }
