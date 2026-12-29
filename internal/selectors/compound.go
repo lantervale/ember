@@ -120,17 +120,12 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 	return true
 }
 
-// asksFor reports whether e is of the element name c asks for, whatever the case the sheet writes
-// it in, but on an element of HTML in an XML document. An element of another namespace has the
-// name in any case, as Chrome has it in a page of HTML; ember does not tell one of an XML
-// document, whose case would count.
-func (c *Compound) asksFor(e *dom.Node) bool {
-	tag := e.Tag()
+// namesUnknown reports whether e, an element ember has no tag for, is of the element name c asks
+// for, whatever the case the sheet writes it in, but on an element of HTML in an XML document. One
+// of another namespace has the name in any case, as Chrome has it in a page of HTML; ember does
+// not tell one of an XML document, whose case would count.
+func (c *Compound) namesUnknown(e *dom.Node) bool {
 	switch {
-	case c.tag == dom.TextTag:
-		return true
-	case tag != dom.Unknown:
-		return c.tag == tag
 	case dom.InXHTML(e):
 		return c.tag == dom.Unknown && c.asked == e.TagName()
 	case e.ExactNames():
@@ -143,8 +138,14 @@ func (c *Compound) asksFor(e *dom.Node) bool {
 // Names reports whether e has c's type, ids, classes and attributes: all
 // of c but its pseudo-classes, so what no state of e changes.
 func Names(c *Compound, e *dom.Node) bool {
-	if c.nesting || !c.asksFor(e) {
+	if c.nesting {
 		return false
+	}
+	if c.tag != dom.TextTag {
+		tag := e.Tag()
+		if tag != dom.Unknown && tag != c.tag || tag == dom.Unknown && !c.namesUnknown(e) {
+			return false
+		}
 	}
 	for _, id := range c.ids {
 		if e.ID() != id {

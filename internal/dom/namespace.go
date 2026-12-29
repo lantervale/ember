@@ -53,7 +53,17 @@ func NewElementNS(namespace, name string) *Node {
 // TagByName is the tag HTML has for the name of an element that is of none, as an a or a title
 // of SVG, which a sheet names as HTML's; false for any other element.
 func TagByName(n *Node) (Tag, bool) {
-	if n.tag != Unknown || !n.ExactNames() {
+	if n.tag != Unknown {
+		return 0, false
+	}
+
+	return n.tagByName()
+}
+
+// tagByName is TagByName for an element without a tag, apart so that the question costs the
+// others no call.
+func (n *Node) tagByName() (Tag, bool) {
+	if !n.ExactNames() {
 		return 0, false
 	}
 
