@@ -290,9 +290,13 @@ func (n *node) naturalIn(avail space, pb size) size {
 }
 
 // filled is the natural size of an img that fills, in avail less its
-// padding and border. A ratio the box's aspect-ratio gives holds
-// between the boxes box-sizing names.
+// padding and border: with a percentage width it counts as of the default width where its
+// box is at its widest, as Chrome's. A ratio the box's aspect-ratio gives holds between the
+// boxes box-sizing names.
 func (n *node) filled(avail space, pb size) size {
+	if avail.kind == maxContent && hasPercent(n.st.Size.Width) {
+		return size{defaultWidth, defaultWidth / n.shape.Ratio}
+	}
 	if avail.kind != definite {
 		return size{}
 	}

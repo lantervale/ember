@@ -61,8 +61,8 @@ func TestAFlexRowIsAsNarrowAsItsPicturesMayBeAsInChrome(t *testing.T) {
 			for _, size := range sizes {
 				pictures := []*ui.Node{
 					html.Img(ui.Attr("src", "wide.png")),
-					html.Svg(`<svg><path d="M0 0H9V9H0z"/></svg>`),
-					html.Svg(`<svg viewBox="0 0 10 10"><path d="M0 0H9V9H0z"/></svg>`),
+					html.Svg(""),
+					html.Svg("", ui.Attr("viewBox", "0 0 10 10")),
 				}
 				for _, picture := range pictures {
 					css.SetStyle(picture, size)
