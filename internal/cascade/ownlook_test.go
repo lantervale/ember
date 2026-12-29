@@ -74,7 +74,7 @@ func TestALookLeftOutIsAsIfItWasNeverMatched(t *testing.T) {
 	}
 }
 
-func stylesOfControls(t *testing.T, sheet string, again bool) []computed.Computed {
+func stylesOfControls(t *testing.T, sheet string, again bool) []*computed.Computed {
 	t.Helper()
 	cascade.SetMatchedAgain(again)
 	root, all := controls()
@@ -87,9 +87,9 @@ func stylesOfControls(t *testing.T, sheet string, again bool) []computed.Compute
 
 	styledUnder(t, root, sheet)
 
-	styles := make([]computed.Computed, len(all))
+	styles := make([]*computed.Computed, len(all))
 	for i, n := range all {
-		styles[i] = *dom.Data(n).Style
+		styles[i] = dom.Data(n).Style
 	}
 
 	return styles
