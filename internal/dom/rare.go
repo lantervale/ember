@@ -127,6 +127,7 @@ type givenPart struct {
 	focused bool
 	// order is a grid's own order of its rows.
 	order any
+<<<<<<< HEAD
 	// ref is the program's own (RefOf).
 	ref any
 	// form is a field's form where the program gave it one, and fields are a form's fields so
@@ -163,21 +164,25 @@ func (p *Pipeline) SetFieldsGiven(fields []*Node) {
 	if p.keepsGiven(len(fields) > 0) {
 		p.rare.given.fields = fields
 	}
+=======
+	// handlers are the node's callbacks.
+	handlers any
+>>>>>>> f7388bb233377ab58c53ff85ab6fa79462c66f38
 }
 
-// Ref is the program's own value on the node (RefOf). Few nodes have one, so it is not in
-// each.
-func (p *Pipeline) Ref() any {
+// Handlers are the node's callbacks (decision 0057), kept by ui. Few nodes have any, and one of
+// a control's keeps them beside what the control holds.
+func (p *Pipeline) Handlers() any {
 	if p.rare == nil || p.rare.given == nil {
 		return nil
 	}
 
-	return p.rare.given.ref
+	return p.rare.given.handlers
 }
 
-func (p *Pipeline) SetRef(ref any) {
-	if p.keepsGiven(ref != nil) {
-		p.rare.given.ref = ref
+func (p *Pipeline) SetHandlers(kept any) {
+	if p.keepsGiven(kept != nil) {
+		p.rare.given.handlers = kept
 	}
 }
 

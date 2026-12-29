@@ -275,10 +275,10 @@ func hears(n *Node, t EventType) bool {
 }
 
 func handlersOf(n *Node, create bool) *handlers {
-	hs, _ := dom.Data(n).Handlers.(*handlers)
+	hs, _ := dom.Data(n).Handlers().(*handlers)
 	if hs == nil && create {
 		hs = &handlers{}
-		dom.Data(n).Handlers = hs
+		dom.Data(n).SetHandlers(hs)
 	}
 	return hs
 }
