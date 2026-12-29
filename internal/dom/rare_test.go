@@ -20,6 +20,20 @@ func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
 	assert.Equal(t, uintptr(240), unsafe.Sizeof(Node{}))
 }
 
+// TestANodeWithAValueOfTheProgramsMakesNoPart holds what a node costs that a script holds: a page
+// scripts make has a value on nearly each, and the plan of the one tree allows about 400 bytes with
+// the browser's own record (#1656).
+func TestANodeWithAValueOfTheProgramsMakesNoPart(t *testing.T) {
+	n := NewElement(Div)
+	record := new(int)
+
+	allocated := testing.AllocsPerRun(100, func() { SetRef(n, record) })
+
+	assert.Zero(t, allocated)
+	assert.Nil(t, Data(n).rare)
+	assert.Same(t, record, RefOf(n))
+}
+
 // TestTheRarePartTakesNoMoreThanItsSize holds what an element pays for a typed style, or for
 // the answers of a :has(): Go gives 128 for it. A field another kind of element uses goes in
 // a part of its own.
