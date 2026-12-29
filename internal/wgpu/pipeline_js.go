@@ -471,5 +471,5 @@ func (p *Pass) End() { p.v.Call("end") }
 
 func (e *Encoder) Submit() {
 	e.d.q.Call("submit", array(e.v.Call("finish")))
-	e.d.frames.sent(e.d.q.Call("onSubmittedWorkDone"))
+	e.d.frames.sent()
 }

@@ -152,6 +152,7 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 		return nil, fmt.Errorf("wgpu: no device: %w", err)
 	}
 	d := &Device{v: v, q: v.Get("queue")}
+	d.frames.mark = func() js.Value { return d.q.Call("onSubmittedWorkDone") }
 	d.frames.wait = func(done js.Value) { _, _ = await(done) }
 	d.onError = js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) > 0 {

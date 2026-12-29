@@ -103,3 +103,18 @@ WGPUFuture ember_map_read(WGPUBuffer buffer, size_t size, ember_wait *w) {
 	info.userdata1 = w;
 	return e_wgpuBufferMapAsync(buffer, WGPUMapMode_Read, 0, size, info);
 }
+
+static void on_work_done(WGPUQueueWorkDoneStatus s, WGPUStringView m, void *u1, void *u2) {
+	ember_wait *w = u1;
+	w->status = s;
+	keep(w, m);
+	w->done = 1;
+}
+
+WGPUFuture ember_work_done(WGPUQueue queue, ember_wait *w) {
+	WGPUQueueWorkDoneCallbackInfo info = {0};
+	info.mode = WGPUCallbackMode_AllowProcessEvents;
+	info.callback = on_work_done;
+	info.userdata1 = w;
+	return e_wgpuQueueOnSubmittedWorkDone(queue, info);
+}

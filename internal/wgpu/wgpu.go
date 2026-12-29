@@ -303,7 +303,9 @@ type Device struct {
 	inst *Instance
 	// timestamps is whether passes can be timed.
 	timestamps bool
-	frames     underWay[C.WGPUSubmissionIndex]
+	frames     underWay[*C.ember_wait]
+	// unanswered is set once the GPU let a frame wait too long, which is said once.
+	unanswered bool
 }
 
 // RequestDevice opens the adapter's device and its queue.
@@ -318,7 +320,7 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 	}
 	d := C.WGPUDevice(w.object)
 	dev := &Device{h: d, q: C.e_wgpuDeviceGetQueue(d), inst: ad.inst, timestamps: timestamps}
-	dev.frames.wait = dev.waitFor
+	dev.frames = underWay[*C.ember_wait]{mark: dev.markFrame, wait: dev.waitForFrame}
 
 	return dev, nil
 }
