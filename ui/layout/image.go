@@ -60,7 +60,7 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	if shapes, has := images.(box.IntrinsicImages); has {
 		if in, found := shapes.ImageIntrinsic(src); found {
 			if dom.TagOf(e) == dom.Svg {
-				in = svgAsks(e, st, in)
+				in = svgAsks(e, st, fonts, in)
 			}
 			natural, shape := vectorPicture(in, density, st)
 			return natural, shape, true
@@ -102,7 +102,11 @@ func vectorPicture(in box.Intrinsic, density float32, st *computed.Computed) (si
 	if in.Width <= 0 || in.Height <= 0 {
 		return size{s.X, s.Y}, in
 	}
-	natural := viewBoxed(size{s.X, s.Y}, st)
+	whole := size{s.X, s.Y}
+	natural := viewBoxed(whole, st)
+	if natural == whole {
+		return size{lengthOf(whole.w), lengthOf(whole.h)}, in
+	}
 
 	return natural, box.Sized(geom.V2(natural.w, natural.h))
 }

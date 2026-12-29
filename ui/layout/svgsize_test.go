@@ -62,3 +62,37 @@ func TestAnSvgFollowsItsFontUnderARuleThatHidesItsAttributes(t *testing.T) {
 
 	assert.InDelta(t, 100, d.BorderBox(picture).W, 0.01)
 }
+
+// TestAnSvgOfNoSizeIsHidden sets an svg that holds what others show, 0 by 0 in its attributes, under
+// the rule many sheets have for pictures: it takes no room.
+func TestAnSvgOfNoSizeIsHidden(t *testing.T) {
+	for _, viewBox := range []string{"", "0 0 24 24"} {
+		d := usual.Document()
+		picture := html.Svg("", ui.Attr("width", "0"), ui.Attr("height", "0"), ui.Attr("viewBox", viewBox),
+			css.Style("max-width: 100%; width: auto; height: auto"))
+		d.Body().Append(picture)
+
+		d.Layout(geom.V2(400, 300))
+
+		assert.Zero(t, d.BorderBox(picture).W, viewBox)
+		assert.Zero(t, d.BorderBox(picture).H, viewBox)
+	}
+}
+
+// TestAnSvgFollowsTheRootsFont changes the font-size of the page alone, that of the svg being its
+// own: a size in rem follows it.
+func TestAnSvgFollowsTheRootsFont(t *testing.T) {
+	d := usual.Document()
+	picture := html.Svg("", ui.Attr("width", "1rem"), ui.Attr("height", "2rem"),
+		css.Style("font-size: 10px; width: auto; height: auto"))
+	d.Body().Append(picture)
+	css.SetStyle(d.HTML(), "font-size: 20px")
+	d.Layout(geom.V2(400, 300))
+	assert.InDelta(t, 20, d.BorderBox(picture).W, 0.01)
+
+	css.SetStyle(d.HTML(), "font-size: 30px")
+	d.Layout(geom.V2(400, 300))
+
+	assert.InDelta(t, 30, d.BorderBox(picture).W, 0.01)
+	assert.InDelta(t, 60, d.BorderBox(picture).H, 0.01)
+}

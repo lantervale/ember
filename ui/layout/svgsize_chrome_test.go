@@ -29,6 +29,10 @@ func TestAnSvgKeepsTheSizeOfItsAttributesAsInChrome(t *testing.T) {
 		{"60pt", "2pc"},
 		{"50%", "40"},
 		{"100", "50%"},
+		{"0", "0"},
+		{"0", "40"},
+		{"100", "0"},
+		{"1rem", "1.5rem"},
 	}
 	rules := []string{
 		"",
