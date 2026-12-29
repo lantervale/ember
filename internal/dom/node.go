@@ -355,9 +355,10 @@ func (n *Node) Append(children ...*Node) {
 }
 
 // movedBy is what a node is dirty for once children came or went: nothing is laid out
-// again for those that are never drawn, or that n covers.
+// again for those that are never drawn, or that n covers, but for an svg, drawn from them.
 func (n *Node) movedBy(children ...*Node) Dirty {
-	if Covers(n) || len(children) > 0 && !slices.ContainsFunc(children, isDrawn) {
+	covered := Covers(n) && n.tag != Svg
+	if covered || len(children) > 0 && !slices.ContainsFunc(children, isDrawn) {
 		return DirtyTree
 	}
 
@@ -500,6 +501,10 @@ func Invalidate(n *Node, key string) {
 // moved notes that n's children change from place i: FirstMoved is the
 // least such since css last read Changed.
 func (n *Node) moved(i int) {
+	identities.Add(1)
+	if n.tag == Svg {
+		n.redrawn()
+	}
 	if !slices.Contains(n.pipe.Changed, Children) || i < n.pipe.FirstMoved {
 		n.pipe.FirstMoved = i
 	}
@@ -547,8 +552,9 @@ func (n *Node) mark(d Dirty) {
 		changes.Add(1)
 	}
 	n.pipe.Dirty |= d
-	if n.pipe.rare != nil && n.pipe.rare.picture != nil {
-		n.pipe.rare.picture.url = ""
+	n.unpictured()
+	if n.tag == Svg && d&DirtyTree != 0 {
+		n.versioned()
 	}
 	MarkAbove(n)
 }

@@ -18,6 +18,9 @@ const (
 func MarkAbove(n *Node) {
 	for c, p := n, ParentOf(n); p != nil; c, p = p, ParentOf(p) {
 		p.markBelow(c)
+		if p.tag == Svg {
+			p.redrawn()
+		}
 	}
 }
 
@@ -85,16 +88,21 @@ func MarkedOf(n *Node) Marked {
 		return Marked{listed: n.pipe.marked()}
 	}
 
-	return Marked{child: FirstChild(n)}
+	return Marked{child: n.first}
 }
 
-// More reports whether a child is left.
-func (m *Marked) More() bool { return m.child != nil || len(m.listed) > 0 }
+// More reports whether a child is left. It is asked before each, and passes over what stands
+// aside: MarkedOf does not, so as to be inlined where a restyle comes to a parent.
+func (m *Marked) More() bool {
+	m.child = readFrom(m.child)
+
+	return m.child != nil || len(m.listed) > 0
+}
 
 // Child is the next child.
 func (m *Marked) Child() *Node {
 	if c := m.child; c != nil {
-		m.child = NextSibling(c)
+		m.child = c.next
 
 		return c
 	}

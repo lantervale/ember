@@ -559,6 +559,7 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.trans.SetSafeArea(d.safeArea()) {
 		dom.Data(d.top()).Dirty |= dom.DirtyStyle
 	}
+	dom.FollowLent(d.html)
 	d.style()
 	if d.choosePictures(media, false) {
 		d.style()
