@@ -484,7 +484,7 @@ func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) boo
 // the sheets read.
 func reopened(n *dom.Node, moved dom.State, tree bool, changed []string) bool {
 	opened := moved&dom.Open != 0 || tree && slices.Contains(changed, "[open")
-	return opened && n.Behaviour() == dom.Disclosure
+	return opened && dom.BehaviourOf(n) == dom.Disclosure
 }
 
 // unstyled reports whether n, of pipeline data, whose states moved, needs

@@ -378,7 +378,7 @@ func standInMarks(n *dom.Node, write func(name, value string)) {
 // focusedOnlyByEmber reports an element that takes the focus by the press it was given,
 // which Chrome gives to its own buttons alone.
 func focusedOnlyByEmber(n *dom.Node) bool {
-	if n.Behaviour() != dom.Press || dom.TagOf(n) == dom.Button || dom.TagOf(n) == dom.Input {
+	if dom.BehaviourOf(n) != dom.Press || dom.TagOf(n) == dom.Button || dom.TagOf(n) == dom.Input {
 		return false
 	}
 
@@ -905,7 +905,7 @@ func markStates(write func(name, value string), n *dom.Node) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if dom.StateOf(n).Has(dom.Checked) && n.Behaviour() == dom.Check && writtenAs(n) != dom.Input {
+	if dom.StateOf(n).Has(dom.Checked) && dom.BehaviourOf(n) == dom.Check && writtenAs(n) != dom.Input {
 		// Chrome's :checked is of its own controls alone
 		write(checkedAttribute, "")
 	}

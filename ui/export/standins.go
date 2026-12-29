@@ -54,7 +54,7 @@ func writtenAs(n *dom.Node) dom.Tag {
 	if dom.TagOf(n) != dom.Unknown {
 		return dom.TagOf(n)
 	}
-	if tag, ok := behaviourTags[n.Behaviour()]; ok {
+	if tag, ok := behaviourTags[dom.BehaviourOf(n)]; ok {
 		return tag
 	}
 
@@ -136,7 +136,7 @@ func typeOf(n *dom.Node) string {
 	if typ, said := n.Attr("type"); said {
 		return typ
 	}
-	switch n.Behaviour() { //nolint:exhaustive // the others need none
+	switch dom.BehaviourOf(n) { //nolint:exhaustive // the others need none
 	case dom.Check:
 		return checkboxType
 	case dom.Range:

@@ -230,8 +230,8 @@ func TestADragOnARangeSelectsNoText(t *testing.T) {
 }
 
 func TestRangeReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, slider().Behaviour(), neutralRanger().Behaviour())
-	assert.Equal(t, "range", neutralRanger().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(slider()), ui.BehaviourOf(neutralRanger()))
+	assert.Equal(t, "range", ui.BehaviourOf(neutralRanger()).String())
 
 	plain := ui.Element("x-plain", ui.Text("Volume"))
 	ranged := ui.Element("x-range", ui.Range(), ui.Text("Volume"))

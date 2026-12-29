@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -29,6 +30,23 @@ var forPages = []string{ //nolint:gochecknoglobals // the guarded list
 	"KindInstruction", "KindOf", "KindText",
 	"LastChild", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
 	"RefOf", "RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS", "SetFormOf", "SetRef", "ShadowOf", "SlotOf",
+}
+
+// methods are what a node shows after its dot: what an app needs, and no more (decision 0322).
+var methods = []string{ //nolint:gochecknoglobals // the guarded list
+	"AddClass", "Append", "Apply", "Attr", "ByID", "Children", "Descendants", "HasClass", "ID", "InsertBefore",
+	"IsText", "Parent", "Remove", "RemoveAttr", "RemoveClass", "SetAttr", "SetText", "TagName", "Text",
+}
+
+func TestANodeHasTheMethodsAnAppNeeds(t *testing.T) {
+	node := reflect.TypeFor[*dom.Node]()
+
+	var found []string
+	for i := range node.NumMethod() {
+		found = append(found, node.Method(i).Name)
+	}
+
+	assert.ElementsMatch(t, methods, found)
 }
 
 func TestEachNameSaysWhomItIsFor(t *testing.T) {

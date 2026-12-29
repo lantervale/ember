@@ -21,7 +21,7 @@ func hasAttr(e *dom.Node, name string) bool { _, ok := e.Attr(name); return ok }
 // field reports whether e holds or gives a value, what :optional is about: by
 // what it does, or an input of a type that has no behaviour.
 func field(e *dom.Node) bool {
-	switch e.Behaviour() {
+	switch dom.BehaviourOf(e) {
 	case dom.Press, dom.Check, dom.Range, dom.EditLine, dom.EditText, dom.Choice:
 		return true
 	case dom.NoBehaviour:
@@ -35,7 +35,7 @@ func field(e *dom.Node) bool {
 
 // control reports whether e can be disabled, what :enabled is about.
 func control(e *dom.Node) bool {
-	return field(e) || e.Behaviour() == dom.Offered || slices.Contains(grouping, dom.TagOf(e))
+	return field(e) || dom.BehaviourOf(e) == dom.Offered || slices.Contains(grouping, dom.TagOf(e))
 }
 
 // grouping are the elements beside the fields and the options that can be disabled.
@@ -50,7 +50,7 @@ func required(e *dom.Node) bool {
 		return false
 	}
 
-	does := e.Behaviour()
+	does := dom.BehaviourOf(e)
 	if does == dom.NoBehaviour {
 		return !slices.Contains(unrequired, inputType(e))
 	}
@@ -74,11 +74,11 @@ func inputType(e *dom.Node) string {
 // matches: a text field neither read-only nor disabled, or an element, no
 // input, that a contenteditable on it or above it makes editable.
 func editable(e *dom.Node) bool {
-	if e.Behaviour().EditsText() {
+	if dom.BehaviourOf(e).EditsText() {
 		return usable(e)
 	}
 	if dom.TagOf(e) == dom.Input {
-		typed := e.Behaviour() == dom.NoBehaviour && slices.Contains(dates, inputType(e))
+		typed := dom.BehaviourOf(e) == dom.NoBehaviour && slices.Contains(dates, inputType(e))
 		return typed && usable(e)
 	}
 	for p := e; p != nil; p = dom.ParentOf(p) {

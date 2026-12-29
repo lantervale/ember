@@ -156,8 +156,8 @@ func TestALabelRoundAMeterNamesIt(t *testing.T) {
 }
 
 func TestShowProgressReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, html.Progress().Behaviour(), neutralProgress().Behaviour())
-	assert.Equal(t, "progress", neutralProgress().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Progress()), ui.BehaviourOf(neutralProgress()))
+	assert.Equal(t, "progress", ui.BehaviourOf(neutralProgress()).String())
 
 	bare := ui.Element("x-bare", ui.ShowProgress(), ui.Text("50%"))
 	word := html.Span(ui.Text("50%"))

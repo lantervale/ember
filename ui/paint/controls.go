@@ -69,7 +69,7 @@ func marked(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
-	does := b.Node.Behaviour()
+	does := dom.BehaviourOf(b.Node)
 	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
 		return true
 	}
@@ -87,7 +87,7 @@ func marked(b *box.Box) bool {
 
 // modal reports whether b is a dialog shown modal, with a backdrop.
 func (p *painter) modal(b *box.Box) bool {
-	if b.Kind != box.Element || b.Node == nil || b.Node.Behaviour() != dom.OpensModal {
+	if b.Kind != box.Element || b.Node == nil || dom.BehaviourOf(b.Node) != dom.OpensModal {
 		return false
 	}
 	d, ok := p.machine(b.Node).(*control.Dialog)
@@ -164,14 +164,14 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	if p.culled(e, inkOf(e, st)) {
-		if n.Behaviour() == dom.Choice {
+		if dom.BehaviourOf(n) == dom.Choice {
 			p.open(e)
 		}
 		return
 	}
 	ink := fade(st.Color, alpha)
 	c := content(e)
-	if n.Behaviour() == dom.ShowsPicture {
+	if dom.BehaviourOf(n) == dom.ShowsPicture {
 		p.elementPicture(e, alpha)
 		return
 	}
@@ -180,11 +180,11 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	own := st.Appearance.Native()
-	if n.Behaviour().EditsText() {
+	if dom.BehaviourOf(n).EditsText() {
 		p.caret(e, caretInk(st, alpha))
 		return
 	}
-	if n.Behaviour() == dom.Choice {
+	if dom.BehaviourOf(n) == dom.Choice {
 		p.open(e)
 		return
 	}

@@ -159,10 +159,10 @@ func isRow(b *box.Box) bool {
 // isControl reports whether n is a control whose height its row shares:
 // a button, a select, a text field, a switch, or a kit field wrapping one.
 func isControl(n *dom.Node) bool {
-	if n.Behaviour() == dom.Choice {
+	if dom.BehaviourOf(n) == dom.Choice {
 		return true
 	}
-	if n.Behaviour() == dom.Check {
+	if dom.BehaviourOf(n) == dom.Check {
 		_, isSwitch := n.Attr("switch")
 
 		return isSwitch
@@ -177,7 +177,7 @@ func isControl(n *dom.Node) bool {
 		return isWrapper(n)
 	}
 
-	return n.Behaviour() == dom.Press || n.Behaviour() == dom.EditLine || isWrapper(n)
+	return dom.BehaviourOf(n) == dom.Press || dom.BehaviourOf(n) == dom.EditLine || isWrapper(n)
 }
 
 // isWrapper reports whether n is a kit field wrapping a control, which

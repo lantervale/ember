@@ -214,7 +214,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	case KindReadWrite:
 		return editable(e)
 	case KindIndeterminate:
-		return dom.StateOf(e).Has(dom.Indeterminate) || e.Behaviour() == dom.ShowsProgress && !hasAttr(e, "value")
+		return dom.StateOf(e).Has(dom.Indeterminate) || dom.BehaviourOf(e) == dom.ShowsProgress && !hasAttr(e, "value")
 	case KindRequired:
 		return required(e)
 	case KindOptional:

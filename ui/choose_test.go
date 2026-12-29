@@ -239,8 +239,8 @@ func TestAnOptionReadsBackAndGivesNoLook(t *testing.T) {
 	word := html.Span(ui.Text("Mage"))
 	liveDoc(t, html.Div(offer), html.Div(word))
 
-	assert.Equal(t, html.Option().Behaviour(), offer.Behaviour())
-	assert.Equal(t, "option", offer.Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Option()), ui.BehaviourOf(offer))
+	assert.Equal(t, "option", ui.BehaviourOf(offer).String())
 	assert.Equal(t, dom.BorderBoxOf(word).W, dom.BorderBoxOf(offer).W, "no padding of an option's")
 }
 
@@ -256,8 +256,8 @@ func TestADisabledNeutralOptionIsNotChosen(t *testing.T) {
 }
 
 func TestChooseReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, html.Select().Behaviour(), neutralChoice().Behaviour())
-	assert.Equal(t, "choice", neutralChoice().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Select()), ui.BehaviourOf(neutralChoice()))
+	assert.Equal(t, "choice", ui.BehaviourOf(neutralChoice()).String())
 
 	bare := ui.Element("x-bare", ui.Choose(), css.Style("font: 16px Go"), html.Option(ui.Text("Mage")))
 	word := html.Span(css.Style("font: 16px Go"), ui.Text("Mage"))

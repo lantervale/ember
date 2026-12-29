@@ -531,7 +531,7 @@ func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
 // edit, a picture, or a choice, whose rows are inside it when it is a listbox. It never spreads over
 // its line's boxes.
 func isField(e *dom.Node) bool {
-	does := e.Behaviour()
+	does := dom.BehaviourOf(e)
 
 	return does.EditsText() || does == dom.Choice || does == dom.ShowsPicture
 }

@@ -175,7 +175,7 @@ func (n *Node) Text() string {
 // ListBox reports a select shown as a listbox, its options rows of the
 // page: one with multiple or a size above 1.
 func ListBox(n *Node) bool {
-	if n == nil || n.Behaviour() != Choice {
+	if n == nil || BehaviourOf(n) != Choice {
 		return false
 	}
 	_, multiple := n.Attr("multiple")
@@ -226,8 +226,8 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 	visit = func(d *Node) {
 		for c := range ChildrenOf(d) {
 			switch {
-			case c.Behaviour() == Choice:
-			case c.Behaviour() == Offered:
+			case BehaviourOf(c) == Choice:
+			case BehaviourOf(c) == Offered:
 				fn(c, group)
 			case c.tag == Optgroup && group == nil:
 				group = c

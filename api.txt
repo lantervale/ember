@@ -1046,7 +1046,6 @@ dom: func (*Node) AddClass(c string)
 dom: func (*Node) Append(children ...*Node)
 dom: func (*Node) Apply(parent *Node)
 dom: func (*Node) Attr(name string) (string, bool)
-dom: func (*Node) Behaviour() Behaviour
 dom: func (*Node) ByID(id string) *Node
 dom: func (*Node) Children() []*Node
 dom: func (*Node) Descendants() iter.Seq[*Node]
@@ -6820,7 +6819,6 @@ ui: func (*Node) AddClass(c string)
 ui: func (*Node) Append(children ...*Node)
 ui: func (*Node) Apply(parent *Node)
 ui: func (*Node) Attr(name string) (string, bool)
-ui: func (*Node) Behaviour() Behaviour
 ui: func (*Node) ByID(id string) *Node
 ui: func (*Node) Children() []*Node
 ui: func (*Node) Descendants() iter.Seq[*Node]
@@ -6856,6 +6854,7 @@ ui: func AnimatedPictures(play PicturePlay) DocumentOption
 ui: func AsBrowser() SheetOption
 ui: func Attr(name, value string) Arg
 ui: func BaseStyle(s *style.Style) Arg
+ui: func BehaviourOf(n *Node) Behaviour
 ui: func BrowserSheets() DocumentOption
 ui: func CallerCloses() ModalOption
 ui: func Check() Arg

@@ -34,7 +34,7 @@ func controlOf(e *dom.Node) controlKind {
 	if dom.Data(e).Shadow() == nil {
 		return noControl
 	}
-	switch e.Behaviour() { //nolint:exhaustive // the others have no text of their own
+	switch dom.BehaviourOf(e) { //nolint:exhaustive // the others have no text of their own
 	case dom.EditLine:
 		return inputControl
 	case dom.EditText:
@@ -330,7 +330,7 @@ func compressibleControl(n *node) bool {
 		return false
 	}
 
-	does := e.Behaviour()
+	does := dom.BehaviourOf(e)
 	if does.EditsText() || does == dom.Choice || n.ranged() {
 		return true
 	}

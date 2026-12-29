@@ -28,7 +28,7 @@ func (r *restyler) numbered(n *dom.Node, data *dom.Pipeline, old *computed.Compu
 // item, a counter, or a box of generated content that does. So does what opens a details, a
 // summary or an element made to act as one: the first of them is drawn first.
 func takesPart(n *dom.Node, data *dom.Pipeline) bool {
-	if isList(dom.TagOf(n)) || n.Behaviour() == dom.Discloser || numbersAsBox(data.Style) {
+	if isList(dom.TagOf(n)) || dom.BehaviourOf(n) == dom.Discloser || numbersAsBox(data.Style) {
 		return true
 	}
 

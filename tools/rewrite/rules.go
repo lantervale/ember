@@ -160,8 +160,8 @@ func names() []move.Rule {
 		{
 			Name: "node",
 			About: "a node has the methods an app needs: n.Tag() is n.TagName(), n.SetID(id) is " +
-				"n.SetAttr(\"id\", id); Walk, Style, Classes, Index, Attrs, Markup, SetMarkup, ExactNames and " +
-				"SetExactNames are listed, with what to write",
+				"n.SetAttr(\"id\", id); Walk, Style, Classes, Index, Attrs, Markup, SetMarkup, ExactNames, " +
+				"SetExactNames and Behaviour are listed, with what to write",
 			From: ember + "ui",
 			Respelled: map[string]move.Spelling{
 				"Node.Tag":   {Method: "TagName", Without: "String"},
@@ -178,6 +178,7 @@ func names() []move.Rule {
 				"Node.SetMarkup":     "another html.Svg in its place",
 				"Node.ExactNames":    "dom.NamespaceOf(n), for whether it is of HTML",
 				"Node.SetExactNames": "the option ui.ExactNames() of the Document",
+				"Node.Behaviour":     "ui.BehaviourOf(n)",
 			},
 		},
 	}

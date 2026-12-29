@@ -11,9 +11,9 @@ What a control does hangs on its tag: `ui`, `ui/layout` and `ui/paint` test for 
 
 ## Decision
 
-- An element has at most one behaviour, given as it is built by an argument beside its others: `ui.Element("save", ui.Press(), ui.OnClick(save))`. The last one given holds. `Node.Behaviour()` reads it back.
+- An element has at most one behaviour, given as it is built by an argument beside its others: `ui.Element("save", ui.Press(), ui.OnClick(save))`. The last one given holds. `ui.BehaviourOf(n)` reads it back.
 - A tag asks the same way. One table in `ui/internal/dom` says which behaviour each tag has (`button` presses), an `input`'s by its type, and an element given one of its own no longer has its tag's. Nothing else maps a tag to what it does.
-- The engine asks `n.Behaviour()` wherever it tests a tag to know what an element does: its control, focus, keys, clicks, forms, labels, automation, the parts paint draws for it, the size layout gives them. The control behind it (`ui/control`) is the same whatever the tag.
+- The engine asks `dom.BehaviourOf(n)` wherever it tests a tag to know what an element does: its control, focus, keys, clicks, forms, labels, automation, the parts paint draws for it, the size layout gives them. The control behind it (`ui/control`) is the same whatever the tag.
 - What a tag looks like stays the tag's: its default rules, a button's label in the middle of its height, the margins a resize writes, what a copy writes. A neutral element is given none of it, and says it by its style (`align-content: center`).
 - A behaviour's settings stay the attributes it reads today (`disabled`, `value`, `open`…) with the arguments that set them. Only a default that HTML gives a tag stays with the tag: a `button` with no `type` submits its form, an element given `ui.Press()` does when its `type` is `submit`.
 - **A closed modal is hidden by the engine**, whatever its style says, as what a closed disclosure holds is (28 December 2026, #937): a program never means to show one, and forgetting the rule left a question lying on the page. A `dialog` of HTML stays its sheet's to hide, as a page may show it closed.

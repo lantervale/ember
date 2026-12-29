@@ -28,7 +28,7 @@ const noRatio = -1
 func pictured(e *dom.Node) bool {
 	_, replaced := dom.ContentPicture(e)
 
-	return e.Behaviour() == dom.ShowsPicture || dom.TagOf(e) == dom.Svg || replaced
+	return dom.BehaviourOf(e) == dom.ShowsPicture || dom.TagOf(e) == dom.Svg || replaced
 }
 
 // buildImage makes an img a replaced box, sized by its picture. One whose picture
@@ -49,7 +49,7 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	if images == nil {
 		return size{}, box.Intrinsic{}, false
 	}
-	if e.Behaviour() == dom.ShowsPicture && dom.AutoSizes(e) {
+	if dom.BehaviourOf(e) == dom.ShowsPicture && dom.AutoSizes(e) {
 		return size{defaultWidth, defaultHeight}, box.Intrinsic{Width: defaultWidth, Height: defaultHeight}, true
 	}
 	src, ok := dom.Picture(e)

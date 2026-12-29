@@ -14,7 +14,7 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 - An element has one behaviour at most. The last one given holds, over its tag's own.
 - A tag asks for its behaviour the same way: `html.Button` is an element that presses, with the look of a button.
 - A behaviour gives no look. The element stays inline, as any element ui has no tag for, until its style says otherwise.
-- `n.Behaviour()` reads it back; its `String()` is its name, `"press"`.
+- `ui.BehaviourOf(n)` reads it back; its `String()` is its name, `"press"`.
 
 | Behaviour | Argument | Tags that have it |
 |---|---|---|

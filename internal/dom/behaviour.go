@@ -104,9 +104,9 @@ var inputBehaviours = map[string]Behaviour{
 	"week":           NoBehaviour,
 }
 
-// Behaviour is what n does: what it was given (SetBehaviour), else what
+// BehaviourOf is what n does: what it was given (SetBehaviour), else what
 // its tag asks for.
-func (n *Node) Behaviour() Behaviour {
+func BehaviourOf(n *Node) Behaviour {
 	if n.behaviour != NoBehaviour {
 		return n.behaviour
 	}
@@ -143,7 +143,7 @@ func SetBehaviour(n *Node, b Behaviour) {
 // closed: the engine hides it, where a page may show a closed dialog. One shown as a popover
 // is not closed.
 func ClosedModal(n *Node) bool {
-	if n.Behaviour() != OpensModal || TagOf(n) == Dialog || StateOf(n).Has(PopoverOpen) {
+	if BehaviourOf(n) != OpensModal || TagOf(n) == Dialog || StateOf(n).Has(PopoverOpen) {
 		return false
 	}
 	_, open := n.Attr("open")
