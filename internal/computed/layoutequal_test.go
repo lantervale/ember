@@ -63,6 +63,14 @@ func paintOnly(path string) bool {
 	return paintOnlyFields[field]
 }
 
+// looksOfABorder reports a field that says how a border looks, which layout reads in a table
+// whose borders collapse: it says which border an edge takes.
+func looksOfABorder(path string) bool {
+	return strings.HasPrefix(path, "Computed.Look.BorderColor") ||
+		strings.HasPrefix(path, "Computed.Look.BorderStyle") ||
+		strings.HasPrefix(path, "Computed.Look.BorderHidden")
+}
+
 // LayoutEqual answers false for a change of a field layout reads, and
 // true for one of a field paint alone reads.
 func TestLayoutEqualIsEqualOnWhatLayoutReads(t *testing.T) {
@@ -72,7 +80,8 @@ func TestLayoutEqualIsEqualOnWhatLayoutReads(t *testing.T) {
 			require.True(t, a.LayoutEqual(b), "a copy")
 			paints, layouts := 0, 0
 			change(t, reflect.ValueOf(b).Elem(), "Computed", func(path string) {
-				if paintOnly(path) && a.HoldsFixed() == b.HoldsFixed() {
+				shared := base.Table && base.BorderCollapse && looksOfABorder(path)
+				if paintOnly(path) && !shared && a.HoldsFixed() == b.HoldsFixed() {
 					paints++
 					assert.True(t, a.LayoutEqual(b), "%s is paint's alone, yet layout compares it", path)
 				} else {
@@ -83,6 +92,27 @@ func TestLayoutEqualIsEqualOnWhatLayoutReads(t *testing.T) {
 			assert.Greater(t, paints, 20)
 			assert.Greater(t, layouts, 100)
 		})
+	}
+}
+
+func TestTheLookOfABorderIsLayoutsOnlyWhereATableSharesIt(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		style func(s *computed.Computed)
+		equal bool
+	}{
+		{"a table whose borders collapse", func(s *computed.Computed) { s.Table, s.BorderCollapse = true, true }, false},
+		{"a cell of one", func(s *computed.Computed) { s.TablePart, s.BorderCollapse = computed.TableCell, true }, false},
+		{"its caption", func(s *computed.Computed) { s.TablePart, s.BorderCollapse = computed.TableCaption, true }, true},
+		{"what is in a cell of one", func(s *computed.Computed) { s.BorderCollapse = true }, true},
+		{"a cell with borders of its own", func(s *computed.Computed) { s.TablePart = computed.TableCell }, true},
+	} {
+		plain, coloured := computed.Initial(), computed.Initial()
+		c.style(plain)
+		c.style(coloured)
+		coloured.BorderColor.Top.R = 1 - coloured.BorderColor.Top.R
+
+		assert.Equal(t, c.equal, plain.LayoutEqual(coloured), c.name)
 	}
 }
 
