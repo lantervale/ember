@@ -1,10 +1,13 @@
 package ui
 
 import (
+	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
@@ -124,12 +127,20 @@ func holdsColour(n *Node) bool {
 
 var writtenColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-// colourIn is the colour that text says as HTML writes one, black where it says none.
+// colourIn is the colour that text says, as #rrggbb, black where it says none by itself. A program
+// that links css reads every colour it knows, another #rrggbb alone.
 func colourIn(text string) string {
-	text = strings.TrimSpace(text)
-	if !writtenColour.MatchString(text) {
+	if hex := strings.TrimSpace(text); writtenColour.MatchString(hex) {
+		return strings.ToLower(hex)
+	}
+
+	said, reads := cascade.StyleReaderPlug.FieldColour(text)
+	if !reads {
 		return "#000000"
 	}
 
-	return strings.ToLower(text)
+	return fmt.Sprintf("#%02x%02x%02x", byteOf(said.R), byteOf(said.G), byteOf(said.B))
 }
+
+// byteOf is a channel from 0 to 1 in 256 steps.
+func byteOf(channel float64) int { return int(math.Round(channel * 255)) }

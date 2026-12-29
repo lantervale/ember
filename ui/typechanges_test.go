@@ -155,8 +155,9 @@ func TestAFieldWithoutItsTypeIsATextField(t *testing.T) {
 func TestAColourFieldHoldsAColour(t *testing.T) {
 	for given, want := range map[string]string{
 		"":        "#000000",
-		"red":     "#000000",
-		"#ff0":    "#000000",
+		"red":     "#ff0000",
+		"#ff0":    "#ffff00",
+		"cats":    "#000000",
 		"#FF8800": "#ff8800",
 	} {
 		field := inputOf("color", ui.Value(given))
