@@ -107,8 +107,6 @@ func TestAPointHitsThroughATransformByItsPixelSquare(t *testing.T) {
 	before := turned.Xform(geom.V2(-0.5, 10))
 	assert.True(t, reaches(r, back, before), "half a pixel before the left edge, the square reaches in")
 	assert.False(t, reaches(r, back, turned.Xform(geom.V2(43, 10))), "three pixels past the right edge")
-	assert.True(t, shifted(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(3, -2)}))
-	assert.False(t, shifted(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(0.5, 0)}))
 }
 
 func TestATablesClipLeavesItsCaptionsOut(t *testing.T) {

@@ -104,13 +104,14 @@ type probeClip struct {
 	shape *clipShape
 }
 
-// holds reports whether q, in the clip's space, is inside it: its rect,
-// and with radii, its rounded corners, or with a shape, that shape.
-func (c probeClip) holds(q geom.Vec2) bool {
+// holds reports whether p, in the root's space, is inside the clip: its pixel reaches the clip's
+// rect, and with radii, p is within its rounded corners, or with a shape, in that shape.
+func (c probeClip) holds(p geom.Vec2) bool {
+	q := c.back.Xform(p)
 	if c.shape != nil {
 		return c.shape.holds(q)
 	}
-	if !hits(c.rect, q) {
+	if !reaches(c.rect, c.back, p) {
 		return false
 	}
 	r := c.rect
@@ -139,31 +140,23 @@ func (c probeClip) holds(q geom.Vec2) bool {
 // space and in every clip in theirs.
 func (s *probe) holds(p geom.Vec2, r geom.Rect) bool {
 	for _, c := range s.clips {
-		if !c.holds(c.back.Xform(p)) {
+		if !c.holds(p) {
 			return false
 		}
 	}
-	back := s.xf.Inverse()
-	if shifted(s.xf) {
-		return hits(r, back.Xform(p))
-	}
-	return reaches(r, back, p)
+
+	return reaches(r, s.xf.Inverse(), p)
 }
 
-// shifted reports whether t only moves by whole pixels, which Blink hits
-// through as it hits outside any transform: as a point.
-func shifted(t geom.Transform2D) bool {
-	return t.X == geom.V2(1, 0) && t.Y == geom.V2(0, 1) &&
-		t.Origin.X == geom.Floor(t.Origin.X) && t.Origin.Y == geom.Floor(t.Origin.Y)
-}
-
-// reaches is whether the pixel square from p, in the root's space, taken
-// back into r's space, overlaps r: how Blink hits a point through any
-// other transform, so a point up to the square's reach before a turned
-// box's edge hits it.
+// reaches is whether the pixel from p, a point right and down of it in the root's space, taken
+// back into r's space, overlaps r: how Blink hits a box, turned or not, whatever the screen's
+// scale. A point less than a pixel before a box's edge hits it, and an empty box is never hit.
 func reaches(r geom.Rect, back geom.Transform2D, p geom.Vec2) bool {
-	q := [4]geom.Vec2{back.Xform(p), back.Xform(p.Add(geom.V2(1, 0))), back.Xform(p.Add(geom.V2(1, 1))),
-		back.Xform(p.Add(geom.V2(0, 1)))}
+	if r.W <= 0 || r.H <= 0 {
+		return false
+	}
+
+	q := pixelIn(back, p)
 	box := cornersOf(r)
 	for _, axis := range [4]geom.Vec2{geom.V2(1, 0), geom.V2(0, 1), perp(q[1].Sub(q[0])), perp(q[3].Sub(q[0]))} {
 		a0, a1 := spread(axis, q[:])
@@ -173,6 +166,16 @@ func reaches(r geom.Rect, back geom.Transform2D, p geom.Vec2) bool {
 		}
 	}
 	return true
+}
+
+// pixelIn are the corners of the pixel from p, in the root's space, taken back by back.
+func pixelIn(back geom.Transform2D, p geom.Vec2) [4]geom.Vec2 {
+	corners := cornersOf(geom.Rect{X: p.X, Y: p.Y, W: 1, H: 1})
+	for i, corner := range corners {
+		corners[i] = back.Xform(corner)
+	}
+
+	return corners
 }
 
 func perp(v geom.Vec2) geom.Vec2 { return geom.V2(-v.Y, v.X) }
@@ -187,9 +190,7 @@ func spread(axis geom.Vec2, pts []geom.Vec2) (float32, float32) {
 	return lo, hi
 }
 
-// hits is whether p is in r as Chrome hits a box: its left and top
-// edges in, its right and bottom ones out, so a point on a border between
-// two boxes takes only the one starting there.
+// hits is whether p itself is in r, its left and top edges in, its right and bottom ones out.
 func hits(r geom.Rect, p geom.Vec2) bool {
 	return p.X >= r.X && p.X < r.X+r.W && p.Y >= r.Y && p.Y < r.Y+r.H
 }
