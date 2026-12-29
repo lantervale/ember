@@ -209,6 +209,35 @@ func changeTop(page *ui.Node, by *rand.Rand) string {
 	return "a class of the html"
 }
 
+// TestAnAnimationStartsAgainUnderAnotherHTML holds a body taken out with its html, and put in
+// another, against a page made so at that moment: what ran in it has started anew.
+func TestAnAnimationStartsAgainUnderAnotherHTML(t *testing.T) {
+	moving := css.CSS(`@keyframes fade { from { opacity: 0 } to { opacity: 1 } } p { animation: fade 10s linear }`)
+	page := documentNode(classed("html", "", classed("body", "", paragraphs()...)))
+	d := pageDocument(page, moving)
+	run := running(d)
+	run(120)
+
+	top := dom.FirstChild(page)
+	body := top.Children()[0]
+	top.Remove()
+	page.Append(classed("html", "large", body))
+	run(30)
+
+	fresh := pageDocument(copiedPage(page), moving)
+	running(fresh)(30)
+	requireShownAlike(t, fresh, d, "half a second after")
+}
+
+// running shows d in a window, and gives what runs frames of it.
+func running(d *ui.Document) func(frames int) {
+	win := platform.NewWindow(platform.Size(400, 300))
+	win.Add(d)
+	w := ember.New().AddEntities(win)
+
+	return func(frames int) { w.RunFrames(frames) }
+}
+
 func TestAPageWithoutItsHTMLOrItsBodyHasEmptyOnesOfNoPage(t *testing.T) {
 	page := documentNode()
 	d := pageDocument(page)
