@@ -186,6 +186,7 @@ func (d *Document) trap() {
 	shows := d.focus.Active() || d.focused() == nil
 	d.askedOf()
 	if s := d.scopeOf(n); s > 0 {
+		d.targetScrollStops()
 		d.focus.Trap(s)
 	}
 	if k := d.focused(); k != nil && holds(n, k) {
@@ -217,7 +218,7 @@ func takesAutofocus(n *Node) bool {
 	}
 	_, can := focusable(n)
 
-	return can && hasWidth(n)
+	return can && canHoldFocus(n)
 }
 
 // firstPastLights is where the focus goes as the modal window n opens: to its first field, else to
@@ -226,7 +227,7 @@ func (d *Document) firstPastLights(n *Node) *Node {
 	var field, control *Node
 	for _, target := range d.targets[d.flip] {
 		c := target.Key
-		if target.TabIndex < 0 || !holds(n, c) || isWindowLight(c) {
+		if target.TabIndex < 0 || !holds(n, c) || isWindowLight(c) || d.scrollStop(c) {
 			continue
 		}
 		if control == nil {

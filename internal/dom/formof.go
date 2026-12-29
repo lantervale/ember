@@ -2,7 +2,10 @@ package dom
 
 import "slices"
 
-const formAttr = "form"
+const (
+	formAttr = "form"
+	typeAttr = "type"
+)
 
 // SetFormOf ties field to form, which it is not inside, or ends its tie for nil. HTML's parser
 // makes one of a field written in a form that a table does not take: the form stands empty in

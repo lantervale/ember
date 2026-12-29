@@ -146,9 +146,12 @@ func (o *offer) moved(was *offer, place int) int {
 
 // chosenSince are the options chosen of o, by their places: those that s had chosen of was, and
 // those marked since, which take the place of the others where one alone is chosen. A pop-up
-// list left without a choice chooses its first enabled option.
+// list left without a choice chooses its first enabled option, but one that had none, as a
+// script may leave it, keeps none while its options are the same ones.
 func (o *offer) chosenSince(was *offer, n *Node, s *control.Select) []int {
-	byMarks := slices.Equal(pickedOf(s), was.markedOf(s.Multiple))
+	picked := pickedOf(s)
+	byMarks := slices.Equal(picked, was.markedOf(s.Multiple))
+	leftWithNone := len(picked) == 0 && slices.Equal(o.nodes, was.nodes)
 	placeBefore := was.places()
 	var chosen, marked []int
 	for at, node := range o.nodes {
@@ -166,7 +169,7 @@ func (o *offer) chosenSince(was *offer, n *Node, s *control.Select) []int {
 	switch {
 	case !s.Multiple && len(marked) > 0:
 		return marked[len(marked)-1:]
-	case len(chosen) == 0 && !s.ListBox && !has(n, "placeholder"):
+	case len(chosen) == 0 && !leftWithNone && !s.ListBox && !has(n, "placeholder"):
 		return o.firstEnabled()
 	default:
 		return chosen
