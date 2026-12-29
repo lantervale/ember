@@ -1855,7 +1855,7 @@ func isEnter(k input.Key) bool { return k == input.KeyEnter || k == input.KeyPad
 // submitsFrom is Enter on the check n of a program: Space is what ticks it, and Enter submits its
 // form, as in a field. It reports whether it has one; without, the key is the program's.
 func (d *Document) submitsFrom(n *Node) bool {
-	if formOwner(n) == nil {
+	if dom.FormOf(n) == nil {
 		return false
 	}
 	d.implicitSubmit(n)
