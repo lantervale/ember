@@ -9,7 +9,7 @@ import (
 type Attr struct{ Name, Value string }
 
 // Attribute is one attribute as written, id, class and style too, with NameHash of its
-// name, which the cascade files its selectors by.
+// name in lower case, which the cascade files its selectors by.
 type Attribute struct {
 	Attr
 	Hash uint32
@@ -87,6 +87,25 @@ func (n *Node) Attr(name string) (string, bool) {
 
 	return "", false
 }
+
+// SheetAttr is the attribute of no namespace that [name] asks for in a sheet, name in lower case.
+// On an element that is not of HTML the case of a name is left aside, as Chrome has it: viewBox.
+func SheetAttr(n *Node, name string) (string, bool) {
+	if OfHTML(n) {
+		return PlainAttr(n, name)
+	}
+	for i := range n.attrs {
+		if n.attrs[i].space == 0 && strings.EqualFold(n.attrs[i].Name, name) {
+			return n.attrs[i].Value, true
+		}
+	}
+
+	return "", false
+}
+
+// attributeKey is how a change of the attribute name is noted in Changed: in lower case, as a
+// sheet's selectors ask for it.
+func attributeKey(name string) string { return "[" + strings.ToLower(name) }
 
 // PlainAttr is Attr for an attribute of no namespace alone, as a sheet asks for one: another
 // may be written with the same name, in a namespace of its own.
@@ -194,7 +213,7 @@ func (n *Node) setAttr(name, value string, dirty Dirty) {
 		if name == typeAttr {
 			n.typeWritten()
 		}
-		n.changed("[" + name)
+		n.changed(attributeKey(name))
 		n.mark(dirty)
 	}
 }
@@ -204,7 +223,7 @@ func (n *Node) setAttr(name, value string, dirty Dirty) {
 func (n *Node) write(name, value string) bool {
 	i := n.plainAt(name)
 	if i < 0 {
-		written := Attribute{Attr: Attr{name, value}, Hash: NameHash('a', name)}
+		written := Attribute{Attr: Attr{name, value}, Hash: NameHash('a', strings.ToLower(name))}
 		n.attrs = append(n.attrs, written)
 
 		return true
@@ -238,7 +257,7 @@ func (n *Node) removeAttrAt(i int) {
 	}
 
 	if name != styleAttr {
-		n.changed("[" + name)
+		n.changed(attributeKey(name))
 	}
 	if name == typeAttr {
 		n.typeWritten()

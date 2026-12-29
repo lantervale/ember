@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -84,7 +85,11 @@ func TestAPasswordShownAndHiddenKeepsWhatIsInIt(t *testing.T) {
 
 	l.typed("o")
 	assert.Equal(t, "cos", l.doc.Value(field))
-	l.held(input.KeyLeftSuper, input.KeyZ)
+	command := input.KeyLeftControl
+	if runtime.GOOS == "darwin" {
+		command = input.KeyLeftSuper
+	}
+	l.held(command, input.KeyZ)
 	assert.Equal(t, "cats", l.doc.Value(field))
 }
 

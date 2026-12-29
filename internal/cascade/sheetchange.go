@@ -127,7 +127,7 @@ func (k *keys) of(n *dom.Node) bool {
 		return true
 	}
 	for name := range k.attributes {
-		if _, has := n.Attr(name); has {
+		if _, has := dom.SheetAttr(n, name); has {
 			return true
 		}
 	}
