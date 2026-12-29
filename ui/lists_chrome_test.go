@@ -370,8 +370,8 @@ li { margin-bottom: 4px; }
 		if strings.Contains(n.Parent().ID(), "r") {
 			from, to = b.X+b.W-2, b.X+b.W+50
 		}
-		for y := b.Y - 1.5; y < b.Y+40; y++ {
-			for x := from + 0.5; x < to; x++ {
+		for y := b.Y - 2; y < b.Y+40; y++ {
+			for x := from; x < to; x++ {
 				points = append(points, [2]float32{x, y})
 			}
 		}
@@ -380,7 +380,7 @@ li { margin-bottom: 4px; }
 	require.NoError(t, err)
 	out, err := uichrome.Eval(d, size,
 		`return `+string(js)+`.map(([x, y]) => {
-const e = document.elementFromPoint(Math.floor(x), Math.floor(y));
+const e = document.elementFromPoint(x, y);
 return e ? e.id : "";
 });`)
 	require.NoError(t, err)
