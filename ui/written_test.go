@@ -90,17 +90,17 @@ func TestAResizeByHandTellsOfEachProperty(t *testing.T) {
 	l.frames(1)
 	in.SetMouse(geom.V2(106, 56))
 	l.frames(1)
-	assert.Equal(t, []string{`b.style "color: red",true > "color: red; width: 110px",true`}, heardOnce(heard))
+	assert.Equal(t, []string{`b.style "color: red",true > "color: red; width: 110px;",true`}, heardOnce(heard))
 
 	in.SetMouse(geom.V2(116, 76))
 	l.frames(1)
 	in.SetMouseButton(input.MouseLeft, false)
 	l.frames(2)
 
-	const both = `"color: red; width: 120px; height: 80px",true`
+	const both = `"color: red; width: 120px; height: 80px;",true`
 	assert.Equal(t, []string{
-		`b.style "color: red; width: 110px",true > ` + both,
-		`b.style "color: red; width: 120px",true > ` + both,
+		`b.style "color: red; width: 110px;",true > ` + both,
+		`b.style "color: red; width: 120px;",true > ` + both,
 	}, heardOnce(heard))
 }
 

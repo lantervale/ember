@@ -6,7 +6,6 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/platform"
@@ -44,8 +43,8 @@ func (d *Document) pressResizer(hit *box.Box, at geom.Vec2) bool {
 // Chrome resizes it: the size at the press plus how far the pointer moved
 // since, mirrored sideways for a resizer on the left, no less than its
 // floor, written into the element's style attribute as Chrome writes it,
-// width and height in whole pixels of the size box-sizing names, and a
-// form control's margins beside them; let go, the drag ends.
+// width and height in whole pixels of the size box-sizing names; let go,
+// the drag ends.
 func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 	g := d.resizing
 	b := d.tree.Of[g.n]
@@ -68,20 +67,11 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 		}
 		return float32(math.Round(float64(n)))
 	}
-	control := isFormControl(g.n)
 	if axes.Width() && to.X != b.Size.X {
-		if control {
-			d.writeSize(g.n, "margin-left", b.Margin.Left, style.MarginLeft[style.Size])
-			d.writeSize(g.n, "margin-right", b.Margin.Right, style.MarginRight[style.Size])
-		}
 		width := inner(to.X, b.Border.Left+b.Border.Right, b.Padding.Left+b.Padding.Right)
 		d.writeSize(g.n, "width", width, style.Width[style.Size])
 	}
 	if axes.Height() && to.Y != b.Size.Y {
-		if control {
-			d.writeSize(g.n, "margin-top", b.Margin.Top, style.MarginTop[style.Size])
-			d.writeSize(g.n, "margin-bottom", b.Margin.Bottom, style.MarginBottom[style.Size])
-		}
 		height := inner(to.Y, b.Border.Top+b.Border.Bottom, b.Padding.Top+b.Padding.Bottom)
 		d.writeSize(g.n, "height", height, style.Height[style.Size])
 	}
@@ -98,13 +88,6 @@ func (d *Document) writeSize(n *Node, name string, pixels float32, typed func(st
 	}
 
 	rules.SetStyled(n, typed(sizeOf(pixels)))
-}
-
-// isFormControl reports n a form control, whose margins Chrome writes
-// beside the size it resizes.
-func isFormControl(n *Node) bool {
-	t := n.Tag()
-	return t == dom.Input || t == dom.Select || t == dom.Textarea || t == dom.Button
 }
 
 // resizerAt is hit or the innermost box round it whose resizer lies
