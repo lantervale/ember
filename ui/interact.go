@@ -806,14 +806,6 @@ func emit(w *world.World, e any) {
 		world.Emit(w, e)
 	case RightDragSelected:
 		world.Emit(w, e)
-	case AnimationStarted:
-		world.Emit(w, e)
-	case AnimationIterated:
-		world.Emit(w, e)
-	case AnimationEnded:
-		world.Emit(w, e)
-	case AnimationCanceled:
-		world.Emit(w, e)
 	default:
 		emitPointer(w, e)
 	}
@@ -830,12 +822,20 @@ func emitPointer(w *world.World, e any) {
 	case PointerCanceled:
 		world.Emit(w, e)
 	default:
-		emitTransition(w, e)
+		emitMotion(w, e)
 	}
 }
 
-func emitTransition(w *world.World, e any) {
+func emitMotion(w *world.World, e any) {
 	switch e := e.(type) {
+	case AnimationStarted:
+		world.Emit(w, e)
+	case AnimationIterated:
+		world.Emit(w, e)
+	case AnimationEnded:
+		world.Emit(w, e)
+	case AnimationCanceled:
+		world.Emit(w, e)
 	case TransitionRan:
 		world.Emit(w, e)
 	case TransitionStarted:
