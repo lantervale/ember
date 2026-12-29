@@ -96,6 +96,10 @@ func (p *painter) timing(b *box.Box) func() {
 // attribute names the pictures b begins after it and times its stacking
 // context for Timed, and gives what ends both.
 func (p *painter) attribute(b *box.Box, st *computed.Computed) func() {
+	if p.probing {
+		return func() {}
+	}
+
 	unname := p.namePictures(b, st)
 	done := p.timing(b)
 	return func() {
