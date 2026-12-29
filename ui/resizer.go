@@ -71,29 +71,29 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 	control := isFormControl(g.n)
 	if axes.Width() && to.X != b.Size.X {
 		if control {
-			writeSize(g.n, "margin-left", b.Margin.Left, style.MarginLeft[style.Size])
-			writeSize(g.n, "margin-right", b.Margin.Right, style.MarginRight[style.Size])
+			d.writeSize(g.n, "margin-left", b.Margin.Left, style.MarginLeft[style.Size])
+			d.writeSize(g.n, "margin-right", b.Margin.Right, style.MarginRight[style.Size])
 		}
 		width := inner(to.X, b.Border.Left+b.Border.Right, b.Padding.Left+b.Padding.Right)
-		writeSize(g.n, "width", width, style.Width[style.Size])
+		d.writeSize(g.n, "width", width, style.Width[style.Size])
 	}
 	if axes.Height() && to.Y != b.Size.Y {
 		if control {
-			writeSize(g.n, "margin-top", b.Margin.Top, style.MarginTop[style.Size])
-			writeSize(g.n, "margin-bottom", b.Margin.Bottom, style.MarginBottom[style.Size])
+			d.writeSize(g.n, "margin-top", b.Margin.Top, style.MarginTop[style.Size])
+			d.writeSize(g.n, "margin-bottom", b.Margin.Bottom, style.MarginBottom[style.Size])
 		}
 		height := inner(to.Y, b.Border.Top+b.Border.Bottom, b.Padding.Top+b.Padding.Bottom)
-		writeSize(g.n, "height", height, style.Height[style.Size])
+		d.writeSize(g.n, "height", height, style.Height[style.Size])
 	}
 }
 
 // writeSize gives n the property name of pixels in its style attribute, where a
 // page's script reads it as Chrome writes it; typed where no language writes the
 // attribute.
-func writeSize(n *Node, name string, pixels float32, typed func(style.Size) style.Declaration) {
+func (d *Document) writeSize(n *Node, name string, pixels float32, typed func(style.Size) style.Declaration) {
 	text, written := styletext.Current().Redeclared(n.Style(), name, px(pixels))
 	if written {
-		n.SetAttr("style", text)
+		d.writeAttribute(n, "style", text)
 		return
 	}
 

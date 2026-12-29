@@ -776,6 +776,8 @@ func emit(w *world.World, e any) {
 		world.Emit(w, e)
 	case Toggled:
 		world.Emit(w, e)
+	case AttributeWritten:
+		world.Emit(w, e)
 	case Closed:
 		world.Emit(w, e)
 	case Sorted:
@@ -1810,7 +1812,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	if n == nil {
-		if i == control.Back && (hasBack(d.unfocused()) || d.framed != nil) {
+		if i == control.Back && (heardAbove(d.unfocused(), EventBack) || d.framed != nil) {
 			d.events = append(d.events, bodyBack{})
 			return n, true
 		}
