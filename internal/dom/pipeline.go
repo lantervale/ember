@@ -89,8 +89,9 @@ type Pipeline struct {
 	// boxes (NewGenerated), nil while the pseudo-element generates none.
 	// css keeps them; export never writes them.
 	Before, After *Node
-	// Handlers are the node's callbacks (decision 0057), kept by ui.
-	Handlers any
+	// ref is the program's own value (RefOf). It is here and not in the rare part, as a page
+	// that scripts make has one on nearly every node.
+	ref any
 	// rare is what few nodes keep, nil until there is something to keep.
 	rare *rare
 }

@@ -105,11 +105,11 @@ func (n *Node) TagName() string {
 }
 
 // RefOf is what the program keeps on n (SetRef), nil for nothing.
-func RefOf(n *Node) any { return n.pipe.Ref() }
+func RefOf(n *Node) any { return n.pipe.ref }
 
 // SetRef keeps a value of the program's own on n. It goes where n goes, and changes nothing of
 // the page.
-func SetRef(n *Node, ref any) { n.pipe.SetRef(ref) }
+func SetRef(n *Node, ref any) { n.pipe.ref = ref }
 
 // NewText is a text node.
 func NewText(s string) *Node {
