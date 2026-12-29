@@ -100,6 +100,27 @@ func slots(t *testing.T) (*live, *ui.Node, *ui.Node, *ui.Node, *[]ui.Event) {
 	return l, source, target, gap, got
 }
 
+// TestADragLeavesABrowsersPageAsItWasWritten: its scripts read its attributes, one of these names
+// of its own among them.
+func TestADragLeavesABrowsersPageAsItWasWritten(t *testing.T) {
+	const own = "the page's"
+	size := css.Style("width: 80px; height: 40px")
+	source := html.Div(ui.Draggable(), ui.Attr("data-dragging", own), size)
+	target := html.Div(ui.OnDrop(func(ui.Event) {}), size)
+	l := liveDocWith(t, aPage(), source, target)
+	from, to := l.doc.BorderBox(source).Center(), l.doc.BorderBox(target).Center()
+
+	var h heard
+	h.press(l, input.MouseLeft, from, from.Add(geom.V2(6, 0)), to)
+	_, over := target.Attr("data-drag-over")
+	assert.False(t, over, "while it drags")
+
+	h.release(l, input.MouseLeft)
+	kept, _ := source.Attr("data-dragging")
+	assert.Equal(t, own, kept)
+	assert.Equal(t, []ui.Dropped{{Target: target, Dragged: source}}, h.drops, "it is dropped as in an app")
+}
+
 func TestAPressMovedUnderFourPointsOnADraggableStaysAClick(t *testing.T) {
 	l, source, _, _, got := slots(t)
 	var h heard
