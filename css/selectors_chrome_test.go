@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -67,7 +68,7 @@ func TestSelectorsMatchWhatChromeMatches(t *testing.T) {
 			continue
 		}
 		var got []string
-		d.HTML().Walk(func(n *ui.Node) bool {
+		dom.Walk(d.HTML(), func(n *ui.Node) bool {
 			if !n.IsText() && n.ID() != "" && parsed[0].Matches(n) {
 				got = append(got, n.ID())
 			}

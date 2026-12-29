@@ -30,7 +30,7 @@ func el(tag dom.Tag, edit func(*computed.Computed), children ...*dom.Node) *dom.
 	for _, c := range n.Children() {
 		if d := dom.Data(c); !c.IsText() && d.Style == nil {
 			implied := computed.Initial()
-			agentDisplay(c.Tag(), implied)
+			agentDisplay(dom.TagOf(c), implied)
 			d.Style = implied
 		}
 	}

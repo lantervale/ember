@@ -51,7 +51,7 @@ func TestWhatStandsUnderContentsIsTheItemItIsInChrome(t *testing.T) {
 	for _, container := range []string{"flex", "inline-flex", "grid", "block", "clamp"} {
 		named := func(n *ui.Node, what string) *ui.Node {
 			id := fmt.Sprintf("%s-%s", container, what)
-			n.SetID(id)
+			n.SetAttr("id", id)
 			ids = append(ids, id)
 
 			return n

@@ -165,10 +165,10 @@ func (s *subjects) some() bool {
 // holds reports whether e, under the ancestors above, nil for unknown ones, can be one of
 // the subjects.
 func (s *subjects) holds(e *dom.Node, above *ancestors) bool {
-	if s.any.above(above) || s.ids[e.ID()].above(above) || s.tags[e.Tag()].above(above) {
+	if s.any.above(above) || s.ids[e.ID()].above(above) || s.tags[dom.TagOf(e)].above(above) {
 		return true
 	}
-	if e.Tag() == dom.Unknown && s.names[e.TagName()].above(above) {
+	if dom.TagOf(e) == dom.Unknown && s.names[e.TagName()].above(above) {
 		return true
 	}
 	for name, needs := range s.attrs {

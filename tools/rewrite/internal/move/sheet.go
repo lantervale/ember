@@ -54,7 +54,8 @@ func (s *sheet) rewrite() error {
 	} else {
 		s.reimport(specs, kept, added, names)
 	}
-	changed += len(refs) + len(calls) + s.onArgument() + s.onBeside() + s.rename()
+	s.listByHand()
+	changed += len(refs) + len(calls) + s.onArgument() + s.onBeside() + s.respell() + s.rename()
 	if changed == 0 {
 		return nil
 	}

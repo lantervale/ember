@@ -66,7 +66,7 @@ func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
 	for _, n := range []*dom.Node{a, b, read} {
 		pad, width := styleIn(n).Padding, styleIn(n).Size.Width
 		if pad.Top != computed.Px(4) || pad.Left != computed.Px(1) || width != computed.Px(4) {
-			t.Errorf("%s: padding %v, width %v", n.Classes(), pad, width)
+			t.Errorf("%s: padding %v, width %v", dom.ClassNames(n), pad, width)
 		}
 	}
 	if styleIn(other).Padding.Top != computed.Px(6) || styleIn(other).Size.Width != computed.Px(6) {

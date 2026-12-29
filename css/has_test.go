@@ -196,7 +196,7 @@ func TestReadWriteIsWhatTheUserCanEdit(t *testing.T) {
 	rw := map[string]bool{"text": true, "number": true, "date": true, "odd": true, "upper": true, "area": true,
 		"edit": true, "editIn": true, "plain": true, "plainIn": true, "nested": true}
 	readWrite, readOnly := mustSelector(t, ":read-write"), mustSelector(t, ":read-only")
-	text.Parent().Parent().Walk(func(n *dom.Node) bool {
+	dom.Walk(text.Parent().Parent(), func(n *dom.Node) bool {
 		if n.IsText() || n.ID() == "" {
 			return true
 		}
@@ -288,7 +288,7 @@ func TestAChangeHasReadsRestylesItsAnchor(t *testing.T) {
 		}
 		step.do(x)
 		tr.Compute(x.root, sheets)
-		x.root.Walk(func(n *dom.Node) bool {
+		dom.Walk(x.root, func(n *dom.Node) bool {
 			if n.IsText() || n.ID() == "" {
 				return true
 			}
@@ -461,7 +461,7 @@ func BenchmarkComputeAllHas(b *testing.B) {
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
+		dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
 		Compute(root, []*Sheet{s})
 	}
 }

@@ -157,5 +157,21 @@ func names() []move.Rule {
 			From:     ember + "ui",
 			OnBeside: map[string]string{"Node.Box": "Document.BorderBox"},
 		},
+		{
+			Name: "node",
+			About: "a node has the methods an app needs: n.Tag() is n.TagName(), n.SetID(id) is " +
+				"n.SetAttr(\"id\", id); Walk, Style, Classes and Index are listed, with what to write",
+			From: ember + "ui",
+			Respelled: map[string]move.Spelling{
+				"Node.Tag":   {Method: "TagName", Without: "String"},
+				"Node.SetID": {Method: "SetAttr", First: `"id"`},
+			},
+			ByHand: map[string]string{
+				"Node.Walk":    "for d := range n.Descendants(), which begins below n",
+				"Node.Style":   `style, _ := n.Attr("style")`,
+				"Node.Classes": `strings.Fields of n.Attr("class"), or n.HasClass`,
+				"Node.Index":   "slices.Index(n.Parent().Children(), n)",
+			},
+		},
 	}
 }

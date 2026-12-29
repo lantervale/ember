@@ -16,7 +16,7 @@ import (
 func placedRight(t *testing.T, d *Document) {
 	t.Helper()
 	for n, b := range d.tree.Of {
-		require.Equal(t, b.Rect(), d.BorderBox(n), "%s", n.Tag())
+		require.Equal(t, b.Rect(), d.BorderBox(n), "%s", dom.TagOf(n))
 	}
 }
 

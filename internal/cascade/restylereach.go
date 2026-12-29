@@ -177,7 +177,7 @@ func (r *restyler) flagUnder(e *dom.Node, turn turning) {
 	if p := dom.ParentOf(e); p != nil {
 		top = p
 	}
-	top.Walk(func(a *dom.Node) bool {
+	dom.Walk(top, func(a *dom.Node) bool {
 		if a.IsText() || dom.Data(a).Style == nil {
 			return false
 		}

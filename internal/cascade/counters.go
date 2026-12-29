@@ -86,7 +86,7 @@ func (c *counting) element(n *dom.Node, depth int) {
 	if st.ListItem {
 		c.item(n, data, st, c.number(n, st, depth))
 	}
-	if isList(n.Tag()) {
+	if isList(dom.TagOf(n)) {
 		start, step := listStart(n, true)
 		c.lists = append(c.lists, list{owner: n, depth: depth, step: step, last: start})
 	}
@@ -194,7 +194,7 @@ func (c *counting) number(n *dom.Node, st *computed.Computed, depth int) int {
 		l.last = v
 		return v
 	}
-	if v, ok := intAttr(n, "value"); ok && n.Tag() == dom.Li {
+	if v, ok := intAttr(n, "value"); ok && dom.TagOf(n) == dom.Li {
 		l.last = v
 		return v
 	}
@@ -215,7 +215,7 @@ func (c *counting) number(n *dom.Node, st *computed.Computed, depth int) int {
 // round it, else its parent's own.
 func (c *counting) listOf(n *dom.Node, depth int) *list {
 	for i := len(c.lists) - 1; i >= 0; i-- {
-		if isList(c.lists[i].owner.Tag()) {
+		if isList(dom.TagOf(c.lists[i].owner)) {
 			return &c.lists[i]
 		}
 	}
@@ -240,7 +240,7 @@ func flagLayout(n *dom.Node) {
 func (c *counting) apply(n *dom.Node, st *computed.Computed, depth int) {
 	own := n != nil && (namesListItem(st.CounterReset) || namesListItem(st.CounterIncrement) ||
 		namesListItem(st.CounterSet))
-	if n != nil && !own && isList(n.Tag()) {
+	if n != nil && !own && isList(dom.TagOf(n)) {
 		start, _ := listStart(n, false)
 		c.reset(listItem, start, depth)
 	}
@@ -326,13 +326,13 @@ func isList(tag dom.Tag) bool { return tag == dom.Ol || tag == dom.Ul || tag == 
 // Chrome's when it first counts, from 0.
 func listStart(list *dom.Node, markers bool) (int, int) {
 	start, given := intAttr(list, "start")
-	if _, reversed := list.Attr("reversed"); reversed && list.Tag() == dom.Ol {
+	if _, reversed := list.Attr("reversed"); reversed && dom.TagOf(list) == dom.Ol {
 		if !given && markers {
 			start = listItems(list)
 		}
 		return start + 1, -1
 	}
-	if !given || list.Tag() != dom.Ol {
+	if !given || dom.TagOf(list) != dom.Ol {
 		start = 1
 	}
 	return start - 1, 1
@@ -350,7 +350,7 @@ func listItems(list *dom.Node) int {
 		if st.ListItem {
 			count++
 		}
-		if !isList(k.Tag()) {
+		if !isList(dom.TagOf(k)) {
 			count += listItems(k)
 		}
 	}

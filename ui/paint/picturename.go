@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
@@ -72,11 +73,11 @@ func mayPicture(b *box.Box, st *computed.Computed) bool {
 // its classes when it has none.
 func label(b *box.Box) string {
 	n := b.Node
-	name := n.Tag().String()
+	name := dom.TagOf(n).String()
 	if id := n.ID(); id != "" {
 		return name + "#" + id
 	}
-	classes := n.Classes()
+	classes := dom.ClassNames(n)
 	if len(classes) == 0 {
 		return name
 	}

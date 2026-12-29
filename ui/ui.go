@@ -51,9 +51,19 @@ func Element(name string, args ...Arg) *Node {
 func PictureOf(n *Node) (string, bool) { return dom.Picture(n) }
 
 // ID sets the id attribute, read back with Node.ID.
-func ID(id string) Arg { return option(func(n *Node) { n.SetID(id) }) }
+func ID(id string) Arg {
+	return option(func(n *Node) {
+		if id == "" {
+			n.RemoveAttr("id")
 
-// Class adds classes, read back with Node.Classes.
+			return
+		}
+
+		n.SetAttr("id", id)
+	})
+}
+
+// Class adds classes, read back with Node.HasClass.
 func Class(names ...string) Arg {
 	return option(func(n *Node) {
 		for _, c := range names {

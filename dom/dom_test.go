@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/dom"
+	engine "github.com/lantervale/ember/internal/dom"
 )
 
 // forApps are the names an app's developer is shown first. Each other one says it is not for
@@ -89,8 +90,8 @@ func documented(t *testing.T) map[string]string {
 
 func TestAnElementIsMadeByItsName(t *testing.T) {
 	div := dom.NewElement("div")
-	assert.Equal(t, dom.NewElementNS(htmlSpace, "div").Tag(), div.Tag())
-	assert.Equal(t, div.Tag(), dom.NewElement("DIV").Tag(), "in any case")
+	assert.Equal(t, engine.TagOf(dom.NewElementNS(htmlSpace, "div")), engine.TagOf(div))
+	assert.Equal(t, engine.TagOf(div), engine.TagOf(dom.NewElement("DIV")), "in any case")
 
 	assert.Equal(t, htmlSpace, dom.NamespaceOf(div))
 

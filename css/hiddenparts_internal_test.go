@@ -162,7 +162,7 @@ func TestAStyleAskedInAHiddenPartIsTheOneItWouldHave(t *testing.T) {
 			got := hides.Element(n).Style()
 			if got == nil || !got.Equal(dom.Data(want[i]).Style) {
 				t.Fatalf("seed %d: %s#%s.%v is asked for another style than it would have\n%s",
-					seed, n.TagName(), n.ID(), n.Classes(), strings.Join(srcs, "\n"))
+					seed, n.TagName(), n.ID(), dom.ClassNames(n), strings.Join(srcs, "\n"))
 			}
 			if left := leftover(root, false); left != "" {
 				t.Fatalf("seed %d: after a question, %s", seed, left)

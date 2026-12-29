@@ -5,6 +5,7 @@ package move
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -36,8 +37,24 @@ type Rule struct {
 	// one Document that a variable, or a field of one, is where the call stands. They stay
 	// in From, and the rule names no To.
 	OnBeside map[string]string
+	// Respelled are the methods written another way on the same value, each written
+	// Type.Method: n.SetID(id) is n.SetAttr("id", id).
+	Respelled map[string]Spelling
+	// ByHand are the methods a person turns, each with what to write in its place. The rule
+	// lists their uses.
+	ByHand map[string]string
 	// Merge is set for a folder that goes into a package that exists.
 	Merge *Merge
+}
+
+// Spelling is another way to write a call of a method.
+type Spelling struct {
+	Method string
+	// First is an argument, as written in Go, that goes before the others.
+	First string
+	// Without is a method called on what the old one gave, and that the new one makes
+	// needless: n.Tag().String() is n.TagName().
+	Without string
 }
 
 // Same are names that keep their spelling where they go.
@@ -96,6 +113,9 @@ type moves struct {
 	// onBeside are the methods now called on what is beside them, each with the method of
 	// that type.
 	onBeside map[symbol]symbol
+	// respelled are the methods written another way, and byHand those a person turns.
+	respelled map[symbol]Spelling
+	byHand    map[symbol]string
 	// left are the packages names leave.
 	left map[string]bool
 }
@@ -105,6 +125,8 @@ func movesOf(rules []Rule) moves {
 		symbols:    map[symbol]symbol{},
 		onArgument: map[symbol]bool{},
 		onBeside:   map[symbol]symbol{},
+		respelled:  map[symbol]Spelling{},
+		byHand:     map[symbol]string{},
 		left:       map[string]bool{},
 	}
 	for _, r := range rules {
@@ -116,6 +138,12 @@ func movesOf(rules []Rule) moves {
 		}
 		for method, to := range r.OnBeside {
 			all.onBeside[symbol{r.From, method}] = symbol{r.From, to}
+		}
+		for method, spelling := range r.Respelled {
+			all.respelled[symbol{r.From, method}] = spelling
+		}
+		for method, instead := range r.ByHand {
+			all.byHand[symbol{r.From, method}] = instead
 		}
 		for from, to := range r.Names {
 			all.left[r.From] = true
@@ -166,7 +194,16 @@ func (m moves) method(name string) bool {
 }
 
 func (r Rule) wholeFolder() bool {
-	return len(r.Names) == 0 && len(r.OnArgument) == 0 && len(r.OnBeside) == 0
+	return len(r.Names) == 0 && len(r.calls()) == 0
+}
+
+// calls are the methods whose calls the rule turns or lists, and that stay in From.
+func (r Rule) calls() []string {
+	calls := slices.Clone(r.OnArgument)
+	calls = slices.AppendSeq(calls, maps.Keys(r.OnBeside))
+	calls = slices.AppendSeq(calls, maps.Keys(r.Respelled))
+
+	return slices.AppendSeq(calls, maps.Keys(r.ByHand))
 }
 
 // folder is where the package at importPath goes with its folder, or the

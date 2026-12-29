@@ -169,7 +169,7 @@ func TestAnSvgIsDrawnAgainWhenWhatItBorrowedChanges(t *testing.T) {
 			`class="new"`,
 		},
 		"the symbol's id": {
-			func(p icons) { p.symbol.SetID("horn") },
+			func(p icons) { p.symbol.SetAttr("id", "horn") },
 			`<use href="#bell"></use>`,
 		},
 	} {
@@ -219,7 +219,7 @@ func TestWhatAnSvgDoesNotBorrow(t *testing.T) {
 	for name, build := range map[string]func(page, icon *dom.Node){
 		"an element of HTML": func(page, icon *dom.Node) {
 			other := dom.NewElement(dom.Div)
-			other.SetID("a")
+			other.SetAttr("id", "a")
 			page.Append(other)
 			icon.Append(shape("use", "href", "#a"))
 		},

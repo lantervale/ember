@@ -25,7 +25,7 @@ func field(e *dom.Node) bool {
 	case dom.Press, dom.Check, dom.Range, dom.EditLine, dom.EditText, dom.Choice:
 		return true
 	case dom.NoBehaviour:
-		return e.Tag() == dom.Input
+		return dom.TagOf(e) == dom.Input
 	case dom.Labels, dom.OpensModal, dom.Offered, dom.Disclosure, dom.Discloser, dom.ShowsProgress,
 		dom.ShowsPicture:
 	}
@@ -35,7 +35,7 @@ func field(e *dom.Node) bool {
 
 // control reports whether e can be disabled, what :enabled is about.
 func control(e *dom.Node) bool {
-	return field(e) || e.Behaviour() == dom.Offered || slices.Contains(grouping, e.Tag())
+	return field(e) || e.Behaviour() == dom.Offered || slices.Contains(grouping, dom.TagOf(e))
 }
 
 // grouping are the elements beside the fields and the options that can be disabled.
@@ -77,7 +77,7 @@ func editable(e *dom.Node) bool {
 	if e.Behaviour().EditsText() {
 		return usable(e)
 	}
-	if e.Tag() == dom.Input {
+	if dom.TagOf(e) == dom.Input {
 		typed := e.Behaviour() == dom.NoBehaviour && slices.Contains(dates, inputType(e))
 		return typed && usable(e)
 	}

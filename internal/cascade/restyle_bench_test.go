@@ -117,5 +117,5 @@ func articlePage(b *testing.B) (*dom.Node, *rules.Sheet) {
 // laidOut clears the flags layout clears, which a Document's frame does
 // before the next restyle.
 func laidOut(root *dom.Node) {
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 }

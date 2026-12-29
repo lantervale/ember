@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/lantervale/ember/audio"
@@ -13,12 +14,7 @@ import (
 )
 
 func nodes(g *Game) []*ui.Node {
-	var all []*ui.Node
-	g.hud.Body().Walk(func(n *ui.Node) bool {
-		all = append(all, n)
-		return true
-	})
-	return all
+	return slices.Collect(g.hud.Body().Descendants())
 }
 
 // choose clicks a menu button by its text in whatever dialog shows it.

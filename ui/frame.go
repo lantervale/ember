@@ -38,7 +38,7 @@ func (p *FrameError) Error() string {
 // FrameBroken is the panic that emptied the guarded iframe n, a
 // *FrameError, nil for none; SetFrame forgets it.
 func (d *Document) FrameBroken(n *Node) error {
-	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
+	if n == nil || n.IsText() || dom.TagOf(n) != dom.Iframe {
 		return nil
 	}
 	return dom.Data(n).Broken()
@@ -55,7 +55,7 @@ func (d *Document) Frame(n *Node) *Document { return frameOf(n) }
 // another Document, within the frame it keeps it; later it shows nothing
 // until SetFrame.
 func (d *Document) SetFrame(n *Node, child *Document) {
-	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
+	if n == nil || n.IsText() || dom.TagOf(n) != dom.Iframe {
 		return
 	}
 	dom.Data(n).SetBroken(nil)
@@ -91,7 +91,7 @@ func (d *Document) FrameShown(n *Node) bool {
 }
 
 func frameOf(n *Node) *Document {
-	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
+	if n == nil || n.IsText() || dom.TagOf(n) != dom.Iframe {
 		return nil
 	}
 	child, _ := dom.Data(n).Frame().(*Document)

@@ -15,7 +15,7 @@ import (
 
 // inListBox reports an optgroup of a listbox, which shows its label.
 func inListBox(e *dom.Node) bool {
-	return e.Tag() == dom.Optgroup && dom.ListBox(dom.ParentOf(e))
+	return dom.TagOf(e) == dom.Optgroup && dom.ListBox(dom.ParentOf(e))
 }
 
 // buildOptgroup gives an optgroup of a listbox its label row, then its
@@ -118,5 +118,5 @@ func tagOf(n *node) dom.Tag {
 	if n.box.Node == nil || n.box.Kind != box.Element {
 		return dom.TextTag
 	}
-	return n.box.Node.Tag()
+	return dom.TagOf(n.box.Node)
 }

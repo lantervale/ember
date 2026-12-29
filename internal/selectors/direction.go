@@ -35,7 +35,7 @@ func directionOf(e *dom.Node) string {
 // dir="auto" or a bdi without a valid dir, "" for another element.
 func AutoDirection(e *dom.Node) string {
 	v, _ := e.Attr("dir")
-	if v = ASCIILower(v); v != "auto" && (e.Tag() != dom.Bdi || v == dirLTR || v == dirRTL) {
+	if v = ASCIILower(v); v != "auto" && (dom.TagOf(e) != dom.Bdi || v == dirLTR || v == dirRTL) {
 		return ""
 	}
 	if dir := textDirection(e); dir != "" {
@@ -62,7 +62,7 @@ func textDirection(e *dom.Node) string {
 			continue
 		}
 		v, _ := c.Attr("dir")
-		if v = ASCIILower(v); c.Tag() == dom.Bdi || showsValue(c) ||
+		if v = ASCIILower(v); dom.TagOf(c) == dom.Bdi || showsValue(c) ||
 			v == dirLTR || v == dirRTL || v == "auto" {
 			continue
 		}
@@ -76,7 +76,7 @@ func textDirection(e *dom.Node) string {
 // showsValue reports whether e shows a value of its own in place of what is
 // inside it.
 func showsValue(e *dom.Node) bool {
-	return e.Tag() == dom.Input || e.Behaviour().EditsText()
+	return dom.TagOf(e) == dom.Input || e.Behaviour().EditsText()
 }
 
 // textualField reports whether a field's value is text with a direction

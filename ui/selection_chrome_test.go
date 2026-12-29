@@ -60,7 +60,7 @@ func selectionPage() (*ui.Document, map[string]*ui.Node) {
 		html.Pre(ui.Class("pre"), ui.Text("pre  two\n  lines")),
 		html.Div(ui.Text("non breaking"), html.Div(ui.Text("a block in a div")), named("last", "the last")),
 	)
-	d.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.Body(), func(n *ui.Node) bool {
 		if name, ok := wanted[n.Text()]; ok && n.IsText() {
 			texts[name] = n
 		}
@@ -126,11 +126,11 @@ func TestUserSelectResolvesAsChromes(t *testing.T) {
 		require.NoError(t, json.Unmarshal(out, &want))
 		var got []bool
 		var names []string
-		d.Body().Walk(func(n *ui.Node) bool {
+		dom.Walk(d.Body(), func(n *ui.Node) bool {
 			if !n.IsText() && n != d.Body() {
 				d.SelectContents(n)
 				got = append(got, d.Selection().Text != "")
-				names = append(names, n.Tag().String()+"."+strings.Join(n.Classes(), "."))
+				names = append(names, dom.TagOf(n).String()+"."+strings.Join(dom.ClassNames(n), "."))
 				d.ClearSelection()
 			}
 			return true
@@ -205,7 +205,7 @@ func TestARightToLeftSelectionsRectanglesAreChromes(t *testing.T) {
 	size := geom.V2(400, 800)
 	landed(t, d, size)
 	var texts []*ui.Node
-	d.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.Body(), func(n *ui.Node) bool {
 		if n.IsText() && strings.ContainsFunc(n.Text(), func(r rune) bool { return r >= 0x0590 }) {
 			texts = append(texts, n)
 		}
@@ -365,7 +365,7 @@ func sameSelections(t *testing.T, d *ui.Document, size geom.Vec2, spans map[stri
 	t.Helper()
 	d.Layout(size)
 	var texts []*ui.Node
-	d.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.Body(), func(n *ui.Node) bool {
 		if n.IsText() {
 			texts = append(texts, n)
 		}

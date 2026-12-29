@@ -73,7 +73,7 @@ func newMachine(n *Node) any {
 	case dom.NoBehaviour:
 		// its tag may still have a control
 	}
-	switch n.Tag() { //nolint:exhaustive // the others have no control of their own
+	switch dom.TagOf(n) { //nolint:exhaustive // the others have no control of their own
 	case dom.Iframe:
 		return &control.Canvas{Draw: frameDraw(n), Live: true}
 	case dom.Canvas:
@@ -116,7 +116,7 @@ func newEditLine(n *Node, value string) any {
 // a textarea's, which has none in HTML, else the text inside it.
 func newEditText(n *Node) *control.Text {
 	start, given := n.Attr("value")
-	if !given || n.Tag() == dom.Textarea {
+	if !given || dom.TagOf(n) == dom.Textarea {
 		start = n.Text()
 	}
 
@@ -269,7 +269,7 @@ func (d *Document) sync(n *Node, m any) {
 	switch m := m.(type) {
 	case *control.Button:
 		m.Disabled = disabled
-		if n.Tag() == dom.Input {
+		if dom.TagOf(n) == dom.Input {
 			dom.SetShadow(n, buttonLabel(n), false)
 		}
 	case *control.Range:

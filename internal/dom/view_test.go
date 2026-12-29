@@ -84,8 +84,8 @@ func TestWhatANodeCarriesIsNotInItsTree(t *testing.T) {
 	dom.Carry(n, tip)
 
 	assert.Equal(t, []*dom.Node{child}, n.Children())
-	assert.Equal(t, -1, tip.Index())
-	n.Walk(func(c *dom.Node) bool {
+	assert.Equal(t, -1, dom.PlaceOf(tip))
+	dom.Walk(n, func(c *dom.Node) bool {
 		assert.NotSame(t, tip, c)
 		return true
 	})

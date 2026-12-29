@@ -1,6 +1,9 @@
-// Package dom is the tree of a page: its nodes, with what an app does to them as their
-// methods, and what only a reader of web pages needs as functions, each of which begins with
-// "For reading web pages:" (decision 0322).
+// Package dom is the tree of a page: elements and texts.
+//
+// An app builds its tree with package html, and changes it with the methods of [Node]. Of this
+// package's functions it may use two: [NewElement], for a tag html does not have, and
+// [NewText]. Every other name here is for a program that reads web pages, as a browser does,
+// and says so first: "For reading web pages:" (decision 0322).
 package dom
 
 import (

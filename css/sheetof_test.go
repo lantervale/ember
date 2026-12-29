@@ -19,7 +19,7 @@ import (
 func itemUnder(t *testing.T, sheet *css.Sheet) computed.Length {
 	t.Helper()
 	parent := dom.NewElement(dom.Div)
-	parent.SetID("parent")
+	parent.SetAttr("id", "parent")
 	item := dom.NewElement(dom.Div)
 	item.AddClass("item")
 	parent.Append(item)

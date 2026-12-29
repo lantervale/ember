@@ -189,7 +189,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	if ctx.root || newBFC {
 		res.height = fmax(res.height, ctx.floatHeight+rInset.b)
 	}
-	if n.box.Node != nil && n.box.Node.Tag() == dom.Fieldset {
+	if n.box.Node != nil && dom.TagOf(n.box.Node) == dom.Fieldset {
 		n.captionRoom = [2]float32{}
 		if legend != nil && legend.final != nil {
 			n.captionRoom[0] = fmax(0, (legend.final.size.h-rBorder.t)/2)
@@ -405,11 +405,11 @@ func calcOfSize(l computed.Length, size, parent float32) float32 {
 }
 
 func renderedLegend(n *node, items []*blockItem) *blockItem {
-	if e := n.box.Node; e == nil || e.Tag() != dom.Fieldset || len(items) == 0 {
+	if e := n.box.Node; e == nil || dom.TagOf(e) != dom.Fieldset || len(items) == 0 {
 		return nil
 	}
 	it := items[0]
-	if e := it.node.box.Node; e == nil || e.Tag() != dom.Legend || outOfFlow(it.position) ||
+	if e := it.node.box.Node; e == nil || dom.TagOf(e) != dom.Legend || outOfFlow(it.position) ||
 		it.float != computed.FloatNone {
 		return nil
 	}

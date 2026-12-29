@@ -121,11 +121,11 @@ func firstElement(n *Node) *Node {
 
 // bodyIn is the first body of html, nil for none, and where html is no html.
 func bodyIn(html *Node) *Node {
-	if html.Tag() != dom.HTML {
+	if dom.TagOf(html) != dom.HTML {
 		return nil
 	}
 	for c := range dom.ChildrenOf(html) {
-		if c.Tag() == dom.Body {
+		if dom.TagOf(c) == dom.Body {
 			return c
 		}
 	}

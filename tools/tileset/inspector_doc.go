@@ -204,7 +204,7 @@ func (v *inspectorDoc) showProperty(n *ui.Node, p propertyState) {
 			hint.SetText("—")
 		}
 		hide(hint, p.Set && !p.Mixed)
-	case p.Values != nil || n.Tag().String() == tagSelect:
+	case p.Values != nil || n.TagName() == tagSelect:
 		n.SetAttr("placeholder", p.Default+" (default)")
 		switch {
 		case p.Mixed:
@@ -306,14 +306,14 @@ func (v *inspectorDoc) Update(*world.World) {
 			switch {
 			case v.hints[name] != nil:
 				v.intents.SetBool(name, d.Checked(n))
-			case n.Tag().String() == tagSelect:
+			case n.TagName() == tagSelect:
 				v.intents.SetChoice(name, d.Selected(n))
 			default:
 				v.intents.SetField(name, d.Value(n))
 			}
 		default:
 			if at, ok := v.objField[n]; ok {
-				if n.Tag().String() == tagSelect {
+				if n.TagName() == tagSelect {
 					v.intents.ObjectChoice(at.i, at.key, d.Selected(n))
 				} else {
 					v.intents.ObjectField(at.i, at.key, d.Value(n))

@@ -44,7 +44,7 @@ func TestAnElementThatIsMoreThanItsContentsHidesAsInChrome(t *testing.T) {
 	}
 	var ids []string
 	for _, n := range nodes {
-		n.SetID(n.TagName())
+		n.SetAttr("id", n.TagName())
 		n.AddClass("contents")
 		ids = append(ids, n.ID())
 		d.Body().Append(html.Div(n))

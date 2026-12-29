@@ -46,7 +46,7 @@ func BenchmarkComputeAll(b *testing.B) {
 	root, sheets, _ := inspector(b)
 	b.ReportAllocs()
 	for b.Loop() {
-		root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
+		dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
 		Compute(root, sheets)
 	}
 }
@@ -67,7 +67,7 @@ func BenchmarkRestyleHover(b *testing.B) {
 // laidOut clears the flags layout clears, which a Document's frame does
 // before the next restyle.
 func laidOut(root *dom.Node) {
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 }
 
 // BenchmarkRestyleHoverBigSubtree is the pointer coming over, then

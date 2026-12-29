@@ -36,7 +36,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 			return []*Node{n}
 		}
 		var out []*Node
-		scope.Walk(func(c *Node) bool {
+		dom.Walk(scope, func(c *Node) bool {
 			if !c.IsText() && isAriaRadio(c) {
 				out = append(out, c)
 			}
@@ -50,7 +50,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 	k := radioKeyOf(n)
 	var out []*Node
 	d.grouped++
-	d.top().Walk(func(c *Node) bool {
+	dom.Walk(d.top(), func(c *Node) bool {
 		if c.IsText() {
 			return false
 		}
@@ -66,7 +66,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 
 // namedRadio reports whether n is a radio input grouped by its name.
 func (d *Document) namedRadio(n *Node) bool {
-	if n.Tag() != dom.Input || isAriaRadio(n) || !has(n, "name") {
+	if dom.TagOf(n) != dom.Input || isAriaRadio(n) || !has(n, "name") {
 		return false
 	}
 	_, ok := d.machine(n).(*control.Radio)
