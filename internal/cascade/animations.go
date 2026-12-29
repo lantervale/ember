@@ -74,6 +74,8 @@ type animation struct {
 	elapsed float32
 	frames  *rules.Keyframes
 	tracks  []track
+	// base is the element's style without its animations, as tracks were worked out over it.
+	base *computed.Computed
 	// phase and iteration are where the last update found it, for its
 	// events: none before the first.
 	phase     phase
@@ -135,13 +137,15 @@ func (c composite) replaces() bool {
 }
 
 // composed writes into dst the longhand's value at t between a's and
-// b's, each combined with dst's own as c says.
-func (p *engineProp) composed(dst, a, b *computed.Computed, t float32, c composite) {
+// b's, each combined as c says with under's, or with dst's own where that is nil.
+func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c composite) {
 	if c.replaces() {
 		p.blend(dst, a, b, t)
 		return
 	}
-	under := dst.Clone()
+	if under == nil {
+		under = dst.Clone()
+	}
 	ends := [2]*computed.Computed{a, b}
 	var sums [2]*computed.Computed
 	for i, op := range c {
@@ -165,6 +169,8 @@ type paintValue struct {
 	from, to *computed.Computed
 	e        float32
 	comp     composite
+	// base is what the two combine with, nil for the style they are laid over (standOnBase).
+	base *computed.Computed
 	// ofFrom and ofTo are the keyframes the two are of (key.of).
 	ofFrom, ofTo *frame
 }
@@ -172,11 +178,14 @@ type paintValue struct {
 // on writes p's value into dst: what the ends give as currentColor is current,
 // when set, the colour the element shows, as in Chrome.
 func (p paintValue) on(dst *computed.Computed, current *color.Color) {
-	from, to := p.from, p.to
+	from, to, base := p.from, p.to, p.base
 	if current != nil {
 		from, to = following(from, *current), following(to, *current)
+		if base != nil {
+			base = following(base, *current)
+		}
 	}
-	longhands[p.index].prop.composed(dst, from, to, p.e, p.comp)
+	longhands[p.index].prop.composed(dst, base, from, to, p.e, p.comp)
 }
 
 // following is s with c for what it has as currentColor, s itself where it has nothing.
@@ -208,6 +217,8 @@ type override struct {
 	src, to *computed.Computed
 	t       float32
 	comp    composite
+	// base is what the two combine with, nil for the style they are laid over (standOnBase).
+	base *computed.Computed
 	// ofSrc and ofTo are the keyframes src and to are of (key.of).
 	ofSrc, ofTo *frame
 	// custom names the custom property it sets instead, to value, or
@@ -234,7 +245,7 @@ func (o override) apply(c *computed.Computed) {
 		c.MixesCurrent = c.MixesCurrent&^bit | o.src.MixesCurrent&bit
 		return
 	}
-	p.composed(c, o.src, o.to, o.t, o.comp)
+	p.composed(c, o.base, o.src, o.to, o.t, o.comp)
 	c.MixesCurrent = c.MixesCurrent&^bit | (o.src.MixesCurrent|o.to.MixesCurrent)&bit
 }
 
@@ -468,7 +479,7 @@ func (t *Transitions) keyframes(name string) *rules.Keyframes {
 // property: the keyframes read those n shows (animatedcustoms.go). font is what they show
 // of n's font, which the units in them are of (keyframefont.go).
 func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool, font shownFont) {
-	base := t.probeFrame(n, &frame{})
+	an.base = t.probeFrame(n, &frame{})
 	frames := slices.Clone(an.frames.Frames())
 	slices.SortStableFunc(frames, func(a, b rules.Keyframe) int {
 		switch {
@@ -528,10 +539,10 @@ func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool, font show
 	for i := range an.tracks {
 		tr := &an.tracks[i]
 		if tr.keys[0].at > 0 {
-			tr.keys = slices.Insert(tr.keys, 0, key{easing: defaultEasing, s: base, op: implicit})
+			tr.keys = slices.Insert(tr.keys, 0, key{easing: defaultEasing, s: an.base, op: implicit})
 		}
 		if tr.keys[len(tr.keys)-1].at < 1 {
-			tr.keys = append(tr.keys, key{at: 1, easing: defaultEasing, s: base, op: implicit})
+			tr.keys = append(tr.keys, key{at: 1, easing: defaultEasing, s: an.base, op: implicit})
 		}
 	}
 }
@@ -643,6 +654,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	over := make([]override, 0, len(a.over))
 	all := slices.Concat(a.list, a.scripted)
 	var does computed.WillChangeEffects
+	var base *computed.Computed
 	for _, an := range all {
 		p, ok := an.progress()
 		does |= an.holds(p, ok)
@@ -652,6 +664,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 		if !ok {
 			continue
 		}
+		base = an.base
 		for i := range an.tracks {
 			tr := &an.tracks[i]
 			from, to, e := tr.at(p)
@@ -686,7 +699,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 		}
 	}
 	if slices.ContainsFunc(over, override.movesUnits) {
-		standOnBase(over, a.paints)
+		standOnBase(base, over, a.paints)
 	}
 	a.stacks = does&computed.WillPaintApart != 0
 	if held := does &^ computed.WillPaintApart; held != 0 {

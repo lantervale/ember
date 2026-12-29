@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // countingReader is a language that warns of every text it reads, and counts them.
@@ -19,6 +20,8 @@ func (c *countingReader) Declared(text string, _ bool) ([]rules.Declaration, []r
 }
 
 func (c *countingReader) Attribute(string, string) []rules.Declaration { return nil }
+
+func (c *countingReader) FieldColour(string) (values.Color, bool) { return values.Color{}, false }
 
 func TestAStyleAttributeIsReadOnceForItsText(t *testing.T) {
 	reader := &countingReader{}
