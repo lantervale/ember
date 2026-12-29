@@ -227,6 +227,25 @@ func TestAValueTheProgramSetsEndsTheComposition(t *testing.T) {
 	assert.Zero(t, in.Composition())
 }
 
+// TestAPagesWriteUnderTypingEndsTheCompositionWhereItChangesTheText writes to a field of a page for
+// browsers, where the reader typed a letter and composes the next.
+func TestAPagesWriteUnderTypingEndsTheCompositionWhereItChangesTheText(t *testing.T) {
+	for written, goesOn := range map[string]bool{"abc": true, "new": false} {
+		field := Input(Value("ab"))
+		d, w, in := typed(t, field)
+		d.browserSheets, d.scrollingViewport = true, true
+		in.AddText('c')
+		w.RunFrames(1)
+		composes(w, in, kana())
+
+		d.SetValue(field, written)
+		w.RunFrames(1)
+
+		assert.Equal(t, written, d.Value(field))
+		assert.Equal(t, goesOn, in.Composition().Text != "", "it goes on")
+	}
+}
+
 func TestTheWindowIsToldWhereTheCaretIs(t *testing.T) {
 	field := Input(Value("ab"))
 	d, w, in := typed(t, field)
