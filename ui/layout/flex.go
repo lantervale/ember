@@ -1175,8 +1175,10 @@ func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexCon
 			switch {
 			case c.balance && c.lineCount > 1:
 				s = fmax(fmin(balancedMaxContent(lines, c), a.v), minContentMainSize(lines, c)) + inset
-			case c.isRow && (len(lines) > 1 || s > a.v+inset):
+			case c.isRow && s > a.v+inset:
 				s = fmax(a.v+inset, narrowest())
+			case c.isRow && len(lines) > 1:
+				s = a.v + inset
 			case len(lines) > 1:
 				s = fmax(s, a.v)
 			}

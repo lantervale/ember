@@ -123,6 +123,10 @@ func TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome(t *testing.T) {
 			second := html.Div(css.Style("width: 15px"))
 			d.Body().Append(html.Div(ui.Class("room"), html.Span(css.Style(row), first, second)))
 		}
+
+		words := html.Div(ui.Text("some words here"))
+		more := html.Div(ui.Text("and more"))
+		d.Body().Append(html.Div(css.Style("width: 60px"), html.Span(css.Style(row), words, more)))
 	}
 
 	r := uichrome.Match(t, d, geom.V2(800, 600))
