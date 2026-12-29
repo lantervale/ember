@@ -181,6 +181,7 @@ func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 		parent = above.Style()
 	}
 	casc := in.m.cascade(in.m.matched(n, t.all, in.inline), parent)
+	in.m.withoutOwnCorners(n, casc)
 	root := n
 	for dom.ParentOf(root) != nil && dom.Data(dom.ParentOf(root)).Style != nil {
 		root = dom.ParentOf(root)
