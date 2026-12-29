@@ -198,7 +198,7 @@ page := ui.Element("log-page", ui.EditText(),
 )
 ```
 
-It is [edit line](#edit-line) on several lines, wrapped in its width, as a `textarea`. Enter breaks the line; Up, Down, Page Up and Page Down move between lines. The submit shortcut, Command+Enter on macOS and Control+Enter elsewhere, sends `ui.Submitted`, and submits no form.
+It is [edit line](#edit-line) on several lines, wrapped in its width, as a `textarea`. Enter breaks the line; Up and Down move between lines, and Page Up and Page Down by a page, but on macOS, where [they scroll](05-focus-and-keys.md). The submit shortcut, Command+Enter on macOS and Control+Enter elsewhere, sends `ui.Submitted`, and submits no form.
 
 | Attribute | |
 |---|---|

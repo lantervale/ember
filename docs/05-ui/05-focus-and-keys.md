@@ -64,6 +64,7 @@ More keys do there what they do in a browser:
 
 A key nothing takes is a `KeyPressed` on the focused element. With nothing focused and no modal dialog, the keys are the game's.
 
+- **On macOS, Home, End, Page Up and Page Down in a text field scroll** the field, else what holds it, and leave the caret, as in Chrome there. With Shift they select: Home and End to the ends of the text, the page keys by a page; with Option the page keys move the caret. Command with an arrow goes to the end of a line or of the text. On Windows and Linux these keys move the caret.
 - In a focused text field, `OnKey` hears each key pressed or repeated before the field acts on it, as a page's keydown. `e.PreventDefault()` keeps the field from it: a console walks its history on Up, or takes Shift+Enter for a new line.
 - A Document made with `ui.KeysFirst()`, as a browser's page, has `OnKey` hear every key that way, on the focused element, else the open modal, else the body, before ui moves the focus, presses or goes Back. `e.PreventDefault()` keeps ui from it ([decision 0277](../99-decisions/0277-a-page-document-hears-its-keys-before-ui-acts.md)). It hears the modifiers as they go down too.
 - The event says which modifiers were held, `e.Shift`, `e.Alt`, `e.Control`, `e.Super`, and `e.Command` the shortcut one (Super on macOS, Control elsewhere), even while the field has the keyboard and `win.Input()` reads them up.

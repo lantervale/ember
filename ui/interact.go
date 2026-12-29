@@ -2132,6 +2132,19 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 		}
 		return
 	}
+	d.editKeys(f, n, t, m, clip, prevented)
+}
+
+// editKeys has the focused text field n, whose text is t, act on the editing keys pressed with m
+// held, but for those prevented.
+func (d *Document) editKeys(
+	f inputfeed.Feed,
+	n *Node,
+	t *control.Text,
+	m textedit.Mods,
+	clip textedit.Clipboard,
+	prevented keySet,
+) {
 	for _, k := range textedit.Keys {
 		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) || prevented.has(k) {
 			continue
@@ -2144,8 +2157,12 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 			d.stepNumber(n, num, control.KeyIntent(k), m.Shift)
 			continue
 		}
+		if textedit.Scrolls(d.platform, k, m) {
+			d.scrollOrBack(f, n, control.KeyIntent(k), k, false)
+			continue
+		}
 		a, extend := textedit.Resolve(d.platform, k, m)
-		if a == textedit.None {
+		if a == textedit.None || d.pagesNoLine(a, t) {
 			continue
 		}
 		if a == textedit.Submit || a == textedit.Newline {
@@ -2153,6 +2170,13 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 		}
 		d.fire(n, t.Key(a, extend, clip))
 	}
+}
+
+// pagesNoLine reports whether a goes by a page in a field of one line, which on macOS has none.
+func (d *Document) pagesNoLine(a textedit.Action, t *control.Text) bool {
+	paged := a == textedit.PageUp || a == textedit.PageDown
+
+	return paged && !t.Multiline() && d.platform == textedit.Mac
 }
 
 // fieldKeys tells the OnKey callbacks of the focused text field n and its

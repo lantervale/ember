@@ -1,6 +1,7 @@
 package main
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -64,6 +65,17 @@ func (s *stage) key(k input.Key) {
 	s.w.RunFrames(1)
 	in.SetKey(k, false)
 	s.w.RunFrames(2)
+}
+
+// toLineEnd takes the caret of a field to the end of its line by the platform's keys.
+func toLineEnd(in *input.State, key func(input.Key)) {
+	if runtime.GOOS != "darwin" {
+		key(input.KeyEnd)
+		return
+	}
+	in.SetKey(input.KeyLeftSuper, true)
+	key(input.KeyRight)
+	in.SetKey(input.KeyLeftSuper, false)
 }
 
 func (s *stage) typed(text string) {

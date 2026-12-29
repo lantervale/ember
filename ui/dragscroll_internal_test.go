@@ -42,7 +42,7 @@ func TestAFieldScrollsUnderADragAloneNotUnderAPress(t *testing.T) {
 		style.BorderWidth(style.Px(0)),
 	)
 	d, w, in := typed(t, field)
-	hit(w, in, input.KeyHome)
+	hit(w, in, lineStart()...)
 	box := d.BorderBox(field)
 	scrolled := func() float32 { return d.tree.Of[field].Scroll.X }
 

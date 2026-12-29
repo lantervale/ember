@@ -71,7 +71,7 @@ func TestTheTagIsRenamedInPlace(t *testing.T) {
 	assert.Equal(t, "Ember of dawn", s.doc.Value(tag))
 
 	s.click(tag)
-	s.key(input.KeyEnd)
+	toLineEnd(s.win.Input(), s.key)
 	for _, letter := range " II" {
 		s.win.Input().AddText(letter)
 	}
@@ -85,8 +85,9 @@ func TestANoteIsAddedOnALineOfItsOwn(t *testing.T) {
 	page := s.doc.ByID("page")
 
 	s.click(page)
-	s.key(input.KeyPageDown)
-	s.key(input.KeyEnd)
+	s.key(input.KeyDown)
+	s.key(input.KeyDown)
+	toLineEnd(s.win.Input(), s.key)
 	s.key(input.KeyEnter)
 	for _, letter := range "Go." {
 		s.win.Input().AddText(letter)
@@ -104,7 +105,7 @@ func TestThePriceIsSteppedAndHeldInItsBounds(t *testing.T) {
 	s.key(input.KeyUp)
 	assert.Equal(t, "20", s.doc.Value(price))
 
-	s.key(input.KeyEnd)
+	toLineEnd(s.win.Input(), s.key)
 	s.win.Input().AddText('0')
 	s.key(input.KeyEnter)
 	assert.Equal(t, "100", s.doc.Value(price), "200 typed")
