@@ -33,6 +33,7 @@ func (d *Document) machine(n *Node) any {
 		d.followOffer(n, choice)
 	}
 	if t := textOf(m); t != nil && d.browserPage() {
+		d.holdRead(n, t)
 		t.Editor.Place(0, false) // a browser's caret starts before the text the page gives
 	}
 	data.SetControl(m)
@@ -367,7 +368,8 @@ func (d *Document) Value(n *Node) string {
 // sets it at once, its caret at the end, as a console walking its history
 // on Up (decision 0142). In a page for browsers (BrowserSheets,
 // ScrollingViewport) it counts at once whoever types, as a script's
-// field.value does.
+// field.value does, and a field of a number or a date is empty where v writes
+// none.
 func (d *Document) SetValue(n *Node, v string) {
 	n = d.controlOf(n, d.holdsValue)
 	switch m := d.machine(n).(type) {
@@ -391,7 +393,7 @@ func (d *Document) SetValue(n *Node, v string) {
 		m.Checked = v != ""
 	default:
 		if t := textOf(m); t != nil {
-			d.setText(n, t, v)
+			d.setText(n, t, d.heldValue(n, v))
 		}
 	}
 	d.sync(n, d.machine(n))
