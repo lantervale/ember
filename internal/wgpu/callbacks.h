@@ -17,6 +17,7 @@ WGPUFuture ember_request_adapter(WGPUInstance instance, WGPURequestAdapterOption
 WGPUFuture ember_request_device(WGPUAdapter adapter, int timestamps, ember_wait *w);
 WGPUFuture ember_pop_error_scope(WGPUDevice device, ember_wait *w);
 WGPUFuture ember_map_read(WGPUBuffer buffer, size_t size, ember_wait *w);
+WGPUFuture ember_work_done(WGPUQueue queue, ember_wait *w);
 
 // ember_last_error is the last error nothing caught, with its type, and is
 // cleared by ember_take_error.

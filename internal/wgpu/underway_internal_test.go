@@ -16,16 +16,21 @@ func (g *slowGPU) send() {
 	g.most = max(g.most, g.sent-g.done)
 }
 
-func (g *slowGPU) wait(sent int) { g.done = max(g.done, sent) }
+func (g *slowGPU) frames() underWay[int] {
+	return underWay[int]{
+		mark: func() int { return g.sent },
+		wait: func(mark int) { g.done = max(g.done, mark) },
+	}
+}
 
 func TestAThousandFramesNeverQueueOnAGPUThatDoesNotFinish(t *testing.T) {
 	gpu := &slowGPU{}
-	frames := underWay[int]{wait: gpu.wait}
+	frames := gpu.frames()
 
 	for range 1000 {
 		frames.begin()
 		gpu.send()
-		frames.sent(gpu.sent)
+		frames.sent()
 	}
 
 	assert.Equal(t, 1000, gpu.sent)
@@ -34,14 +39,14 @@ func TestAThousandFramesNeverQueueOnAGPUThatDoesNotFinish(t *testing.T) {
 
 func TestAFrameOfSeveralSubmissionsIsUnderWayUntilItsLast(t *testing.T) {
 	gpu := &slowGPU{}
-	frames := underWay[int]{wait: gpu.wait}
+	frames := gpu.frames()
 
 	const each = 3
 	for range 10 {
 		frames.begin()
 		for range each {
 			gpu.send()
-			frames.sent(gpu.sent)
+			frames.sent()
 		}
 	}
 
@@ -50,9 +55,12 @@ func TestAFrameOfSeveralSubmissionsIsUnderWayUntilItsLast(t *testing.T) {
 
 func TestAFrameThatSendsNothingWaitsForNothing(t *testing.T) {
 	waits := 0
-	frames := underWay[int]{wait: func(int) { waits++ }}
+	frames := underWay[int]{
+		mark: func() int { return 1 },
+		wait: func(int) { waits++ },
+	}
 
-	frames.sent(1)
+	frames.sent()
 	for range 10 {
 		frames.begin()
 	}
