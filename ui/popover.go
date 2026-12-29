@@ -158,21 +158,61 @@ func (d *Document) popoverClick(n *Node) {
 // above it), the auto and hint popovers it is outside of: those after
 // the newest one holding it or shown by it.
 func (d *Document) lightDismiss(hovered []*Node) {
-	if len(d.popovers) == 0 {
-		return
+	kept := slices.Index(d.popovers, d.popoverAt(hovered))
+	for len(d.popovers) > kept+1 {
+		d.HidePopover(d.popovers[kept+1])
 	}
-	var at *Node
-	if len(hovered) > 0 {
-		at = hovered[0]
+}
+
+// popoverAt is the newest auto or hint popover open that holds hovered or was shown by it, nil for
+// none.
+func (d *Document) popoverAt(hovered []*Node) *Node {
+	if len(hovered) == 0 {
+		return nil
 	}
-	keep := -1
-	for i, p := range d.popovers {
-		if at != nil && (holds(p, at) || d.openPopovers[p].source != nil && holds(d.openPopovers[p].source, at)) {
-			keep = i
+
+	at := hovered[0]
+	for _, p := range slices.Backward(d.popovers) {
+		source := d.openPopovers[p].source
+		if holds(p, at) || source != nil && holds(source, at) {
+			return p
 		}
 	}
-	for len(d.popovers) > keep+1 {
-		d.HidePopover(d.popovers[keep+1])
+
+	return nil
+}
+
+// popoverPress is a press in a page for browsers, which dismisses as it comes up: its scripts hear
+// of the pointer first. in is the popover it went down in, nil for none, and outside are those open
+// then that it was outside of.
+type popoverPress struct {
+	in      *Node
+	outside map[*Node]*popover
+}
+
+func (d *Document) popoverPressAt(hovered []*Node) popoverPress {
+	in := d.popoverAt(hovered)
+	outside := map[*Node]*popover{}
+	for _, p := range d.popovers[slices.Index(d.popovers, in)+1:] {
+		outside[p] = d.openPopovers[p]
+	}
+
+	return popoverPress{in: in, outside: outside}
+}
+
+// dismissOnRelease hides what the press was outside of where it comes up in the popover it went
+// down in, or outside of all as it was. One that the page showed since, or showed again, stays.
+func (d *Document) dismissOnRelease(hovered []*Node) {
+	press := d.popoverPress
+	d.popoverPress = popoverPress{}
+	if d.popoverAt(hovered) != press.in {
+		return
+	}
+
+	for n, shown := range press.outside {
+		if d.openPopovers[n] == shown {
+			d.HidePopover(n)
+		}
 	}
 }
 
