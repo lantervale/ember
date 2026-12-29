@@ -85,6 +85,10 @@ Most events stay on their element. These bubble: `OnBack`, `OnKey`, `OnContextMe
 - So one `OnBack` on a screen's root hears its Escape and the pad's East. On `body` or `html` it also hears a Back with nothing focused, which emits no World event ([decision 0060](../99-decisions/0060-back-and-key-callbacks-bubble.md)).
 - In a Document shown by an iframe, a key or a Back nothing stopped goes on from the iframe into the Document round it, with `e.Node` the iframe there. That includes a key in a focused field, whose default `e.PreventDefault()` still holds back ([decision 0141](../99-decisions/0141-keys-and-the-arrows-cross-a-frame-the-frame-fades-and-moves-with-its-iframe.md)).
 
+### The pointer's click
+
+`doc.PreventClick()` keeps the release the Document is about to see from being a click: nothing is ticked, opened, chosen or sent by it, and no `Clicked` goes out. Call it before the Document's frame. It is for a program that hears of the release first, as a browser asks a page's scripts whether the click stands. The focus has moved with the press already.
+
 ### Keys
 
 - `KeyPressed` carries the modifiers held, either side's. `Command` is Super on macOS and Control elsewhere.

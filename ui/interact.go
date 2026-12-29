@@ -81,6 +81,8 @@ type interaction struct {
 	// was from the value, which a drag keeps.
 	overParts, pressedParts dom.State
 	grab                    float64
+	// clickPrevented is set until the next interaction is over (PreventClick).
+	clickPrevented bool
 	// pointerClick is the element a pointer click is on while it is
 	// handled, and lastClick, lastClickAt and clicks the run of clicks it
 	// counts in (Clicked.Clicks).
@@ -757,6 +759,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	}
 	clear(d.events)
 	d.events = d.events[:0]
+	d.clickPrevented = false
 	if d.releasing {
 		d.capture, d.releasing = nil, false
 	}
@@ -1261,7 +1264,8 @@ func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint
 		d.pressed = nil
 		return
 	}
-	if t := d.target(d.pressed); t != nil && !inputfeed.Of(in).PressCancelled() && contains(d.hovered, t) {
+	taken := d.clickPrevented || inputfeed.Of(in).PressCancelled()
+	if t := d.target(d.pressed); t != nil && !taken && contains(d.hovered, t) {
 		d.pointerClick = t
 		d.click(t)
 		d.pointerClick = nil

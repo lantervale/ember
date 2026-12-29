@@ -6750,6 +6750,7 @@ ui: func (*Document) PointerOn(n *Node) (geom.Vec2, bool)
 ui: func (*Document) PopoverOpen(n *Node) bool
 ui: func (*Document) PopoverSource(n *Node) *Node
 ui: func (*Document) Preferences() *platform.Preferences
+ui: func (*Document) PreventClick()
 ui: func (*Document) Profile(on bool)
 ui: func (*Document) ReducedMotion() bool
 ui: func (*Document) RenderScale() float32
