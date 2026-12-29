@@ -105,12 +105,12 @@ func TestSymbolsWriteEachValueAsChromes(t *testing.T) {
 	want, err := uichrome.Styles(d, geom.V2(700, 1400), []string{"list-style-type"})
 	require.NoError(t, err)
 	i := 0
-	d.HTML().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.HTML(), func(n *ui.Node) bool {
 		if n.IsText() {
 			return true
 		}
-		if n.Tag() == dom.Ol {
-			assert.Equal(t, want[i]["list-style-type"], listStyleType(dom.Data(n).Style), "%s %d", n.Tag(), i)
+		if dom.TagOf(n) == dom.Ol {
+			assert.Equal(t, want[i]["list-style-type"], listStyleType(dom.Data(n).Style), "%s %d", dom.TagOf(n), i)
 		}
 		i++
 		return true
@@ -435,7 +435,7 @@ return e ? e.id : "";
 		e, c := s.ember, s.chrome
 		if max(math.Abs(float64(e.X-c.X)), math.Abs(float64(e.Y-c.Y)), math.Abs(float64(e.X+e.W-c.X-c.W)),
 			math.Abs(float64(e.Y+e.H-c.Y-c.H))) > 1 {
-			t.Errorf("%s %v: ember's marker takes the pointer over %v, Chrome's over %v", n.ID(), n.Classes(),
+			t.Errorf("%s %v: ember's marker takes the pointer over %v, Chrome's over %v", n.ID(), dom.ClassNames(n),
 				s.ember, s.chrome)
 		}
 	}
@@ -464,12 +464,12 @@ func TestListTypeAttributesStyleAsChromes(t *testing.T) {
 	require.NoError(t, err)
 	d.Layout(geom.V2(400, 800))
 	i := 0
-	d.HTML().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.HTML(), func(n *ui.Node) bool {
 		if n.IsText() {
 			return true
 		}
 		if i < len(want) {
-			assert.Equal(t, want[i]["list-style-type"], listStyleType(dom.Data(n).Style), "%s %d", n.Tag(), i)
+			assert.Equal(t, want[i]["list-style-type"], listStyleType(dom.Data(n).Style), "%s %d", dom.TagOf(n), i)
 		}
 		i++
 		return true

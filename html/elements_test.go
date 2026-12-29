@@ -114,7 +114,8 @@ func TestEachNameBuildsTheElementOfItsTag(t *testing.T) {
 
 		assert.Equal(t, tag, n.TagName())
 		assert.Equal(t, "it", n.ID())
-		assert.Equal(t, []string{"one", "two"}, n.Classes())
+		classes, _ := n.Attr("class")
+		assert.Equal(t, "one two", classes)
 	}
 }
 

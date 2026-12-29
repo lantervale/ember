@@ -39,12 +39,11 @@ func (expandShortcodes) Apply(n *ui.Node) {
 }
 
 func expand(n *ui.Node) {
-	n.Walk(func(d *ui.Node) bool {
+	for d := range n.Descendants() {
 		if d.IsText() {
 			d.SetText(twod.Shortcodes(d.Text()))
 		}
-		return true
-	})
+	}
 }
 
 type bbTag struct {

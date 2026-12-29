@@ -39,7 +39,7 @@ func worldFrames(d *ui.Document, w, h int) WorldFrames {
 	if l := draw.FrontFor(world, win); l != nil {
 		f.Batches, f.Vertices = len(l.Batches), len(l.Vertices)
 	}
-	if b := first(d, func(n *ui.Node) bool { return n.Tag() == dom.Button }); b != nil {
+	if b := first(d, func(n *ui.Node) bool { return dom.TagOf(n) == dom.Button }); b != nil {
 		over, away := dom.BorderBoxOf(b).Center(), geom.V2(1, 1)
 		on := false
 		r := measure(func() {
@@ -54,7 +54,7 @@ func worldFrames(d *ui.Document, w, h int) WorldFrames {
 		f.Hover = &r
 	}
 	if in := first(d, func(n *ui.Node) bool {
-		return n.Tag() == dom.Textarea || n.Tag() == dom.Input &&
+		return dom.TagOf(n) == dom.Textarea || dom.TagOf(n) == dom.Input &&
 			isText(n)
 	}); in != nil {
 		text := []string{"a", "ab"}

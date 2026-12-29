@@ -18,8 +18,8 @@ func TestElementsTakeAttributesAndChildrenAsOptions(t *testing.T) {
 
 	assert.True(t, slices.Equal([]*Node{label, in}, row.Children()))
 	assert.Equal(t, "name", in.ID())
-	assert.Equal(t, []string{"field", "wide"}, in.Classes())
-	assert.Equal(t, "width: 120px", in.Style())
+	assert.Equal(t, []string{"field", "wide"}, dom.ClassNames(in))
+	assert.Equal(t, "width: 120px", dom.StyleText(in))
 	for name, want := range map[string]string{"type": "text", "value": "Heron", "placeholder": "who"} {
 		v, _ := in.Attr(name)
 		assert.Equal(t, want, v)

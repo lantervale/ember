@@ -71,8 +71,8 @@ func copied(n *ui.Node) *ui.Node {
 	if n.IsText() {
 		return dom.NewText(n.Text())
 	}
-	c := dom.NewElement(n.Tag())
-	for _, class := range n.Classes() {
+	c := dom.NewElement(dom.TagOf(n))
+	for _, class := range dom.ClassNames(n) {
 		c.AddClass(class)
 	}
 	if number, has := n.Attr("data-n"); has {
@@ -173,7 +173,7 @@ func TestPagesOfLongListsRestyleAsFreshOnes(t *testing.T) {
 			fresh.Body().Append(like)
 			fresh.Layout(size)
 			for i, want := range listElements(like) {
-				at := fmt.Sprintf("seed %d, step %d, element %d, %v", seed, step, i, all[i].Classes())
+				at := fmt.Sprintf("seed %d, step %d, element %d, %v", seed, step, i, dom.ClassNames(all[i]))
 				got, wanted := dom.Data(all[i]), dom.Data(want)
 				require.Equal(t, wanted.Style == nil, got.Style == nil, at)
 				require.True(t, wanted.Style == nil || wanted.Style.Equal(got.Style), at)

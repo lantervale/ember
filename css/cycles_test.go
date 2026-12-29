@@ -23,7 +23,7 @@ p { --l: 2lh; padding-left: var(--l); line-height: 7px; }`)
 	} {
 		for name, v := range want {
 			if got := customTextOf(styleOf(n), name); got != v {
-				t.Errorf("%s %s = %q, want %q", n.Tag(), name, got, v)
+				t.Errorf("%s %s = %q, want %q", dom.TagOf(n), name, got, v)
 			}
 		}
 	}

@@ -106,7 +106,7 @@ func requireAlike(t *testing.T, plain, mixed *Node, twin map[*Node]*Node, seed u
 
 	for i, c := range read {
 		require.Same(t, want[i], twin[c], "seed %d, step %d, child %d", seed, step, i)
-		require.Equal(t, i, c.Index(), "seed %d, step %d", seed, step)
+		require.Equal(t, i, PlaceOf(c), "seed %d, step %d", seed, step)
 		require.Same(t, c, ChildAt(mixed, i), "seed %d, step %d", seed, step)
 		require.Same(t, twin[PreviousSibling(c)], PreviousSibling(want[i]), "seed %d, step %d", seed, step)
 	}

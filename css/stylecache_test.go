@@ -114,12 +114,12 @@ func withClass(root *dom.Node, class string) []*dom.Node {
 }
 
 func withTag(root *dom.Node, tag dom.Tag) []*dom.Node {
-	return elementsWhere(root, func(n *dom.Node) bool { return n.Tag() == tag })
+	return elementsWhere(root, func(n *dom.Node) bool { return dom.TagOf(n) == tag })
 }
 
 func elementsWhere(root *dom.Node, is func(*dom.Node) bool) []*dom.Node {
 	var out []*dom.Node
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if !n.IsText() && is(n) {
 			out = append(out, n)
 		}

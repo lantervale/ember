@@ -132,7 +132,7 @@ func (a Attribute) Matches(e *dom.Node) bool {
 
 func (a Attribute) ignoresCaseOn(e *dom.Node) bool {
 	if a.letterCase == CaseByName {
-		return a.caseless && e.Tag() != dom.Svg
+		return a.caseless && dom.TagOf(e) != dom.Svg
 	}
 
 	return a.letterCase == CaseInsensitive

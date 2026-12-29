@@ -1050,12 +1050,10 @@ dom: func (*Node) Attrs() []Attr
 dom: func (*Node) Behaviour() Behaviour
 dom: func (*Node) ByID(id string) *Node
 dom: func (*Node) Children() []*Node
-dom: func (*Node) Classes() []string
 dom: func (*Node) Descendants() iter.Seq[*Node]
 dom: func (*Node) ExactNames() bool
 dom: func (*Node) HasClass(c string) bool
 dom: func (*Node) ID() string
-dom: func (*Node) Index() int
 dom: func (*Node) InsertBefore(node, before *Node)
 dom: func (*Node) IsText() bool
 dom: func (*Node) Markup() string
@@ -1065,14 +1063,10 @@ dom: func (*Node) RemoveAttr(name string)
 dom: func (*Node) RemoveClass(c string)
 dom: func (*Node) SetAttr(name, value string)
 dom: func (*Node) SetExactNames(exact bool)
-dom: func (*Node) SetID(id string)
 dom: func (*Node) SetMarkup(markup string)
 dom: func (*Node) SetText(s string)
-dom: func (*Node) Style() string
-dom: func (*Node) Tag() Tag
 dom: func (*Node) TagName() string
 dom: func (*Node) Text() string
-dom: func (*Node) Walk(fn func(*Node) bool)
 dom: func (Attribute) Local() string
 dom: func AssignedTo(slot *Node) []*Node
 dom: func AttachShadow(n *Node) *Node
@@ -6837,12 +6831,10 @@ ui: func (*Node) Attrs() []Attr
 ui: func (*Node) Behaviour() Behaviour
 ui: func (*Node) ByID(id string) *Node
 ui: func (*Node) Children() []*Node
-ui: func (*Node) Classes() []string
 ui: func (*Node) Descendants() iter.Seq[*Node]
 ui: func (*Node) ExactNames() bool
 ui: func (*Node) HasClass(c string) bool
 ui: func (*Node) ID() string
-ui: func (*Node) Index() int
 ui: func (*Node) InsertBefore(node, before *Node)
 ui: func (*Node) IsText() bool
 ui: func (*Node) Markup() string
@@ -6852,14 +6844,10 @@ ui: func (*Node) RemoveAttr(name string)
 ui: func (*Node) RemoveClass(c string)
 ui: func (*Node) SetAttr(name, value string)
 ui: func (*Node) SetExactNames(exact bool)
-ui: func (*Node) SetID(id string)
 ui: func (*Node) SetMarkup(markup string)
 ui: func (*Node) SetText(s string)
-ui: func (*Node) Style() string
-ui: func (*Node) Tag() Tag
 ui: func (*Node) TagName() string
 ui: func (*Node) Text() string
-ui: func (*Node) Walk(fn func(*Node) bool)
 ui: func (*PreparedSheet) Text() string
 ui: func (*ScriptAnimation) Remove()
 ui: func (*ScriptAnimation) Seek(local float64, on bool)

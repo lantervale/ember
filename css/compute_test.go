@@ -225,7 +225,7 @@ func TestRestyleOnlyWhatChanged(t *testing.T) {
 	if dom.Data(txt).Style != styleOf(kid) {
 		t.Error("text takes its parent's style")
 	}
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 	sb, skid := styleOf(b), styleOf(kid)
 
 	a.AddClass("big")
@@ -242,7 +242,7 @@ func TestRestyleOnlyWhatChanged(t *testing.T) {
 	if dom.Data(kid).Dirty&dom.DirtyLayout == 0 || dom.Data(b).Dirty&dom.DirtyLayout != 0 {
 		t.Error("DirtyLayout on what changed only")
 	}
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if dom.Data(n).Dirty&(dom.DirtyStyle|dom.DirtyTree) != 0 {
 			t.Errorf("%s still dirty", nameOf(n))
 		}

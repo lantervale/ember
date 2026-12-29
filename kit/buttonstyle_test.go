@@ -43,7 +43,7 @@ func TestTheThemeOnlyLaysAButtonOut(t *testing.T) {
 		for _, button := range buttons {
 			for _, match := range css.MatchedRules(d, button) {
 				if match.Origin == css.Author {
-					assert.Contains(t, match.Selector, laysAPress, "on %v", button.Classes())
+					assert.Contains(t, match.Selector, laysAPress, "on %s", classOf(button))
 				}
 			}
 		}

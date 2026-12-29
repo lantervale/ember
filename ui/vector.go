@@ -380,11 +380,11 @@ type filterGraphs interface {
 // holding one, read for an element of size points; nil for none.
 func (d *Document) svgFilter(id string, size geom.Vec2) *fx.Graph {
 	var g *fx.Graph
-	d.top().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.top(), func(n *dom.Node) bool {
 		if g != nil || n.IsText() {
 			return false
 		}
-		if n.Tag() != dom.Svg {
+		if dom.TagOf(n) != dom.Svg {
 			return true
 		}
 		url, ok := dom.Picture(n)

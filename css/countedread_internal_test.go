@@ -47,8 +47,8 @@ func TestACountedSelectorFollowsASibling(t *testing.T) {
 		}
 	}
 	id := []step{
-		{"given the id", func(n *dom.Node) { n.SetID("s") }},
-		{"without it", func(n *dom.Node) { n.SetID("box") }},
+		{"given the id", func(n *dom.Node) { n.SetAttr("id", "s") }},
+		{"without it", func(n *dom.Node) { n.SetAttr("id", "box") }},
 	}
 	hover := []step{
 		{"under the pointer", func(n *dom.Node) { dom.SetState(n, dom.Hover, true) }},

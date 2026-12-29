@@ -70,7 +70,7 @@ func Check(d *ui.Document) []Fault {
 		return nil
 	}
 	c := checker{d: d, t: t}
-	d.HTML().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.HTML(), func(n *dom.Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -138,7 +138,7 @@ func (c *checker) name(n *dom.Node) string {
 		return p
 	}
 	s := n.TagName()
-	for _, cl := range n.Classes() {
+	for _, cl := range dom.ClassNames(n) {
 		s += "." + cl
 	}
 	for a := dom.ParentOf(n); a != nil; a = dom.ParentOf(a) {
@@ -167,7 +167,7 @@ func isControl(n *dom.Node) bool {
 
 		return isSwitch
 	}
-	if n.Tag() == dom.Input {
+	if dom.TagOf(n) == dom.Input {
 		typ, _ := n.Attr("type")
 		switch typ {
 		case "", "text", "search", "number", "password":
@@ -302,8 +302,8 @@ func (c *checker) centred(n *dom.Node, b *box.Box) {
 		c.faultf("centre", n, dy, 0, "label %.2fpt below the middle of its %.2fpt box (%.2fpt off)", dy, pad.H, abs(dy))
 		return
 	}
-	if a := b.Style.TextAlign; n.Tag() == dom.Button && a != computed.Left && a != computed.Right && a != computed.End &&
-		a != computed.BlockLeft && a != computed.BlockRight {
+	toASide := []computed.TextAlign{computed.Left, computed.Right, computed.End, computed.BlockLeft, computed.BlockRight}
+	if dom.TagOf(n) == dom.Button && !slices.Contains(toASide, b.Style.TextAlign) {
 		content := inFlowRect(b, text)
 		if dx := (content.X + content.W/2) - (pad.X + pad.W/2); abs(dx) > Tolerance {
 			c.faultf("centre", n, dx, 0, "label %.2fpt right of the middle of its %.2fpt box (%.2fpt off)", dx, pad.W, abs(dx))
@@ -587,7 +587,7 @@ func across(a, b geom.Rect) bool {
 // separator. One that takes the focus is a bar that resizes what it stands between, a
 // control and no line.
 func separates(n *dom.Node) bool {
-	if n.Tag() == dom.Hr {
+	if dom.TagOf(n) == dom.Hr {
 		return true
 	}
 

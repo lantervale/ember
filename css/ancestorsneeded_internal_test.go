@@ -61,14 +61,14 @@ func TestTwoNamesLostAtOnceUnstyleWhatTheyStyled(t *testing.T) {
 		"on two":         func(root, menu *dom.Node) { root.RemoveClass("a"); menu.RemoveClass("b") },
 		"a class and an id": func(root, menu *dom.Node) {
 			root.RemoveClass("a")
-			menu.SetID("")
+			menu.RemoveAttr("id")
 		},
 	} {
 		root, menu := wide(3)
 		root.AddClass("a")
 		menu.AddClass("a")
 		menu.AddClass("b")
-		menu.SetID("m")
+		menu.SetAttr("id", "m")
 		src := map[string]string{
 			"on one element":    ".a.b .label { color: #f00 }",
 			"on two":            "div.a .b .label, :root.a .b .label { color: #f00 }",

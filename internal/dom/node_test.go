@@ -10,7 +10,7 @@ import (
 
 func clean(nodes ...*Node) {
 	for _, n := range nodes {
-		n.Walk(func(d *Node) bool { Data(d).Dirty = 0; return true })
+		Walk(n, func(d *Node) bool { Data(d).Dirty = 0; return true })
 	}
 }
 
@@ -90,7 +90,7 @@ func TestAttrReadsIDClassAndStyleToo(t *testing.T) {
 	}
 	assert.True(t, n.HasClass("b"))
 	n.RemoveClass("a")
-	assert.Equal(t, []string{"b"}, n.Classes())
+	assert.Equal(t, []string{"b"}, ClassNames(n))
 }
 
 func TestTextIsTheSubtreesText(t *testing.T) {
@@ -118,7 +118,7 @@ func TestANamedElementIsOfTheUnknownTagAndCarriesItsName(t *testing.T) {
 	marquee := NewNamedElement("MARQUEE")
 	div := NewElement(Div)
 
-	assert.Equal(t, Unknown, marquee.Tag())
+	assert.Equal(t, Unknown, TagOf(marquee))
 	assert.Equal(t, "marquee", marquee.TagName(), "its own name, in lower case")
 	assert.Equal(t, "div", div.TagName(), "a tag's name")
 	assert.Equal(t, "", Unknown.String(), "the tag alone has no name")
@@ -167,7 +167,7 @@ func TestRowsWrittenInATableGoInATbody(t *testing.T) {
 	b.Apply(table)
 	require.Len(t, table.Children(), 2)
 	body := table.Children()[1]
-	assert.Equal(t, Tbody, body.Tag())
+	assert.Equal(t, Tbody, TagOf(body))
 	assert.True(t, slices.Equal([]*Node{a, b}, body.Children()), "one implied tbody for consecutive rows")
 
 	c := NewElement(Tr)
@@ -216,7 +216,7 @@ func TestColsWrittenInATableGoInAColgroup(t *testing.T) {
 	b.Apply(table)
 	require.Len(t, table.Children(), 1)
 	group := table.Children()[0]
-	assert.Equal(t, Colgroup, group.Tag())
+	assert.Equal(t, Colgroup, TagOf(group))
 	assert.True(t, slices.Equal([]*Node{a, b}, group.Children()), "one implied colgroup for consecutive cols")
 	assert.True(t, Col.Void())
 	tag, ok := TagNamed("colgroup")

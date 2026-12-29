@@ -485,7 +485,7 @@ func (d *Document) HTML() *Node { return d.top() }
 func (d *Document) Body() *Node { return d.pageBody() }
 
 // Layout styles and lays the tree out in a viewport of size points, as
-// each frame does before drawing, and updates every Node.Box. The
+// each frame does before drawing, and updates every BorderBox. The
 // sheets' @media rules are answered for that viewport, and the tree is
 // styled again when a size crosses one's boundary. Pictures
 // fetched since the last layout are taken first. When nothing
@@ -744,7 +744,7 @@ func (d *Document) style() {
 			continue
 		}
 		for g := range dom.ChildrenOf(n) {
-			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
+			if sh := dom.Data(g).Shadow(); sh != nil && dom.TagOf(g) == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}
 		}
@@ -781,7 +781,7 @@ func (d *Document) collectAll() {
 
 	d.restructure = true
 	d.listings++
-	d.top().Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -815,7 +815,7 @@ func (d *Document) collect(n *Node) {
 		dom.SetState(n, dom.Indeterminate, !has(n, "value"))
 	}
 
-	if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
+	if dom.TagOf(n) == dom.Form || dom.TagOf(n) == dom.Fieldset {
 		d.forms = append(d.forms, n)
 	}
 

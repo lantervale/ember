@@ -229,15 +229,14 @@ func hasAttr(n *ui.Node, name string) bool { _, ok := n.Attr(name); return ok }
 func find(t *testing.T, s *shown, text string) *ui.Node {
 	t.Helper()
 	var found *ui.Node
-	s.doc.HTML().Walk(func(n *ui.Node) bool {
+	for n := range s.doc.HTML().Descendants() {
 		if n.IsText() {
-			return false
+			continue
 		}
 		if l, _ := n.Attr("aria-label"); l == text || n.Text() == text {
 			found = n
 		}
-		return true
-	})
+	}
 	require.NotNil(t, found, "no element reads %q", text)
 	return found
 }
@@ -526,15 +525,13 @@ func drawnInItsWindow(t *testing.T, act func(*shown, *kit.FileDialog), window ki
 
 	var drawn []string
 	doc := ownDocument(t, s)
-	doc.HTML().Walk(func(n *ui.Node) bool {
+	for n := range doc.HTML().Descendants() {
 		if n.IsText() {
-			return true
+			continue
 		}
 		line := fmt.Sprint(n.TagName(), doc.BorderBox(n), css.ComputedStyle(doc, n))
 		drawn = append(drawn, line)
-
-		return true
-	})
+	}
 
 	return drawn
 }
@@ -649,12 +646,12 @@ func TestTheViewToggleDrawsBothGlyphs(t *testing.T) {
 	s.frames(2)
 	for _, kind := range []string{"list", "grid"} {
 		var glyph *ui.Node
-		fd.Node().Walk(func(n *ui.Node) bool {
+		for n := range fd.Node().Descendants() {
 			if v, _ := n.Attr("aria-label"); v == kind && n.HasClass("kit-view-glyph") {
 				glyph = n
+				break
 			}
-			return glyph == nil
-		})
+		}
 		if assert.NotNil(t, glyph, kind) {
 			for _, bar := range glyph.Children() {
 				assert.Positive(t, s.doc.BorderBox(bar).H, "%s's marks show", kind)

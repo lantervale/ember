@@ -80,11 +80,11 @@ func (p *painter) pieces(b *box.Box, at geom.Vec2) []piece {
 // legendGap is where a fieldset's border stops for the legend set on it, in the root's
 // space.
 func legendGap(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
-	if b.Wrap.Top <= 0 || b.Node == nil || b.Node.Tag() != dom.Fieldset {
+	if b.Wrap.Top <= 0 || b.Node == nil || dom.TagOf(b.Node) != dom.Fieldset {
 		return geom.Rect{}, false
 	}
 	for _, c := range b.Children {
-		if c.Kind == box.Element && c.Node != nil && c.Node.Tag() == dom.Legend {
+		if c.Kind == box.Element && c.Node != nil && dom.TagOf(c.Node) == dom.Legend {
 			return geom.Rect{X: at.X + c.Pos.X, Y: at.Y + c.Pos.Y, W: c.Size.X, H: c.Size.Y}, true
 		}
 	}

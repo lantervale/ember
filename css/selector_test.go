@@ -114,7 +114,7 @@ func TestMatches(t *testing.T) {
 	}
 	for _, c := range cases {
 		if got := mustSelector(t, c.src).Matches(c.e); got != c.want {
-			t.Errorf("%q on <%s>: got %v", c.src, c.e.Tag(), got)
+			t.Errorf("%q on <%s>: got %v", c.src, dom.TagOf(c.e), got)
 		}
 	}
 }

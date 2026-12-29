@@ -98,5 +98,5 @@ func TestALabelNamingItselfLoopsNoClick(t *testing.T) {
 func TestLabelsIsWhatTheElementDoesAndLabelBuildsHTMLsLabel(t *testing.T) {
 	assert.Equal(t, "label", ui.Element("row", ui.Labels()).Behaviour().String())
 	assert.Equal(t, "label", html.Label().Behaviour().String())
-	assert.Equal(t, "label", html.Label().Tag().String())
+	assert.Equal(t, "label", html.Label().TagName())
 }

@@ -61,7 +61,7 @@ func Built(tb testing.TB, src string) (*dom.Node, []string) {
 // ElementCount counts the elements under root, root among them.
 func ElementCount(root *dom.Node) int {
 	count := 0
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if !n.IsText() {
 			count++
 		}

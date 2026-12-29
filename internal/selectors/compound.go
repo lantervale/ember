@@ -115,7 +115,7 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 // Names reports whether e has c's type, ids, classes and attributes: all
 // of c but its pseudo-classes, so what no state of e changes.
 func Names(c *Compound, e *dom.Node) bool {
-	if c.nesting || c.tag != dom.TextTag && c.tag != e.Tag() {
+	if c.nesting || c.tag != dom.TextTag && c.tag != dom.TagOf(e) {
 		return false
 	}
 	if c.tag == dom.Unknown && c.name != e.TagName() {

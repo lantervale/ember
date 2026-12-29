@@ -4,13 +4,14 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
 
 // sortHeaders are grid's titles that sort and show, in tree order.
 func sortHeaders(grid *Node) []*Node {
 	var out []*Node
-	grid.Walk(func(n *Node) bool {
+	dom.Walk(grid, func(n *Node) bool {
 		if n.IsText() || n != grid && isGrid(n) {
 			return false
 		}

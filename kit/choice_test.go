@@ -39,7 +39,7 @@ func TestAChoiceKeepsOneSelectedByPointerKeysAndAutomation(t *testing.T) {
 func TestAChoiceMayStartWithNothingSelected(t *testing.T) {
 	c := kit.Choice(-1, []*ui.Node{kit.Label("A"), kit.Label("B")}, ui.Class("kit-segmented"))
 	assert.Equal(t, -1, kit.Chosen(c))
-	assert.Equal(t, []string{"kit-choice", "kit-segmented"}, c.Classes())
+	assert.Equal(t, "kit-choice kit-segmented", classOf(c))
 }
 
 func TestSetChosenSelectsAnItemAndChoiceItemsCanBeNamed(t *testing.T) {

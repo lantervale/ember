@@ -15,6 +15,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -57,7 +58,7 @@ func write(out *bufio.Writer, part, container string) {
 
 	for _, name := range names {
 		at := 0
-		made[name].Walk(func(n *ui.Node) bool {
+		dom.Walk(made[name], func(n *ui.Node) bool {
 			if n.IsText() {
 				return false
 			}

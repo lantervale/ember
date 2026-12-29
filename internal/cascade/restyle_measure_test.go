@@ -70,7 +70,7 @@ func (m *StyleMeasure) read(tr *Transitions, n *dom.Node, parent *computed.Compu
 	groups map[string]styleGroup) (uint64, uint64) {
 	m.Elements++
 	var inline []rules.Declaration
-	if src := n.Style(); src != "" {
+	if src := dom.StyleText(n); src != "" {
 		inline, _ = StyleReaderPlug.Declared(src, true)
 	}
 	tr.m.hints = appendHints(nil, n, tr.hintings, nil)

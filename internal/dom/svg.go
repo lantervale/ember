@@ -168,7 +168,7 @@ func (n *Node) svg(ink color.Color) string {
 		}
 		b.WriteString(" " + a.Name + `="` + html.EscapeString(a.Value) + `"`)
 	}
-	if style := n.Style(); style != "" {
+	if style := StyleText(n); style != "" {
 		b.WriteString(` style="` + html.EscapeString(style) + `"`)
 	}
 	b.WriteString(">" + n.lent() + n.Markup() + "</svg>")

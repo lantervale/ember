@@ -59,7 +59,7 @@ func TestWhatIsPlacedByAnInlineABlockCutsStandsAsInChrome(t *testing.T) {
 		for kind, classes := range kinds {
 			n := out(classes...)
 			id := fmt.Sprint("n", len(ids))
-			n.SetID(id)
+			n.SetAttr("id", id)
 			n.SetAttr("title", name+", "+kind)
 			ids = append(ids, id)
 			d.Body().Append(html.Div(ui.Class("case"), page(n)))
@@ -99,7 +99,7 @@ func TestWhatACutInlineInATablePlacesStandsAsInChrome(t *testing.T) {
 		for kind, classes := range kinds {
 			n := html.Div(ui.Class(classes...))
 			id := fmt.Sprint("n", len(ids))
-			n.SetID(id)
+			n.SetAttr("id", id)
 			n.SetAttr("title", name+", "+kind)
 			ids = append(ids, id)
 			d.Body().Append(html.Div(ui.Class("case"), page(n)))

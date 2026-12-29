@@ -57,7 +57,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		env:      t.measuring(),
 		best:     map[int]ranked{},
 	}}
-	if src := n.Style(); src != "" {
+	if src := dom.StyleText(n); src != "" {
 		in.inline, _ = StyleReaderPlug.Declared(src, t.browser)
 	}
 	in.m.hints = appendHints(nil, n, t.hintings, nil)
@@ -66,7 +66,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		// appearance is none, the base-select rules in for a select of that appearance.
 		in.m.bare = !st.Appearance.Native()
 		in.m.reframed = st.Reframed
-		in.m.baseSelect = n.Tag() == dom.Select && st.Appearance == computed.AppearanceBaseSelect
+		in.m.baseSelect = dom.TagOf(n) == dom.Select && st.Appearance == computed.AppearanceBaseSelect
 	}
 	return in
 }

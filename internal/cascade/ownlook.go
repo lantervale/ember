@@ -53,7 +53,7 @@ const (
 )
 
 func frameOf(n *dom.Node) controlFrame {
-	switch n.Tag() { //nolint:exhaustive // the others have no frame of the engine's
+	switch dom.TagOf(n) { //nolint:exhaustive // the others have no frame of the engine's
 	case dom.Button:
 		return buttonFrame
 	case dom.Select, dom.Textarea:
@@ -99,7 +99,7 @@ func (r *restyler) reframed(x *ctx, n *dom.Node, casc cascaded) bool {
 // menulist-button: Chrome draws its border and its background from the sheet, as it does
 // once the page sets one.
 func ofMenulistButton(n *dom.Node, appearance computed.Appearance) bool {
-	return appearance == computed.AppearanceMenulistButton && n.Tag() == dom.Select && !dom.ListBox(n)
+	return appearance == computed.AppearanceMenulistButton && dom.TagOf(n) == dom.Select && !dom.ListBox(n)
 }
 
 // withoutOwnCorners takes from casc, the cascade the matcher made last, the corners that the

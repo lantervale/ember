@@ -80,7 +80,7 @@ func marked(b *box.Box) bool {
 	if dom.DrawnAsCheck(b.Node, st) || dom.DrawnAsRange(b.Node, st) || dom.DrawnAsProgress(b.Node, st) {
 		return true
 	}
-	t := b.Node.Tag()
+	t := dom.TagOf(b.Node)
 	return t == dom.Input || t == dom.Meter ||
 		t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
@@ -202,7 +202,7 @@ func (p *painter) marks(e entry, alpha float32) {
 		p.progress(e, c, st, alpha)
 		return
 	}
-	switch n.Tag() {
+	switch dom.TagOf(n) {
 	case dom.Input:
 		switch inputType(n) {
 		case "radio":
@@ -437,7 +437,7 @@ func tracked(b *box.Box) bool {
 	if b.Node == nil || b.Style != nil && !b.Style.Appearance.Native() {
 		return false
 	}
-	return b.Node.Tag() == dom.Meter || dom.DrawnAsRange(b.Node, b.Style) || dom.DrawnAsProgress(b.Node, b.Style)
+	return dom.TagOf(b.Node) == dom.Meter || dom.DrawnAsRange(b.Node, b.Style) || dom.DrawnAsProgress(b.Node, b.Style)
 }
 
 // trackInk is a track's colour: the background-color, else the ink
@@ -461,7 +461,7 @@ func accentInk(st *computed.Computed, alpha float32) color.Color {
 // it stands, else its item's. The one b was laid out in may be older, as a change of
 // its colour lays nothing out. A summary's marker is drawn in the summary's.
 func markerShown(b *box.Box) *computed.Computed {
-	if b.Node != nil && b.Node.Tag() != dom.Summary {
+	if b.Node != nil && dom.TagOf(b.Node) != dom.Summary {
 		if own := dom.MarkerShown(b.Node); own != nil {
 			return own
 		}
@@ -515,7 +515,7 @@ func (p *painter) marker(e entry, alpha float32) {
 	disclosure := st.ListStyle == computed.ListDisclosureClosed || st.ListStyle == computed.ListDisclosureOpen
 	switch {
 	case disclosure:
-	case len(e.b.Lines) > 0 && (e.b.Node == nil || e.b.Node.Tag() != dom.Summary):
+	case len(e.b.Lines) > 0 && (e.b.Node == nil || dom.TagOf(e.b.Node) != dom.Summary):
 		// a list item's number, or its ::marker's content
 		for _, f := range e.b.Lines {
 			p.shadows(e, st, p.faceOf(st.Font), f, st.TextShadows, st.Color, alpha)
@@ -928,7 +928,7 @@ func (p *painter) canvasElement(e entry, c geom.Rect) {
 func (p *painter) canvasPlacement(e entry, c geom.Rect) placement {
 	st := shown(e.b)
 	placedByStyle := st.ObjectFit != computed.FitFill || st.ObjectViewBox.Kind != computed.ViewBoxNone
-	if e.b.Node.Tag() != dom.Canvas || !placedByStyle {
+	if dom.TagOf(e.b.Node) != dom.Canvas || !placedByStyle {
 		return placement{whole: c, clip: c}
 	}
 	place := p.placed(c, canvasSize(e.b.Node), st)

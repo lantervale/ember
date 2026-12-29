@@ -114,8 +114,8 @@ func TestControlsCentreTheirLine(t *testing.T) {
 	btn := el(dom.Button, func(st *computed.Computed) { inlineBlock(st); tall(st) }, text("OK"))
 	tr := lay(el(dom.Div, block, in, sel, btn), 600)
 	for _, n := range []*dom.Node{in, sel, btn} {
-		require.Len(t, tr.Of[n].Children, 1, "%v", n.Tag())
-		assert.Equal(t, float32(11), tr.Of[n].Children[0].Pos.Y, "%v: 3 of padding and (26-10)/2", n.Tag())
+		require.Len(t, tr.Of[n].Children, 1, "%v", dom.TagOf(n))
+		assert.Equal(t, float32(11), tr.Of[n].Children[0].Pos.Y, "%v: 3 of padding and (26-10)/2", dom.TagOf(n))
 	}
 }
 

@@ -168,11 +168,11 @@ func depthOf(e *dom.Node) int {
 // selectorOf names e as a selector would: its tag, then its id, or its
 // classes when it has none.
 func selectorOf(e *dom.Node) string {
-	name := e.Tag().String()
+	name := dom.TagOf(e).String()
 	if id := e.ID(); id != "" {
 		return name + "#" + id
 	}
-	classes := e.Classes()
+	classes := dom.ClassNames(e)
 	if len(classes) == 0 {
 		return name
 	}

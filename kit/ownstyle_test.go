@@ -105,7 +105,8 @@ func TestTheKitsPaddingStaysWhenTheStyleAttributeIsSetOrCleared(t *testing.T) {
 		css.SetStyle(row, text)
 		s.frames(1)
 
-		assert.Equal(t, text, row.Style())
+		own, _ := row.Attr("style")
+		assert.Equal(t, text, own)
 		assert.Equal(t, "24px", computed(s, row, "padding-top"), "beside %q", text)
 	}
 }

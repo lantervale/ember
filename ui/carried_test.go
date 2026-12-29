@@ -37,7 +37,7 @@ func TestATitlesTipIsNoneOfThePagesNodes(t *testing.T) {
 
 	root := l.doc.Body().Parent()
 	assert.False(t, slices.Contains(root.Children(), tip))
-	root.Walk(func(n *ui.Node) bool {
+	dom.Walk(root, func(n *ui.Node) bool {
 		assert.NotSame(t, tip, n)
 		return true
 	})

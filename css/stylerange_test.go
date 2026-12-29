@@ -89,6 +89,6 @@ p { width: 1px; }
 	requery(tr, root, sheets, boxes{})
 	want := []float32{11, 12, 13, 1, 15, 16}
 	for i, k := range kids {
-		assert.Equal(t, want[i], styleOf(k).Size.Width.Px, k.Classes()[0])
+		assert.Equal(t, want[i], styleOf(k).Size.Width.Px, dom.ClassNames(k)[0])
 	}
 }

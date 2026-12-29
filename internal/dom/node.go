@@ -116,8 +116,10 @@ func NewText(s string) *Node {
 	return &Node{tag: TextTag, text: s, pipe: Pipeline{Dirty: DirtyStyle}}
 }
 
-func (n *Node) Tag() Tag     { return n.tag }
 func (n *Node) IsText() bool { return n.tag == TextTag }
+
+// TagOf is the tag ui knows an element by, TextTag for a text.
+func TagOf(n *Node) Tag { return n.tag }
 
 func StateOf(n *Node) State   { return n.state }
 func (n *Node) Parent() *Node { return n.parent }
@@ -181,7 +183,7 @@ func (n *Node) Text() string {
 		return n.text
 	}
 	var b strings.Builder
-	n.Walk(func(d *Node) bool {
+	Walk(n, func(d *Node) bool {
 		if d.tag == TextTag {
 			b.WriteString(d.text)
 		}
@@ -262,12 +264,12 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 
 // Walk visits n and its descendants depth first, in document order,
 // skipping a node's subtree when fn returns false.
-func (n *Node) Walk(fn func(*Node) bool) {
+func Walk(n *Node, fn func(*Node) bool) {
 	if !fn(n) {
 		return
 	}
 	for c := range ChildrenOf(n) {
-		c.Walk(fn)
+		Walk(c, fn)
 	}
 }
 

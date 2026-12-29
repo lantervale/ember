@@ -82,7 +82,7 @@ type Pipeline struct {
 	// Shown is what paint draws: Style itself, or a copy with running
 	// transitions' values while any run; a text node's is its parent's.
 	Shown *computed.Computed
-	// Placed is the node's principal box after layout, which Node.Box
+	// Placed is the node's principal box after layout, which BorderBoxOf
 	// asks for its border box in the document's space.
 	Placed interface{ Rect() geom.Rect }
 	// Before and After are the nodes of the element's ::before and ::after

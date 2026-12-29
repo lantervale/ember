@@ -111,7 +111,7 @@ func (d *Document) openerOf(m *Node) *Node {
 		return nil
 	}
 	var o *Node
-	d.top().Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if o == nil && !n.IsText() && opensMenu(n) {
 			if id, ok := n.Attr("aria-controls"); ok && id == m.ID() {
 				o = n
@@ -250,7 +250,7 @@ func (d *Document) closeAll(n *Node, refocus bool) {
 // openMenus is every open menu, outermost first.
 func (d *Document) openMenus() []*Node {
 	var out []*Node
-	d.top().Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if roleOf(n) == roleMenu && isOpenMenu(n) {
 			out = append(out, n)
 		}
