@@ -2225,7 +2225,7 @@ func heardUp(n *Node, t EventType) bool {
 // change, so it visits those rather than the tree.
 func (d *Document) states() {
 	focused, takes := d.focused(), d.takes()
-	spaced := d.heldBySpace()
+	d.forgetSpace()
 	d.within = d.within[:0]
 	for n, held := range d.pinned {
 		if held&dom.Focus != 0 {
@@ -2238,7 +2238,7 @@ func (d *Document) states() {
 	set := func(n *Node) {
 		held := d.pinned[n]
 		dom.SetState(n, dom.Hover, contains(d.hovered, n) || held&dom.Hover != 0)
-		dom.SetState(n, dom.Active, contains(d.pressed, n) || contains(spaced, n) || held&dom.Active != 0)
+		dom.SetState(n, dom.Active, contains(d.pressed, n) || contains(d.spaced, n) || held&dom.Active != 0)
 		parts := held & (dom.PartHover | dom.PartActive)
 		if len(d.hovered) > 0 && d.hovered[0] == n {
 			parts |= d.overParts
@@ -2268,7 +2268,7 @@ func (d *Document) states() {
 	for _, n := range d.pressed {
 		add(n)
 	}
-	for _, n := range spaced {
+	for _, n := range d.spaced {
 		add(n)
 	}
 	add(focused)

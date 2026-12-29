@@ -242,22 +242,21 @@ func (d *Document) spaceDown(n *Node) bool {
 
 // spaceUp clicks what Space holds down, where it still has the focus and no callback prevented it.
 func (d *Document) spaceUp(prevented bool) {
-	held := d.heldBySpace()
-	d.spaced = d.spaced[:0]
-	if len(held) == 0 || prevented {
+	d.forgetSpace()
+	if len(d.spaced) == 0 {
 		return
 	}
-
-	n := held[0]
-	d.intent(n, d.machine(n), control.Activate)
+	n := d.spaced[0]
+	d.spaced = d.spaced[:0]
+	if !prevented {
+		d.intent(n, d.machine(n), control.Activate)
+	}
 }
 
-// heldBySpace are the element that Space holds down and those round it, none once the focus left
-// it.
-func (d *Document) heldBySpace() []*Node {
-	if len(d.spaced) == 0 || d.focused() != d.spaced[0] {
-		return nil
+// forgetSpace lets go of what Space holds down once the focus left it, for another element, out of
+// the page or with the window: it is not clicked then, though the focus came back.
+func (d *Document) forgetSpace() {
+	if len(d.spaced) > 0 && (d.focused() != d.spaced[0] || !d.keyed() || d.inactive) {
+		d.spaced = d.spaced[:0]
 	}
-
-	return d.spaced
 }
