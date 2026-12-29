@@ -40,6 +40,9 @@ const (
 	// HeldGone is the Changed key of an element out of which one was taken that the
 	// Document listed, or that held one it listed (Hold).
 	HeldGone = "held gone"
+	// Numbers is the Changed key of an element that one that numbers was put in or taken out
+	// of, or one that holds such an element (Number).
+	Numbers = "numbers"
 	// Behaves is the Changed key of an element given another behaviour.
 	Behaves = "behaves"
 )
@@ -61,10 +64,12 @@ type Pipeline struct {
 	listed bool
 	// holds is set once the Document listed the node, or one below it (Hold).
 	holds bool
-	// tied is set on a field with a form given (SetFormOf), on that form, and on all above either.
-	tied bool
 	// undrawn is set on an element that is never drawn, whatever its style (Undrawn).
 	undrawn bool
+	// tied is set on a field with a form given (SetFormOf), on that form, and on all above either.
+	tied bool
+	// numbers is set once the node numbers something, or one below it does (Number).
+	numbers bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16

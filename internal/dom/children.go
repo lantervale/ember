@@ -164,6 +164,10 @@ func (n *Node) linkLast(c *Node) {
 	if c.pipe.tied {
 		n.noteTies()
 	}
+	if c.pipe.numbers {
+		Number(n)
+		n.changed(Numbers)
+	}
 	n.counts(c, 1)
 	if n.first == nil {
 		n.first, c.before = c, c
@@ -183,6 +187,10 @@ func (n *Node) linkBefore(c, next *Node) {
 	}
 	if c.pipe.tied {
 		n.noteTies()
+	}
+	if c.pipe.numbers {
+		Number(n)
+		n.changed(Numbers)
 	}
 	n.counts(c, 1)
 	c.next, c.before = next, next.before
@@ -248,6 +256,9 @@ func (n *Node) unlink(c *Node) {
 	}
 	if c.pipe.tied {
 		c.endTiesOut()
+	}
+	if c.pipe.numbers {
+		n.changed(Numbers)
 	}
 	next := c.next
 	if n.first == c {
