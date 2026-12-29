@@ -131,8 +131,8 @@ type givenPart struct {
 	ref any
 }
 
-// Ref is the program's own value on the node (RefOf). Few nodes have one, so it is not in the
-// node itself: 16 bytes there cost each walk of a page.
+// Ref is the program's own value on the node (RefOf). Few nodes have one, so it is not in
+// each.
 func (p *Pipeline) Ref() any {
 	if p.rare == nil || p.rare.given == nil {
 		return nil

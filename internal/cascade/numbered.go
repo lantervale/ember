@@ -25,10 +25,10 @@ func (r *restyler) numbered(n *dom.Node, data *dom.Pipeline, old *computed.Compu
 }
 
 // takesPart reports whether the element n takes part in the numbering of the page: a list, an
-// item, a counter, or a box of generated content that does. So does a summary, whose place
-// among the others of a details decides which is drawn first.
+// item, a counter, or a box of generated content that does. So does what opens a details, a
+// summary or an element made to act as one: the first of them is drawn first.
 func takesPart(n *dom.Node, data *dom.Pipeline) bool {
-	if isList(n.Tag()) || n.Tag() == dom.Summary || numbersAsBox(data.Style) {
+	if isList(n.Tag()) || n.Behaviour() == dom.Discloser || numbersAsBox(data.Style) {
 		return true
 	}
 

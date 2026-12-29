@@ -312,10 +312,11 @@ func (r *restyler) dropAncestors() {
 }
 
 // countsOn reports a change of an element, as dom.Pipeline.Changed names
-// it, that moves the counters: a child that numbers added or removed, or
-// one of the attributes a list counts from.
+// it, that moves the counters: a child that numbers added or removed, one
+// of the attributes a list counts from, or another behaviour, as of what
+// opens a details.
 func countsOn(key string) bool {
-	return key == dom.Numbers || key == "[start" || key == "[reversed" || key == "[value"
+	return key == dom.Numbers || key == dom.Behaves || key == "[start" || key == "[reversed" || key == "[value"
 }
 
 // visit restyles n where it needs it, and its subtree, and reports

@@ -147,6 +147,9 @@ func copied(n *dom.Node) *dom.Node {
 	for _, a := range dom.AttributesOf(n) {
 		made.SetAttr(a.Name, a.Value)
 	}
+	if n.Behaviour() != made.Behaviour() {
+		dom.SetBehaviour(made, n.Behaviour())
+	}
 	for _, c := range n.Children() {
 		made.Append(copied(c))
 	}
@@ -251,6 +254,19 @@ func TestWhatNumbersNothingHasThePageNotNumberedAgain(t *testing.T) {
 	}
 }
 
+// summed is a page of an open details, whose summary counts and is written after two that do.
+func summed(classed func(tag dom.Tag, classes ...string) *dom.Node) ([]*dom.Node, *dom.Node) {
+	details := classed(dom.Details)
+	details.SetAttr("open", "")
+	details.Append(
+		classed(dom.Div, "step", "before"),
+		classed(dom.Div, "step", "before"),
+		classed(dom.Summary, "flat", "step", "before"),
+	)
+
+	return []*dom.Node{details}, details
+}
+
 // TestOneChangeHasThePageNumberedAgain makes a single change of a page at rest, of each kind
 // that the numbering reads, and holds it to a fresh page.
 func TestOneChangeHasThePageNumberedAgain(t *testing.T) {
@@ -292,13 +308,21 @@ func TestOneChangeHasThePageNumberedAgain(t *testing.T) {
 			func(n *dom.Node) { n.AddClass("plain") },
 		},
 		"a summary put in first": {
-			func() ([]*dom.Node, *dom.Node) {
-				details := classed(dom.Details)
-				details.SetAttr("open", "")
-				details.Append(classed(dom.Div, "step", "before"), classed(dom.Summary, "flat", "step", "before"))
-				return []*dom.Node{details}, details
-			},
+			func() ([]*dom.Node, *dom.Node) { return summed(classed) },
 			func(n *dom.Node) { n.InsertBefore(classed(dom.Summary, "flat"), n.Children()[0]) },
+		},
+		"one that acts as a summary moved in first": {
+			func() ([]*dom.Node, *dom.Node) {
+				page, details := summed(classed)
+				opens := classed(dom.Div)
+				dom.SetBehaviour(opens, dom.Discloser)
+				return append(page, opens), details
+			},
+			func(n *dom.Node) { n.InsertBefore(dom.NextSibling(n), n.Children()[0]) },
+		},
+		"one that comes to act as a summary": {
+			func() ([]*dom.Node, *dom.Node) { return summed(classed) },
+			func(n *dom.Node) { dom.SetBehaviour(n.Children()[1], dom.Discloser) },
 		},
 		"a part that hides": {
 			func() ([]*dom.Node, *dom.Node) {
