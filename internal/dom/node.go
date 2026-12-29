@@ -85,15 +85,10 @@ func (n *Node) SetExactNames(exact bool) {
 // unknown or custom element: of tag Unknown, carrying name in lower
 // case, matched by a type selector of that name.
 //
-// One that is never drawn (Undrawn) is of its own tag.
+// It is drawn whatever its name: a program may call one of its own title (NewElementNS).
 func NewNamedElement(name string) *Node {
-	name = strings.ToLower(name)
-	if name == tagNames[Script] {
-		return NewElement(Script)
-	}
-
 	n := NewElement(Unknown)
-	n.text = name
+	n.text = strings.ToLower(name)
 
 	return n
 }
@@ -131,13 +126,13 @@ func (n *Node) Parent() *Node { return n.parent }
 
 // BorderBoxOf is n's border box after the last layout, in its Document's space, the
 // rectangle Chrome's getBoundingClientRect gives: none under a display: none element, nor in
-// one that is never drawn.
+// one that is never drawn or covers what it holds.
 func BorderBoxOf(n *Node) geom.Rect {
 	if n.pipe.Placed == nil {
 		return geom.Rect{}
 	}
 	for p := n; p != nil; p = p.parent {
-		if s := p.pipe.Style; Undrawn(p) || s != nil && s.Display == computed.DisplayNone {
+		if s := p.pipe.Style; Undrawn(p) || p != n && Covers(p) || s != nil && s.Display == computed.DisplayNone {
 			return geom.Rect{}
 		}
 	}
@@ -343,15 +338,15 @@ func (n *Node) Append(children ...*Node) {
 		return
 	}
 	n.changed(Children)
-	n.mark(movedBy(children...))
+	n.mark(n.movedBy(children...))
 	WalkAll(n)
 	n.settle()
 }
 
 // movedBy is what a node is dirty for once children came or went: nothing is laid out
-// again for those that are never drawn.
-func movedBy(children ...*Node) Dirty {
-	if len(children) > 0 && !slices.ContainsFunc(children, isDrawn) {
+// again for those that are never drawn, or that n covers.
+func (n *Node) movedBy(children ...*Node) Dirty {
+	if Covers(n) || len(children) > 0 && !slices.ContainsFunc(children, isDrawn) {
 		return DirtyTree
 	}
 
@@ -391,7 +386,7 @@ func (n *Node) InsertBefore(node, before *Node) {
 	node.enters(n)
 	node.mark(DirtyStyle)
 	n.changed(Children)
-	n.mark(movedBy(node))
+	n.mark(n.movedBy(node))
 	WalkAll(n)
 	n.settle()
 }
@@ -455,7 +450,7 @@ func (n *Node) Remove() {
 	WalkAll(parent)
 	parent.unlink(n)
 	parent.changed(Children)
-	parent.mark(movedBy(n))
+	parent.mark(parent.movedBy(n))
 	parent.settle()
 }
 

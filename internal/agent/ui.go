@@ -19,16 +19,6 @@ func closedMenus() []rule {
 	}
 }
 
-// neverDrawn says of the elements that have no box what a program that asks for their
-// style is told.
-func neverDrawn() []rule {
-	return []rule{
-		given(selector.Tag("script"),
-			style.Display(style.DisplayNone),
-		),
-	}
-}
-
 // drawnByUI are the elements ui adds to a page: a title's tip, what a drag
 // carries, the handles of a selection.
 func drawnByUI() []rule {

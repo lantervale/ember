@@ -34,6 +34,16 @@ const besideScripts = `
 	.mark::before { content: "* "; }
 `
 
+// ofPage is an element of HTML as a program that reads web pages makes it.
+func ofPage(name string, args ...Arg) *Node {
+	n := dom.NewElementNS("http://www.w3.org/1999/xhtml", name)
+	for _, a := range args {
+		a.Apply(n)
+	}
+
+	return n
+}
+
 // scriptedPage is a random page in which some elements are named undrawn.
 type scriptedPage struct {
 	d       *Document
@@ -74,10 +84,7 @@ func (p *scriptedPage) name() string {
 
 // one is an element of that name that holds a word or nothing.
 func (p *scriptedPage) one(name string) *Node {
-	made := Element(name)
-	if tag, known := dom.TagNamed(name); known {
-		made = element(tag)
-	}
+	made := ofPage(name)
 	if p.r.IntN(3) > 0 {
 		made.Append(dom.NewText(fmt.Sprint("word ", len(p.all), " ")))
 	}
@@ -152,12 +159,15 @@ func (p *scriptedPage) copied() string {
 }
 
 // TestAPageWithScriptsIsAsOneWithHiddenElementsInTheirPlace changes random pages step by
-// step, with a script wherever another has an element that is display: none.
+// step, with an element never drawn, of another kind for each page, wherever another has one
+// that is display: none.
 func TestAPageWithScriptsIsAsOneWithHiddenElementsInTheirPlace(t *testing.T) {
 	size := geom.V2(400, 300)
 	scripts := 0
 	for seed := range uint64(60) {
-		page, like := newScriptedPage(seed, "script"), newScriptedPage(seed, "x-gone")
+		kinds := dom.UndrawnNames()
+		kind := kinds[seed%uint64(len(kinds))]
+		page, like := newScriptedPage(seed, kind), newScriptedPage(seed, "x-gone")
 		for step := range 40 {
 			page.step()
 			like.step()
@@ -183,6 +193,23 @@ func TestAPageWithScriptsIsAsOneWithHiddenElementsInTheirPlace(t *testing.T) {
 	assert.Greater(t, scripts, 1000)
 }
 
+// An app may name an element of its own as it likes: it is drawn, and so is one of another
+// namespace.
+func TestOnlyAnElementOfAPageIsNeverDrawn(t *testing.T) {
+	d := usualDocument()
+	own := Element("title", Text("Quest"))
+	fed := dom.NewElementNS("http://www.w3.org/2005/Atom", "title")
+	fed.Append(dom.NewText("News"))
+	read := ofPage("title", Text("Page"))
+	d.Body().Append(own, fed, read)
+
+	d.Layout(geom.V2(400, 300))
+
+	assert.Positive(t, d.BorderBox(own).W)
+	assert.Positive(t, d.BorderBox(fed).W)
+	assert.Zero(t, d.BorderBox(read))
+}
+
 func TestAScriptAddedLaysNothingOutAgain(t *testing.T) {
 	d := usualDocument()
 	d.Body().Append(Div(Text("words")))
@@ -190,7 +217,7 @@ func TestAScriptAddedLaysNothingOutAgain(t *testing.T) {
 
 	d.Body().Append(
 		dom.NewOfKind(dom.KindComment, "", "what it runs"),
-		Element("script", Text("run()")),
+		ofPage("script", Text("run()")),
 	)
 
 	assert.Zero(t, dom.Data(d.Body()).Dirty&dom.DirtyLayout)

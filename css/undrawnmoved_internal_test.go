@@ -12,16 +12,17 @@ import (
 // TestWhatMovesIntoAScriptStartsAsNewOnceOut moves an animated element into a script, which
 // another script may hold, and out again.
 func TestWhatMovesIntoAScriptStartsAsNewOnceOut(t *testing.T) {
+	const html = "http://www.w3.org/1999/xhtml"
 	for name, nested := range map[string]bool{"in a script": false, "in one that moves into another": true} {
 		t.Run(name, func(t *testing.T) {
 			word := dom.NewText("word")
 			item := with(el(dom.P, "", "item"), word)
-			script, outer := el(dom.Script, ""), el(dom.Script, "")
+			script, outer := dom.NewElementNS(html, "script"), dom.NewElementNS(html, "template")
 			root := with(el(dom.Div, ""), item, script, outer)
 			sheets := []*Sheet{sheet(t, `
 				.item { margin-top: 0; animation: drift 1s infinite linear; color: red; }
-				script { color: blue; }
-				script .item { color: inherit; }
+				script, template { color: blue; }
+				:is(script, template) .item { color: inherit; }
 				@keyframes drift { to { margin-top: 100px } }
 			`)}
 			tr := NewTransitions()

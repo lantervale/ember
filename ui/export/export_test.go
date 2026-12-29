@@ -613,12 +613,31 @@ func TestAPageHoldsAGlowInAVariablesColour(t *testing.T) {
 	assert.Contains(t, got, `style="box-shadow: var(--accent-color) 0px 0px 2px"`)
 }
 
-func TestAScriptIsWrittenAsOneThatNeverRuns(t *testing.T) {
+// ofPage is an element of HTML as a program that reads web pages makes it.
+func ofPage(name string, args ...ui.Arg) *ui.Node {
+	n := dom.NewElementNS("http://www.w3.org/1999/xhtml", name)
+	for _, a := range args {
+		a.Apply(n)
+	}
+
+	return n
+}
+
+func TestAnElementNeverDrawnIsWrittenAsOneThatDoesNothing(t *testing.T) {
 	d := usual.Document()
 	code := ui.Text(`a < b; "<!--<script></script>"`)
-	d.Body().Append(ui.Element("script", ui.Class("ad"), ui.Attr("src", "ad.js"), code))
+	d.Body().Append(ofPage("script", ui.Class("ad"), ui.Attr("src", "ad.js"), code))
+
+	d.Body().Append(
+		ofPage("link", ui.Attr("rel", "stylesheet"), ui.Attr("href", "a.css")),
+		ofPage("meta", ui.Attr("http-equiv", "refresh"), ui.Attr("content", "0")),
+		ofPage("title", ui.Text("a <b>")),
+	)
 
 	got := written(t, d)
 
+	assert.Contains(t, got, `<link rel="" rel="stylesheet" href="a.css">`)
+	assert.Contains(t, got, `<meta http-equiv="" name="" http-equiv="refresh" content="0">`)
+	assert.Contains(t, got, `<title>a &lt;b&gt;</title>`)
 	assert.Contains(t, got, `<script type="text/plain" class="ad" src="ad.js">a < b; "<\!--<script><\/script>"</script>`)
 }

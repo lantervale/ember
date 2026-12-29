@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/dom"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -23,7 +24,8 @@ func TestAScriptAnswersForItsStyle(t *testing.T) {
 			.shown { display: block; }
 		`),
 	)
-	script := ui.Element("script", ui.Text("run()"))
+	script := dom.NewElementNS("http://www.w3.org/1999/xhtml", "script")
+	ui.Text("run()").Apply(script)
 	box := ui.Element("x-box", ui.Class("box"), script)
 	d.Body().Append(box)
 	d.Layout(geom.V2(400, 300))

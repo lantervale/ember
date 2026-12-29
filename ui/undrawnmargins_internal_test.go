@@ -41,7 +41,7 @@ func blocksIn(n *Node, shape string, scripts bool) []*Node {
 			n.Append(dom.NewText("\n  "))
 		case 's':
 			if scripts {
-				n.Append(Element("script", Text("run()")))
+				n.Append(ofPage("script", Text("run()")))
 			}
 		case '[':
 			add(dom.Div, "holder", "")
