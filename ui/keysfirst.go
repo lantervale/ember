@@ -1,9 +1,13 @@
 package ui
 
 import (
+	"slices"
+	"unicode"
+
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/world"
 )
 
 // KeysFirst has OnKey hear every key pressed or repeated on the focused
@@ -17,8 +21,8 @@ func KeysFirst() DocumentOption { return func(d *Document) { d.keysFirst = true 
 
 // heardFirst hands the keys pressed this frame to n's OnKey handlers
 // before ui acts on them, when d hears keys first. Each key told is taken,
-// so it goes on as no KeyPressed; it returns those a handler prevented, and the text left:
-// none when the key that typed it was prevented.
+// so it goes on as no KeyPressed; it returns those a handler prevented, and
+// the text left without what they typed.
 func (d *Document) heardFirst(
 	c *twod.Canvas,
 	f inputfeed.Feed,
@@ -35,27 +39,136 @@ func (d *Document) heardFirst(
 	if n == nil || !d.heardKeys(n, EventKey) {
 		return prevented, typed
 	}
-	w := c.World()
-	text := string(typed)
-	for k := input.Key(0); k <= input.KeyMenu; k++ {
-		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
-			continue
-		}
-		if modifier(k) {
-			d.dispatch(w, d.keyPressed(f, n, k, ""))
-			continue
-		}
-		e := d.keyPressed(f, n, k, text)
+
+	return d.tellStrokes(c.World(), f, n, typed, func(k input.Key) bool {
 		taken.add(k)
-		if d.dispatch(w, e) {
-			prevented.add(k)
-			if text != "" {
-				typed = nil
-			}
+
+		return true
+	})
+}
+
+// stroke is a key that went down, or is repeated, and the character it typed: text is its place
+// in what was typed this frame, -1 for none.
+type stroke struct {
+	key  input.Key
+	text int
+}
+
+// strokesOf are the keys pressed or repeated this frame: the modifiers, then those that typed, in
+// the order of their characters, then the others. A slow frame may hold several characters: each
+// goes with the key that is named after it, else with the next one that types.
+func strokesOf(f inputfeed.Feed, typed []rune) []stroke {
+	var modifiers, typing, others []input.Key
+	for k := input.Key(0); k <= input.KeyMenu; k++ {
+		switch {
+		case !f.RawPressed(int(k)) && !f.RawRepeated(int(k)):
+		case modifier(k):
+			modifiers = append(modifiers, k)
+		case types(k):
+			typing = append(typing, k)
+		default:
+			others = append(others, k)
 		}
-		text = ""
 	}
-	return prevented, typed
+
+	strokes := make([]stroke, 0, len(modifiers)+len(typing)+len(others)+len(typed))
+	for _, k := range modifiers {
+		strokes = append(strokes, stroke{k, -1})
+	}
+	strokes = append(strokes, typedBy(typing, typed)...)
+	for _, k := range others {
+		strokes = append(strokes, stroke{k, -1})
+	}
+
+	return strokes
+}
+
+// typedBy are the strokes of the keys typing, which typed the characters typed: one each, or
+// several of a key that went down more than once in the frame.
+func typedBy(typing []input.Key, typed []rune) []stroke {
+	if len(typing) == 0 {
+		return nil
+	}
+
+	var strokes []stroke
+	left := slices.Clone(typing)
+	for at, character := range typed {
+		k := keyTyping(character, left, typing)
+		if used := slices.Index(left, k); used >= 0 {
+			left = slices.Delete(left, used, used+1)
+		}
+		strokes = append(strokes, stroke{k, at})
+	}
+	for _, k := range left {
+		strokes = append(strokes, stroke{k, -1})
+	}
+
+	return strokes
+}
+
+// keyTyping is the key of typing that typed the character: the one named after it, else the first
+// of those left that typed nothing yet, else the last.
+func keyTyping(character rune, left, typing []input.Key) input.Key {
+	named := input.Key(unicode.ToUpper(character))
+	switch {
+	case slices.Contains(typing, named):
+		return named
+	case len(left) > 0:
+		return left[0]
+	default:
+		return typing[len(typing)-1]
+	}
+}
+
+// types reports whether k types a character.
+func types(k input.Key) bool {
+	return k < input.KeyEscape || k >= input.KeyPad0 && k <= input.KeyPadEqual && k != input.KeyPadEnter
+}
+
+// tellStrokes tells the OnKey callbacks of n each key pressed this frame, and goes on while told,
+// which hears of each but the modifiers once they did, says so. It returns the keys that a
+// callback prevented, and what was typed without the characters of those.
+func (d *Document) tellStrokes(
+	w *world.World,
+	f inputfeed.Feed,
+	n *Node,
+	typed []rune,
+	told func(k input.Key) bool,
+) (keySet, []rune) {
+	var prevented keySet
+	var refused []int
+	for _, s := range strokesOf(f, typed) {
+		if modifier(s.key) {
+			if d.keysFirst {
+				d.dispatch(w, d.keyPressed(f, n, s.key, ""))
+			}
+			continue
+		}
+
+		text := ""
+		if s.text >= 0 {
+			text = string(typed[s.text])
+		}
+		if d.dispatch(w, d.keyPressed(f, n, s.key, text)) {
+			prevented.add(s.key)
+			refused = append(refused, s.text)
+		}
+		if !told(s.key) {
+			break
+		}
+	}
+	if len(refused) == 0 {
+		return prevented, typed
+	}
+
+	var kept []rune
+	for at, character := range typed {
+		if !slices.Contains(refused, at) {
+			kept = append(kept, character)
+		}
+	}
+
+	return prevented, kept
 }
 
 // keysGoTo is where a key goes with n focused, nil for nothing: n, else the open modal dialog,
