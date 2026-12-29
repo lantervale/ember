@@ -445,6 +445,9 @@ type driver struct {
 	// pace is the step a hidden run waits out between frames, in seconds
 	// (EMBER_HIDDEN_FPS), 0 for none.
 	pace float32
+	// unseen is set while no window has anything to draw into, all of them
+	// covered or minimised: no display then holds the loop.
+	unseen bool
 	// scripted is set for a capture or a hidden run, which reads no real
 	// input device; capturing for a capture, which draws every frame, and
 	// counting for a run that quits after EMBER_FRAMES, which does too.
@@ -538,6 +541,8 @@ func (s scripts) apply(in *input.State, win *platform.Window, frame int) {
 // drawAll draws every window, in order, capturing each into path (the
 // later ones suffixed) when final.
 func (d *driver) drawAll(final bool, path string) {
+	d.beginFrame()
+	drawn, seen := 0, 0
 	for i, n := range d.sorted() {
 		if final {
 			n.window.Capture(path)
@@ -549,10 +554,26 @@ func (d *driver) drawAll(final bool, path string) {
 			d.world.Stats().Count("frames kept")
 			continue
 		}
-		d.draw(n)
+		drawn++
+		if d.draw(n) {
+			seen++
+		}
 		d.pending = append(d.pending, n)
 	}
+	d.unseen = drawn > 0 && seen == 0
 	wm.SetCurrent(d.world, nil)
+}
+
+// beginFrame waits until the GPU is close enough behind to be given
+// another frame, once a window has opened the device.
+func (d *driver) beginFrame() {
+	if d.gpu == nil {
+		return
+	}
+
+	start := time.Now()
+	d.gpu.Device.BeginFrame()
+	d.world.Stats().Record("wait for the GPU", time.Since(start))
 }
 
 // keeps reports whether n shows this frame what it showed the frame
@@ -856,13 +877,20 @@ func (d *driver) poll() {
 	glfw.PollEvents()
 }
 
-// paced is how long a hidden run waits before its next frame: what is
-// left of its pace since the frame before began, none without one.
+// paced is how long the loop waits before its next frame where no display
+// holds it: what is left of its pace since the frame before began. A
+// hidden run has the pace it is given, none without one, and a program
+// whose windows nobody sees the display's.
 func (d *driver) paced() time.Duration {
-	if d.pace == 0 {
+	pace := d.pace
+	if d.unseen {
+		pace = max(pace, float32(d.interval.Seconds()))
+	}
+	if pace == 0 {
 		return 0
 	}
-	return idle(time.Since(d.last), d.pace)
+
+	return idle(time.Since(d.last), pace)
 }
 
 // idle is how long a loop without a window waits before its next frame,
@@ -939,6 +967,7 @@ func (d *driver) refresh() {
 	}
 	d.world.Tick(0)
 	d.swapPending()
+	d.beginFrame()
 	for _, n := range d.sorted() {
 		d.present(n)
 	}
@@ -984,12 +1013,13 @@ func (d *driver) swap(n *native) {
 }
 
 // draw runs every presenter into one window and sends its commands to the
-// GPU, without swapping.
-func (d *driver) draw(n *native) {
+// GPU, without swapping. It reports whether there was something to draw
+// into: a window that is covered or minimised has nothing.
+func (d *driver) draw(n *native) bool {
 	wm.SetCurrent(d.world, n.window)
 	path := n.window.TakeCapture()
 	if !d.acquire(n, d.recording || path != "") {
-		return
+		return false
 	}
 	d.world.Present()
 	if d.recording {
@@ -1012,6 +1042,8 @@ func (d *driver) draw(n *native) {
 			fmt.Fprintln(os.Stderr, "desktop: saved", path)
 		}
 	}
+
+	return true
 }
 
 // read is what n shows this frame, opaque, top row first.

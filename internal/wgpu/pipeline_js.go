@@ -469,4 +469,7 @@ func (p *Pass) DrawIndexedInstanced(count, first, instances int) {
 
 func (p *Pass) End() { p.v.Call("end") }
 
-func (e *Encoder) Submit() { e.d.q.Call("submit", array(e.v.Call("finish"))) }
+func (e *Encoder) Submit() {
+	e.d.q.Call("submit", array(e.v.Call("finish")))
+	e.d.frames.sent()
+}

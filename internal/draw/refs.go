@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/render"
 )
@@ -350,14 +351,15 @@ func sameTriangles(got, want []triangle, within float32) (string, bool) {
 // in its batch (Place) at most tol points from o's, the rest the same. A
 // shape measured in pixels (its field and half-size, Shape.Y, Z and W and
 // the UV) rounds as its position does under a scale, so those are held
-// within tol too; a picture's texels are read exactly.
+// within tol too; a picture's texels are read exactly. A colour worked out along an edge, as at the
+// corner of a shaded border, rounds with the edge's place.
 func (t triangle) within(o triangle, tol float32) bool {
 	for i := range t.v {
 		a, b := t.v[i], o.v[i]
-		if !closeTo(a.Pos, b.Pos, tol) {
+		if !closeTo(a.Pos, b.Pos, tol) || !sameColor(a.Color, b.Color) {
 			return false
 		}
-		a.Pos = b.Pos
+		a.Pos, a.Color = b.Pos, b.Color
 		if measured(a) {
 			if !closeTo(a.UV, b.UV, tol) || !closeTo(geom.V2(a.Shape.Y, a.Shape.Z), geom.V2(b.Shape.Y, b.Shape.Z), tol) ||
 				math.Abs(float64(a.Shape.W-b.Shape.W)) > float64(tol) {
@@ -371,6 +373,15 @@ func (t triangle) within(o triangle, tol float32) bool {
 	}
 
 	return t.b.within(o.b, tol)
+}
+
+// sameColor reports whether no channel of a and b is apart by more than a hundredth of what a
+// screen tells apart.
+func sameColor(a, b color.Color) bool {
+	const apart = 1.0 / 255 / 100
+	near := func(m, n float32) bool { return math.Abs(float64(m-n)) <= apart }
+
+	return near(a.R, b.R) && near(a.G, b.G) && near(a.B, b.B) && near(a.A, b.A)
 }
 
 // measured reports whether v's UV and shape are measures in pixels, a
