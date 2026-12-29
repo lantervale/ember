@@ -18,6 +18,8 @@ func (c *countingReader) Declared(text string, _ bool) ([]rules.Declaration, []r
 	return nil, []rules.Warning{{Msg: text}}
 }
 
+func (c *countingReader) Attribute(string, string) []rules.Declaration { return nil }
+
 func TestAStyleAttributeIsReadOnceForItsText(t *testing.T) {
 	reader := &countingReader{}
 	before := StyleReaderPlug

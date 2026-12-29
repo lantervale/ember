@@ -1,0 +1,50 @@
+body {
+	margin: 0;
+	padding: 12px;
+	background: #fff;
+	color: #246;
+}
+
+.row {
+	display: flex;
+	gap: 14px;
+	margin-bottom: 14px;
+}
+
+.icon {
+	width: 40px;
+	height: 40px;
+}
+
+.current {
+	fill: currentcolor;
+	color: #0a7;
+}
+
+.outlined {
+	fill: none;
+	stroke: #c33;
+	stroke-width: 1.5px;
+}
+
+.faint {
+	fill: #c33;
+	fill-opacity: 0.4;
+	stroke: #246;
+	stroke-opacity: 50%;
+	stroke-width: 10%;
+}
+
+.from-above {
+	fill: #a3c;
+	stroke: currentcolor;
+	stroke-width: 1px;
+}
+
+.sky {
+	fill: url(#sky);
+}
+
+.missing {
+	fill: url(#nothing) #e80;
+}

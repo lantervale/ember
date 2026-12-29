@@ -581,6 +581,30 @@ var engineProps = func() map[string]engineProp {
 			computed.StrokeCurrent,
 			func(c *computed.Computed) *color.Color { return &c.TextStroke.Color },
 		).engine().painted(),
+		computed.PropFill: describedInk(
+			func(ink *computed.SvgInk) *computed.SvgPaint { return &ink.Fill },
+			(*ctx).resolvePaint,
+		).engine(),
+		computed.PropStroke: describedInk(
+			func(ink *computed.SvgInk) *computed.SvgPaint { return &ink.Stroke },
+			(*ctx).resolvePaint,
+		).engine(),
+		computed.PropFillOpacity: describedInk(
+			func(ink *computed.SvgInk) *float32 { return &ink.FillOpacity },
+			(*ctx).resolveFraction,
+		).engine(),
+		computed.PropStrokeOpacity: describedInk(
+			func(ink *computed.SvgInk) *float32 { return &ink.StrokeOpacity },
+			(*ctx).resolveFraction,
+		).engine(),
+		computed.PropStrokeWidth: describedInk(
+			func(ink *computed.SvgInk) *computed.Length { return &ink.StrokeWidth },
+			(*ctx).resolveLength,
+		).engine(),
+		computed.PropTextAnchor: describedInk(
+			func(ink *computed.SvgInk) *computed.TextAnchor { return &ink.Anchor },
+			func(_ *ctx, anchor computed.TextAnchor) computed.TextAnchor { return anchor },
+		).engine(),
 		"text-decoration-line": describedPlain(
 			func(c *computed.Computed) *computed.DecorationLine { return &c.TextDecoration.Line },
 			flips[computed.DecorationLine](),

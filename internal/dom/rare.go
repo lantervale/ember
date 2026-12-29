@@ -1,7 +1,6 @@
 package dom
 
 import (
-	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 )
@@ -76,9 +75,9 @@ type linesPart struct {
 // picturePart is of an svg and of an img.
 type picturePart struct {
 	markup string
-	// url is the address of the picture the markup makes in the colour ink.
-	url string
-	ink color.Color
+	// url is the address of the picture the markup makes under look.
+	url  string
+	look svgLook
 	// drawing is what an svg holds, as text, nil until it is asked for, and version counts
 	// the changes of it.
 	drawing *drawing

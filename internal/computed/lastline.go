@@ -5,8 +5,8 @@ const MatchParent = "match-parent"
 
 //nolint:gochecknoglobals // the sides text-align-last names
 var lastLineSides = map[string]TextAlign{
-	"start":   Start,
-	"end":     End,
+	wordStart: Start,
+	wordEnd:   End,
 	"left":    Left,
 	"right":   Right,
 	"center":  Center,

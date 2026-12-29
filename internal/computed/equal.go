@@ -185,6 +185,7 @@ func (t *Text) equal(o *Text) bool {
 		t.EmphasisPosition == o.EmphasisPosition &&
 		t.EmphasisColor == o.EmphasisColor &&
 		t.TextStroke == o.TextStroke &&
+		SameInk(t.Svg, o.Svg) &&
 		sameSlice(t.TextShadows, o.TextShadows) &&
 		sameSliceFunc(t.Decorations, o.Decorations, (*Decoration).equal) &&
 		t.AccentColor == o.AccentColor &&
@@ -506,6 +507,7 @@ func (t *Text) withoutPaint() {
 	t.Color, t.AccentColor, t.CaretColor, t.EmphasisColor = zero, zero, zero, zero
 	t.AccentAuto, t.CaretAuto = false, false
 	t.TextStroke, t.TextFill, t.TextFilled = TextStroke{}, zero, false
+	t.Svg = nil
 	t.TextShadows, t.Decorations = nil, nil
 	t.ColorScheme, t.Dark = 0, false
 	t.Visible, t.PointerNone, t.AppRegion, t.Cursor, t.UserSelect = false, false, 0, "", 0
