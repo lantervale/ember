@@ -23,6 +23,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 	"unsafe"
 
 	"github.com/lantervale/ember/internal/wgpulib"
@@ -320,7 +321,12 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 	}
 	d := C.WGPUDevice(w.object)
 	dev := &Device{h: d, q: C.e_wgpuDeviceGetQueue(d), inst: ad.inst, timestamps: timestamps}
-	dev.frames = underWay[*C.ember_wait]{mark: dev.markFrame, wait: dev.waitForFrame}
+	dev.frames = underWay[*C.ember_wait]{
+		mark: dev.markFrame,
+		done: dev.frameDone,
+		wait: dev.waitForFrame,
+		now:  time.Now,
+	}
 
 	return dev, nil
 }

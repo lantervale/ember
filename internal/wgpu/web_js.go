@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"image"
 	"strings"
+	"time"
 	"unsafe"
 
 	"syscall/js"
@@ -153,7 +154,9 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 	}
 	d := &Device{v: v, q: v.Get("queue")}
 	d.frames.mark = func() js.Value { return d.q.Call("onSubmittedWorkDone") }
+	d.frames.done = func(js.Value) bool { return false } // a promise is only waited for
 	d.frames.wait = func(done js.Value) { _, _ = await(done) }
+	d.frames.now = time.Now
 	d.onError = js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) > 0 {
 			lastError = args[0].Get("error").Get("message").String()

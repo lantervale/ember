@@ -329,8 +329,8 @@ func TestFramesDoNotQueueOnASlowGPU(t *testing.T) {
 	d.Poll()
 	underWay()
 
-	if most > framesUnderWay {
-		t.Errorf("%d frames were under way at once, want %d at most", most, framesUnderWay)
+	if most > tinyFrames {
+		t.Errorf("%d frames were under way at once, want %d at most", most, tinyFrames)
 	}
 	t.Logf("%d frames under way at most", most)
 }
