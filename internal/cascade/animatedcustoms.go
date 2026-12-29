@@ -53,7 +53,7 @@ func (t *Transitions) settle(restyle func()) {
 // out may have others now.
 func (t *Transitions) unsettled() bool {
 	for _, a := range t.anims {
-		if a.restyled && (a.varied || a.apart) {
+		if a.restyled && (a.varied || a.apart || a.ofParent) {
 			return true
 		}
 	}

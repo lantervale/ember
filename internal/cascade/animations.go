@@ -57,6 +57,9 @@ type nodeAnims struct {
 	// varied is set when a keyframe sets or reads a custom property, or moves the font: what
 	// it gives may change with the element's (settle).
 	varied bool
+	// ofParent is set when a keyframe may take what the parent has, which n's own style hides
+	// once the animation gives it (recounted).
+	ofParent bool
 	// under is the parent's style its keyframes were last worked out under, turns
 	// how many times in this Compute since that changed, and looped is set once
 	// they are more than its custom properties account for: one of them comes back
@@ -357,8 +360,16 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	for _, an := range running {
 		t.resolve(n, an, moving && !a.looped, font)
 	}
+	a.ofParent = a.varied || slices.ContainsFunc(running, mayInherit)
 	inherits := inheritsInKeyframes(n, running)
 	a.apart = t.env.apartRead || inherits
+}
+
+// mayInherit reports whether a keyframe of an may take what the parent has.
+func mayInherit(an *animation) bool {
+	return an.declares(func(d *rules.Declaration) bool {
+		return d.MayInherit() || d.Keyword() == rules.Unset || d.Keyword().RollsBack()
+	})
 }
 
 // inheritsInKeyframes reports whether a keyframe of the animations running on n
@@ -383,7 +394,8 @@ func inheritsInKeyframes(n *dom.Node, running []*animation) bool {
 // recounted has the animations of n, worked out again, and of its
 // pseudo-elements matched again where a keyframe reads what is not in its
 // style, which may stay as it was when that changes: when a sibling comes or
-// goes, or the container is resized. While the animations settle only what the
+// goes, the container is resized, or the parent has another value of what the
+// animations themselves give. While the animations settle only what the
 // parent has may change, as its own do.
 func (t *Transitions) recounted(n *dom.Node) {
 	if len(t.anims) == 0 {
@@ -393,10 +405,13 @@ func (t *Transitions) recounted(n *dom.Node) {
 	data := dom.Data(n)
 	for _, on := range [...]*dom.Node{n, data.Before, data.After} {
 		a := t.anims[on]
-		if a == nil || !a.apart || t.settling && a.under == t.styleAbove(on) {
+		if a == nil {
 			continue
 		}
-		a.restyled = true
+		moved := a.under != t.styleAbove(on)
+		if moved && (a.apart || a.ofParent) || a.apart && !t.settling {
+			a.restyled = true
+		}
 	}
 }
 
