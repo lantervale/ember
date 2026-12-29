@@ -18,10 +18,17 @@ func (d *Document) machine(n *Node) any {
 	}
 	data := dom.Data(n)
 	if m := data.Control(); m != nil {
+		if choice, ok := m.(*control.Select); ok {
+			d.followOffer(n, choice)
+		}
+
 		return m
 	}
 
 	m := newMachine(n)
+	if choice, ok := m.(*control.Select); ok {
+		d.followOffer(n, choice)
+	}
 	if t := textOf(m); t != nil && d.browserPage() {
 		t.Editor.Place(0, false) // a browser's caret starts before the text the page gives
 	}
@@ -168,10 +175,11 @@ func newRange(n *Node, disabled bool) *control.Range {
 
 // newChoice is the machine of n's options: a list that opens, or a listbox.
 func newChoice(n *Node, disabled bool) *control.Select {
-	opts, groups, selected := listOf(n)
+	offered := offerOf(n)
+	selected := offered.markedOf(true)
 
-	s := control.NewSelect(opts...)
-	s.Groups = groups
+	s := control.NewSelect(offered.options...)
+	s.Groups = offered.groups
 	s.Disabled = disabled
 
 	switch {
@@ -190,21 +198,21 @@ func newChoice(n *Node, disabled bool) *control.Select {
 	return s
 }
 
-// listOf is what the select n offers: its options, its optgroups, each
-// label before its options, which a disabled one disables, and the
-// options its selected attributes choose.
-func listOf(n *Node) ([]control.Option, []control.Group, []int) {
-	var opts []control.Option
-	var groups []control.Group
-	var selected []int
+// offerOf is what the select n offers: its options, those that its selected attributes mark
+// among them, and its optgroups, each label before its options, which a disabled one disables.
+func offerOf(n *Node) *offer {
+	offered := &offer{at: dom.Changes()}
 	add := func(o *Node, group int, off bool) {
 		v, valued := o.Attr("value")
-		opts = append(opts, control.Option{
-			Label: o.Text(), Value: v, Valued: valued, Disabled: off || has(o, "disabled"), Group: group,
+		offered.options = append(offered.options, control.Option{
+			Label:    o.Text(),
+			Value:    v,
+			Valued:   valued,
+			Disabled: off || has(o, "disabled"),
+			Group:    group,
 		})
-		if has(o, "selected") {
-			selected = append(selected, len(opts)-1)
-		}
+		offered.nodes = append(offered.nodes, o)
+		offered.marked = append(offered.marked, has(o, "selected"))
 	}
 	dom.WalkOptions(n, func(o, group *Node) {
 		if o == nil {
@@ -212,18 +220,19 @@ func listOf(n *Node) ([]control.Option, []control.Group, []int) {
 			opened := control.Group{
 				Label:    label,
 				Disabled: has(group, "disabled"),
-				At:       len(opts),
+				At:       len(offered.options),
 			}
-			groups = append(groups, opened)
+			offered.groups = append(offered.groups, opened)
 			return
 		}
 		if group == nil {
 			add(o, 0, false)
 			return
 		}
-		add(o, len(groups), has(group, "disabled"))
+		add(o, len(offered.groups), has(group, "disabled"))
 	})
-	return opts, groups, selected
+
+	return offered
 }
 
 // buttonLabel is what an input that is a button shows: its value, else
@@ -282,7 +291,7 @@ func (d *Document) sync(n *Node, m any) {
 		d.markOpen(n, m.Open)
 	case *control.Select:
 		m.Disabled = disabled
-		m.SetListBox(dom.ListBox(n), has(n, "multiple"), dom.ListBoxRows(n))
+		d.followOffer(n, m)
 		dom.SetState(n, dom.Open, m.Open)
 		d.showOptions(n, m)
 		if m.ListBox {

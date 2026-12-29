@@ -121,6 +121,8 @@ type innerPart struct {
 type givenPart struct {
 	// control holds what was typed, checked or picked.
 	control any
+	// offer is what a select offered as it was last looked at.
+	offer any
 	// uses is what was done to a field.
 	uses uint8
 	// focused is whether autofocus had its chance.
@@ -922,6 +924,21 @@ func (p *Pipeline) Control() any {
 func (p *Pipeline) SetControl(kept any) {
 	if p.keepsGiven(kept != nil) {
 		p.rare.given.control = kept
+	}
+}
+
+// Offer is what a select offered as ui last looked at it.
+func (p *Pipeline) Offer() any {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.offer
+}
+
+func (p *Pipeline) SetOffer(kept any) {
+	if p.keepsGiven(kept != nil) {
+		p.rare.given.offer = kept
 	}
 }
 
