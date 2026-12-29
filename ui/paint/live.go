@@ -758,7 +758,9 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	move := p.placedMove(node.part)
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
-		if node.short && move.Add(by) != node.moved || by != (geom.Vec2{}) && !p.uncut(node, by) {
+		since := move.Add(by).Sub(node.moved)
+		cut := node.short && since != (geom.Vec2{}) || p.pastAhead(since) || by != (geom.Vec2{}) && !p.uncut(node, by)
+		if cut {
 			p.rebuilt(set, k)
 			return
 		}
@@ -789,6 +791,19 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	p.drawPart(node.part)
 	p.use(nil)
 	p.shift = geom.Vec2{}
+}
+
+// pastAhead reports whether a chunk that moved by so much since it was drawn may show what it has
+// not: it was drawn as far past the window as a paint is, from where the page stood then. The page
+// itself is never placed further than that from its paint, but a chunk is drawn again wherever the
+// page stands, and may be placed as far the other way.
+func (p *painter) pastAhead(moved geom.Vec2) bool {
+	ahead := draw.Bounds(p.base, geom.Rect{W: p.window.X - p.viewport.X, H: p.window.Y - p.viewport.Y})
+	if ahead.W <= 0 && ahead.H <= 0 {
+		return false
+	}
+
+	return max(moved.X, -moved.X) > ahead.W || max(moved.Y, -moved.Y) > ahead.H
 }
 
 // placedMove is how far part's box moved on the surface since the paint,
