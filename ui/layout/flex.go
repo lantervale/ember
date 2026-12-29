@@ -331,13 +331,7 @@ func (t *tree) flexPreliminary(n *node, in input) output {
 		return t.flexEmpty(in, c)
 	}
 	if !some(in.known.w) && c.widthIsOfItsPictures(items) {
-		in.known.w = t.columnWidth(items, in.avail.w, c)
-		in.knownIsDefinite.w = true
-		if in.run == computeSize && in.axis == axisHorizontal {
-			return sizeOutput(size{in.known.w, 0})
-		}
-
-		return t.flexPreliminary(n, in)
+		return t.flexInWidth(n, in, t.columnWidth(items, in.avail.w, c))
 	}
 	avail := flexAvailableSpace(in.known, in.avail, c)
 	t.flexBaseSizes(c, avail, items)
@@ -849,6 +843,18 @@ func (t *tree) narrowestRow(avail spaces, lines []*flexLine, c *flexConstants) f
 	}
 
 	return total + sumAxisGaps(c.gap.w, items)
+}
+
+// flexInWidth lays out n, a column with no width of its own, in the width w found for it.
+func (t *tree) flexInWidth(n *node, in input, w float32) output {
+	if in.run == computeSize && in.axis == axisHorizontal {
+		return sizeOutput(size{w, 0})
+	}
+
+	in.known.w = w
+	in.knownIsDefinite.w = true
+
+	return t.flexPreliminary(n, in)
 }
 
 // widthIsOfItsPictures reports a column of one line that holds a picture or a compressible
