@@ -276,18 +276,10 @@ func (d *Document) sync(n *Node, m any) {
 	case *control.Dialog:
 		dom.SetState(n, dom.Open, m.Open)
 		dom.SetState(n, dom.Modal, m.Open && m.Modal)
-		if m.Open {
-			n.SetAttr("open", "")
-		} else {
-			n.RemoveAttr("open")
-		}
+		d.markOpen(n, m.Open)
 	case *control.Details:
 		dom.SetState(n, dom.Open, m.Open)
-		if m.Open {
-			n.SetAttr("open", "")
-		} else {
-			n.RemoveAttr("open")
-		}
+		d.markOpen(n, m.Open)
 	case *control.Select:
 		m.Disabled = disabled
 		m.SetListBox(dom.ListBox(n), has(n, "multiple"), dom.ListBoxRows(n))

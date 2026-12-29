@@ -86,11 +86,13 @@ func (d *Document) Open(n *Node) bool {
 }
 
 // SetOpen opens or closes the details n, without events; it does nothing
-// to anything else (a dialog opens by Show or ShowModal).
+// to anything else (a dialog opens by Show or ShowModal). Opened, one with a
+// name closes the other of that name.
 func (d *Document) SetOpen(n *Node, on bool) {
 	if m, ok := d.machine(n).(*control.Details); ok {
 		m.SetOpen(on)
 		d.sync(n, m)
+		d.hold(n)
 	}
 }
 
@@ -103,9 +105,12 @@ func (d *Document) toggle(n *Node) {
 		return
 	}
 
+	d.followOpen(p, m) // the program may have written open since the last frame
 	toggled := m.Click()
 	d.sync(p, m)
+	other := d.hold(p)
 	d.fire(p, toggled)
+	d.tellShut(other)
 }
 
 // followOpen follows a change a page's script made to the open attribute
@@ -116,6 +121,7 @@ func (d *Document) followOpen(n *Node, m any) {
 	if fold, ok := m.(*control.Details); ok {
 		toggled := fold.SetOpen(has(n, "open"))
 		d.fire(n, toggled)
+		d.noteOpen(n, fold.Open, toggled != 0)
 		return
 	}
 

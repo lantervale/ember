@@ -81,6 +81,8 @@ type interaction struct {
 	// was from the value, which a drag keeps.
 	overParts, pressedParts dom.State
 	grab                    float64
+	// clickPrevented is set until the next interaction is over (PreventClick).
+	clickPrevented bool
 	// pointerClick is the element a pointer click is on while it is
 	// handled, and lastClick, lastClickAt and clicks the run of clicks it
 	// counts in (Clicked.Clicks).
@@ -757,6 +759,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	}
 	clear(d.events)
 	d.events = d.events[:0]
+	d.clickPrevented = false
 	if d.releasing {
 		d.capture, d.releasing = nil, false
 	}
@@ -775,6 +778,8 @@ func emit(w *world.World, e any) {
 	case Submitted:
 		world.Emit(w, e)
 	case Toggled:
+		world.Emit(w, e)
+	case AttributeWritten:
 		world.Emit(w, e)
 	case Closed:
 		world.Emit(w, e)
@@ -804,14 +809,6 @@ func emit(w *world.World, e any) {
 		world.Emit(w, e)
 	case RightDragSelected:
 		world.Emit(w, e)
-	case AnimationStarted:
-		world.Emit(w, e)
-	case AnimationIterated:
-		world.Emit(w, e)
-	case AnimationEnded:
-		world.Emit(w, e)
-	case AnimationCanceled:
-		world.Emit(w, e)
 	default:
 		emitPointer(w, e)
 	}
@@ -828,12 +825,20 @@ func emitPointer(w *world.World, e any) {
 	case PointerCanceled:
 		world.Emit(w, e)
 	default:
-		emitTransition(w, e)
+		emitMotion(w, e)
 	}
 }
 
-func emitTransition(w *world.World, e any) {
+func emitMotion(w *world.World, e any) {
 	switch e := e.(type) {
+	case AnimationStarted:
+		world.Emit(w, e)
+	case AnimationIterated:
+		world.Emit(w, e)
+	case AnimationEnded:
+		world.Emit(w, e)
+	case AnimationCanceled:
+		world.Emit(w, e)
 	case TransitionRan:
 		world.Emit(w, e)
 	case TransitionStarted:
@@ -1261,7 +1266,8 @@ func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint
 		d.pressed = nil
 		return
 	}
-	if t := d.target(d.pressed); t != nil && !inputfeed.Of(in).PressCancelled() && contains(d.hovered, t) {
+	taken := d.clickPrevented || inputfeed.Of(in).PressCancelled()
+	if t := d.target(d.pressed); t != nil && !taken && contains(d.hovered, t) {
 		d.pointerClick = t
 		d.click(t)
 		d.pointerClick = nil
@@ -1810,7 +1816,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	if n == nil {
-		if i == control.Back && (hasBack(d.unfocused()) || d.framed != nil) {
+		if i == control.Back && (heardAbove(d.unfocused(), EventBack) || d.framed != nil) {
 			d.events = append(d.events, bodyBack{})
 			return n, true
 		}
