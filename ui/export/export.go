@@ -211,6 +211,9 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	b.WriteByte('>')
 }
 
+// styleName is the name of the style element, and of the style attribute.
+const styleName = "style"
+
 // undrawn writes n, which is never drawn, as an element that selectors match and that does
 // nothing: no script runs, no sheet applies, nothing is fetched. Of two attributes of a name
 // a parser keeps the first, so what it does it by is written ahead, empty or harmless.
@@ -223,7 +226,7 @@ func undrawn(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	switch name {
 	case "base", "link", "meta":
 		return
-	case "script", "style":
+	case "script", styleName:
 		b.WriteString(endsNoScript.Replace(n.Text()))
 	case "title":
 		b.WriteString(escape(n.Text()))
@@ -235,11 +238,11 @@ func undrawn(b *strings.Builder, d *ui.Document, n *dom.Node) {
 //
 //nolint:gochecknoglobals // a table
 var stilled = map[string]string{
-	"base":   ` href="" target=""`,
-	"link":   ` rel=""`,
-	"meta":   ` http-equiv="" name=""`,
-	"script": ` type="text/plain"`,
-	"style":  ` type="text/plain"`,
+	"base":    ` href="" target=""`,
+	"link":    ` rel=""`,
+	"meta":    ` http-equiv="" name=""`,
+	"script":  ` type="text/plain"`,
+	styleName: ` type="text/plain"`,
 }
 
 // endsNoScript writes the text of a script without what a parser ends it by, or reads the
@@ -301,7 +304,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	}
 	selectionMarks(d, n, write)
 	if style := liveStyle(d, n); style != "" {
-		write("style", inline(d, style, nil))
+		write(styleName, inline(d, style, nil))
 	}
 	tag := writtenAs(n)
 	typ := typeOf(n)
@@ -317,7 +320,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	popoverAttrs(d, n, write)
 	marks(n, write)
 	live := map[string]bool{
-		"open": modal, "style": true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
+		"open": modal, styleName: true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
 		"placeholder": tag == dom.Select, "selected": tag == dom.Option,
 	}
 	for _, a := range n.Attrs() {

@@ -101,13 +101,17 @@ func differing(a, b *computed.Computed) string {
 }
 
 // everyStyle are the computed styles of root's elements, in tree order,
-// copied out.
+// copied out, but for what stands in one that shows none of it, as an svg:
+// that has no style.
 func everyStyle(root *dom.Node) ([]*computed.Computed, []string) {
 	var out []*computed.Computed
 	var names []string
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
+		}
+		if dom.Data(n).Style == nil {
+			return false
 		}
 		out = append(out, dom.Data(n).Style.Clone())
 		names = append(names, nameOf(n))
