@@ -48,6 +48,22 @@ const (
 // DirtyStyle, DirtyTree, DirtyState and DirtyStyleText; layout clears DirtyLayout and
 // DirtyDescendant.
 type Pipeline struct {
+	// The marks and the style come first: they are what a walk reads (Node).
+
+	Dirty Dirty
+	// listed is set while the parent lists the node as marked (marked.go).
+	listed bool
+	// holds is set once the Document listed the node, or one below it (Hold).
+	holds bool
+	// undrawn is set on an element that is never drawn, whatever its style (Undrawn).
+	undrawn bool
+	// StyledState is the node's state when css last styled it.
+	StyledState State
+	// Style is the node's computed style; a text node's is its parent's.
+	Style *computed.Computed
+	// Shown is what paint draws: Style itself, or a copy with running
+	// transitions' values while any run; a text node's is its parent's.
+	Shown *computed.Computed
 	// Changed names what changed with DirtyTree, until css next runs:
 	// ".class", "#id" and "[attribute" for the element's own, and Children
 	// for its children added or removed.
@@ -56,25 +72,11 @@ type Pipeline struct {
 	// node's children of the first one added or removed since: those
 	// before it kept theirs.
 	FirstMoved int
-	Dirty      Dirty
-	// listed is set while the parent lists the node as marked (marked.go).
-	listed bool
-	// holds is set once the Document listed the node, or one below it (Hold).
-	holds bool
-	// undrawn is set on an element that is never drawn, whatever its style (Undrawn).
-	undrawn bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16
 	// left is where an element was styled, once it is taken out from there.
 	left *place
-	// StyledState is the node's state when css last styled it.
-	StyledState State
-	// Style is the node's computed style; a text node's is its parent's.
-	Style *computed.Computed
-	// Shown is what paint draws: Style itself, or a copy with running
-	// transitions' values while any run; a text node's is its parent's.
-	Shown *computed.Computed
 	// Placed is the node's principal box after layout, which Node.Box
 	// asks for its border box in the document's space.
 	Placed interface{ Rect() geom.Rect }

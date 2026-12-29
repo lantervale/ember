@@ -20,6 +20,31 @@ func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
 	assert.Equal(t, uintptr(240), unsafe.Sizeof(Node{}))
 }
 
+// TestWhatAWalkReadsStandsTogether holds that what a walk of a page reads of a node, what it
+// is, its links, its marks and its style, is no wider than one fetch of memory.
+func TestWhatAWalkReadsStandsTogether(t *testing.T) {
+	const fetched = 64
+	var n Node
+	read := map[string]uintptr{
+		"tag":         unsafe.Offsetof(n.tag),
+		"is":          unsafe.Offsetof(n.is),
+		"state":       unsafe.Offsetof(n.state),
+		"count":       unsafe.Offsetof(n.count),
+		"parent":      unsafe.Offsetof(n.parent),
+		"first":       unsafe.Offsetof(n.first),
+		"next":        unsafe.Offsetof(n.next),
+		"before":      unsafe.Offsetof(n.before),
+		"Dirty":       unsafe.Offsetof(n.pipe) + unsafe.Offsetof(n.pipe.Dirty),
+		"StyledState": unsafe.Offsetof(n.pipe) + unsafe.Offsetof(n.pipe.StyledState),
+		"Style":       unsafe.Offsetof(n.pipe) + unsafe.Offsetof(n.pipe.Style),
+	}
+
+	for name, at := range read {
+		assert.GreaterOrEqual(t, at, read["tag"], name)
+		assert.Less(t, at, read["tag"]+fetched, name)
+	}
+}
+
 // TestTheRarePartTakesNoMoreThanItsSize holds what an element pays for a typed style, or for
 // the answers of a :has(): Go gives 128 for it. A field another kind of element uses goes in
 // a part of its own.

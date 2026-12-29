@@ -15,7 +15,18 @@ import (
 )
 
 // Node is an element or a text node.
+//
+// What a walk of a page reads of each node stands together, from tag to the front of pipe, in
+// 64 bytes, so that one fetch of memory brings it, or two: a restyle passes many nodes and
+// changes few.
 type Node struct {
+	// text is a text node's, and an Unknown element's own tag name, in lower case.
+	text string
+	// attrs are the attributes as written, and classes those in the class attribute: see
+	// attributes.go.
+	attrs   []Attribute
+	classes []Class
+
 	tag Tag
 	// behaviour is what the element was given to do, NoBehaviour for its
 	// tag's own (Behaviour).
@@ -28,13 +39,7 @@ type Node struct {
 	// idHash is NameHash of the id, for the cascade's buckets.
 	idHash uint32
 	count  int32
-	// text is a text node's, and an Unknown element's own tag name, in lower case.
-	text string
-	// attrs are the attributes as written, and classes those in the class attribute: see
-	// attributes.go.
-	attrs   []Attribute
-	classes []Class
-	parent  *Node
+	parent *Node
 	// first, next and before link the children, and count is how many n has: see
 	// children.go.
 	first, next, before *Node
