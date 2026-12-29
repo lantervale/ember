@@ -85,7 +85,7 @@ func MarkedOf(n *Node) Marked {
 		return Marked{listed: n.pipe.marked()}
 	}
 
-	return Marked{child: n.first}
+	return Marked{child: FirstChild(n)}
 }
 
 // More reports whether a child is left.
@@ -94,7 +94,7 @@ func (m *Marked) More() bool { return m.child != nil || len(m.listed) > 0 }
 // Child is the next child.
 func (m *Marked) Child() *Node {
 	if c := m.child; c != nil {
-		m.child = c.next
+		m.child = NextSibling(c)
 
 		return c
 	}

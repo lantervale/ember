@@ -16,21 +16,7 @@ const (
 	namespaceXLink = "http://www.w3.org/1999/xlink"
 )
 
-// elementSpace is the namespace of an element, in one byte of its node.
-type elementSpace uint8
-
-const (
-	inHTML elementSpace = iota
-	// inXHTML is HTML too, on an element of an XML document (SetExactNames).
-	inXHTML
-	inSVG
-	inMathML
-	inNone
-	// inOther is a namespace the node keeps the address of (Pipeline.Namespace).
-	inOther
-)
-
-func elementSpaceOf(namespace string) elementSpace {
+func beingOf(namespace string) being {
 	switch namespace {
 	case namespaceHTML:
 		return inHTML
@@ -49,24 +35,24 @@ func elementSpaceOf(namespace string) elementSpace {
 // as it is given. One of HTML that ui has a tag for is of that tag, and an svg of SVG; any
 // other is of tag Unknown, a title of SVG and a DIV in capitals too.
 func NewElementNS(namespace, name string) *Node {
-	space := elementSpaceOf(namespace)
+	is := beingOf(namespace)
 
-	n := NewElement(tagIn(space, name))
-	n.space = space
-	if space == inOther {
+	n := NewElement(tagIn(is, name))
+	n.is = is
+	if is == inOther {
 		n.pipe.SetNamespace(namespace)
 	}
 	if n.tag == Unknown {
 		n.text = name
-		n.pipe.undrawn = space == inHTML && isUndrawnName(name)
+		n.pipe.undrawn = is == inHTML && isUndrawnName(name)
 	}
 
 	return n
 }
 
-func tagIn(space elementSpace, name string) Tag {
+func tagIn(is being, name string) Tag {
 	tag, known := TagNamed(name)
-	if known && space == inHTML && tag != Svg || space == inSVG && tag == Svg {
+	if known && is == inHTML && tag != Svg || is == inSVG && tag == Svg {
 		return tag
 	}
 
@@ -76,11 +62,11 @@ func tagIn(space elementSpace, name string) Tag {
 // NamespaceOf is the address of an element's namespace, "" for one of none and for a node
 // that is no element.
 func NamespaceOf(n *Node) string {
-	if n.tag == TextTag {
+	if !IsElement(n) {
 		return ""
 	}
 
-	switch n.space {
+	switch n.is { //nolint:exhaustive // an element is no other
 	case inHTML, inXHTML:
 		return namespaceHTML
 	case inSVG:

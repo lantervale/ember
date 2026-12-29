@@ -266,7 +266,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `n.ByID(id)` | the same, among what the node `n` holds |
 | `for d := range n.Descendants()` | all that `n` holds, at any depth, in the order of the page: elements and texts, which `d.IsText()` tells apart. The page may change as it goes: a node taken out before its turn is passed over |
 | `n.Children()` | its children, in a slice of your own |
-| `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. `InsertBefore` puts it exactly there, where `Append` gives a row of a table its `tbody` |
+| `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. Both put it exactly there: only a table written with its rows, `html.Table(html.Tr())`, gets the `tbody` HTML gives it |
 | `n.Remove()` | takes it out of where it is, with all it holds; it can be put back |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
