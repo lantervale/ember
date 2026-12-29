@@ -88,3 +88,33 @@ func TestAPagesPopoverShownInTheClickStays(t *testing.T) {
 	assert.True(t, l.doc.PopoverOpen(menu), "it was shown again")
 	assert.True(t, l.doc.PopoverOpen(inner), "it was not open yet")
 }
+
+// TestAButtonThatNamesAPopoverDoesNotDismissIt has the popover shown by the program, so that the
+// button has not shown it.
+func TestAButtonThatNamesAPopoverDoesNotDismissIt(t *testing.T) {
+	names := map[string][]ui.Arg{
+		"popovertarget": {ui.Attr("popovertarget", "menu"), ui.Attr("popovertargetaction", "show")},
+		"commandfor":    {ui.Attr("commandfor", "menu"), ui.Attr("command", "Show-Popover")},
+	}
+	for name, args := range names {
+		for _, disabled := range []bool{false, true} {
+			menu := html.Div(ui.ID("menu"), ui.Attr("popover", ""), ui.Text("menu"))
+			given := append([]ui.Arg{ui.Text("show")}, args...)
+			if disabled {
+				given = append(given, ui.Attr("disabled", ""))
+			}
+			button := html.Button(given...)
+			sheet := css.CSS(`body { margin: 0 } button { position: absolute; top: 0; left: 0; width: 100px; height: 30px }`)
+			l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(), ui.ScrollingViewport(), sheet}, button, menu)
+			l.doc.ShowPopover(menu, nil)
+			l.frames(2)
+
+			l.down(geom.V2(50, 10))
+			l.frames(1)
+			l.up()
+			l.frames(1)
+
+			assert.Equal(t, !disabled, l.doc.PopoverOpen(menu), "%s, disabled %v", name, disabled)
+		}
+	}
+}

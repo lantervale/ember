@@ -164,18 +164,35 @@ func (d *Document) lightDismiss(hovered []*Node) {
 	}
 }
 
-// popoverAt is the newest auto or hint popover open that holds hovered or was shown by it, nil for
-// none.
+// popoverAt is the newest auto or hint popover open that holds hovered, was shown by it, or is
+// named by the button it is in, nil for none.
 func (d *Document) popoverAt(hovered []*Node) *Node {
 	if len(hovered) == 0 {
 		return nil
 	}
 
 	at := hovered[0]
+	named := d.popoverNamedAt(hovered)
 	for _, p := range slices.Backward(d.popovers) {
 		source := d.openPopovers[p].source
-		if holds(p, at) || source != nil && holds(source, at) {
+		if p == named || holds(p, at) || source != nil && holds(source, at) {
 			return p
+		}
+	}
+
+	return nil
+}
+
+// popoverNamedAt is what the innermost button of hovered that is not disabled shows or hides, by
+// its popovertarget or by its commandfor, nil for none.
+func (d *Document) popoverNamedAt(hovered []*Node) *Node {
+	for _, n := range hovered {
+		id, names := n.Attr("popovertarget")
+		if command, _ := n.Attr("command"); strings.HasSuffix(strings.ToLower(command), "-popover") {
+			id, names = n.Attr("commandfor")
+		}
+		if names && !disabledField(n) {
+			return d.ByID(id)
 		}
 	}
 
