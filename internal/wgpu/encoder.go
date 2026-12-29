@@ -202,12 +202,14 @@ func (d *Device) readBy(t *Texture, poll func() bool) (*image.RGBA, error) {
 	e.Submit()
 	C.ember_map_read(buf.h, C.size_t(size), w)
 	wait := readWait{
+		what:    "read back",
 		done:    func() bool { return w.done != 0 },
 		poll:    poll,
 		said:    lastErrorText,
 		timeout: readTimeout(),
 		now:     time.Now,
 		pause:   func() { time.Sleep(readPollPause) },
+		push:    func(left time.Duration) bool { return within(left, d.Poll) },
 	}
 	if err := wait.await(); err != nil {
 		return nil, err
