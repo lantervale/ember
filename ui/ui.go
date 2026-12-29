@@ -36,6 +36,9 @@ func element(tag dom.Tag, args ...Arg) *Node {
 // inline by default, with no look of its own and no behaviour but the one it
 // is given (Press, EditLine…). A type selector of its name matches it, whatever
 // the case, and it is written back by that name (decision 0278).
+//
+// A script, which a program that reads web pages may put in, is counted by selectors
+// and never drawn.
 func Element(name string, args ...Arg) *Node {
 	n := dom.NewNamedElement(name)
 	for _, a := range args {

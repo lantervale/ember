@@ -9,6 +9,14 @@ import (
 // node (Drawn), and the node it is drawn in (DrawnIn). Styles are inherited, boxes laid
 // out and painted by it. Selectors read the tree itself.
 
+// Undrawn reports an element that is in the tree and is never drawn, as a script: selectors
+// count it and match it, and neither it nor what it holds has a style or a box.
+func Undrawn(n *Node) bool { return n.tag == Script }
+
+// DrawnElement reports an element that may have a style and a box: no text, and none that is
+// never drawn.
+func DrawnElement(n *Node) bool { return n.tag != TextTag && !Undrawn(n) }
+
 // Drawn is what is drawn inside n, in order: its ::backdrop, its ::before, its children as
 // they show, its ::after, then what the engine carries in it (Carry). The backdrop, of an
 // element in the top layer, is laid out against the viewport and painted under n.
@@ -55,8 +63,8 @@ func SameDrawn(n *Node, kept []*Node) bool {
 // DrawnIn is the node n is drawn in, whose style it inherits; nil for the root.
 func DrawnIn(n *Node) *Node { return n.parent }
 
-// Shown is n's children in the order they show: as written, but in a details, whose
-// summary stands first wherever it is written.
+// Shown is n's children in the order they show: as written, without those never drawn, but
+// in a details, whose summary stands first wherever it is written.
 func Shown(n *Node) iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
 		eachShown(n, yield)
@@ -72,7 +80,10 @@ func eachShown(n *Node, yield func(*Node) bool) bool {
 		return false
 	}
 	for c := range ChildrenOf(n) {
-		if c != summary && !yield(c) {
+		if c == summary || Undrawn(c) {
+			continue
+		}
+		if !yield(c) {
 			return false
 		}
 	}
@@ -92,9 +103,10 @@ func WalkShown(n *Node, fn func(*Node) bool) {
 }
 
 // WalkStyled visits n and its descendants as Walk does, and what they carry: every node
-// that css styles but the generated ones.
+// that css styles but the generated ones, and those never drawn, which a selector may read
+// from beside, without what they hold.
 func WalkStyled(n *Node, fn func(*Node) bool) {
-	if !fn(n) {
+	if !fn(n) || Undrawn(n) {
 		return
 	}
 	for c := range ChildrenOf(n) {

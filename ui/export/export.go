@@ -168,6 +168,10 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString(escape(layout.Translated(n, tr(d))))
 		return
 	}
+	if dom.Undrawn(n) {
+		undrawn(b, d, n)
+		return
+	}
 	tag, name := writtenAs(n), writtenName(n)
 	b.WriteByte('<')
 	b.WriteString(name)
@@ -206,6 +210,21 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	b.WriteString(name)
 	b.WriteByte('>')
 }
+
+// undrawn writes the script n as one that selectors match and no browser runs or fetches: of
+// two attributes of a name a parser keeps the first, and text/plain is no script.
+func undrawn(b *strings.Builder, d *ui.Document, n *dom.Node) {
+	name := n.TagName()
+	b.WriteString("<" + name + ` type="text/plain"`)
+	attrs(b, d, n)
+	b.WriteString(">" + endsNoScript.Replace(n.Text()) + "</" + name + ">")
+}
+
+// endsNoScript writes the text of a script without what a parser ends it by, or reads the
+// rest of the page into it by: a comment opened, then a script.
+//
+//nolint:gochecknoglobals // a table
+var endsNoScript = strings.NewReplacer("</", `<\/`, "<!--", `<\!--`)
 
 // frame writes the Document the iframe n shows as its srcdoc, laid out
 // at n's content box when n has one.

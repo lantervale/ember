@@ -785,7 +785,7 @@ func emptyInline(n *Node) bool {
 	if n.IsText() {
 		return true
 	}
-	if st := dom.Data(n).Style; st != nil && st.Display == computed.DisplayNone {
+	if st := dom.Data(n).Style; dom.Undrawn(n) || st != nil && st.Display == computed.DisplayNone {
 		return true
 	}
 	if !plainInline(n) {

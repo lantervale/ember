@@ -28,8 +28,14 @@ func stylesAnew(n *dom.Node, hid bool, dirty dom.Dirty, force bool) bool {
 }
 
 // unstyleBelow takes from all that n draws its style, and the notes of its changes: once n
-// shows again it is styled as if it were new. What has none already is passed over.
+// shows again it is styled as if it were new. What has none already is passed over. An
+// element never drawn may hold some that were, until they were moved into it.
 func (r *restyler) unstyleBelow(n *dom.Node) {
+	for c := range dom.ChildrenOf(n) {
+		if dom.Undrawn(c) {
+			r.unstyle(c)
+		}
+	}
 	for k := range dom.Drawn(n) {
 		r.unstyle(k)
 	}
@@ -124,21 +130,24 @@ type aside struct {
 	lending bool
 }
 
-// hidingAbove is the element with a style nearest above n when it hides what it holds, nil
-// where n has a style or is not in what t styled.
+// hidingAbove is the element with a style nearest above n when nothing shows between them:
+// it hides what it holds, or n or one of those between is never drawn. It is nil where n
+// has a style or is not in what t styled.
 func (t *Transitions) hidingAbove(n *dom.Node) *dom.Node {
 	if dom.Data(n).Style != nil {
 		return nil
 	}
 
+	undrawn := dom.Undrawn(n)
 	for p := n.Parent(); p != nil; p = p.Parent() {
 		if st := dom.Data(p).Style; st != nil {
-			if hidesBelow(st) && t.attached(p) {
+			if (undrawn || hidesBelow(st)) && t.attached(p) {
 				return p
 			}
 
 			return nil
 		}
+		undrawn = undrawn || dom.Undrawn(p)
 	}
 
 	return nil
