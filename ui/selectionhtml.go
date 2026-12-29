@@ -210,7 +210,7 @@ func (s *serializer) openTag(out *strings.Builder, e *Node, st string) {
 	if c := dom.ClassNames(e); len(c) > 0 {
 		write("class", strings.Join(c, " "))
 	}
-	for _, a := range e.Attrs() {
+	for _, a := range dom.OtherAttrs(e) {
 		write(a.Name, a.Value)
 	}
 	if st != "" {

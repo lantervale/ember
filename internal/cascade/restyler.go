@@ -159,6 +159,8 @@ type restyler struct {
 	// browser reads style attributes as a browser does
 	// (Transitions.BrowserSheets).
 	browser bool
+	// exactNames is of the page of an XML document (Transitions.ExactNames).
+	exactNames bool
 	// shown, when set, is a text node's text as layout shows it, which
 	// its first letter is taken from (Transitions.ShowText).
 	shown func(text *dom.Node) string
@@ -263,7 +265,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	if r.env == nil {
 		r.env = &measures{}
 	}
-	r.env.root, r.env.browser = root, r.browser
+	r.env.root, r.env.browser, r.env.exactNames = root, r.browser, r.exactNames
 	if stale {
 		r.env.used, r.env.prefersRead, r.env.titleBarRead, r.env.inactiveRead = 0, false, false, false
 		r.env.mediaRead, r.env.safeRead = false, false

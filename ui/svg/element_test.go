@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
@@ -55,10 +56,10 @@ func TestAnSvgElementIsDrawnInTheColourOfItsTextAndAgainWhenItsMarkupChanges(t *
 	assert.Contains(t, src, `color="rgba(255,0,0,1)"`)
 	assert.Contains(t, src, `viewBox="0 0 24 24"`)
 	assert.NotContains(t, src, `width=`, "its size is the element's, not the picture's")
-	assert.Equal(t, disc, icon.Markup())
+	assert.Contains(t, src, disc)
 
 	icon.AddClass("blue")
-	icon.SetMarkup(`<rect width="24" height="24"/>`)
+	dom.SetMarkup(icon, `<rect width="24" height="24"/>`)
 	d.Layout(geom.V2(200, 200))
 	src = picture()
 	assert.Contains(t, src, `color="rgba(0,0,255,0.5)"`)

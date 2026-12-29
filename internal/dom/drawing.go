@@ -25,8 +25,8 @@ type drawing struct {
 	stale bool
 }
 
-// Markup is what an svg element holds: the SVG inside it, as text.
-func (n *Node) Markup() string {
+// MarkupOf is what an svg element holds: the SVG inside it, as text.
+func MarkupOf(n *Node) string {
 	if n.tag != Svg || n.count == 0 {
 		return n.pipe.Markup()
 	}

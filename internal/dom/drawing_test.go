@@ -63,13 +63,13 @@ func TestAnSvgIsDrawnFromWhatItHolds(t *testing.T) {
 		`<text x="&#34;1&#34;">a &amp; b&lt;c&gt;</text>` +
 		`<foreignObject><p xmlns="http://www.w3.org/1999/xhtml"></p></foreignObject>` +
 		`<path d="M0 0" title="ab"></path>`
-	assert.Equal(t, want, svg.Markup())
+	assert.Equal(t, want, dom.MarkupOf(svg))
 	assert.Equal(t, want, drawnFrom(t, svg))
 }
 
 func TestAnSvgThatHoldsNothingIsDrawnFromItsMarkup(t *testing.T) {
 	svg := dom.NewElement(dom.Svg)
-	svg.SetMarkup("<path/>")
+	dom.SetMarkup(svg, "<path/>")
 	assert.Equal(t, "<path/>", drawnFrom(t, svg))
 
 	circle := shape("circle")

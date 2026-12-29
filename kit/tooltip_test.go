@@ -67,7 +67,8 @@ func TestATooltipKeepsItsOwnLook(t *testing.T) {
 	uitest.Pin(d, b, dom.Hover)
 	d.Layout(geom.V2(400, 300))
 	d.Layout(geom.V2(400, 300))
-	assert.Equal(t, "tooltip", tip.Attrs()[len(tip.Attrs())-1].Value)
+	role, _ := tip.Attr("role")
+	assert.Equal(t, "tooltip", role)
 	assert.Greater(t, d.BorderBox(tip).W, float32(0))
 }
 
