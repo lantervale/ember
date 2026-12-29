@@ -365,7 +365,9 @@ func (d *Document) Value(n *Node) string {
 // is submitted: then it takes the game's answer, as a chat clearing its
 // field on Enter. A callback of the field's own events (OnKey, OnInput…)
 // sets it at once, its caret at the end, as a console walking its history
-// on Up (decision 0142).
+// on Up (decision 0142). In a page for browsers (BrowserSheets,
+// ScrollingViewport) it counts at once whoever types, as a script's
+// field.value does.
 func (d *Document) SetValue(n *Node, v string) {
 	n = d.controlOf(n, d.holdsValue)
 	switch m := d.machine(n).(type) {
@@ -388,16 +390,41 @@ func (d *Document) SetValue(n *Node, v string) {
 	case *control.Checkbox:
 		m.Checked = v != ""
 	default:
-		if t := textOf(m); t != nil && (d.focused() != n || d.typing != n || d.answering == n) {
-			if d.typing == n {
-				d.typing = nil
-			}
-			d.dropComposed(t)
-			t.SetValue(v)
-			use(n, set, edited)
+		if t := textOf(m); t != nil {
+			d.setText(n, t, v)
 		}
 	}
 	d.sync(n, d.machine(n))
+}
+
+// setText sets the text t of the field n, but for one that a game's player is typing.
+func (d *Document) setText(n *Node, t *control.Text, v string) {
+	typed := d.focused() == n && d.typing == n
+	switch {
+	case typed && d.browserPage():
+		d.rewrite(n, t, v)
+		return
+	case typed && d.answering != n:
+		return
+	case typed:
+		d.typing = nil
+	}
+
+	d.dropComposed(t)
+	t.SetValue(v)
+	use(n, set, edited)
+}
+
+// rewrite sets the text of a field that is typed in, which goes on: where it changes, the caret goes
+// to its end, and what an input method composes ends. It is not committed by that, so the field has
+// changed as it is left where its text is another than when it was entered.
+func (d *Document) rewrite(n *Node, t *control.Text, v string) {
+	if t.Value() != v {
+		d.dropComposed(t)
+		t.Editor.SetText(v)
+		t.Editor.Place(len(t.Editor.Runes()), false)
+	}
+	use(n, set, edited)
 }
 
 // SelectionRange is where a text field's selection begins and ends, in

@@ -151,6 +151,8 @@ func (r *runner) run() error {
 // present draws the World's frame into the surface's texture for win,
 // left set as win's target.
 func (r *runner) present(surface *wgpu.Surface, shared *wgpu.Shared, win *platform.Window) error {
+	shared.Device.BeginFrame()
+
 	t, err := surface.Current()
 	if err != nil {
 		return err

@@ -27,6 +27,7 @@ WGPUFuture (*p_wgpuDevicePopErrorScope)(WGPUDevice device, WGPUPopErrorScopeCall
 void (*p_wgpuDeviceRelease)(WGPUDevice device);
 WGPUBool (*p_wgpuDevicePoll)(WGPUDevice device, WGPUBool wait, WGPU_NULLABLE WGPUSubmissionIndex const *submissionIndex);
 void (*p_wgpuQueueSubmit)(WGPUQueue queue, size_t commandCount, WGPUCommandBuffer const * commands);
+WGPUFuture (*p_wgpuQueueOnSubmittedWorkDone)(WGPUQueue queue, WGPUQueueWorkDoneCallbackInfo callbackInfo);
 void (*p_wgpuQueueWriteBuffer)(WGPUQueue queue, WGPUBuffer buffer, uint64_t bufferOffset, void const * data, size_t size);
 void (*p_wgpuQueueWriteTexture)(WGPUQueue queue, WGPUTexelCopyTextureInfo const * destination, void const * data, size_t dataSize, WGPUTexelCopyBufferLayout const * dataLayout, WGPUExtent3D const * writeSize);
 void (*p_wgpuQueueRelease)(WGPUQueue queue);
@@ -104,6 +105,7 @@ const char *ember_wgpu_load(void *(*sym)(void *, const char *), void *lib) {
 	if (!(p_wgpuDeviceRelease = sym(lib, "wgpuDeviceRelease"))) return "wgpuDeviceRelease";
 	if (!(p_wgpuDevicePoll = sym(lib, "wgpuDevicePoll"))) return "wgpuDevicePoll";
 	if (!(p_wgpuQueueSubmit = sym(lib, "wgpuQueueSubmit"))) return "wgpuQueueSubmit";
+	if (!(p_wgpuQueueOnSubmittedWorkDone = sym(lib, "wgpuQueueOnSubmittedWorkDone"))) return "wgpuQueueOnSubmittedWorkDone";
 	if (!(p_wgpuQueueWriteBuffer = sym(lib, "wgpuQueueWriteBuffer"))) return "wgpuQueueWriteBuffer";
 	if (!(p_wgpuQueueWriteTexture = sym(lib, "wgpuQueueWriteTexture"))) return "wgpuQueueWriteTexture";
 	if (!(p_wgpuQueueRelease = sym(lib, "wgpuQueueRelease"))) return "wgpuQueueRelease";

@@ -128,20 +128,22 @@ func FirstDiscloser(n *Node) *Node {
 // DrawnBefore reports whether a comes before b in the order nodes are drawn inside one
 // another (Drawn), a node before what it holds.
 func DrawnBefore(a, b *Node) bool {
-	above, below := lineTo(a), lineTo(b)
-	for i := range min(len(above), len(below)) {
-		x, y := above[i], below[i]
-		if x == y {
-			continue
-		}
-		if i == 0 {
-			return false
-		}
-
-		return drawnFirst(above[i-1], x, y)
+	deepA, deepB := depthOf(a), depthOf(b)
+	x, y := above(a, deepA-deepB), above(b, deepB-deepA)
+	if x == y {
+		return deepA < deepB
 	}
 
-	return len(above) < len(below)
+	in, other := DrawnIn(x), DrawnIn(y)
+	for in != other {
+		x, y = in, other
+		in, other = DrawnIn(x), DrawnIn(y)
+	}
+	if in == nil {
+		return false
+	}
+
+	return drawnFirst(in, x, y)
 }
 
 // drawnFirst reports whether x is drawn before y, both drawn in n.
@@ -174,15 +176,23 @@ func drawnFirst(n, x, y *Node) bool {
 // generated, nor the summary a disclosure draws first.
 func plainChild(n *Node) bool { return n.gen == NoPseudo && BehaviourOf(n) != Discloser }
 
-// lineTo is n's ancestors from the root down, then n.
-func lineTo(n *Node) []*Node {
-	var line []*Node
-	for ; n != nil; n = DrawnIn(n) {
-		line = append(line, n)
+// depthOf is how many nodes n is drawn in, one inside another.
+func depthOf(n *Node) int {
+	depth := 0
+	for n = DrawnIn(n); n != nil; n = DrawnIn(n) {
+		depth++
 	}
-	slices.Reverse(line)
 
-	return line
+	return depth
+}
+
+// above is the node that n is drawn in, so many levels up; n itself for none or fewer.
+func above(n *Node, levels int) *Node {
+	for range levels {
+		n = DrawnIn(n)
+	}
+
+	return n
 }
 
 // Carry has n draw c over all it holds, though c is none of its children: what the engine

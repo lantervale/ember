@@ -303,6 +303,9 @@ type Device struct {
 	inst *Instance
 	// timestamps is whether passes can be timed.
 	timestamps bool
+	frames     underWay[*C.ember_wait]
+	// unanswered is set once the GPU let a frame wait too long, which is said once.
+	unanswered bool
 }
 
 // RequestDevice opens the adapter's device and its queue.
@@ -316,7 +319,10 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 		return nil, fmt.Errorf("wgpu: no device: %s", C.GoString(&w.message[0]))
 	}
 	d := C.WGPUDevice(w.object)
-	return &Device{h: d, q: C.e_wgpuDeviceGetQueue(d), inst: ad.inst, timestamps: timestamps}, nil
+	dev := &Device{h: d, q: C.e_wgpuDeviceGetQueue(d), inst: ad.inst, timestamps: timestamps}
+	dev.frames = underWay[*C.ember_wait]{mark: dev.markFrame, wait: dev.waitForFrame}
+
+	return dev, nil
 }
 
 // UniformLimit is the most bytes of a uniform buffer a bind group may bind, 0 when the device
