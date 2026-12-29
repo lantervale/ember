@@ -260,7 +260,7 @@ select:-ember-listbox:focus option:checked:disabled {
 }
 input[type="checkbox"], input[type="radio"] { padding: 0; }
 input[type="checkbox"]:-ember-native { width: 13px; height: 13px; border-radius: 2px; }
-input[type="checkbox"]:checked:-ember-native {
+input[type="checkbox"]:checked:-ember-native, input[type="checkbox"]:indeterminate:-ember-native {
   background-color: light-dark(#0075ff, #99c8ff); border-color: light-dark(#0075ff, #99c8ff);
   color: light-dark(#fff, #3b3b3b);
 }
@@ -274,7 +274,8 @@ input[type="radio"]:checked:-ember-native {
 input[type="checkbox"]:disabled:-ember-native, input[type="radio"]:disabled:-ember-native {
   background-color: light-dark(#f8f8f8, #3b3b3b); border-color: light-dark(rgba(118, 118, 118, 0.3), #626262);
 }
-input[type="checkbox"]:checked:disabled:-ember-native {
+input[type="checkbox"]:checked:disabled:-ember-native,
+input[type="checkbox"]:indeterminate:disabled:-ember-native {
   background-color: light-dark(#d1d1d1, #757575); border-color: light-dark(#d1d1d1, #757575);
   color: light-dark(#ededed, #3b3b3b);
 }

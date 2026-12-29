@@ -17,6 +17,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
+	"github.com/lantervale/ember/internal/wordlist"
 	"github.com/lantervale/ember/ui/internal/bidi"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -1342,8 +1343,12 @@ func (c *inlineContent) hasFirst() bool {
 }
 
 // rootStyle is the style of the line's own box: the owner's, or its first line's.
-func (c *inlineContent) rootStyle() *computed.Computed {
-	if c.firstOn {
+func (c *inlineContent) rootStyle() *computed.Computed { return c.rootStyleOn(c.firstOn) }
+
+// rootStyleOn is rootStyle of the block's first line, where a ::first-line styles it, or of
+// another.
+func (c *inlineContent) rootStyleOn(first bool) *computed.Computed {
+	if first && c.line != nil {
 		return c.line
 	}
 	if c.field != nil {
@@ -1855,7 +1860,8 @@ func runOf(starts []int, pos int) int {
 // softBreaks finds UAX #14's line break opportunities inside words, run by run: soft[i][at]
 // is set when a line may break before byte at of run i's text. The runs are read as one text,
 // atoms as U+FFFC, so the rules see across run boundaries; breaks at spaces and newlines are
-// cut's own. As in Chrome, two printable ASCII characters break by its table instead, and
+// cut's own, and those between the words of a script written without spaces are of the lists the
+// program carries (package wordlist). As in Chrome, two printable ASCII characters break by its table instead, and
 // no word breaks after a carriage return.
 func (c *inlineContent) softBreaks() []map[int]bool {
 	var all, classes strings.Builder
@@ -1916,6 +1922,11 @@ func (c *inlineContent) softBreaks() []map[int]bool {
 	}
 	asciiBreaksIn(text, mark)
 	quoteBreaks(text, add)
+	wordlist.BreaksIn(text, func(pos int) {
+		if c.runs[runAt(pos)].atomic == nil {
+			mark(pos) // under keep-all too, as in Chrome
+		}
+	})
 	c.anywhereEnds(add, starts)
 	looseBreaks(text, classedText, func(pos int) computed.Strictness {
 		k := runAt(pos)
@@ -2003,6 +2014,7 @@ func (t *tree) sizeAtomics(c *inlineContent, avail space, parent size) {
 			known.w = sp.v
 		case keywordNone:
 		}
+		a.node.standIn(parent)
 		a.width = t.atomicWidth(a.node, known, parent, inner)
 		out := t.performChildLayout(a.node, size{a.width, none}, parent,
 			spaces{def(a.width), maxContentSpace}, inherentSize)
@@ -4070,12 +4082,29 @@ func (c *inlineContent) lineRoom(avail, minW, maxW float32, sized bool) float32 
 	return min(avail, maxW)
 }
 
+// settledLines are the lines of c, lineW wide, its ruby columns laid out as they stand on them.
+func (t *tree) settledLines(c *inlineContent, lineW float32, parent size) []line {
+	ls := c.lines(lineW)
+	for range 3 {
+		if !t.settleColumns(c, ls, def(lineW), parent) {
+			break
+		}
+		if c.flow != nil {
+			c.broken, c.brokenAt = t.flowLines(c, lineW), lineW
+		}
+		ls = c.lines(lineW)
+	}
+
+	return ls
+}
+
 // measure is the inline content's size and baselines, Taffy's measure function for text.
 // Lines break at the available width; content wider than that (a word that breaks only
 // with overflow-wrap, or not at all) widens the size it reports; lineRoom says whether it
 // widens the lines too.
 func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, clamp int) (size, float32, float32,
 	int) {
+	c.unsettleColumns()
 	minW, maxW := t.contentWidths(c, parent)
 	w := known.w
 	lineW := w
@@ -4102,17 +4131,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 	}
 	var h float32
 	first, last := none, none
-	ls := c.lines(lineW)
-	for range 3 {
-		if !t.settleColumns(c, ls, def(lineW), parent) {
-			break
-		}
-		if c.flow != nil {
-			c.broken, c.brokenAt = t.flowLines(c, lineW), lineW
-		}
-		ls = c.lines(lineW)
-	}
-	ls = tallLines(ls)
+	ls := tallLines(t.settledLines(c, lineW, parent))
 	for i, l := range ls {
 		if clamp > 0 && i == clamp {
 			break

@@ -20,7 +20,7 @@ A window presents its frames in step with the display's refresh, unless it's giv
 
 ### When the GPU falls behind
 
-At most three frames are with the GPU at once: the one it draws, one ready for it, and the one being made. A program that makes them faster than they are drawn waits, so that they don't pile up with all they hold. `EMBER_STATS=1` shows it as `wait for the GPU`.
+At most three frames are with the GPU at once: the one it draws, one ready for it, and the one being made. Where it draws each within a few milliseconds, up to twelve are, as a wait for one would take longer than the frame. A program that makes them faster than they are drawn waits, so that they don't pile up with all they hold. `EMBER_STATS=1` shows it as `wait for the GPU`.
 
 ### Frames on demand
 

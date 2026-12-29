@@ -119,11 +119,13 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 
 // rubyColumn is what the column of a pair of ruby is laid out by: its style on
 // most lines, own, and the one it has on a line that a ::first-line styles,
-// first, nil for none; onFirst says that it stands on that line.
+// first, nil for none; onFirst says that it stands on that line. round is the size of the
+// block its line is in, which its annotation's own offsets are shares of.
 type rubyColumn struct {
 	ruby       *dom.Node
 	own, first *computed.Computed
 	onFirst    bool
+	round      size
 }
 
 // rubyOfBase is the ruby whose base owner holds, in its column or in the
@@ -164,6 +166,27 @@ func (t *tree) settleColumns(c *inlineContent, ls []line, avail space, parent si
 	led := t.leadColumns(c, ls, avail, parent)
 
 	return styled || led
+}
+
+// unsettleColumns has no ruby column of c stand on a line that a ::first-line styles, as before
+// its lines are broken: which one does is to come from these lines, and not from those of the
+// layout before.
+func (c *inlineContent) unsettleColumns() {
+	if !c.ruled {
+		return
+	}
+
+	for _, run := range c.runs {
+		if run.atomic == nil {
+			continue
+		}
+		n := run.atomic.node
+		if n == nil || n.column == nil || !n.column.onFirst {
+			continue
+		}
+		n.standOnFirst(false)
+		c.broken, c.unbroken = nil, nil
+	}
 }
 
 // styleColumns gives each ruby column on the lines ls of c its style there, the
@@ -245,6 +268,27 @@ func (t *tree) rubyColumn(owner *node, e *dom.Node, ruby *computed.Computed, p r
 	n.tabbed = holdsTab(p.base)
 
 	return n
+}
+
+// standIn has n, where it is a ruby's column, stand on a line of a block of size round, and
+// forgets how it was laid out where that moves its annotation.
+func (n *node) standIn(round size) {
+	if n.column == nil {
+		return
+	}
+	was := n.column.round
+	n.column.round = round
+
+	for _, k := range n.kids {
+		if k.st.Position != computed.Relative {
+			continue
+		}
+		before := insetOffset(k.st, was, n.st.Dir)
+		after := insetOffset(k.st, round, n.st.Dir)
+		if before != after {
+			n.cache.clear()
+		}
+	}
 }
 
 // holdsTab reports whether items hold a tab, in their text or their
@@ -330,10 +374,8 @@ func (t *tree) rubyColumnStyle(ruby *computed.Computed) *computed.Computed {
 
 	if t.rubyColumns == nil {
 		t.rubyColumns = map[*computed.Computed]*computed.Computed{}
-		t.rubyColumnStyles = map[*computed.Computed]bool{}
 	}
 	t.rubyColumns[ruby] = s
-	t.rubyColumnStyles[s] = true
 
 	return s
 }
@@ -352,11 +394,13 @@ func (t *tree) emDescent(f computed.Font) float32 {
 	return f.Size - t.emAscent(f)
 }
 
-// stackedRuby reports whether items are the blocks of a ruby column of
-// style st laid out: its annotation and its base, each placed and with a
-// baseline.
-func (t *tree) stackedRuby(st *computed.Computed, items []*blockItem) bool {
-	if !t.rubyColumnStyles[st] || len(items) == 0 || len(items) > 2 {
+// stackedRuby reports whether items are the blocks of a ruby column laid
+// out: its annotation and its base, each placed and with a baseline.
+func stackedRuby(items []*blockItem) bool {
+	if len(items) == 0 || len(items) > 2 {
+		return false
+	}
+	if column := items[0].node.parent; column == nil || column.column == nil {
 		return false
 	}
 	for _, item := range items {
@@ -382,7 +426,7 @@ type rubyBase struct {
 func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
 	if len(items) < 2 || !some(items[1].baseline) {
 		over, under := t.roundReach(items[0].node.parent)
-		at := items[0].final.location.y
+		at := items[0].final.location.y - relativeOffset(items[0], size{}).y
 
 		return rubyBase{top: at, baseline: at, over: over, under: under}
 	}
@@ -407,10 +451,10 @@ func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
 // the annotation's em box's top down to the lower of their bottoms, so
 // the line grows by what the annotation's em box stands past it, its
 // font's line gap left to overflow; its last baseline is its base's. The
-// annotation's margins, borders and padding stand round its em box. Any
-// other block's is res.
+// annotation's margins, borders and padding stand round its em box, and
+// position: relative moves it from there. Any other block's is res.
 func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockResult) blockResult {
-	if !t.stackedRuby(st, items) {
+	if !stackedRuby(items) {
 		return res
 	}
 	ann := items[0]
@@ -426,7 +470,7 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	annTop := annBaseline - t.emAscent(f) - above
 	top := min(annTop, base.top)
 
-	ann.final.location.y = annBaseline - ann.baseline - top
+	ann.final.location.y = annBaseline - ann.baseline - top + relativeOffset(ann, size{}).y
 	if len(items) == 2 {
 		items[1].final.location.y -= top
 	}
@@ -434,7 +478,7 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	annBottom := annBaseline - top + t.emDescent(f) + below
 	baseBottom := base.top - top + base.height
 	res.height = max(annBottom, baseBottom)
-	res.firstBaseline = ann.final.location.y + ann.baseline
+	res.firstBaseline = annBaseline - top
 	res.lastBaseline = base.baseline - top
 
 	return res
@@ -473,13 +517,15 @@ func (t *tree) baseReach(base *blockItem) (float32, float32) {
 }
 
 // roundReach is how far the line that the ruby column stands on reaches over its baseline and
-// under it, as tall as its block alone makes it.
+// under it, as tall as its block alone makes it: the first line's where the column stands there,
+// whichever line is being measured.
 func (t *tree) roundReach(column *node) (float32, float32) {
 	block := column.parent
 	if block == nil || block.inline == nil {
 		return 0, 0
 	}
-	height, baseline := t.lineHeight(block.inline, block.inline.rootStyle())
+	c := block.inline
+	height, baseline := t.lineHeight(c, c.rootStyleOn(column.column.onFirst))
 
 	return baseline, height - baseline
 }

@@ -27,6 +27,7 @@ var looks = []string{
 	"internal/selectors",
 	"internal/shape",
 	"internal/values",
+	"internal/wordlist",
 }
 
 // chromeTag finds the chrome tag in a test file's build constraint.

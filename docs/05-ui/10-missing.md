@@ -38,7 +38,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
-| line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
+| a double click on a word of Thai, Lao, Khmer or Burmese | takes what lies between two spaces, where Chrome takes the word, though lines break between these words with `ui/words` imported ([Text](03-css.md)) |
 | `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
 | the last word of a wrapped line, aligned at its start, in an inline element with a background, a border or an underline | keeps its kerning with the space the line breaks at, as other text of such a line does, where Chrome takes it off: a part of a pixel in Times |
 | `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |

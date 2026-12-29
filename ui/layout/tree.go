@@ -260,8 +260,6 @@ type tree struct {
 	lost     map[*dom.Node]*box.Box
 	// rubyColumns is the style of the columns of each ruby style.
 	rubyColumns map[*computed.Computed]*computed.Computed
-	// rubyColumnStyles marks the styles of rubyColumns, which stackRuby knows them by.
-	rubyColumnStyles map[*computed.Computed]bool
 	// anonymousStyles is the style of the anonymous blocks of each parent style.
 	anonymousStyles map[*computed.Computed]*computed.Computed
 	// labelStyles is the style of the label row of each listbox optgroup style.
