@@ -772,8 +772,8 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 			it.resolvedMinimumMainSize = mMax(narrowest, pbSums.get(d.main()))
 		case some(styleMinMain):
 			it.resolvedMinimumMainSize = styleMinMain
-		case d.isRow() && it.node.isSvg():
-			it.resolvedMinimumMainSize = pbSums.w
+		case it.node.isSvg():
+			it.resolvedMinimumMainSize = pbSums.get(d.main())
 		default:
 			childAvail := spaces{minContentSpace, minContentSpace}.with(d.cross(), crossAvail)
 			if room, ok := fillRoom(c, it); ok {
@@ -783,6 +783,9 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 			minContentMain, ok := it.transferred(d, ckd, crossIsDefinite)
 			if !ok || !it.node.fills() {
 				minContentMain = t.measureChildSize(it.node, ckd, childParent, childAvail, contentSize, d.main(), [2]bool{})
+				if !crossIsDefinite {
+					minContentMain = it.replacedMain(d, minContentMain)
+				}
 			}
 			clampedMin := mMin(mMin(minContentMain, it.size.get(d.main())), tMax.get(d.main()))
 			it.resolvedMinimumMainSize = mMax(clampedMin, pbSums.get(d.main()))

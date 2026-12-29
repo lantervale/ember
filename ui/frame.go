@@ -255,6 +255,7 @@ func (d *Document) askedOf() {
 // lands on, and out of d where d is itself in an iframe and the Tab
 // would wrap.
 func (d *Document) tab(back bool) {
+	d.targetScrollStops()
 	if none := d.focused() == nil; d.framed != nil && (!d.focus.Tabs() || none && back || !none && d.focus.AtEdge(back)) {
 		d.framed.leaving = 1
 		if back {
@@ -273,6 +274,7 @@ func (d *Document) tab(back bool) {
 		return
 	}
 	d.focus.Set(n, false)
+	child.targetScrollStops()
 	if child.framed != nil && child.focus.Tabs() {
 		child.framed.entered = true
 		child.moveFocus(func() bool {

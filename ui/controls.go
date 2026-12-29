@@ -18,6 +18,9 @@ func (d *Document) machine(n *Node) any {
 	}
 	data := dom.Data(n)
 	if m := data.Control(); m != nil {
+		if data.TakeRetyped() {
+			m = d.retype(n, m)
+		}
 		if choice, ok := m.(*control.Select); ok {
 			d.followOffer(n, choice)
 		}
@@ -348,6 +351,10 @@ func (d *Document) Value(n *Node) string {
 		return strconv.FormatFloat(m.Value, 'g', -1, 64)
 	}
 	if t := textOf(d.machine(n)); t != nil {
+		if holdsColour(n) {
+			return colourIn(t.Value())
+		}
+
 		return t.Value()
 	}
 	return ""

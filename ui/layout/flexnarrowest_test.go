@@ -47,3 +47,29 @@ func TestAFlexRowInANarrowRoomIsAsWideAsItsItemsAsk(t *testing.T) {
 		assert.InDelta(t, c.want, d.BorderBox(row).W, 0.01, "%s | %s", c.row, c.item)
 	}
 }
+
+// TestTheItemsOfAFloatingRowHaveTheirSharesOfIt floats a row in a room of 20 points and in one of
+// 160: a share that an item asks for is of the width the row takes, as in Chrome.
+func TestTheItemsOfAFloatingRowHaveTheirSharesOfIt(t *testing.T) {
+	for _, c := range []struct {
+		room, item string
+		want       float64
+	}{
+		{"20px", "width: 100%", 20},
+		{"20px", "max-width: 100%", 20},
+		{"20px", "width: 50%", 10},
+		{"160px", "width: 100%", 160},
+		{"160px", "width: 50%", 80},
+		{"160px", "max-width: 25%", 40},
+	} {
+		d := usual.Document()
+		icon := html.Svg(`<svg viewBox="0 0 10 10"><path d="M0 0H9V9H0z"/></svg>`)
+		css.SetStyle(icon, c.item)
+		row := html.Div(css.Style("display: flex; float: left"), icon)
+		d.Body().Append(html.Div(css.Style("width: "+c.room), row))
+
+		d.Layout(geom.V2(400, 300))
+
+		assert.InDelta(t, c.want, d.BorderBox(icon).W, 0.01, "%s | %s", c.room, c.item)
+	}
+}

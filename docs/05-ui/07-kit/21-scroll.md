@@ -17,6 +17,8 @@ log := kit.Scroll(short, lines...)
 | `kit.VerticalBar(kit.BarNever)` | `kit.BarAuto` | no bar; the wheel and keys still scroll, and both axes' bars hide |
 | `kit.HorizontalBar(…)` | `kit.BarAuto` | the same across |
 
+With nothing in it that takes the focus, Tab stops at the box itself and the arrows scroll it ([a list that scrolls](../05-focus-and-keys.md#a-list-that-scrolls)).
+
 What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`.
 
 | CSS | |

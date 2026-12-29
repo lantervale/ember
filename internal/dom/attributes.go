@@ -210,6 +210,9 @@ func SetSelectorAttr(n *Node, name, value string) {
 
 func (n *Node) setAttr(name, value string, dirty Dirty) {
 	if n.write(name, value) {
+		if name == typeAttr {
+			n.typeWritten()
+		}
 		n.changed(attributeKey(name))
 		n.mark(dirty)
 	}
@@ -255,6 +258,9 @@ func (n *Node) removeAttrAt(i int) {
 
 	if name != styleAttr {
 		n.changed(attributeKey(name))
+	}
+	if name == typeAttr {
+		n.typeWritten()
 	}
 	switch name {
 	case formAttr:
