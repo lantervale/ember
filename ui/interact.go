@@ -567,9 +567,7 @@ func (d *Document) retarget() {
 	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
-	if d.browserPage() {
-		d.autofocusPage()
-	} else {
+	if !d.browserPage() {
 		d.autofocus(autofocused)
 	}
 	d.focusPending()
@@ -665,9 +663,10 @@ func (d *Document) autofocus(targets []*Node) {
 // something has the focus by then or the page was opened at a place in it. Each has its chance at
 // the first frame that finds it, whether it can take the focus then or not.
 //
-// A page framed in another gets none: a browser gives it to one of the same origin alone, and a
-// Document does not know of origins.
-func (d *Document) autofocusPage() {
+// A page a program frames waits for the keys (keyed), as a frame without them keeps no focus, and
+// a press in it meanwhile ends the wait. A page framed in another gets none: a browser gives it to
+// one of the same origin alone, and a Document does not know of origins.
+func (d *Document) autofocusPage(in *input.State) {
 	if d.autofocusOver || d.framed != nil && d.framed.host.browserPage() {
 		return
 	}
@@ -676,9 +675,13 @@ func (d *Document) autofocusPage() {
 		if dom.Data(n).Autofocused() {
 			continue
 		}
-		if d.focused() != nil || d.pendingFocus != nil || d.fragment != nil {
+		pressed := in != nil && !d.shield && in.Pressed(input.MouseLeft)
+		if pressed || d.focused() != nil || d.pendingFocus != nil || d.fragment != nil {
 			d.autofocusOver, d.asking = true, nil
 
+			return
+		}
+		if !d.keyed() {
 			return
 		}
 
@@ -703,6 +706,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	if d.replay.repaint || d.replay.changed || d.retargeting || !d.targeted {
 		d.retarget()
 	}
+	d.autofocusPage(c.Input())
 	d.revealPending()
 	d.keepSelection()
 	before := d.focused()

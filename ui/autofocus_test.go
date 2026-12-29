@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -169,15 +170,38 @@ func TestAPageInAPageTakesNoFocusByItself(t *testing.T) {
 	assert.Empty(t, l.focusedID())
 }
 
-func TestAPageAProgramFramesGivesItsAutofocusInside(t *testing.T) {
-	inner := usualPage(html.Input(ui.ID("inner"), asksFocus()))
-	field := html.Input(ui.ID("address"))
-	l := liveDoc(t, field, html.Iframe(inner))
+// pageAsking is a page that asks for the focus, in a frame of a program whose address field has it.
+func pageAsking(t *testing.T) (*live, *ui.Document, *ui.Node) {
+	t.Helper()
+	page := usualPage(html.P(ui.Text("Words")), html.Input(ui.ID("inner"), asksFocus()))
+	field, frame := html.Input(ui.ID("address")), html.Iframe(page, ui.ID("frame"))
+	l := liveDoc(t, field, frame)
 	l.doc.Focus(field)
 	l.frames(3)
 
-	assert.Equal(t, "inner", inner.FocusedElement().ID())
-	assert.Equal(t, "address", l.focusedID(), "the program's own focus stays")
+	return l, page, frame
+}
+
+func TestAPageAProgramFramesGivesItsAutofocusOnceItHasTheKeys(t *testing.T) {
+	l, page, frame := pageAsking(t)
+	assert.Nil(t, page.FocusedElement())
+	assert.Equal(t, "address", l.focusedID(), "the page takes nothing from the program")
+
+	l.doc.Focus(frame)
+	l.frames(3)
+	assert.Same(t, page.ByID("inner"), page.FocusedElement())
+	assert.Equal(t, "frame", l.focusedID())
+}
+
+func TestAPressInAPageEndsTheWaitOfItsAutofocus(t *testing.T) {
+	l, page, frame := pageAsking(t)
+	box, _ := l.doc.BoxOf(frame)
+
+	l.pressAt(geom.V2(box.X+box.W/2, box.Y+box.H-10))
+	l.frames(2)
+
+	assert.Equal(t, "frame", l.focusedID(), "the press gave the page the keys")
+	assert.Nil(t, page.FocusedElement())
 }
 
 func TestADialogPassesOverAnAutofocusThatTakesNoFocus(t *testing.T) {

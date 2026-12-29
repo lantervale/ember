@@ -16,8 +16,8 @@ import (
 // drawnTwice waits for Chrome to have drawn: it gives autofocus as it draws.
 const drawnTwice = `new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))`
 
-// chromePage is the page of nodes open in Chrome at fragment, "" for its top.
-func chromePage(t *testing.T, fragment string, nodes ...*ui.Node) *uichrome.Session {
+// openedInChrome is the page of nodes open in Chrome at fragment, "" for its top.
+func openedInChrome(t *testing.T, fragment string, nodes ...*ui.Node) *uichrome.Session {
 	t.Helper()
 	srv, _ := uichrome.Serve(t, usualPage(nodes...), nil, 0)
 
@@ -36,7 +36,7 @@ func chromesFocus(s *uichrome.Session) string {
 func TestAPageLoadedGivesItsAutofocusTheFocusAsChrome(t *testing.T) {
 	for _, c := range autofocusPages() {
 		t.Run(c.name, func(t *testing.T) {
-			s := chromePage(t, "", c.nodes()...)
+			s := openedInChrome(t, "", c.nodes()...)
 
 			assert.Equal(t, c.want, chromesFocus(s))
 		})
@@ -85,7 +85,7 @@ func TestChromeGivesAPagesAutofocusOnce(t *testing.T) {
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			s := chromePage(t, c.fragment, c.nodes...)
+			s := openedInChrome(t, c.fragment, c.nodes...)
 			chromesFocus(s)
 			s.Eval(c.script+`; null`, nil)
 
@@ -97,7 +97,7 @@ func TestChromeGivesAPagesAutofocusOnce(t *testing.T) {
 // TestOnlyAnAAndAnAreaAreLinksAsInChrome gives an href to elements of each kind that may be
 // written with one.
 func TestOnlyAnAAndAnAreaAreLinksAsInChrome(t *testing.T) {
-	s := chromePage(t, "", html.P(ui.Text("Words")))
+	s := openedInChrome(t, "", html.P(ui.Text("Words")))
 	var links []string
 
 	s.Eval(`["a", "area", "div", "link", "base", "button", "x-link"].filter(name => {
