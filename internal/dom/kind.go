@@ -6,8 +6,6 @@ type being uint8
 
 const (
 	inHTML being = iota
-	// inXHTML is HTML too, on an element of an XML document (SetExactNames).
-	inXHTML
 	inSVG
 	inMathML
 	inNone
@@ -140,7 +138,7 @@ func (n *Node) nameOfKind() string {
 // ContentOf is what a template of HTML holds, a fragment that is no child of it, made when it
 // is first asked for; nil for another node.
 func ContentOf(n *Node) *Node {
-	if !IsElement(n) || n.is > inXHTML || n.TagName() != "template" {
+	if !OfHTML(n) || n.TagName() != "template" {
 		return nil
 	}
 

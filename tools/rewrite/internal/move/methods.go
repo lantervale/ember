@@ -3,6 +3,7 @@ package move
 import (
 	"go/ast"
 	"go/types"
+	"maps"
 	"strconv"
 	"strings"
 )
@@ -20,9 +21,17 @@ func (m moves) resolve(check *checker) {
 			m.onArgument[method] = true
 		}
 	}
-	for from, to := range m.onBeside {
+	resolved(check, m.onBeside)
+	resolved(check, m.respelled)
+	resolved(check, m.byHand)
+}
+
+// resolved adds to methods, by the type that declares each, what is known of it by the type
+// that shows it.
+func resolved[T any](check *checker, methods map[symbol]T) {
+	for from, what := range maps.Clone(methods) {
 		if method, ok := declaring(check, from); ok {
-			m.onBeside[method] = to
+			methods[method] = what
 		}
 	}
 }

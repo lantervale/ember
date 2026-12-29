@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -59,7 +60,7 @@ func TestChromeComputesDirection(t *testing.T) {
 	for i, n := range nodes {
 		dir, bidi := ui.Bidi(n)
 		if dir != styles[i]["direction"] || bidi != styles[i]["unicode-bidi"] {
-			t.Errorf("element %d (%s): %s %s, Chrome %s %s", i, n.Tag(), dir, bidi, styles[i]["direction"],
+			t.Errorf("element %d (%s): %s %s, Chrome %s %s", i, dom.TagOf(n), dir, bidi, styles[i]["direction"],
 				styles[i]["unicode-bidi"])
 		}
 	}

@@ -149,7 +149,7 @@ func TestTheInkKeptOverAnyChangeIsTheWholeWalks(t *testing.T) {
 				block := build(said)
 				d.Body().Append(block)
 				blocks = append(blocks, block)
-				block.Walk(func(n *Node) bool {
+				dom.Walk(block, func(n *Node) bool {
 					if n.IsText() && n.Text() == "said" {
 						texts = append(texts, n)
 					}

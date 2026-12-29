@@ -36,7 +36,7 @@ func choosesPicture(n *Node) bool {
 		return true
 	}
 	p := dom.ParentOf(n)
-	return p != nil && p.Tag() == dom.PictureElement
+	return p != nil && dom.TagOf(p) == dom.PictureElement
 }
 
 // choosePictures has the imgs that choose their picture choose it for
@@ -178,11 +178,11 @@ func featuresMove(was, now conditions.Media) bool {
 // of media.
 func mediaSources(n *Node) bool {
 	p := dom.ParentOf(n)
-	if p == nil || p.Tag() != dom.PictureElement {
+	if p == nil || dom.TagOf(p) != dom.PictureElement {
 		return false
 	}
 	for s := range dom.ChildrenOf(p) {
-		if _, ok := s.Attr("media"); ok && s.Tag() == dom.Source {
+		if _, ok := s.Attr("media"); ok && dom.TagOf(s) == dom.Source {
 			return true
 		}
 	}
@@ -220,12 +220,12 @@ func (d *Document) choice(n *Node, m conditions.Media, auto float32) (string, fl
 	if m.Resolution > 0 {
 		dppx = float64(m.Resolution)
 	}
-	if p := dom.ParentOf(n); p != nil && p.Tag() == dom.PictureElement {
+	if p := dom.ParentOf(n); p != nil && dom.TagOf(p) == dom.PictureElement {
 		for s := range dom.ChildrenOf(p) {
 			if s == n {
 				break
 			}
-			if s.Tag() != dom.Source {
+			if dom.TagOf(s) != dom.Source {
 				continue
 			}
 			text, _ := s.Attr("srcset")

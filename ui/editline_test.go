@@ -292,8 +292,8 @@ func TestALineShowsItsValueAndNotItsChildren(t *testing.T) {
 }
 
 func TestEditLineReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, textInput().Behaviour(), neutralLiner().Behaviour())
-	assert.Equal(t, "edit-line", neutralLiner().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(textInput()), ui.BehaviourOf(neutralLiner()))
+	assert.Equal(t, "edit-line", ui.BehaviourOf(neutralLiner()).String())
 
 	const block = "display: block; width: 100px"
 	plain := ui.Element("x-plain", css.Style(block), ui.Text("Ada"))

@@ -65,7 +65,7 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 	m := retainedMeasure{holders: map[*computed.Computed]int{}, initialGroup: map[string]int{},
 		varsMaps: map[*computed.Identity]int{}}
 	first := cascade.Resolve(cascade.Element{})
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
 		}

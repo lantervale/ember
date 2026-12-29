@@ -169,8 +169,8 @@ func TestTheInnerOfTwoModalsClosesFirst(t *testing.T) {
 }
 
 func TestModalReadsBack(t *testing.T) {
-	assert.Equal(t, html.Dialog().Behaviour(), neutralModal().Behaviour())
-	assert.Equal(t, "modal", neutralModal().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Dialog()), ui.BehaviourOf(neutralModal()))
+	assert.Equal(t, "modal", ui.BehaviourOf(neutralModal()).String())
 }
 
 // A closed modal is the engine's to hide: no style shows it, and none is needed.

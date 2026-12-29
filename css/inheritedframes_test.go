@@ -32,8 +32,8 @@ func widthsByPercent() string {
 func shownCustom(t *testing.T, d *ui.Document, tag, name string) string {
 	t.Helper()
 	var shown *dom.Node
-	d.HTML().Walk(func(n *dom.Node) bool {
-		if shown == nil && n.Tag().String() == tag {
+	dom.Walk(d.HTML(), func(n *dom.Node) bool {
+		if shown == nil && dom.TagOf(n).String() == tag {
 			shown = n
 		}
 

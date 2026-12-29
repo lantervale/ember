@@ -124,7 +124,7 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 // for. One of HTML has it in lower case, or in an XML document as it is written; one of another
 // namespace has it in any case, as Chrome has it in a page of HTML.
 func (c *Compound) namesUnknown(e *dom.Node) bool {
-	if e.ExactNames() {
+	if !dom.OfHTML(e) {
 		return (c.everywhere || c.tag == dom.Unknown) && c.Type() == ASCIILower(e.TagName())
 	}
 
@@ -138,7 +138,7 @@ func Names(c *Compound, e *dom.Node) bool {
 		return false
 	}
 	if c.tag != dom.TextTag {
-		tag := e.Tag()
+		tag := dom.TagOf(e)
 		if tag != dom.Unknown && tag != c.tag || tag == dom.Unknown && !c.namesUnknown(e) {
 			return false
 		}

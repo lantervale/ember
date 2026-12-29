@@ -31,6 +31,13 @@ type shown struct {
 	watchers []func()
 }
 
+// classOf is the class attribute of n.
+func classOf(n *ui.Node) string {
+	class, _ := n.Attr("class")
+
+	return class
+}
+
 func show(t *testing.T, nodes ...*ui.Node) *shown {
 	t.Helper()
 	return showIn(t, 400, 300, nodes...)
@@ -156,6 +163,6 @@ func TestKitControlsShowTheHandAndFieldsTheText(t *testing.T) {
 	} {
 		s.in.SetMouse(s.doc.BorderBox(n).Center())
 		s.frames(2)
-		assert.Equal(t, want, s.win.Cursor(), "%v", n.Classes())
+		assert.Equal(t, want, s.win.Cursor(), "%s", classOf(n))
 	}
 }

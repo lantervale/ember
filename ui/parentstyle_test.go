@@ -300,7 +300,7 @@ func boxLike(box *ui.Node, styles []*style.Style) *ui.Node {
 
 func boxesIn(root *ui.Node) []*ui.Node {
 	var boxes []*ui.Node
-	root.Walk(func(n *ui.Node) bool {
+	dom.Walk(root, func(n *ui.Node) bool {
 		boxes = append(boxes, n)
 
 		return true

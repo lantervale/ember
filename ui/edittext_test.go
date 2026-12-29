@@ -281,6 +281,6 @@ func TestANeutralTextKeepsItsSpacesWhateverItsWhiteSpace(t *testing.T) {
 }
 
 func TestEditTextReadsBack(t *testing.T) {
-	assert.Equal(t, textArea().Behaviour(), neutralPage().Behaviour())
-	assert.Equal(t, "edit-text", neutralPage().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(textArea()), ui.BehaviourOf(neutralPage()))
+	assert.Equal(t, "edit-text", ui.BehaviourOf(neutralPage()).String())
 }

@@ -63,7 +63,7 @@ func TagByName(n *Node) (Tag, bool) {
 // tagByName is TagByName for an element without a tag, apart so that the question costs the
 // others no call.
 func (n *Node) tagByName() (Tag, bool) {
-	if !n.ExactNames() {
+	if OfHTML(n) {
 		return 0, false
 	}
 
@@ -87,7 +87,7 @@ func NamespaceOf(n *Node) string {
 	}
 
 	switch n.is { //nolint:exhaustive // an element is no other
-	case inHTML, inXHTML:
+	case inHTML:
 		return namespaceHTML
 	case inSVG:
 		return namespaceSVG

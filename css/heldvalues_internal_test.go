@@ -203,7 +203,7 @@ func TestHeldValuesReadAsTheyMove(t *testing.T) {
 			tr.Step(2)
 			tr.Compute(root, sheets)
 			for _, n := range []*dom.Node{animated, turning, child} {
-				where := fmt.Sprintf("%s to %s, at %s, .%s", from, to, at, strings.Join(n.Classes(), "."))
+				where := fmt.Sprintf("%s to %s, at %s, .%s", from, to, at, strings.Join(dom.ClassNames(n), "."))
 				bothWays(t, tr, n, name, where)
 			}
 		}

@@ -103,8 +103,11 @@ func (p *Page) Document(root string, fetches *Fetches) *ui.Document {
 		})),
 		css.FetchSheets(func(ref, sheet string) ([]byte, error) { return fetches.fetchSheet(root, or(sheet, page), ref) }),
 	)
-	d := usual.Document(opts...)
 	b := builder{page: page}
+	if b.xml() {
+		opts = append(opts, ui.ExactNames())
+	}
+	d := usual.Document(opts...)
 	var place func(n *html.Node)
 	place = func(n *html.Node) {
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
@@ -155,9 +158,6 @@ func (b builder) children(n *html.Node, into *ui.Node) {
 
 func (b builder) element(n *html.Node) *ui.Node {
 	e := elementNamed(n.Data)
-	if b.xml() {
-		e.SetExactNames(true)
-	}
 	b.attributes(n, e)
 	b.children(n, e)
 	return e

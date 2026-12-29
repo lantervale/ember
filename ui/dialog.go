@@ -192,7 +192,7 @@ func (d *Document) trap() {
 		d.focus.Set(k, shows)
 	}
 	var first *Node
-	n.Walk(func(n *Node) bool {
+	dom.Walk(n, func(n *Node) bool {
 		if first == nil && takesAutofocus(n) {
 			first = n
 		}

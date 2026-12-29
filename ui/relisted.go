@@ -40,7 +40,7 @@ func leavesLists(key string) bool {
 // ordersOthers reports an element that decides of others whether a list holds them: the
 // first legend of a disabled fieldset, the first summary of a details.
 func ordersOthers(n *Node) bool {
-	return n.Tag() == dom.Legend || n.Tag() == dom.Summary || n.Tag() == dom.Details
+	return dom.TagOf(n) == dom.Legend || dom.TagOf(n) == dom.Summary || dom.TagOf(n) == dom.Details
 }
 
 // relists reports whether a change of n, or of what is below it, may move one of the lists
@@ -109,7 +109,7 @@ func (d *Document) bringsListed(c *Node) bool {
 // holdsListed reports whether n or an element below it is one for the lists.
 func (d *Document) holdsListed(n *Node) bool {
 	listed := false
-	n.Walk(func(below *Node) bool {
+	dom.Walk(n, func(below *Node) bool {
 		if !listed && !below.IsText() {
 			listed = d.isListed(below)
 		}
@@ -125,7 +125,7 @@ func (d *Document) isListed(n *Node) bool {
 	if ordersOthers(n) || d.machine(n) != nil || progresses(n) || pictures(n) {
 		return true
 	}
-	if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
+	if dom.TagOf(n) == dom.Form || dom.TagOf(n) == dom.Fieldset {
 		return true
 	}
 

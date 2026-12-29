@@ -43,7 +43,7 @@ func partOf(e *dom.Node) computed.TablePart {
 	if st.Display == computed.DisplayNone || controlOf(e) != noControl {
 		return computed.NoTablePart
 	}
-	switch e.Tag() { //nolint:exhaustive // the replaced elements, never a table's parts
+	switch dom.TagOf(e) { //nolint:exhaustive // the replaced elements, never a table's parts
 	case dom.Svg, dom.Canvas, dom.Iframe:
 		return computed.NoTablePart
 	}

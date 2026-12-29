@@ -107,7 +107,7 @@ func (n *Node) noteTies() {
 // endTiesOut ends each tie between n, or what it holds, and what stands outside it: n is being
 // taken out.
 func (n *Node) endTiesOut() {
-	n.Walk(func(d *Node) bool {
+	Walk(n, func(d *Node) bool {
 		if form := d.pipe.FormGiven(); form != nil && !form.isUnder(n) {
 			d.endTie()
 		}

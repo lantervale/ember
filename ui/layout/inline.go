@@ -428,7 +428,7 @@ func isAtomicDisplay(d computed.Display) bool {
 func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineContent {
 	c := &inlineContent{owner: owner, unit: unitsPerPoint(t.fonts), line: firstLineOf(owner), height: none}
 	t.gather(c, owner.box, items)
-	if n := owner.box.Node; n != nil && n.Tag() == dom.Summary && owner.st.ListItem && markerOf(owner.st) != "" {
+	if n := owner.box.Node; n != nil && dom.TagOf(n) == dom.Summary && owner.st.ListItem && markerOf(owner.st) != "" {
 		c.marker = &box.Box{Kind: box.Marker, Node: n, Style: owner.st}
 	} else if listItem != nil {
 		if m, ok := t.markerOf(listItem); ok {
@@ -531,7 +531,7 @@ func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
 // edit, a picture, or a choice, whose rows are inside it when it is a listbox. It never spreads over
 // its line's boxes.
 func isField(e *dom.Node) bool {
-	does := e.Behaviour()
+	does := dom.BehaviourOf(e)
 
 	return does.EditsText() || does == dom.Choice || does == dom.ShowsPicture
 }
@@ -568,7 +568,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			t.gatherPlaced(c, parent, it.element)
 			continue
 		}
-		if it.element.Tag() == dom.Br {
+		if dom.TagOf(it.element) == dom.Br {
 			t.lineBreak(c, parent, it.element, st)
 			continue
 		}
@@ -3498,7 +3498,7 @@ func (c *inlineContent) brClear(l line) computed.Clear {
 		return computed.ClearNone
 	}
 	b := c.runs[c.pieces[i].run].parent
-	if b == nil || b.Node == nil || b.Node.Tag() != dom.Br || c.spans[c.pieces[i+1].span].box != b {
+	if b == nil || b.Node == nil || dom.TagOf(b.Node) != dom.Br || c.spans[c.pieces[i+1].span].box != b {
 		return computed.ClearNone
 	}
 	return b.Style.Clear
@@ -3908,7 +3908,7 @@ func (t *tree) outsidePictureTop(c *inlineContent) float32 {
 // nil for content of another owner or a marker in the item's own style.
 func (c *inlineContent) listMarker() *computed.Computed {
 	n := c.owner.box.Node
-	if n == nil || !c.owner.st.ListItem || n.Tag() == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
+	if n == nil || !c.owner.st.ListItem || dom.TagOf(n) == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
 		!dom.Data(n).HasMarkerText() {
 		return nil
 	}
@@ -5050,7 +5050,7 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 		if lo > hi {
 			continue
 		}
-		if c.parts.seen[k] && sp.box.Node != nil && sp.box.Node.Tag() == dom.Br {
+		if c.parts.seen[k] && sp.box.Node != nil && dom.TagOf(sp.box.Node) == dom.Br {
 			// a br's box is where its line ends, not the start of the next
 			continue
 		}

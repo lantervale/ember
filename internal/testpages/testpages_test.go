@@ -19,11 +19,11 @@ func TestAPageIsBuiltWithoutItsScriptsAndSheets(t *testing.T) {
 	root, sheets := testpages.Built(t, page)
 
 	assert.Equal(t, []string{"p { color: red }", "b { color: blue }"}, sheets)
-	assert.Equal(t, dom.HTML, root.Tag())
+	assert.Equal(t, dom.HTML, dom.TagOf(root))
 	lang, _ := root.Attr("lang")
 	assert.Equal(t, "en", lang)
 	var names []string
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if !n.IsText() {
 			names = append(names, n.TagName())
 		}

@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,12 +10,24 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
 
 const cornerRadius = "border-top-left-radius"
+
+// drawnCorner is the radius a control's first corner is drawn with, which ComputedValue does not
+// tell of one that the control's own frame gives.
+func drawnCorner(control *ui.Node) string {
+	radius := dom.Data(control).Style.Radius.TopLeft.Width
+	if radius.Percent != 0 {
+		return fmt.Sprintf("%v%%", radius.Percent)
+	}
+
+	return fmt.Sprintf("%vpx", radius.Px)
+}
 
 func valueOn(t *testing.T, d *ui.Document, n *ui.Node, name string) string {
 	t.Helper()
@@ -86,11 +99,11 @@ func TestAControlThePageStylesLosesItsRoundCornersAsInChrome(t *testing.T) {
 			}
 			ofField := corner("2px", want != kept)
 			ofButton := corner("3px", want == square)
-			assert.Equal(t, ofField, valueOn(t, d, field, cornerRadius), "input")
-			assert.Equal(t, ofField, valueOn(t, d, area, cornerRadius), "textarea")
-			assert.Equal(t, ofField, valueOn(t, d, choice, cornerRadius), "select")
-			assert.Equal(t, ofButton, valueOn(t, d, button, cornerRadius), "button")
-			assert.Equal(t, ofButton, valueOn(t, d, submit, cornerRadius), "submit")
+			assert.Equal(t, ofField, drawnCorner(field), "input")
+			assert.Equal(t, ofField, drawnCorner(area), "textarea")
+			assert.Equal(t, ofField, drawnCorner(choice), "select")
+			assert.Equal(t, ofButton, drawnCorner(button), "button")
+			assert.Equal(t, ofButton, drawnCorner(submit), "submit")
 		})
 	}
 }
@@ -113,9 +126,9 @@ func TestAStyledCheckboxKeepsItsLook(t *testing.T) {
 	check, radio := html.Input(ui.Type("checkbox")), html.Input(ui.Type("radio"))
 	laidOut(d, check, radio)
 
-	assert.Equal(t, "2px", valueOn(t, d, check, cornerRadius))
+	assert.Equal(t, "2px", drawnCorner(check))
 	assert.Equal(t, "1px", valueOn(t, d, check, "border-top-width"))
-	assert.Equal(t, "50%", valueOn(t, d, radio, cornerRadius))
+	assert.Equal(t, "50%", drawnCorner(radio))
 }
 
 // The look goes and comes back with the rule, the class or the declaration that took it.
@@ -127,7 +140,7 @@ func TestAControlsLookFollowsTheStyleThatTookIt(t *testing.T) {
 	radius := func() string {
 		w.RunFrames(2)
 
-		return valueOn(t, d, field, cornerRadius)
+		return drawnCorner(field)
 	}
 	require.Equal(t, "2px", radius())
 
@@ -156,7 +169,7 @@ func TestABaseStyleLeavesAControlItsLook(t *testing.T) {
 	field := html.Input(ui.BaseStyle(base))
 	laidOut(d, field)
 
-	assert.Equal(t, "2px", valueOn(t, d, field, cornerRadius))
+	assert.Equal(t, "2px", drawnCorner(field))
 	assert.Equal(t, "#eeeeee", valueOn(t, d, field, "background-color"))
 }
 
@@ -176,7 +189,7 @@ func TestASelectOfAppearanceMenulistButtonLosesItsRoundCornersAsInChrome(t *test
 		found := map[string]string{}
 		for name, control := range controls {
 			laidOut(d, control)
-			found[name] = valueOn(t, d, control, cornerRadius)
+			found[name] = drawnCorner(control)
 		}
 		assert.Equal(t, "20px", valueOn(t, d, controls["select"], "padding-right"), "it keeps the room of its arrow")
 
@@ -190,4 +203,47 @@ func TestASelectOfAppearanceMenulistButtonLosesItsRoundCornersAsInChrome(t *test
 
 	want["select"] = "0px"
 	assert.Equal(t, want, corners("menulist-button"))
+}
+
+// Chrome paints the round corners of a control's own frame apart from its style, and answers 0px.
+// What a page copies back from there leaves the control as Chrome draws it then: square.
+func TestTheCornersOfAControlsOwnFrameAreNoneOfItsStyle(t *testing.T) {
+	d := usual.Document(css.CSS(".round { border-radius: 5px }"))
+	controls := []*ui.Node{
+		html.Input(), html.Input(ui.Type("search")), html.Textarea(), html.Select(), html.Button(ui.Text("OK")),
+		html.Input(ui.Type("submit")), html.Input(ui.Type("reset")), html.Input(ui.Type("button")),
+	}
+	laidOut(d, controls...)
+
+	for _, control := range controls {
+		kind, _ := control.Attr("type")
+		t.Run(control.TagName()+" "+kind, func(t *testing.T) {
+			drawn := drawnCorner(control)
+			require.NotEqual(t, "0px", drawn)
+
+			for _, name := range []string{cornerRadius, "border-start-end-radius", "border-radius"} {
+				assert.Equal(t, "0px", valueOn(t, d, control, name), name)
+			}
+
+			control.AddClass("round")
+			d.Layout(geom.V2(600, 400))
+			assert.Equal(t, "5px", valueOn(t, d, control, cornerRadius), "the page's own")
+			control.RemoveClass("round")
+
+			css.SetStyle(control, cornerRadius+": "+valueOn(t, d, control, cornerRadius))
+			d.Layout(geom.V2(600, 400))
+			assert.Equal(t, "0px", drawnCorner(control), "copied back")
+		})
+	}
+}
+
+func TestTheCornersOfABaseStyleAreToldAsTheyAre(t *testing.T) {
+	d := usual.Document()
+	field := html.Input(ui.BaseStyle(style.New(style.BorderRadius(style.Px(7)))))
+	check, radio := html.Input(ui.Type("checkbox")), html.Input(ui.Type("radio"))
+	laidOut(d, field, check, radio)
+
+	assert.Equal(t, "7px", valueOn(t, d, field, cornerRadius))
+	assert.Equal(t, "2px", valueOn(t, d, check, cornerRadius), "drawn from its style whatever the page sets")
+	assert.Equal(t, "50%", valueOn(t, d, radio, cornerRadius))
 }

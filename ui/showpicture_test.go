@@ -158,8 +158,8 @@ func TestAPictureTakesNoFocusAndPassesItsClickOn(t *testing.T) {
 }
 
 func TestShowPictureReadsBackAndHidesWhatIsInside(t *testing.T) {
-	assert.Equal(t, html.Img().Behaviour(), neutralPicture().Behaviour())
-	assert.Equal(t, "picture", neutralPicture().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Img()), ui.BehaviourOf(neutralPicture()))
+	assert.Equal(t, "picture", ui.BehaviourOf(neutralPicture()).String())
 
 	block := html.Div(ui.Text("a block"))
 	floated := html.Div(css.Style("float: left"), ui.Text("a float"))
@@ -207,7 +207,7 @@ func TestAnImgGivenAnotherBehaviourShowsNoPicture(t *testing.T) {
 	pressed := html.Img(ui.Press(), ui.Attr("src", "wall.png"), css.Style("width: 30px; height: 30px"))
 	l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(bare), html.Div(pressed))
 
-	assert.Equal(t, html.Button().Behaviour(), pressed.Behaviour())
+	assert.Equal(t, ui.BehaviourOf(html.Button()), ui.BehaviourOf(pressed))
 	assert.Equal(t, geom.V2(0, 0), pictureSize(bare), "no picture gives it a size")
 
 	l.doc.Focus(pressed)
@@ -243,7 +243,7 @@ func TestNoAttributeTakesAnImgsPictureFromIt(t *testing.T) {
 			n := html.Img(ui.Attr("src", "wall.png"), ui.Attr(name, value))
 			liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(n))
 
-			assert.Equal(t, html.Img().Behaviour(), n.Behaviour())
+			assert.Equal(t, ui.BehaviourOf(html.Img()), ui.BehaviourOf(n))
 			assert.Equal(t, geom.V2(40, 20), pictureSize(n))
 		})
 	}

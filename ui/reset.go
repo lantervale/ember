@@ -16,7 +16,7 @@ import (
 // isn't one. An input of type reset presses and empties nothing: in HTML
 // it resets its form, which ui does not do.
 func (d *Document) resetField(n *Node) *Node {
-	if n == nil || n.IsText() || n.Tag() == dom.Input || !presses(n) {
+	if n == nil || n.IsText() || dom.TagOf(n) == dom.Input || !presses(n) {
 		return nil
 	}
 	if t, _ := n.Attr("type"); t != typeReset {

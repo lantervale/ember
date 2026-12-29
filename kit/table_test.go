@@ -31,7 +31,7 @@ func TestATableSelectsSortsAndActivatesRows(t *testing.T) {
 	grid := kit.TableGrid(table)
 	changes, submits := watch[ui.Changed](s), watch[ui.Submitted](s)
 
-	assert.Equal(t, "kit-right", kit.CellOf(walls, 1).Classes()[0], "a column's alignment reaches its cells")
+	assert.True(t, kit.CellOf(walls, 1).HasClass("kit-right"), "a column's alignment reaches its cells")
 	assert.GreaterOrEqual(t, s.doc.BorderBox(kit.CellOf(walls, 1)).W, float32(70))
 
 	s.click(walls)

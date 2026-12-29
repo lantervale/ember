@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -14,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/dom"
+	engine "github.com/lantervale/ember/internal/dom"
 )
 
 // forApps are the names an app's developer is shown first. Each other one says it is not for
@@ -28,6 +30,23 @@ var forPages = []string{ //nolint:gochecknoglobals // the guarded list
 	"KindInstruction", "KindOf", "KindText",
 	"LastChild", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
 	"RefOf", "RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS", "SetFormOf", "SetRef", "ShadowOf", "SlotOf",
+}
+
+// methods are what a node shows after its dot: what an app needs, and no more (decision 0322).
+var methods = []string{ //nolint:gochecknoglobals // the guarded list
+	"AddClass", "Append", "Apply", "Attr", "ByID", "Children", "Descendants", "HasClass", "ID", "InsertBefore",
+	"IsText", "Parent", "Remove", "RemoveAttr", "RemoveClass", "SetAttr", "SetText", "TagName", "Text",
+}
+
+func TestANodeHasTheMethodsAnAppNeeds(t *testing.T) {
+	node := reflect.TypeFor[*dom.Node]()
+
+	var found []string
+	for i := range node.NumMethod() {
+		found = append(found, node.Method(i).Name)
+	}
+
+	assert.ElementsMatch(t, methods, found)
 }
 
 func TestEachNameSaysWhomItIsFor(t *testing.T) {
@@ -89,8 +108,8 @@ func documented(t *testing.T) map[string]string {
 
 func TestAnElementIsMadeByItsName(t *testing.T) {
 	div := dom.NewElement("div")
-	assert.Equal(t, dom.NewElementNS(htmlSpace, "div").Tag(), div.Tag())
-	assert.Equal(t, div.Tag(), dom.NewElement("DIV").Tag(), "in any case")
+	assert.Equal(t, engine.TagOf(dom.NewElementNS(htmlSpace, "div")), engine.TagOf(div))
+	assert.Equal(t, engine.TagOf(div), engine.TagOf(dom.NewElement("DIV")), "in any case")
 
 	assert.Equal(t, htmlSpace, dom.NamespaceOf(div))
 

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -91,8 +92,8 @@ func TestTheStyleAttributeReadsBackItsTextAlone(t *testing.T) {
 	doc := styledPage(item)
 	computed, _ := css.ComputedValue(doc, item, "width")
 
-	assert.Equal(t, "width: 30px", item.Style())
-	assert.Empty(t, bare.Style())
+	assert.Equal(t, "width: 30px", dom.StyleText(item))
+	assert.Empty(t, dom.StyleText(bare))
 	assert.Equal(t, "40px", computed)
 }
 

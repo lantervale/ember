@@ -63,8 +63,9 @@ func ClassesOf(n *Node) []Class { return n.classes }
 // IDHash is NameHash of n's id, 0 without one.
 func IDHash(n *Node) uint32 { return n.idHash }
 
-// Attrs are n's attributes but its id, class and style, which ID, Classes and Style give.
-func (n *Node) Attrs() []Attr {
+// OtherAttrs are n's attributes but its id, class and style, which ID, ClassNames and StyleText
+// give.
+func OtherAttrs(n *Node) []Attr {
 	var attrs []Attr
 	for _, a := range n.attrs {
 		switch a.Name {
@@ -129,10 +130,11 @@ func (n *Node) plain(name string) string {
 
 func (n *Node) ID() string { return n.plain(idAttr) }
 
-func (n *Node) Style() string { return n.plain(styleAttr) }
+// StyleText is the text of n's style attribute, "" without one.
+func StyleText(n *Node) string { return n.plain(styleAttr) }
 
-// Classes is n's classes, in a slice of the caller's own.
-func (n *Node) Classes() []string {
+// ClassNames is n's classes, in a slice of the caller's own.
+func ClassNames(n *Node) []string {
 	if len(n.classes) == 0 {
 		return nil
 	}
@@ -257,17 +259,6 @@ func (n *Node) removeAttrAt(i int) {
 	}
 }
 
-// SetID gives n an id, or takes the one it has away for "".
-func (n *Node) SetID(id string) {
-	if id == "" {
-		RemoveAttrNS(n, "", idAttr)
-
-		return
-	}
-
-	n.setID(id)
-}
-
 func (n *Node) setID(id string) {
 	was := n.ID()
 	if !n.write(idAttr, id) {
@@ -327,7 +318,7 @@ func (n *Node) RemoveClass(c string) {
 
 // classesChanged writes the class attribute as its classes are now, c added or taken away.
 func (n *Node) classesChanged(c string) {
-	n.write(classAttr, strings.Join(n.Classes(), " "))
+	n.write(classAttr, strings.Join(ClassNames(n), " "))
 	n.changed("."+c, ClassChanged)
 	n.mark(DirtyStyle | DirtyTree)
 }

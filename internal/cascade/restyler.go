@@ -159,6 +159,8 @@ type restyler struct {
 	// browser reads style attributes as a browser does
 	// (Transitions.BrowserSheets).
 	browser bool
+	// exactNames is of the page of an XML document (Transitions.ExactNames).
+	exactNames bool
 	// shown, when set, is a text node's text as layout shows it, which
 	// its first letter is taken from (Transitions.ShowText).
 	shown func(text *dom.Node) string
@@ -263,7 +265,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	if r.env == nil {
 		r.env = &measures{}
 	}
-	r.env.root, r.env.browser = root, r.browser
+	r.env.root, r.env.browser, r.env.exactNames = root, r.browser, r.exactNames
 	if stale {
 		r.env.used, r.env.prefersRead, r.env.titleBarRead, r.env.inactiveRead = 0, false, false, false
 		r.env.mediaRead, r.env.safeRead = false, false
@@ -482,7 +484,7 @@ func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) boo
 // the sheets read.
 func reopened(n *dom.Node, moved dom.State, tree bool, changed []string) bool {
 	opened := moved&dom.Open != 0 || tree && slices.Contains(changed, "[open")
-	return opened && n.Behaviour() == dom.Disclosure
+	return opened && dom.BehaviourOf(n) == dom.Disclosure
 }
 
 // unstyled reports whether n, of pipeline data, whose states moved, needs
@@ -812,7 +814,7 @@ func inheritSelection(c, parent *computed.Computed) {
 // same attribute on many elements, and restyles them many times. The
 // warnings are the element's each time.
 func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
-	src := n.Style()
+	src := dom.StyleText(n)
 	if src == "" {
 		return nil
 	}
@@ -910,7 +912,7 @@ func (r *restyler) ownLook(x *ctx, n *dom.Node, casc cascaded, inline []rules.De
 // cascade again with the rules of :-ember-base-select taken in.
 func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
 	parent *computed.Computed) cascaded {
-	if n.Tag() != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
+	if dom.TagOf(n) != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
 		return casc
 	}
 

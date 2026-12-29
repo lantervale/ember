@@ -262,7 +262,7 @@ func TestAStaticFrameRestylesWithoutAllocating(t *testing.T) {
 	sheets := []*Sheet{sheet(t, ".x { color: #f00; } .y { margin: 4px; }")}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 	if allocs := testing.AllocsPerRun(100, func() { tr.Compute(root, sheets) }); allocs != 0 {
 		t.Errorf("a static frame allocates %v times", allocs)
 	}
@@ -308,7 +308,7 @@ func TestAPaintOnlyChangeLeavesLayoutClean(t *testing.T) {
 			".item:focus { padding: 4px; }")}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 
 	dom.SetState(item, dom.Hover, true)
 	tr.Compute(root, sheets)
@@ -327,7 +327,7 @@ func TestAPaintOnlyChangeLeavesLayoutClean(t *testing.T) {
 	if dom.Data(item).Dirty&dom.DirtyLayout == 0 || dom.Data(root).Dirty&dom.DirtyDescendant == 0 {
 		t.Error("a focus that pads doesn't flag layout on its path")
 	}
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 	item.Append(dom.NewText("x"))
 	item.Children()[0].SetText("y")
 	tr.Compute(root, sheets)

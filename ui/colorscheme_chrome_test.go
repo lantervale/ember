@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -102,7 +103,7 @@ func chromeColour(t *testing.T, s string) [4]int {
 // styles come.
 func elementsOf(doc *ui.Document) []*ui.Node {
 	out := []*ui.Node{doc.HTML(), doc.Body()}
-	doc.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(doc.Body(), func(n *ui.Node) bool {
 		if n != doc.Body() && !n.IsText() {
 			out = append(out, n)
 		}
@@ -191,7 +192,7 @@ func TestChromeColoursABrowsersControlsInTheirScheme(t *testing.T) {
 				inks := ui.ShownInks(n)
 				for k, p := range props {
 					if got, want := emberColour(inks[k]), chromeColour(t, styles[i][p]); got != want {
-						t.Errorf("%s %s: %v, Chrome %v", n.Tag(), p, got, want)
+						t.Errorf("%s %s: %v, Chrome %v", dom.TagOf(n), p, got, want)
 					}
 				}
 			}

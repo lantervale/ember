@@ -68,6 +68,7 @@ type Transitions struct {
 	overlay  bool
 	viewport bool
 	browser  bool
+	exact    bool
 	shown    func(text *dom.Node) string
 	// media is what @media rules are answered for, off the rules of each
 	// sheet they leave out, and ranks the sheets' cascade layers.
@@ -202,6 +203,13 @@ func (t *Transitions) ScrollingViewport() {
 func (t *Transitions) BrowserSheets() {
 	t.touch()
 	t.browser = true
+}
+
+// ExactNames has attr() look for a name as written on every element, those of HTML too, as in
+// an XML document. Set it before the first Compute.
+func (t *Transitions) ExactNames() {
+	t.touch()
+	t.exact = true
 }
 
 // StartFrom has the cascade read sheet at the default's rank, under every set
@@ -481,6 +489,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		overlay:       t.overlay,
 		viewport:      t.viewport,
 		browser:       t.browser,
+		exactNames:    t.exact,
 		shown:         t.shown,
 		env:           &t.env,
 		cache:         &t.cache,

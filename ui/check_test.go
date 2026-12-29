@@ -203,8 +203,8 @@ func TestAButtonGivenCheckSubmitsNoForm(t *testing.T) {
 }
 
 func TestCheckReadsBackAndTheLastBehaviourHolds(t *testing.T) {
-	assert.Equal(t, checkbox().Behaviour(), neutralChecker().Behaviour())
-	assert.Equal(t, "check", neutralChecker().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(checkbox()), ui.BehaviourOf(neutralChecker()))
+	assert.Equal(t, "check", ui.BehaviourOf(neutralChecker()).String())
 
 	pressing := checkbox(ui.Press(), css.Style("width: 20px; height: 20px"))
 	l := liveDoc(t, pressing)

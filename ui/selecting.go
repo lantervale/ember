@@ -451,7 +451,7 @@ func (d *Document) stepLine(cur piece, down bool) Position {
 	var best, other piece
 	found, passed, hasOther := false, false, false
 	order, bestAt, otherAt := 0, 0, 0
-	d.pieces(geom.Vec2{}, nil, func(p piece) {
+	d.pieces(geom.Vec2{}, nil, false, func(p piece) {
 		order++
 		if p.b == cur.b && p.k == cur.k {
 			passed = true
@@ -501,7 +501,7 @@ func (d *Document) stepLine(cur piece, down bool) Position {
 // lineEdge is the start of cur's line, or its end.
 func (d *Document) lineEdge(cur piece, end bool) Position {
 	best := cur
-	d.pieces(geom.V2(cur.x, cur.r.Y), nil, func(p piece) {
+	d.pieces(geom.V2(cur.x, cur.r.Y), nil, false, func(p piece) {
 		if abs(p.r.Y-cur.r.Y) > 0.5 || container(p.b) != container(cur.b) {
 			return
 		}

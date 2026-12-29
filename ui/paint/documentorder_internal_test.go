@@ -48,7 +48,7 @@ func TestTheBoxesOfALineAreDrawnInTheOrderOfTheDocument(t *testing.T) {
 	made := func(name string, edit func(s *computed.Computed), held ...*box.Box) *box.Box {
 		b := el(0, 0, 50, 50, edit, held...)
 		b.Node = dom.NewElement(dom.Div)
-		b.Node.SetID(name)
+		b.Node.SetAttr("id", name)
 		for _, h := range held {
 			b.Node.Append(h.Node)
 		}

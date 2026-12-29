@@ -58,7 +58,7 @@ func (d *Document) SelectionHTML() string {
 			}
 		}
 	}
-	if (last == nil || last.Tag() != dom.Br) && d.paragraphBreakBefore(end) {
+	if (last == nil || dom.TagOf(last) != dom.Br) && d.paragraphBreakBefore(end) {
 		s.newline()
 	}
 	return s.out.String()
@@ -171,7 +171,7 @@ func (s *serializer) startTag(n *Node) {
 }
 
 func (s *serializer) endTag(n *Node) {
-	if s.dry || n.IsText() || n.Tag().Void() {
+	if s.dry || n.IsText() || dom.TagOf(n).Void() {
 		return
 	}
 	s.out.WriteString("</" + n.TagName() + ">")
@@ -193,7 +193,7 @@ func (s *serializer) wrap(e *Node, st string) {
 	written := s.out.String()
 	s.out.Reset()
 	s.out.WriteString(open.String() + written)
-	if !e.Tag().Void() {
+	if !dom.TagOf(e).Void() {
 		s.out.WriteString("</" + e.TagName() + ">")
 	}
 }
@@ -207,10 +207,10 @@ func (s *serializer) openTag(out *strings.Builder, e *Node, st string) {
 	if id := e.ID(); id != "" {
 		write("id", id)
 	}
-	if c := e.Classes(); len(c) > 0 {
+	if c := dom.ClassNames(e); len(c) > 0 {
 		write("class", strings.Join(c, " "))
 	}
-	for _, a := range e.Attrs() {
+	for _, a := range dom.OtherAttrs(e) {
 		write(a.Name, a.Value)
 	}
 	if st != "" {
@@ -306,7 +306,7 @@ func (d *Document) enclosingBlock(n *Node) *Node {
 func (d *Document) wrapAncestor(common *Node, start, end Position) *Node {
 	var special *Node
 	if b := d.enclosingBlock(common); b != nil {
-		switch b.Tag() { //nolint:exhaustive // the blocks a paste keeps
+		switch dom.TagOf(b) { //nolint:exhaustive // the blocks a paste keeps
 		case dom.Tbody, dom.Tr:
 			special = closest(dom.ParentOf(b), dom.Table)
 		case dom.Ol, dom.Ul, dom.Pre, dom.Table, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
@@ -316,7 +316,7 @@ func (d *Document) wrapAncestor(common *Node, start, end Position) *Node {
 	if li := closest(start.Node, dom.Li); li != nil {
 		if first, last, ok := d.textIn(li); ok && first == start && last == end {
 			for a := dom.ParentOf(li); a != nil; a = dom.ParentOf(a) {
-				if t := a.Tag(); t == dom.Ul || t == dom.Ol {
+				if t := dom.TagOf(a); t == dom.Ul || t == dom.Ol {
 					special = a
 					break
 				}
@@ -346,7 +346,7 @@ func (d *Document) wrapAncestor(common *Node, start, end Position) *Node {
 // presentational reports an element of bold, italic, underline or
 // strike-through.
 func presentational(e *Node) bool {
-	switch e.Tag() { //nolint:exhaustive // the presentational elements
+	switch dom.TagOf(e) { //nolint:exhaustive // the presentational elements
 	case dom.U, dom.S, dom.I, dom.Em, dom.B, dom.Strong:
 		return true
 	}
@@ -356,7 +356,7 @@ func presentational(e *Node) bool {
 // closest is n or the nearest element above it of tag t.
 func closest(n *Node, t dom.Tag) *Node {
 	for ; n != nil; n = dom.ParentOf(n) {
-		if n.Tag() == t {
+		if dom.TagOf(n) == t {
 			return n
 		}
 	}
@@ -417,7 +417,7 @@ func (d *Document) paragraphBreakBefore(p Position) bool {
 // brBetween reports a br laid out between the text nodes a and b.
 func (d *Document) brBetween(a, b *Node) bool {
 	for n := nextNode(a); n != nil && n != b; n = nextNode(n) {
-		if n.Tag() == dom.Br {
+		if dom.TagOf(n) == dom.Br {
 			return true
 		}
 	}

@@ -63,19 +63,23 @@ func page(e element) *ui.Document {
 // logEvents prints what the player does with each element under root,
 // through its callbacks.
 func logEvents(root *ui.Node) {
-	root.Walk(func(n *ui.Node) bool {
-		ui.On(n, ui.EventClick, func(e ui.Event) { log.Printf("clicked %s %q", e.Node.Tag(), e.Node.Text()) })
-		ui.On(n, ui.EventInput, func(e ui.Event) { log.Printf("edited %s", e.Node.Tag()) })
-		ui.On(n, ui.EventChange, func(e ui.Event) { log.Printf("changed %s", e.Node.Tag()) })
-		ui.On(n, ui.EventToggle, func(e ui.Event) { log.Printf("toggled %s", e.Node.Tag()) })
-		ui.On(n, ui.EventClose, func(e ui.Event) { log.Printf("closed %s %q", e.Node.Tag(), e.Value) })
-		ui.On(
-			n,
-			ui.EventSort,
-			func(e ui.Event) { log.Printf("sorted column %d, descending %v", e.Column, e.Descending) },
-		)
-		return true
-	})
+	logEventsOf(root)
+	for n := range root.Descendants() {
+		logEventsOf(n)
+	}
+}
+
+func logEventsOf(n *ui.Node) {
+	ui.On(n, ui.EventClick, func(e ui.Event) { log.Printf("clicked %s %q", e.Node.TagName(), e.Node.Text()) })
+	ui.On(n, ui.EventInput, func(e ui.Event) { log.Printf("edited %s", e.Node.TagName()) })
+	ui.On(n, ui.EventChange, func(e ui.Event) { log.Printf("changed %s", e.Node.TagName()) })
+	ui.On(n, ui.EventToggle, func(e ui.Event) { log.Printf("toggled %s", e.Node.TagName()) })
+	ui.On(n, ui.EventClose, func(e ui.Event) { log.Printf("closed %s %q", e.Node.TagName(), e.Value) })
+	ui.On(
+		n,
+		ui.EventSort,
+		func(e ui.Event) { log.Printf("sorted column %d, descending %v", e.Column, e.Descending) },
+	)
 }
 
 func names() []string {

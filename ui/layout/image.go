@@ -28,7 +28,7 @@ const noRatio = -1
 func pictured(e *dom.Node) bool {
 	_, replaced := dom.ContentPicture(e)
 
-	return e.Behaviour() == dom.ShowsPicture || e.Tag() == dom.Svg || replaced
+	return dom.BehaviourOf(e) == dom.ShowsPicture || dom.TagOf(e) == dom.Svg || replaced
 }
 
 // buildImage makes an img a replaced box, sized by its picture. One whose picture
@@ -49,7 +49,7 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	if images == nil {
 		return size{}, box.Intrinsic{}, false
 	}
-	if e.Behaviour() == dom.ShowsPicture && dom.AutoSizes(e) {
+	if dom.BehaviourOf(e) == dom.ShowsPicture && dom.AutoSizes(e) {
 		return size{defaultWidth, defaultHeight}, box.Intrinsic{Width: defaultWidth, Height: defaultHeight}, true
 	}
 	src, ok := dom.Picture(e)
@@ -120,7 +120,7 @@ func asStored(images box.Images, src string, st *computed.Computed) bool {
 // while it has no picture, loading or broken, as Chrome's sheet gives them (aspect-ratio:
 // auto w / h): 0 for an element of another kind, or but two numbers above 0.
 func attributeRatio(e *dom.Node) float32 {
-	if e.Tag() != dom.Img {
+	if dom.TagOf(e) != dom.Img {
 		return 0
 	}
 	w, h := attrNumber(e, "width"), attrNumber(e, "height")
@@ -271,7 +271,7 @@ func (n *node) fills() bool { return n.sized && fillsRoom(n.shape) }
 
 // isSvg reports an svg element, which Chrome lets get narrower than its picture in a row that is
 // too short, unlike an img.
-func (n *node) isSvg() bool { return n.box.Node != nil && n.box.Node.Tag() == dom.Svg }
+func (n *node) isSvg() bool { return n.box.Node != nil && dom.TagOf(n.box.Node) == dom.Svg }
 
 // framed reports a replaced box of no natural size whose proportions are its
 // aspect-ratio's: they hold between the boxes box-sizing names.

@@ -22,7 +22,7 @@ func (x *ctx) Attribute(name string) (string, bool) {
 	x.env.apartRead = true
 	x.late.unshared = true
 
-	return attributeNamed(x.node, name)
+	return x.attributeNamed(name)
 }
 
 // SiblingPlace is rules.Element's: the element's place among its parent's

@@ -158,8 +158,8 @@ func TestContentReadsAttributesAndPictures(t *testing.T) {
 	}
 	kids := g.Children()
 	src, _ := kids[1].Attr("src")
-	if kids[0].Text() != " (/there)" || kids[1].Tag() != dom.Img || src != "pic.png" || kids[2].Text() != "!" {
-		t.Errorf("content: %q, %s src %q, %q", kids[0].Text(), kids[1].Tag(), src, kids[2].Text())
+	if kids[0].Text() != " (/there)" || dom.TagOf(kids[1]) != dom.Img || src != "pic.png" || kids[2].Text() != "!" {
+		t.Errorf("content: %q, %s src %q, %q", kids[0].Text(), dom.TagOf(kids[1]), src, kids[2].Text())
 	}
 	a.SetAttr("href", "/else")
 	Compute(root, []*Sheet{s})

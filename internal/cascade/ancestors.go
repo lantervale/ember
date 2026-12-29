@@ -52,7 +52,7 @@ func (a *ancestors) push(n *dom.Node) {
 	a.nodes = append(a.nodes, a.top)
 	a.top = n
 	name := n.TagName()
-	if n.Tag() == dom.Unknown {
+	if dom.TagOf(n) == dom.Unknown {
 		name = selectors.ASCIILower(name) // as a selector's Type gives it
 	}
 	a.add(dom.NameHash('t', name))

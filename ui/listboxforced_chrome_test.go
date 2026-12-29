@@ -87,7 +87,7 @@ func forcedListBox(t *testing.T, scheme string) {
 		ours[k] = emberColour(ui.ShownInks(n)[p])
 	}
 	for i, n := range nodes {
-		if _, on := n.Attr("selected"); n.Tag() != dom.Option || !on {
+		if _, on := n.Attr("selected"); dom.TagOf(n) != dom.Option || !on {
 			continue
 		}
 		inks := ui.ShownInks(n)

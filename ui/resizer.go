@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/platform"
@@ -81,7 +82,7 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 // page's script reads it as Chrome writes it; typed where no language writes the
 // attribute.
 func (d *Document) writeSize(n *Node, name string, pixels float32, typed func(style.Size) style.Declaration) {
-	text, written := styletext.Current().Redeclared(n.Style(), name, px(pixels))
+	text, written := styletext.Current().Redeclared(dom.StyleText(n), name, px(pixels))
 	if written {
 		d.writeAttribute(n, "style", text)
 		return

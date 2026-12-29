@@ -153,7 +153,7 @@ func (a Attribute) compares(e *dom.Node, value string) bool {
 
 func (a Attribute) ignoresCaseOn(e *dom.Node) bool {
 	if a.letterCase == CaseByName {
-		return a.caseless && !e.ExactNames()
+		return a.caseless && dom.OfHTML(e)
 	}
 
 	return a.letterCase == CaseInsensitive

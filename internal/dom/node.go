@@ -56,28 +56,8 @@ func NewElement(tag Tag) *Node {
 	return n
 }
 
-// ExactNames reports whether the case of the element's attributes' names
-// counts: attr() in a style looks for the name as written, where on an
-// HTML element it looks for the lowercase one. It does on an element that
-// is not HTML (NewElementNS) and on every element of an XML document, as
-// the program says (SetExactNames).
-func (n *Node) ExactNames() bool { return n.is != inHTML }
-
-// SetExactNames says whether the case of the attributes' names of an element
-// of HTML counts (ExactNames); attr() may then answer otherwise, so the style
-// is marked. On an element that is not HTML it always does.
-func (n *Node) SetExactNames(exact bool) {
-	is := inHTML
-	if exact {
-		is = inXHTML
-	}
-	if n.is > inXHTML || n.is == is {
-		return
-	}
-
-	n.is = is
-	n.mark(DirtyStyle)
-}
+// OfHTML reports an element of HTML. An svg is of SVG.
+func OfHTML(n *Node) bool { return IsElement(n) && n.is == inHTML }
 
 // NewNamedElement is an element of a tag ui has none for, as a page's
 // unknown or custom element: of tag Unknown, carrying name in lower
@@ -116,8 +96,10 @@ func NewText(s string) *Node {
 	return &Node{tag: TextTag, text: s, pipe: Pipeline{Dirty: DirtyStyle}}
 }
 
-func (n *Node) Tag() Tag     { return n.tag }
 func (n *Node) IsText() bool { return n.tag == TextTag }
+
+// TagOf is the tag ui knows an element by, TextTag for a text.
+func TagOf(n *Node) Tag { return n.tag }
 
 func StateOf(n *Node) State   { return n.state }
 func (n *Node) Parent() *Node { return n.parent }
@@ -181,7 +163,7 @@ func (n *Node) Text() string {
 		return n.text
 	}
 	var b strings.Builder
-	n.Walk(func(d *Node) bool {
+	Walk(n, func(d *Node) bool {
 		if d.tag == TextTag {
 			b.WriteString(d.text)
 		}
@@ -193,7 +175,7 @@ func (n *Node) Text() string {
 // ListBox reports a select shown as a listbox, its options rows of the
 // page: one with multiple or a size above 1.
 func ListBox(n *Node) bool {
-	if n == nil || n.Behaviour() != Choice {
+	if n == nil || BehaviourOf(n) != Choice {
 		return false
 	}
 	_, multiple := n.Attr("multiple")
@@ -244,8 +226,8 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 	visit = func(d *Node) {
 		for c := range ChildrenOf(d) {
 			switch {
-			case c.Behaviour() == Choice:
-			case c.Behaviour() == Offered:
+			case BehaviourOf(c) == Choice:
+			case BehaviourOf(c) == Offered:
 				fn(c, group)
 			case c.tag == Optgroup && group == nil:
 				group = c
@@ -262,12 +244,12 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 
 // Walk visits n and its descendants depth first, in document order,
 // skipping a node's subtree when fn returns false.
-func (n *Node) Walk(fn func(*Node) bool) {
+func Walk(n *Node, fn func(*Node) bool) {
 	if !fn(n) {
 		return
 	}
 	for c := range ChildrenOf(n) {
-		c.Walk(fn)
+		Walk(c, fn)
 	}
 }
 

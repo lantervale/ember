@@ -46,6 +46,7 @@ A program that wants another look, or none, writes the second form and gives wha
 | `ui.FontFace(family, fsys, name)` | a font for the text, under the family name `font-family` and `style.FontFamily` take: TrueType, OpenType, WOFF or WOFF2. It draws every weight and style, a bold or an italic made up from it. An `@font-face` of the same family in a sheet wins over it. A missing file is a warning |
 | `ui.Images(fsys)` | where `url()` and an `img`'s `src` find pictures, by name, the last added first. It holds no rules: `ui.Images(crypt.Art)` when a game's art lives apart from its sheets |
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
+| `ui.ExactNames()` | for the page of an XML document: `attr()` in a style looks for an attribute's name as written, on elements of HTML too |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
 
 ### A style several elements share
@@ -287,6 +288,8 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `doc.BoxRects(n)` | an element's border box in parts, in the space of `doc.BorderBox(n)`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
 | `doc.BoxesOf(n)` | an element's four boxes, margin, border, padding and content (`ui.Boxes`), in the points of `BoxOf`; false as `BoxOf` |
 | `doc.ElementAt(at)` | the innermost element under a point in window points, as `elementFromPoint`: what a click there finds, through `pointer-events: none`; nil where no box takes the pointer. For a Document drawn in another's canvas, `host.PointerOn(canvas)` is the point to ask it |
+| `doc.ElementsAt(at)` | every element with a box under the point, front to back, as `elementsFromPoint`: the one `ElementAt` answers, then each that a click there would find with those before it gone. One that holds another is there only where it has a box there itself |
+| `doc.PositionAt(at)` | the place in a text nearest the point, as `caretPositionFromPoint`: a text node, or a text field, and the characters before it; false where the element there holds no text |
 
 | Styles, for tools | |
 |---|---|

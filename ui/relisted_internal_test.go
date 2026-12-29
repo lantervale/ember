@@ -226,7 +226,7 @@ func TestAChangeWalksThePageOnlyWhereAListMayMove(t *testing.T) {
 			page.Append(dom.FirstChild(dom.FirstChild(page)))
 		}},
 		"a tabindex":  {change: func(page *Node) { linkIn(page).SetAttr("tabindex", "1") }, walks: true},
-		"an id":       {change: func(page *Node) { page.SetID("field") }, walks: true},
+		"an id":       {change: func(page *Node) { page.SetAttr("id", "field") }, walks: true},
 		"a behaviour": {change: func(page *Node) { dom.SetBehaviour(page, dom.Press) }, walks: true},
 		"a behaviour beside a class": {change: func(page *Node) {
 			page.AddClass("c")
@@ -244,14 +244,14 @@ func TestAChangeWalksThePageOnlyWhereAListMayMove(t *testing.T) {
 		}, walks: true},
 		"a disabled fieldset": {change: func(page *Node) {
 			for n := range page.Descendants() {
-				if n.Tag() == dom.Fieldset {
+				if dom.TagOf(n) == dom.Fieldset {
 					n.RemoveAttr("disabled")
 				}
 			}
 		}, walks: true},
 		"the first legend taken out": {change: func(page *Node) {
 			for n := range page.Descendants() {
-				if n.Tag() == dom.Legend {
+				if dom.TagOf(n) == dom.Legend {
 					n.Remove()
 
 					return
@@ -278,7 +278,7 @@ func TestAChangeWalksThePageOnlyWhereAListMayMove(t *testing.T) {
 // linkIn is the first link in page.
 func linkIn(page *Node) *Node {
 	for n := range page.Descendants() {
-		if n.Tag() == dom.A {
+		if dom.TagOf(n) == dom.A {
 			return n
 		}
 	}

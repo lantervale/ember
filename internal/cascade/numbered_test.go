@@ -143,12 +143,12 @@ func copied(n *dom.Node) *dom.Node {
 	if n.IsText() {
 		return dom.NewText(n.Text())
 	}
-	made := dom.NewElement(n.Tag())
+	made := dom.NewElement(dom.TagOf(n))
 	for _, a := range dom.AttributesOf(n) {
 		made.SetAttr(a.Name, a.Value)
 	}
-	if n.Behaviour() != made.Behaviour() {
-		dom.SetBehaviour(made, n.Behaviour())
+	if dom.BehaviourOf(n) != dom.BehaviourOf(made) {
+		dom.SetBehaviour(made, dom.BehaviourOf(n))
 	}
 	for _, c := range n.Children() {
 		made.Append(copied(c))
@@ -161,12 +161,12 @@ func copied(n *dom.Node) *dom.Node {
 // generated boxes draw, a line each.
 func numbersOf(root *dom.Node) string {
 	var b strings.Builder
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		data := dom.Data(n)
 		if n.IsText() || data.Style == nil || data.Style.Display == computed.DisplayNone {
 			return false
 		}
-		b.WriteString(n.TagName() + " " + strings.Join(n.Classes(), "."))
+		b.WriteString(n.TagName() + " " + strings.Join(dom.ClassNames(n), "."))
 		if data.Style.ListItem && data.HasMarkerText() {
 			fmt.Fprintf(&b, " item %d %q", data.Ordinal(), data.MarkerText())
 		}

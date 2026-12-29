@@ -172,7 +172,7 @@ func asksRoot(c *selectors.Compound) bool {
 
 // may reports whether some selector of b can match e, by its bucket.
 func (b *buckets) may(e *dom.Node) bool {
-	if len(b.any) > 0 || len(b.byTag[e.Tag()]) > 0 {
+	if len(b.any) > 0 || len(b.byTag[dom.TagOf(e)]) > 0 {
 		return true
 	}
 	if named, foreign := dom.TagByName(e); foreign && len(b.byTag[named]) > 0 {
@@ -765,7 +765,7 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 			m.try(s, x.byClass[c.Hash], e, off)
 		}
 	}
-	m.try(s, x.byTag[e.Tag()], e, off)
+	m.try(s, x.byTag[dom.TagOf(e)], e, off)
 	if named, foreign := dom.TagByName(e); foreign {
 		m.try(s, x.byTag[named], e, off)
 	}

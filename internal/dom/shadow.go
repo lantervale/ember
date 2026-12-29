@@ -110,7 +110,7 @@ func slotIn(n *Node, name string) *Node {
 	return nil
 }
 
-func isSlot(n *Node) bool { return IsElement(n) && n.is <= inXHTML && n.TagName() == "slot" }
+func isSlot(n *Node) bool { return OfHTML(n) && n.TagName() == "slot" }
 
 // slotName is the name of a slot, "" for one without.
 func slotName(slot *Node) string {

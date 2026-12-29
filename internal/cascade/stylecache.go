@@ -242,7 +242,7 @@ func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []rules.Declaration) bo
 	if _, has := n.Attr("placeholder"); has {
 		return false
 	}
-	if tag := n.Tag(); tag == dom.Progress || tag == dom.Meter || tag == dom.Input {
+	if tag := dom.TagOf(n); tag == dom.Progress || tag == dom.Meter || tag == dom.Input {
 		return false
 	}
 	if closedSlot(n) || overlayOf(n) != "" || n.HasClass("truncate-start") {
@@ -287,8 +287,8 @@ func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []rules.Dec
 		return nil, false
 	}
 	x.cacheable = true
-	x.key = r.cache.keyOf(x.parent, n.Tag(), casc)
-	x.key.unusual = n.Tag() == dom.Unknown && showsMoreThanContents(n)
+	x.key = r.cache.keyOf(x.parent, dom.TagOf(n), casc)
+	x.key.unusual = dom.TagOf(n) == dom.Unknown && showsMoreThanContents(n)
 	e := r.cache.find(x.key, casc)
 	if e == nil {
 		return nil, false
@@ -313,7 +313,7 @@ func (r *restyler) cachedPseudo(x *ctx, n *dom.Node, casc cascaded, name string)
 		return nil, false
 	}
 	x.cacheable = true
-	x.key = r.cache.pseudoKeyOf(x.parent, n.Tag(), name, casc)
+	x.key = r.cache.pseudoKeyOf(x.parent, dom.TagOf(n), name, casc)
 	e := r.cache.find(x.key, casc)
 	if e == nil {
 		return nil, false

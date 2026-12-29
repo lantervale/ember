@@ -31,7 +31,7 @@ func tablistOf(n *Node) *Node {
 func tabsOf(list *Node) []*Node {
 	var out []*Node
 	for c := range dom.ChildrenOf(list) {
-		c.Walk(func(n *Node) bool {
+		dom.Walk(c, func(n *Node) bool {
 			if n.IsText() || roleOf(n) == roleTablist {
 				return false
 			}

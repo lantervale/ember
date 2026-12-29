@@ -19,7 +19,7 @@ func Styled(given ...style.Given) Arg {
 //
 // They and the text of the style attribute are one style: on a property both give,
 // the one written last wins, and writing the attribute writes all of its text again.
-// Node.Style reads back that text alone. style.RevertLayer, written last, gives a
+// The style attribute reads back that text alone. style.RevertLayer, written last, gives a
 // property back to the sheets. A value its property does not take is dropped, with a
 // warning of the Document.
 func SetStyled(n *Node, given ...style.Given) {

@@ -103,14 +103,12 @@ func shop() *ui.Document {
 func describe(doc *ui.Document, s selector.Selector) string {
 	var picked []string
 
-	doc.Body().Walk(func(n *ui.Node) bool {
+	for n := range doc.Body().Descendants() {
 		name, named := n.Attr("data-name")
 		if named && s.Matches(n) {
 			picked = append(picked, name)
 		}
-
-		return true
-	})
+	}
 
 	return fmt.Sprintf("%-34s %v  %s", s, s.Specificity(), strings.Join(picked, ", "))
 }

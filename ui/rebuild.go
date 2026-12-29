@@ -84,7 +84,7 @@ func (d *Document) listOpen() bool {
 		return true
 	}
 	for _, n := range d.controls {
-		if n.Behaviour() == dom.Choice && dom.StateOf(n)&dom.Open != 0 {
+		if dom.BehaviourOf(n) == dom.Choice && dom.StateOf(n)&dom.Open != 0 {
 			return true
 		}
 	}

@@ -139,8 +139,8 @@ func madeAgain(n *Node) *Node {
 		return dom.NewText(n.Text())
 	}
 
-	again := element(n.Tag())
-	for _, class := range n.Classes() {
+	again := element(dom.TagOf(n))
+	for _, class := range dom.ClassNames(n) {
 		again.AddClass(class)
 	}
 	for _, c := range n.Children() {
@@ -160,7 +160,8 @@ func samePlaces(t *testing.T, fresh *Document, want *Node, kept *Document, got *
 		return
 	}
 
-	sameRect(t, dom.BorderBoxOf(want), dom.BorderBoxOf(got), fmt.Sprintf("%s: %s %v", at, got.TagName(), got.Classes()))
+	where := fmt.Sprintf("%s: %s %v", at, got.TagName(), dom.ClassNames(got))
+	sameRect(t, dom.BorderBoxOf(want), dom.BorderBoxOf(got), where)
 	for i, c := range got.Children() {
 		samePlaces(t, fresh, want.Children()[i], kept, c, at)
 	}

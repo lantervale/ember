@@ -430,14 +430,13 @@ func walkEmber(c keyedControl, nodes []*ui.Node, page bool, keys string) string 
 	k.w = ember.New().AddEntities(k.win)
 	k.win.Input().SetMouse(geom.V2(630, 290))
 	k.w.RunFrames(3)
-	k.doc.Body().Walk(func(n *ui.Node) bool {
+	k.hear(k.doc.Body())
+	for n := range k.doc.Body().Descendants() {
 		k.hear(n)
 		if n.ID() == c.start {
 			k.doc.Focus(n)
 		}
-
-		return true
-	})
+	}
 	k.w.RunFrames(3)
 
 	var out []string
@@ -516,13 +515,11 @@ func (k *keyedEmber) state() string {
 	} else if y > 0 {
 		out = append(out, "scrolled")
 	}
-	k.doc.Body().Walk(func(n *ui.Node) bool {
+	for n := range k.doc.Body().Descendants() {
 		if n.ID() != "" {
 			out = append(out, k.stateOf(n, at)...)
 		}
-
-		return true
-	})
+	}
 	for _, heard := range slices.Sorted(maps.Keys(k.events)) {
 		out = append(out, fmt.Sprintf("%s %d", heard, k.events[heard]))
 	}

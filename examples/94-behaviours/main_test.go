@@ -191,7 +191,8 @@ func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 
 	s.key(input.KeyRight)
 	assert.Equal(t, "51", s.doc.Value(bar))
-	assert.Equal(t, "width: 51%", fill.Style())
+	width, _ := fill.Attr("style")
+	assert.Equal(t, "width: 51%", width)
 }
 
 // shown is a behaviour's page in a running World.

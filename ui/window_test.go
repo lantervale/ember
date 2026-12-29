@@ -165,7 +165,7 @@ func TestAClickKeepsWhatTheAttributeSaidLast(t *testing.T) {
 func TestAScriptThatWritesOnePropertyWritesTheOldPlaceAgain(t *testing.T) {
 	l, w := dragged(t, "left: 10px; top: 20px")
 
-	css.SetStyle(w, w.Style()+"; color: blue")
+	css.SetStyle(w, dom.StyleText(w)+"; color: blue")
 	l.frames(2)
 
 	assert.InDelta(t, 10, l.doc.BorderBox(w).X, 0.01)
@@ -181,7 +181,7 @@ func TestAnImportantAttributeWinsOverADrag(t *testing.T) {
 func TestADragLeavesTheStyleAttribute(t *testing.T) {
 	_, w := dragged(t, "color: red")
 
-	assert.Equal(t, "color: red", w.Style())
+	assert.Equal(t, "color: red", dom.StyleText(w))
 }
 
 func TestADragKeepsTheBarInTheWindow(t *testing.T) {

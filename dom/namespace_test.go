@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/dom"
+	engine "github.com/lantervale/ember/internal/dom"
 )
 
 const (
@@ -39,8 +40,9 @@ func TestANameOfHTMLIsAnElementOfItsOwnInAnotherNamespace(t *testing.T) {
 	button := dom.NewElementNS(htmlSpace, "button")
 	other := dom.NewElementNS(feedSpace, "button")
 
-	assert.NotEqual(t, button.Tag(), other.Tag())
-	assert.Equal(t, other.Tag(), dom.NewElementNS(htmlSpace, "BUTTON").Tag(), "in capitals, no script means a button")
+	assert.NotEqual(t, engine.TagOf(button), engine.TagOf(other))
+	capitals := dom.NewElementNS(htmlSpace, "BUTTON")
+	assert.Equal(t, engine.TagOf(other), engine.TagOf(capitals), "in capitals, no script means a button")
 }
 
 func TestAttributesAreReadAsTheyWereWritten(t *testing.T) {

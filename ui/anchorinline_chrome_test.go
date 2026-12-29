@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -192,7 +193,7 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 	}
 	place()
 	for _, page := range pages {
-		page.Walk(func(n *ui.Node) bool {
+		dom.Walk(page, func(n *ui.Node) bool {
 			if !n.IsText() && n.HasClass("list") {
 				d.ScrollBy(n, geom.V2(0, 30))
 			}

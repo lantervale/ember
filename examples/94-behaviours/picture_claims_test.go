@@ -29,7 +29,7 @@ func TestAnImgGivenPressPressesAndShowsNoPicture(t *testing.T) {
 
 	s.click(img)
 
-	assert.Equal(t, "press", img.Behaviour().String())
+	assert.Equal(t, "press", ui.BehaviourOf(img).String())
 	assert.Equal(t, 1, pressed.n)
 }
 
@@ -42,7 +42,7 @@ func TestAPictureOnePressesIsAnElementThatPressesWithThePictureInIt(t *testing.T
 	s.click(card)
 
 	assert.Equal(t, 1, pressed.n)
-	assert.Equal(t, "picture", picture.Behaviour().String())
+	assert.Equal(t, "picture", ui.BehaviourOf(picture).String())
 }
 
 func pictureStage(nodes ...*ui.Node) *stage {

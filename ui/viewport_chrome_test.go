@@ -115,8 +115,8 @@ func TestAScrolledViewportIsHitAsInChrome(t *testing.T) {
 		n := ui.HitAt(d, p)
 		require.NotNil(t, n, "%v: Chrome hits %s", p, want[i])
 		got := n.ID()
-		if got == "" && len(n.Classes()) > 0 {
-			got = n.Classes()[0]
+		if got == "" && len(dom.ClassNames(n)) > 0 {
+			got = dom.ClassNames(n)[0]
 		}
 		if got == "" {
 			got = map[bool]string{true: "HTML", false: "BODY"}[n == d.HTML()]

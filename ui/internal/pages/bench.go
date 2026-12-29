@@ -40,7 +40,7 @@ func bench(d *ui.Document, w, h int) {
 	var f Frames
 	f.First = Frame{NsPerOp: time.Since(start).Nanoseconds()}
 	f.Static = measure(func() { d.Layout(size) })
-	if b := first(d, func(n *ui.Node) bool { return n.Tag() == dom.Button }); b != nil {
+	if b := first(d, func(n *ui.Node) bool { return dom.TagOf(n) == dom.Button }); b != nil {
 		on := false
 		r := measure(func() {
 			on = !on
@@ -50,7 +50,7 @@ func bench(d *ui.Document, w, h int) {
 		f.Hover = &r
 	}
 	if in := first(d, func(n *ui.Node) bool {
-		return n.Tag() == dom.Textarea || n.Tag() == dom.Input &&
+		return dom.TagOf(n) == dom.Textarea || dom.TagOf(n) == dom.Input &&
 			isText(n)
 	}); in != nil {
 		text := []string{"a", "ab"}
@@ -80,7 +80,7 @@ func measure(frame func()) Frame {
 
 func first(d *ui.Document, match func(*ui.Node) bool) *ui.Node {
 	var found *ui.Node
-	d.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.Body(), func(n *ui.Node) bool {
 		if found == nil && !n.IsText() && match(n) {
 			found = n
 		}

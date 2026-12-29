@@ -11,22 +11,19 @@ const (
 	other = "urn:other"
 )
 
-func TestTheCaseOfNamesCountsOutsideHTML(t *testing.T) {
-	assert.False(t, NewElementNS(namespaceHTML, "div").ExactNames())
+func TestAnElementIsOfTheNamespaceItWasMadeIn(t *testing.T) {
+	assert.True(t, OfHTML(NewElement(Div)))
+	assert.True(t, OfHTML(NewNamedElement("mi")))
+	assert.True(t, OfHTML(NewElementNS(namespaceHTML, "div")))
+	assert.False(t, OfHTML(NewElement(Svg)))
+	assert.False(t, OfHTML(NewText("words")))
+
 	for _, space := range []string{namespaceSVG, namespaceMathML, feed, ""} {
 		n := NewElementNS(space, "div")
 
-		assert.True(t, n.ExactNames(), space)
-		n.SetExactNames(false)
-		assert.True(t, n.ExactNames(), space)
-		assert.Equal(t, space, NamespaceOf(n), "as before")
+		assert.False(t, OfHTML(n), space)
+		assert.Equal(t, space, NamespaceOf(n))
 	}
-
-	n := NewElement(Div)
-	n.SetExactNames(true)
-	assert.Equal(t, namespaceHTML, NamespaceOf(n), "in an XML document, still of HTML")
-	n.SetExactNames(false)
-	assert.False(t, n.ExactNames())
 }
 
 func TestAnAttributeWithANamespaceMarksItsElement(t *testing.T) {
