@@ -113,7 +113,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 func (r *restyler) annotationFirsts(k, block *dom.Node, line *computed.Computed, rem float32) {
 	var in *computed.Computed
 	if line != nil {
-		in = r.underLine(k.Parent(), k, line, rem)
+		in = r.underLine(dom.ParentOf(k), k, line, rem)
 	}
 	r.setLine(k, block, in)
 	r.backOf(k, dom.Data(k), nil)
@@ -230,7 +230,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 	}
 	var st *computed.Computed
 	if text != nil {
-		in := text.Parent()
+		in := dom.ParentOf(text)
 		parent := dom.Data(in).FirstLine()
 		if parent == nil {
 			parent = dom.Data(in).Style
@@ -244,7 +244,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		return
 	}
 	letter := r.textOf(text)[:end]
-	if dom.Data(text.Parent()).Style.WhiteSpace.Collapse() != computed.Preserve {
+	if dom.Data(dom.ParentOf(text)).Style.WhiteSpace.Collapse() != computed.Preserve {
 		letter = strings.TrimLeft(letter, " \t\n\r\f")
 	}
 	if st.InitialLetter.Size > 0 {
@@ -277,7 +277,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		dom.Data(text).SetLetter(g)
 		dom.Data(text).SetLetterEnd(end)
 		relayout(n)
-		if p := text.Parent(); p != nil {
+		if p := dom.ParentOf(text); p != nil {
 			relayout(p)
 		}
 	}
@@ -289,7 +289,7 @@ func (r *restyler) dropLetter(n *dom.Node, data *dom.Pipeline) {
 	if t := dom.Data(g).Letter(); t != nil && dom.Data(t).Letter() == g {
 		dom.Data(t).SetLetter(nil)
 		dom.Data(t).SetLetterEnd(0)
-		if p := t.Parent(); p != nil {
+		if p := dom.ParentOf(t); p != nil {
 			relayout(p)
 		}
 	}

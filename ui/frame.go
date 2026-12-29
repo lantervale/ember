@@ -237,10 +237,10 @@ func (d *Document) syncFrames() {
 // inDocument reports whether n is in a Document's tree, as an iframe moved
 // from one to another is.
 func inDocument(n *Node) bool {
-	for n.Parent() != nil {
-		n = n.Parent()
+	for dom.ParentOf(n) != nil {
+		n = dom.ParentOf(n)
 	}
-	return n.Tag() == dom.HTML && dom.Data(n).Root()
+	return dom.Data(n).Root()
 }
 
 // askedOf tells the Document around d, if any, that a Focus was given

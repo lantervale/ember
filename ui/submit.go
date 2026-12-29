@@ -20,7 +20,7 @@ func (d *Document) RequestSubmit(n *Node) {
 // submit runs the submission of form by submitter, nil for none.
 func (d *Document) submit(form, submitter *Node) {
 	var first *Node
-	d.html.Walk(func(c *Node) bool {
+	d.top().Walk(func(c *Node) bool {
 		if m := d.machine(c); m != nil && formOwner(c) == form {
 			if !presses(c) && !submits(c) {
 				use(c, changed, 0)
@@ -59,7 +59,7 @@ func (d *Document) implicitSubmit(n *Node) {
 	}
 	var button *Node
 	fields := 0
-	d.html.Walk(func(c *Node) bool {
+	d.top().Walk(func(c *Node) bool {
 		if formOwner(c) == form && d.machine(c) != nil {
 			if button == nil && submits(c) {
 				button = c

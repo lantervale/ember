@@ -7,11 +7,11 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// rootBody reports whether n is the root's first body element, whose
+// rootBody reports whether n is the first body element of a root that is an html, whose
 // overflow the viewport takes when the root's is visible.
 func rootBody(n *dom.Node) bool {
-	p := n.Parent()
-	if n.Tag() != dom.Body || p == nil || p.Parent() != nil {
+	p := dom.ParentOf(n)
+	if n.Tag() != dom.Body || p == nil || p.Tag() != dom.HTML || dom.ParentOf(p) != nil {
 		return false
 	}
 	for c := range dom.ChildrenOf(p) {

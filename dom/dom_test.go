@@ -92,6 +92,8 @@ func TestAnElementIsMadeByItsName(t *testing.T) {
 	assert.Equal(t, dom.NewElementNS(htmlSpace, "div").Tag(), div.Tag())
 	assert.Equal(t, div.Tag(), dom.NewElement("DIV").Tag(), "in any case")
 
+	assert.Equal(t, htmlSpace, dom.NamespaceOf(div))
+
 	own := dom.NewElement("x-Card")
 	own.Append(dom.NewText("one"))
 	assert.Equal(t, "x-card", own.TagName())

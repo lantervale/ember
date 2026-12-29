@@ -87,7 +87,7 @@ func (c Condition) Holds(n *dom.Node) bool {
 		return false
 	}
 	for _, p := range c.Parents {
-		parent := n.Parent()
+		parent := dom.ParentOf(n)
 		if parent == nil || !p.Holds(parent) {
 			return false
 		}

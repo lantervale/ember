@@ -304,7 +304,7 @@ func wrap[F Handler](fn F) func(*world.World, Event) {
 func (d *Document) dispatch(w *world.World, raw any) bool {
 	e, ok := eventOf(raw)
 	if _, body := raw.(bodyBack); body {
-		e, ok = Event{Type: EventBack, Node: d.body}, true
+		e, ok = Event{Type: EventBack, Node: d.unfocused()}, true
 	}
 	if !ok || e.Node == nil || !d.holds(e.Node) {
 		return false
@@ -359,7 +359,8 @@ func handles(n *Node, t EventType) bool {
 	return false
 }
 
-// hasBack reports whether n or an ancestor has a Back handler.
+// hasBack reports whether n or an ancestor has a Back handler, the document node of a page
+// given (Page) among them.
 func hasBack(n *Node) bool {
 	for ; n != nil; n = n.Parent() {
 		if hs := handlersOf(n, false); hs != nil {
@@ -373,14 +374,9 @@ func hasBack(n *Node) bool {
 	return false
 }
 
-// holds reports whether n is in d's tree.
+// holds reports whether n is in d's tree, or is the document node of its page.
 func (d *Document) holds(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
-			return true
-		}
-	}
-	return false
+	return d.inDocument(n) || n != nil && n == d.page
 }
 
 func eventOf(raw any) (Event, bool) {

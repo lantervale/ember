@@ -12,15 +12,12 @@ import (
 // Node is an element or a text of a page: ui.Node, under the tree's own name.
 type Node = dom.Node
 
-// NewElement is a new element of that name, as HTML writes it, in small letters: "div". One
-// HTML does not have is an element of its own, as in a browser.
+// NewElement is a new element of HTML of that name, in any case: "div". One HTML does not have
+// is an element of its own, and a script or a title is never drawn, all as in a browser.
 func NewElement(name string) *Node {
-	name = strings.ToLower(name)
-	if tag, known := dom.TagNamed(name); known {
-		return dom.NewElement(tag)
-	}
+	const html = "http://www.w3.org/1999/xhtml"
 
-	return dom.NewNamedElement(name)
+	return dom.NewElementNS(html, strings.ToLower(name))
 }
 
 // NewText is a new text.

@@ -56,7 +56,7 @@ func (d *Document) contentBox(n *Node) (geom.Rect, bool) {
 
 // undisplayed reports a node that is display: none or in an element that is.
 func undisplayed(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if st := dom.Data(p).Style; st != nil && st.Display == computed.DisplayNone {
 			return true
 		}

@@ -35,7 +35,7 @@ func choosesPicture(n *Node) bool {
 	if _, ok := n.Attr("srcset"); ok || lazy(n) {
 		return true
 	}
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	return p != nil && p.Tag() == dom.PictureElement
 }
 
@@ -177,7 +177,7 @@ func featuresMove(was, now conditions.Media) bool {
 // mediaSources reports whether the img n is in a picture with a source
 // of media.
 func mediaSources(n *Node) bool {
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	if p == nil || p.Tag() != dom.PictureElement {
 		return false
 	}
@@ -220,7 +220,7 @@ func (d *Document) choice(n *Node, m conditions.Media, auto float32) (string, fl
 	if m.Resolution > 0 {
 		dppx = float64(m.Resolution)
 	}
-	if p := n.Parent(); p != nil && p.Tag() == dom.PictureElement {
+	if p := dom.ParentOf(n); p != nil && p.Tag() == dom.PictureElement {
 		for s := range dom.ChildrenOf(p) {
 			if s == n {
 				break

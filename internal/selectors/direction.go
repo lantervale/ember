@@ -16,7 +16,7 @@ const (
 // read from its text; a telephone field without one is ltr, as HTML's
 // bidi rendering has it.
 func directionOf(e *dom.Node) string {
-	for p := e; p != nil; p = p.Parent() {
+	for p := e; p != nil; p = dom.ParentOf(p) {
 		v, _ := p.Attr("dir")
 		if v = ASCIILower(v); v == dirLTR || v == dirRTL {
 			return v

@@ -66,6 +66,9 @@ func (r *restyler) count(root *dom.Node) {
 	if !data.Counts() || !r.recount {
 		return
 	}
+	if r.numberings != nil {
+		*r.numberings++
+	}
 	c := counting{r: r}
 	c.element(root, 0)
 }
@@ -216,10 +219,10 @@ func (c *counting) listOf(n *dom.Node, depth int) *list {
 			return &c.lists[i]
 		}
 	}
-	if k := len(c.lists); k > 0 && c.lists[k-1].owner == n.Parent() {
+	if k := len(c.lists); k > 0 && c.lists[k-1].owner == dom.ParentOf(n) {
 		return &c.lists[k-1]
 	}
-	c.lists = append(c.lists, list{owner: n.Parent(), depth: depth - 1, step: 1})
+	c.lists = append(c.lists, list{owner: dom.ParentOf(n), depth: depth - 1, step: 1})
 	return &c.lists[len(c.lists)-1]
 }
 

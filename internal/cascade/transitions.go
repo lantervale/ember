@@ -56,6 +56,8 @@ type Transitions struct {
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
 	inspected int
+	// numberings counts the times the page was numbered (Numberings).
+	numberings int
 	// mixed counts the styles worked out again for a colour that moves (mixedIn).
 	mixed int
 	// aside are the styles worked out for a program under an element that hides them.
@@ -473,6 +475,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		transits:      t.Running,
 		afterChange:   t.after,
 		computed:      &t.computed,
+		numberings:    &t.numberings,
 		retaken:       &t.recustomed,
 		stylesQueried: t.stylesQueried,
 		overlay:       t.overlay,
@@ -609,6 +612,10 @@ func (t *Transitions) Restyled() int { return t.computed }
 // in an expression, as a color-mix() of currentcolor: for tests and tools.
 func (t *Transitions) Mixed() int { return t.mixed }
 
+// Numberings is how many times the lists, counters and quotes of the page were numbered so far:
+// each is a walk of all of it, for tests and tools.
+func (t *Transitions) Numberings() int { return t.numberings }
+
 // Restyles is why the elements the last Compute worked out were: for
 // tools reading what a change cost.
 func (t *Transitions) Restyles() Restyles { return t.restyles }
@@ -709,7 +716,7 @@ func (t *Transitions) Active() bool {
 func (t *Transitions) Moving() iter.Seq[*dom.Node] { return maps.Keys(t.nodes) }
 
 func (t *Transitions) attached(n *dom.Node) bool {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if n == t.root {
 			return true
 		}

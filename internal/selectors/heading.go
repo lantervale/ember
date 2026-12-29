@@ -37,7 +37,7 @@ func headingMatches(e *dom.Node, levels []int) bool {
 // nearest one with headingreset, that one included, at most 9.
 func headingLevel(e *dom.Node) int {
 	level := slices.Index(headingTags, e.Tag()) + 1
-	for p := e; p != nil; p = p.Parent() {
+	for p := e; p != nil; p = dom.ParentOf(p) {
 		level += headingOffset(p)
 		if hasAttr(p, "headingreset") {
 			break

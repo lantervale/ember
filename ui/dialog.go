@@ -97,7 +97,7 @@ func (d *Document) SetOpen(n *Node, on bool) {
 // toggle opens or closes the disclosure n is the first discloser of, if
 // any: as in HTML, another one inside it opens and closes nothing.
 func (d *Document) toggle(n *Node) {
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	m, ok := d.machine(p).(*control.Details)
 	if !ok || dom.FirstDiscloser(p) != n {
 		return
@@ -151,7 +151,7 @@ func (d *Document) scopeOf(n *Node) int {
 	if len(d.modals) == 0 {
 		return 0
 	}
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if !opens(p) {
 			continue
 		}
@@ -245,7 +245,7 @@ func (d *Document) dialogClick(n *Node) {
 	if m, _ := n.Attr("formmethod"); m != "dialog" {
 		return
 	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if opens(p) {
 			v, _ := n.Attr("value")
 			d.Close(p, v)
@@ -272,7 +272,7 @@ func (d *Document) backFromModal() bool {
 
 // holds reports whether x is n or under it.
 func holds(n, x *Node) bool {
-	for ; x != nil; x = x.Parent() {
+	for ; x != nil; x = dom.ParentOf(x) {
 		if x == n {
 			return true
 		}

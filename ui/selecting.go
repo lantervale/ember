@@ -147,7 +147,7 @@ func (d *Document) heldRightSelection(in *input.State, at geom.Vec2) {
 		s.rightArmed = false
 		d.endDragScroll()
 		if s.rightDragged && s.anchor != s.focus {
-			d.events = append(d.events, RightDragSelected{Node: d.body})
+			d.events = append(d.events, RightDragSelected{Node: d.unfocused()})
 		}
 		return
 	}
@@ -307,7 +307,7 @@ func (d *Document) moveSelection(a textedit.Action) bool {
 	case textedit.LineStart, textedit.LineEnd:
 		to = d.lineEdge(cur, a == textedit.LineEnd)
 	case textedit.Start, textedit.End:
-		first, last, found := d.textIn(d.html)
+		first, last, found := d.textIn(d.top())
 		if !found {
 			return false
 		}
@@ -491,7 +491,7 @@ func (d *Document) stepLine(cur piece, down bool) Position {
 	if found {
 		return d.positionIn(best, flow(m, at).X)
 	}
-	first, last, _ := d.textIn(d.html)
+	first, last, _ := d.textIn(d.top())
 	if down {
 		return last
 	}

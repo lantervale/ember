@@ -176,14 +176,14 @@ func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 	in := t.inspect(n)
 	parent := t.env.initialStyle()
 	var above StyledElement
-	if p := n.Parent(); p != nil && dom.Data(p).Style != nil {
+	if p := dom.ParentOf(n); p != nil && dom.Data(p).Style != nil {
 		above = StyledElement{t: t, n: p}
 		parent = above.Style()
 	}
 	casc := in.m.cascade(in.m.matched(n, t.all, in.inline), parent)
 	root := n
-	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
-		root = root.Parent()
+	for dom.ParentOf(root) != nil && dom.Data(dom.ParentOf(root)).Style != nil {
+		root = dom.ParentOf(root)
 	}
 	set := &InspectedElement{c: dom.Data(n).Style.Clone(), casc: casc, above: above}
 	readInColour(set.c, dom.Data(n).Shown)
@@ -244,8 +244,8 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 	in.m.bare, in.m.reframed = false, false
 	parent := dom.Data(n).Style
 	root := n
-	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
-		root = root.Parent()
+	for dom.ParentOf(root) != nil && dom.Data(dom.ParentOf(root)).Style != nil {
+		root = dom.ParentOf(root)
 	}
 	rem := dom.Data(root).Style.Font.Size
 

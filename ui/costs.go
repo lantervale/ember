@@ -159,7 +159,7 @@ func (d *Document) paintRun(e *dom.Node) func() {
 // depthOf is how many elements lie above e.
 func depthOf(e *dom.Node) int {
 	depth := 0
-	for p := e.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(e); p != nil; p = dom.ParentOf(p) {
 		depth++
 	}
 	return depth

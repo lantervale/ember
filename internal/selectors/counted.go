@@ -24,7 +24,7 @@ func placeOf(sels []Selector, e, scope *dom.Node) (int, int) {
 		return 0, 0
 	}
 
-	parent := e.Parent()
+	parent := dom.ParentOf(e)
 	key := countKey{parent: parent, scope: scope, sels: &sels[0]}
 	remembering := false
 	if dom.ChildCount(parent) > fewSiblings {

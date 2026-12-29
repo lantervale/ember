@@ -381,7 +381,7 @@ func (d *Document) ScrollBy(n *Node, by geom.Vec2) {
 func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 	var b *box.Box
 	if d.tree != nil {
-		layout.Refresh(d.tree, d.html)
+		layout.Refresh(d.tree, d.top())
 		b = d.scroller(n)
 	}
 	if b == nil {
@@ -399,7 +399,7 @@ func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 		kind = snapAhead
 	}
 	d.scrollBoxTo(b, off, kind, snapStyle(b).Snap.Smooth, relative)
-	layout.Refresh(d.tree, d.html)
+	layout.Refresh(d.tree, d.top())
 }
 
 // scrollsByScript reports whether a script's scrollTo moves b: a
@@ -451,8 +451,9 @@ func (d *Document) focusPending() {
 
 // inDocument reports whether n is in d's tree.
 func (d *Document) inDocument(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
+	top := d.top()
+	for p := n; p != nil; p = dom.ParentOf(p) {
+		if p == top {
 			return true
 		}
 	}
@@ -526,7 +527,7 @@ func (d *Document) retarget() {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
 		d.radios, d.group = d.radios[:0], d.group[:0]
 		d.asking = d.asking[:0]
-		dom.WalkShown(d.html, d.found)
+		dom.WalkShown(d.top(), d.found)
 		forgetPast(d.candidates)
 		forgetPast(d.shows)
 		forgetPast(d.shortcutItems)
@@ -724,7 +725,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	}
 	d.acts(c)
 	if in := c.Input(); in != nil {
-		dom.SetSelectorAttr(d.html, "data-input-device", in.LastDevice().String())
+		d.sayDevice(in)
 		d.notePointer(in)
 		if d.shield || in.PointerLocked() {
 			d.pointer(c, d.idleInput())
@@ -744,7 +745,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	d.syncControls()
 	d.animationEvents()
 	d.transitionEvents()
-	changed := dom.Data(d.html).Dirty != 0
+	changed := dom.Data(d.top()).Dirty != 0
 	if w := c.World(); w != nil {
 		// A callback may raise events of its own (a back closing a
 		// dialog): they join the list, emitted and dispatched in turn.
@@ -974,7 +975,7 @@ func (d *Document) click(n *Node) {
 
 func (d *Document) byID(id string) *Node {
 	var found *Node
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if found == nil && n.ID() == id {
 			found = n
 		}
@@ -986,7 +987,7 @@ func (d *Document) byID(id string) *Node {
 // chain is n and its element ancestors, innermost first.
 func chain(n *Node) []*Node {
 	var c []*Node
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if !n.IsText() {
 			c = append(c, n)
 		}
@@ -1032,7 +1033,7 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 	d.menuHover(d.hovered)
 	d.barStates(in, at, hit)
 	d.titleTips(in)
-	if n != nil && n != d.html && n != d.body {
+	if n != nil && n != d.top() && n != d.pageBody() {
 		inputfeed.Of(in).CapturePointer()
 		d.cover(c)
 	}
@@ -1364,7 +1365,7 @@ func (d *Document) endDrag(dropped bool) {
 // iframes, is none.
 func (d *Document) rightClick(in *input.State, at geom.Vec2) bool {
 	n := firstOf(d.hovered)
-	if n == d.html || n == d.body {
+	if n == d.top() || n == d.pageBody() {
 		n = nil
 	}
 	if in.Pressed(input.MouseRight) {
@@ -1404,7 +1405,7 @@ var pointerButtons = []input.MouseButton{input.MouseLeft, input.MouseRight, inpu
 // 0142). The html and body are the game's: nothing is reported over them
 // but to an element holding the pointer.
 func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
-	if n == d.html || n == d.body || d.shield {
+	if n == d.top() || n == d.pageBody() || d.shield {
 		n = nil
 	}
 	if d.capture != nil && !d.holds(d.capture) {
@@ -1797,7 +1798,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	if n == nil {
-		if i == control.Back && (hasBack(d.body) || d.framed != nil) {
+		if i == control.Back && (hasBack(d.unfocused()) || d.framed != nil) {
 			d.events = append(d.events, bodyBack{})
 			return n, true
 		}
@@ -1931,7 +1932,7 @@ func (d *Document) keysLeft(in *input.State, n *Node, taken *keySet) {
 		n = d.modals[len(d.modals)-1]
 	}
 	if n == nil && d.framed != nil {
-		n = d.body
+		n = d.unfocused()
 	}
 	if n == nil {
 		return
@@ -2153,7 +2154,8 @@ func (d *Document) heardKeys(n *Node) bool {
 	return f != nil && f.host.heardKeys(f.n)
 }
 
-// heardUp reports whether n or an ancestor has a handler for t.
+// heardUp reports whether n or an ancestor has a handler for t, the document node of a page
+// given (Page) among them.
 func heardUp(n *Node, t EventType) bool {
 	for ; n != nil; n = n.Parent() {
 		if handles(n, t) {
@@ -2230,7 +2232,7 @@ func (d *Document) states() {
 
 // ancestry is to with n and its ancestors added, those not in it yet.
 func ancestry(to []*Node, n *Node) []*Node {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if !contains(to, n) {
 			to = append(to, n)
 		}
@@ -2507,7 +2509,7 @@ func (d *Document) pointed() *Node {
 	if len(d.hovered) > 0 {
 		return d.hovered[0]
 	}
-	return d.html
+	return d.top()
 }
 
 // reveal scrolls each container holding n, innermost first, by the least

@@ -67,7 +67,7 @@ func (t *Transitions) styleAbove(n *dom.Node) *computed.Computed {
 		return nil
 	}
 
-	return dom.Data(n.Parent()).Style
+	return dom.Data(dom.ParentOf(n)).Style
 }
 
 // turned counts that the keyframes of n, running, are worked out once more, and has
@@ -130,10 +130,10 @@ func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) *computed.
 	on, parent := n, t.env.initialStyle()
 	pseudo := dom.PseudoOf(n) != dom.NoPseudo
 	if n != t.root {
-		parent = dom.Data(n.Parent()).Style
+		parent = dom.Data(dom.ParentOf(n)).Style
 	}
 	if pseudo {
-		on = n.Parent()
+		on = dom.ParentOf(n)
 	}
 
 	c := dom.Data(n).Style.Clone()
