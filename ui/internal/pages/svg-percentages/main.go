@@ -35,6 +35,7 @@ func main() {
 			svg(css.Style("width: 60px; height: 90px")),
 			svg(width("50%"), height("40")),
 			svg(width("120"), height("60"), ui.Class("narrow")),
+			svg(width("120"), height("60"), css.Style("height: auto")),
 		),
 		html.Div(ui.Class("row"),
 			svg(),

@@ -59,6 +59,9 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	density := dom.Density(e)
 	if shapes, has := images.(box.IntrinsicImages); has {
 		if in, found := shapes.ImageIntrinsic(src); found {
+			if dom.TagOf(e) == dom.Svg {
+				in = svgAsks(e, st, in)
+			}
 			natural, shape := vectorPicture(in, density, st)
 			return natural, shape, true
 		}

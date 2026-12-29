@@ -3,7 +3,6 @@
 package layout_test
 
 import (
-	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -54,10 +53,7 @@ func TestPicturesGiveWayInAShortBoxAsInChrome(t *testing.T) {
 				html.Img(ui.Attr("src", "wide.png")),
 				html.Svg(""),
 				html.Svg("", ui.Attr("viewBox", "0 0 10 10")),
-			}
-			if !strings.Contains(size, "height: 100%") && size != "flex: 1" {
-				// left out: a height it has of its own is lost there (ember#2027)
-				pictures = append(pictures, html.Svg("", ui.Attr("width", "100"), ui.Attr("height", "40")))
+				html.Svg("", ui.Attr("width", "100"), ui.Attr("height", "40")),
 			}
 			for _, picture := range pictures {
 				css.SetStyle(picture, size)
