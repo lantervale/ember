@@ -16,6 +16,10 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 | a click | focuses quietly, without the outline |
 | Cmd/Ctrl+C, Cmd/Ctrl+A, Shift and a moving key | copies, selects all and extends the [selected text](04-events.md#selected-text), while no field has the focus and there is text to select; otherwise they are the game's |
 
+### What is not seen
+
+What has `visibility: hidden` or `collapse`, `display: none` or no width takes no focus, as in Chrome: Tab, the arrows and a pad pass it, and it loses the focus it had once it is hidden. One that fades by a `transition` of `visibility` keeps it until the end. `opacity: 0` hides nothing from the keys.
+
 ### A list that scrolls
 
 Tab stops at a box that scrolls (`overflow: auto` or `scroll`), as in Chrome, when it holds more than it shows and nothing in it takes the focus: a long text can be read without a mouse. The arrows, Space, Page Up, Page Down, Home and End then scroll it. In a program the arrows and a pad come to it too, and leave it where it scrolls no further.

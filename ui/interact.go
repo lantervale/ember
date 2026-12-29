@@ -556,7 +556,7 @@ func (d *Document) retarget() {
 	var autofocused []*Node
 	for _, c := range d.candidates {
 		n, i := c.n, c.tabIndex
-		if !hasWidth(n) {
+		if !canHoldFocus(n) {
 			continue
 		}
 		if c.tab {
@@ -584,6 +584,15 @@ func (d *Document) retarget() {
 	}
 	d.focusPending()
 	d.targeted = true
+}
+
+// canHoldFocus reports whether n is seen, as what has the focus has to be: it has a box with a
+// width, and is not of visibility hidden or collapse. One that fades by a transition is seen
+// until the end of it, and from its start.
+func canHoldFocus(n *Node) bool {
+	drawn := dom.Data(n).Shown
+
+	return hasWidth(n) && (drawn == nil || drawn.Visible)
 }
 
 // hasWidth reports whether the last layout gave n a box with a width.

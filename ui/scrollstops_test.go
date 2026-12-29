@@ -128,6 +128,21 @@ func tabbedLists() []listCase {
 			want: "list, after",
 		},
 		{
+			name: "a button in it that is not visible",
+			list: func() *ui.Node { return aList(html.Button(css.Style("visibility: hidden")), tallText()) },
+			keys: "Tab Tab",
+			want: "list, after",
+		},
+		{
+			name: "a button in it that alone is visible",
+			list: func() *ui.Node {
+				button := html.Button(ui.ID("inside"), css.Style("visibility: visible"))
+				return aList(css.Style("visibility: hidden"), button, tallText())
+			},
+			keys: "Tab Tab",
+			want: "inside, after",
+		},
+		{
 			name: "a list in it",
 			list: func() *ui.Node { return aList(html.Div(ui.ID("inside"), ui.Class("list"), tallText()), tallText()) },
 			keys: "Tab Tab",

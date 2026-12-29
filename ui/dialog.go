@@ -218,7 +218,7 @@ func takesAutofocus(n *Node) bool {
 	}
 	_, can := focusable(n)
 
-	return can && hasWidth(n)
+	return can && canHoldFocus(n)
 }
 
 // firstPastLights is where the focus goes as the modal window n opens: to its first field, else to
