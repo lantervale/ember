@@ -121,6 +121,8 @@ type innerPart struct {
 type givenPart struct {
 	// control holds what was typed, checked or picked.
 	control any
+	// retyped is whether the type of an input changed since control was made or looked at.
+	retyped bool
 	// offer is what a select offered as it was last looked at.
 	offer any
 	// uses is what was done to a field.
@@ -924,6 +926,23 @@ func (p *Pipeline) Control() any {
 func (p *Pipeline) SetControl(kept any) {
 	if p.keepsGiven(kept != nil) {
 		p.rare.given.control = kept
+	}
+}
+
+// TakeRetyped reports whether the type of an input changed since its control was made or this
+// was last asked.
+func (p *Pipeline) TakeRetyped() bool {
+	if p.rare == nil || p.rare.given == nil || !p.rare.given.retyped {
+		return false
+	}
+	p.rare.given.retyped = false
+
+	return true
+}
+
+func (n *Node) typeWritten() {
+	if n.tag == Input && n.pipe.Control() != nil {
+		n.pipe.rare.given.retyped = true
 	}
 }
 
