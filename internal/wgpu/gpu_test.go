@@ -5,6 +5,7 @@ package wgpu //nolint:testpackage // white-box: reaches the binding's unexported
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -259,4 +260,77 @@ func TestADeviceSaysHowLongAUniformBufferItBinds(t *testing.T) {
 	if limit < 16<<10 {
 		t.Fatalf("WebGPU's smallest devices bind 16 KB: %d", limit)
 	}
+}
+
+// slowly is a shader that keeps a GPU at a frame for a while.
+const slowly = `
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+	return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
+}
+@fragment fn fs(@builtin(position) at: vec4f) -> @location(0) vec4f {
+	var v = at.x;
+	for (var i = 0; i < 400; i++) { v = fract(sin(v + f32(i)) * 43758.5); }
+	return vec4f(v, v, v, 1.0);
+}
+`
+
+// TestFramesDoNotQueueOnASlowGPU sends frames faster than the GPU draws them. The copy each makes
+// comes back once the GPU is done with it, which counts those that are under way.
+func TestFramesDoNotQueueOnASlowGPU(t *testing.T) {
+	d := device(t)
+	shader, err := d.CreateShader("slowly", slowly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pipeline, err := d.CreateRenderPipeline(PipelineSpec{
+		Label:    "slowly",
+		Shader:   shader,
+		Vertex:   "vs",
+		Fragment: "fs",
+		Format:   RGBA8Unorm,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	drawn := d.CreateTexture(512, 512, RGBA8Unorm, UsageRenderAttachment|UsageCopySrc)
+	defer drawn.Release()
+
+	var copies []*Readback
+	underWay := func() int {
+		copies = slices.DeleteFunc(copies, func(r *Readback) bool {
+			back := false
+			r.Done(func([]byte, int, any) { back = true })
+			if back {
+				r.Release()
+			}
+
+			return back
+		})
+
+		return len(copies)
+	}
+
+	most := 0
+	for range 60 {
+		d.BeginFrame()
+		e := d.CreateEncoder()
+		pass := e.BeginPass(drawn.View(), &Color{})
+		pass.SetPipeline(pipeline)
+		pass.Draw(3, 0)
+		pass.End()
+		r := d.NewReadback()
+		r.Copy(e, drawn, 4, nil)
+		e.Submit()
+		r.Submitted()
+
+		copies = append(copies, r)
+		most = max(most, underWay())
+	}
+	d.Poll()
+	underWay()
+
+	if most > framesUnderWay {
+		t.Errorf("%d frames were under way at once, want %d at most", most, framesUnderWay)
+	}
+	t.Logf("%d frames under way at most", most)
 }

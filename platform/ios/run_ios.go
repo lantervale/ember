@@ -264,6 +264,7 @@ func (r *runner) elapsed() float32 {
 // show draws the World into the surface's next texture and presents it. A surface that has
 // none, the view hidden or of a new size, skips the frame and asks for another.
 func (r *runner) show() error {
+	r.device.BeginFrame()
 	if r.configured != r.pixels {
 		r.surface.Configure(r.device, int(r.pixels.X), int(r.pixels.Y), r.format, true)
 		r.configured = r.pixels
