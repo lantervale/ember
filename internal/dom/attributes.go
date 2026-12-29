@@ -88,6 +88,16 @@ func (n *Node) Attr(name string) (string, bool) {
 	return "", false
 }
 
+// PlainAttr is Attr for an attribute of no namespace alone, as a sheet asks for one: another
+// may be written with the same name, in a namespace of its own.
+func PlainAttr(n *Node, name string) (string, bool) {
+	if i := n.plainAt(name); i >= 0 {
+		return n.attrs[i].Value, true
+	}
+
+	return "", false
+}
+
 func (n *Node) attrAt(name string) int {
 	for i := range n.attrs {
 		if n.attrs[i].Name == name {

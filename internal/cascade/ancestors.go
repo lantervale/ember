@@ -51,7 +51,11 @@ func (a *ancestors) push(n *dom.Node) {
 	a.marks = append(a.marks, len(a.stack))
 	a.nodes = append(a.nodes, a.top)
 	a.top = n
-	a.add(dom.NameHash('t', n.TagName()))
+	name := n.TagName()
+	if dom.TagOf(n) == dom.Unknown {
+		name = selectors.ASCIILower(name) // as a selector's Type gives it
+	}
+	a.add(dom.NameHash('t', name))
 	if n.ID() != "" {
 		a.add(dom.IDHash(n))
 	}
