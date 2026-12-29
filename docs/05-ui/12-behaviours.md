@@ -72,7 +72,7 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 | `ui.Disabled()` | keeps its state and takes no focus, as in a disabled `fieldset`; `:disabled` |
 | `required` | holds its form's submission until it is checked; `:valid`, `:invalid` |
 
-`doc.Checked(n)` reads it and `doc.SetChecked(n, on)` sets it, without events. `doc.SetIndeterminate(n, true)` shows it as neither until its next click. Style it by `:checked` and `:indeterminate`:
+`doc.Checked(n)` reads it and `doc.SetChecked(n, on)` sets it, without events. `doc.SetIndeterminate(n, true)` shows it as neither until its next click: `:checked` leaves it out then, and `doc.Checked(n)` still says whether it is ticked. Style it by `:checked` and `:indeterminate`:
 
 ```css
 .torch:checked .flame {

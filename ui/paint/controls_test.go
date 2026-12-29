@@ -51,13 +51,14 @@ func TestACheckedCheckboxDrawsItsMarkInItsColour(t *testing.T) {
 }
 
 func TestAnIndeterminateCheckboxDrawsADashFromItsMachine(t *testing.T) {
-	b := ctl(dom.Input, 16, 16, "type", "checkbox")
+	b := ctl(dom.Input, 11, 11, "type", "checkbox")
 	m := &control.Checkbox{Indeterminate: true}
 	r := paintOne(b, Controls(func(*dom.Node) any { return m }))
 	assert.Empty(t, r.of("line"))
-	dash := r.of("rect")
+	dash := r.of("round")
 	require.Len(t, dash, 1)
-	assert.Less(t, dash[0].Rect.H, dash[0].Rect.W, "a dash is flat")
+	assert.InDelta(t, 8, dash[0].Rect.W, 1e-4, "8 across, as Chrome's in its box of 13")
+	assert.InDelta(t, 2, dash[0].Rect.H, 1e-4)
 
 	m.Indeterminate, m.Checked = false, true
 	assert.Len(t, paintOne(b, Controls(func(*dom.Node) any { return m })).of("line"), 2,

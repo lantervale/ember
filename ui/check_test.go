@@ -108,6 +108,28 @@ func TestCheckStartsCheckedAndIsSetByTheProgram(t *testing.T) {
 	})
 }
 
+// TestACheckThatShowsNeitherIsNotChecked has the program tick it first: it stays ticked, and
+// :checked leaves it out until it shows so again, as in Chrome.
+func TestACheckThatShowsNeitherIsNotChecked(t *testing.T) {
+	sheet := css.CSS(`
+.c { color: #00f; }
+.c:checked { color: #0f0; }
+`)
+	onEachChecker(t, func(t *testing.T, build checker) {
+		n := build(ui.Class("c"), ui.Checked(true))
+		l := liveDocWith(t, []ui.DocumentOption{sheet}, n)
+
+		l.doc.SetIndeterminate(n, true)
+		l.frames(1)
+		assert.True(t, l.doc.Checked(n))
+		assert.Equal(t, paintedBlue, l.colorOf(t, n))
+
+		l.doc.SetIndeterminate(n, false)
+		l.frames(1)
+		assert.Equal(t, paintedGreen, l.colorOf(t, n))
+	})
+}
+
 func TestCheckTakesItsPlaceInTheTabOrder(t *testing.T) {
 	onEachChecker(t, func(t *testing.T, build checker) {
 		before := html.Button(ui.Text("before"))

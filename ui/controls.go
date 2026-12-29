@@ -281,7 +281,7 @@ func (d *Document) sync(n *Node, m any) {
 	switch m := m.(type) {
 	case *control.Checkbox:
 		m.Disabled = disabled
-		dom.SetState(n, dom.Checked, m.Checked)
+		dom.SetState(n, dom.Checked, m.Checked && !m.Indeterminate)
 	case *control.Radio:
 		m.Disabled = disabled
 		radioState(n, m.Checked)
