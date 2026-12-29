@@ -20,11 +20,11 @@ type countedChildren map[*dom.Node]int
 // and from the last, each from 1: 0 where e matches none, or has no parent. During a pass the
 // places of a large family are worked out once for them all.
 func placeOf(sels []Selector, e, scope *dom.Node) (int, int) {
-	if !dom.IsChild(e) {
+	parent := dom.FamilyOf(e)
+	if parent == nil {
 		return 0, 0
 	}
 
-	parent := dom.ParentOf(e)
 	key := countKey{parent: parent, scope: scope, sels: &sels[0]}
 	remembering := false
 	if dom.ChildCount(parent) > fewSiblings {

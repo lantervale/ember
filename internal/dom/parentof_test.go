@@ -16,6 +16,7 @@ func TestTheEngineFindsNothingAboveTheTopOfAPage(t *testing.T) {
 		top.Append(child)
 
 		assert.Same(t, above, top.Parent())
+		assert.Same(t, above, dom.FamilyOf(top), "where it has its siblings")
 		assert.Nil(t, dom.ParentOf(top))
 		assert.Nil(t, dom.DrawnIn(top))
 		assert.Same(t, top, dom.ParentOf(child))
