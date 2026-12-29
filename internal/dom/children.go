@@ -172,6 +172,9 @@ func (n *Node) linkLast(c *Node) {
 	if c.pipe.holds {
 		Hold(n)
 	}
+	if c.pipe.tied {
+		n.noteTies()
+	}
 	if c.pipe.numbers {
 		Number(n)
 		n.changed(Numbers)
@@ -192,6 +195,9 @@ func (n *Node) linkBefore(c, next *Node) {
 	c.parent = n
 	if c.pipe.holds {
 		Hold(n)
+	}
+	if c.pipe.tied {
+		n.noteTies()
 	}
 	if c.pipe.numbers {
 		Number(n)
@@ -258,6 +264,9 @@ func (n *Node) ByID(id string) *Node {
 func (n *Node) unlink(c *Node) {
 	if c.pipe.holds {
 		n.changed(HeldGone)
+	}
+	if c.pipe.tied {
+		c.endTiesOut()
 	}
 	if c.pipe.numbers {
 		n.changed(Numbers)

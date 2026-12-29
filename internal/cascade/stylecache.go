@@ -236,7 +236,7 @@ func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []rules.Declaration) bo
 	if r.inlines == nil && (len(inline) > 0 || len(r.m.hints) > 0) {
 		return false
 	}
-	if _, has := n.Attr("lang"); has {
+	if _, has := dom.LangAttr(n); has {
 		return false
 	}
 	if _, has := n.Attr("placeholder"); has {

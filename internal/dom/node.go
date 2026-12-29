@@ -484,7 +484,7 @@ func (n *Node) settle() {
 func SetLanguage(root *Node, lang string) {
 	if root.pipe.Language() != lang {
 		root.pipe.SetLanguage(lang)
-		root.changed("[lang")
+		root.changed(LangChanged)
 		root.mark(DirtyStyle | DirtyTree)
 	}
 }

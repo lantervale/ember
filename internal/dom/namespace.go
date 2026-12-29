@@ -88,6 +88,9 @@ var attributeSpaces = [...]string{ //nolint:gochecknoglobals // a lookup table
 	"", namespaceXML, namespaceXMLNS, namespaceXLink,
 }
 
+// spaceXML is the place of XML's own among attributeSpaces.
+const spaceXML = 1
+
 // attributeSpace is the number n has for the namespace of its attributes of that address,
 // false for one none of them is of.
 func (n *Node) attributeSpace(namespace string) (uint32, bool) {
@@ -202,14 +205,14 @@ func ReplaceAttrNS(n *Node, namespace, name, value string) {
 
 	written := n.spacedAttr(namespace, name, value)
 	at := n.attrNSAt(namespace, written.Local())
-	was := n.attrs[at].Name
-	if was == name {
+	was := n.attrs[at]
+	if was.Name == name {
 		return
 	}
 
 	n.attrs[at] = written
 	n.spacedChanged(was)
-	n.spacedChanged(name)
+	n.spacedChanged(written)
 }
 
 // RemoveAttrNS takes away the attribute of n of a namespace, "" for none, and a local name.
@@ -230,7 +233,7 @@ func (n *Node) spacedAttr(namespace, name, value string) Attribute {
 
 func (n *Node) addSpacedAttr(a Attribute) {
 	n.attrs = append(n.attrs, a)
-	n.spacedChanged(a.Name)
+	n.spacedChanged(a)
 }
 
 func (n *Node) setSpacedAttr(at int, value string) {
@@ -239,10 +242,13 @@ func (n *Node) setSpacedAttr(at int, value string) {
 	}
 
 	n.attrs[at].Value = value
-	n.spacedChanged(n.attrs[at].Name)
+	n.spacedChanged(n.attrs[at])
 }
 
-func (n *Node) spacedChanged(name string) {
-	n.changed("[" + name)
+func (n *Node) spacedChanged(a Attribute) {
+	n.changed("[" + a.Name)
+	if a.isXMLLang() {
+		n.changed(LangChanged)
+	}
 	n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 }

@@ -129,6 +129,40 @@ type givenPart struct {
 	order any
 	// ref is the program's own (RefOf).
 	ref any
+	// form is a field's form where the program gave it one, and fields are a form's fields so
+	// given (SetFormOf).
+	form   *Node
+	fields []*Node
+}
+
+// FormGiven is the form the program gave the field (SetFormOf), nil for none.
+func (p *Pipeline) FormGiven() *Node {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.form
+}
+
+func (p *Pipeline) SetFormGiven(form *Node) {
+	if p.keepsGiven(form != nil) {
+		p.rare.given.form = form
+	}
+}
+
+// FieldsGiven are the fields the program gave the form (SetFormOf).
+func (p *Pipeline) FieldsGiven() []*Node {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.fields
+}
+
+func (p *Pipeline) SetFieldsGiven(fields []*Node) {
+	if p.keepsGiven(len(fields) > 0) {
+		p.rare.given.fields = fields
+	}
 }
 
 // Ref is the program's own value on the node (RefOf). Few nodes have one, so it is not in

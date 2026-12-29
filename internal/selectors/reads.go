@@ -308,8 +308,8 @@ func Keys(c Compound, add func(string)) {
 	}
 }
 
-// LangChanged is a lang attribute's key in dom.Pipeline.Changed.
-const LangChanged = "[lang"
+// LangChanged is the key of an element's language in dom.Pipeline.Changed.
+const LangChanged = dom.LangChanged
 
 // AttributesRead are the attributes p reads, keyed as dom.Pipeline.Changed.
 func (p *PseudoClass) AttributesRead() []string {

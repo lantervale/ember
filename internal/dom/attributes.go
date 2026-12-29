@@ -162,6 +162,9 @@ func (n *Node) setPlainAttr(name, value string) {
 		n.setClasses(value)
 	case styleAttr:
 		n.setStyle(value)
+	case formAttr:
+		n.endTie()
+		n.setAttr(name, value, DirtyStyle|DirtyTree|DirtyLayout)
 	default:
 		n.setAttr(name, value, DirtyStyle|DirtyTree|DirtyLayout)
 	}
@@ -214,7 +217,7 @@ func (n *Node) removeAttrAt(i int) {
 	name, was := gone.Name, gone.Value
 	n.attrs = slices.Delete(n.attrs, i, i+1)
 	if gone.space != 0 {
-		n.spacedChanged(name)
+		n.spacedChanged(gone)
 
 		return
 	}
@@ -223,6 +226,9 @@ func (n *Node) removeAttrAt(i int) {
 		n.changed("[" + name)
 	}
 	switch name {
+	case formAttr:
+		n.endTie()
+		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 	case idAttr:
 		identities.Add(1)
 		n.idHash = 0

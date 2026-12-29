@@ -30,6 +30,15 @@ func RefOf(n *Node) any { return dom.RefOf(n) }
 // where n goes, and changes nothing of the page.
 func SetRef(n *Node, ref any) { dom.SetRef(n, ref) }
 
+// For reading web pages: SetFormOf ties a field to a form it is not inside; an app writes the
+// form's id in the field's form attribute, and does not need this. HTML's parser makes such a tie
+// in <table><form><tr><td><input>, where the form stands empty in the table, and a page is not to
+// find an attribute for it. A submit, Enter, what is valid and a group of radios then go by form.
+//
+// The tie ends as HTML has it: once the field or the form is taken out and the other is not taken
+// out with it, once the field's form attribute is written or taken away, and for a form of nil.
+func SetFormOf(field, form *Node) { dom.SetFormOf(field, form) }
+
 // For reading web pages: FirstChild is the first node n holds, comments among them, nil for
 // none.
 func FirstChild(n *Node) *Node { return dom.FirstNode(n) }

@@ -66,11 +66,13 @@ type Pipeline struct {
 	holds bool
 	// undrawn is set on an element that is never drawn, whatever its style (Undrawn).
 	undrawn bool
+	// tied is set on a field with a form given (SetFormOf), on that form, and on all above either.
+	tied bool
+	// numbers is set once the node numbers something, or one below it does (Number).
+	numbers bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16
-	// numbers is set once the node numbers something, or one below it does (Number).
-	numbers bool
 	// left is where an element was styled, once it is taken out from there.
 	left *place
 	// StyledState is the node's state when css last styled it.
