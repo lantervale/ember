@@ -912,6 +912,10 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 	runs := s.runs
 	lo := sort.Search(len(runs), func(i int) bool { return !treeBefore(runs[i], start.Node) })
 	hi := sort.Search(len(runs), func(i int) bool { return treeBefore(end.Node, runs[i]) })
+	seen := hi - 1 // the last text of the selection that shows
+	for seen >= lo && !d.tree.Of[runs[seen]].Style.Visible {
+		seen--
+	}
 	for i := lo; i < hi; i++ {
 		n := runs[i]
 		b := d.tree.Of[n]
@@ -936,7 +940,7 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 				s.order = append(s.order, l.run)
 			}
 		}
-		if ps := d.partsOf(n, b, from, to, i+1 < hi || d.breaksBetween(n, end.Node), d.tailTo(b, next)); len(ps) > 0 {
+		if ps := d.partsOf(n, b, from, to, i < seen || d.breaksBetween(n, end.Node), d.tailTo(b, next)); len(ps) > 0 {
 			s.parts[b] = ps
 			s.order = append(s.order, b)
 		}
@@ -1061,7 +1065,7 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 		if f.Ellipsis {
 			continue
 		}
-		x0, x1, goesOn := float32(0), f.Rect.W, on || k < last
+		x0, x1, goesOn := float32(0), f.Rect.W, on || k < last || keeps && d.breaksAfter(n, k)
 		if mode.Vertical() {
 			x1 = f.Rect.H
 		}
@@ -1113,6 +1117,16 @@ func lastFragment(b *box.Box) int {
 	}
 
 	return last
+}
+
+// breaksAfter reports whether a line break stands in the text n past its fragment k: one that text
+// that keeps its breaks ends with.
+func (d *Document) breaksAfter(n *Node, k int) bool {
+	m := d.mapOf(n)
+	offs := m.frags[k].offs
+	end := offs[len(offs)-1]
+
+	return slices.Contains(m.src[end:], '\n')
 }
 
 // tabRoom is the room the tabs from to to take between fragment k of b

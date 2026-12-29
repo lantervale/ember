@@ -26,23 +26,34 @@ func TestASelectionEndsWithTheLettersWhereNothingShownFollows(t *testing.T) {
 
 		return n
 	}
+	const kept = "white-space: pre"
 	for _, c := range []struct {
 		name   string
 		holds  []*ui.Node
 		goesOn bool
+		text   string
+		style  string
 	}{
-		{"nothing", nil, false},
-		{"a hidden element", []*ui.Node{hidden("x")}, false},
-		{"a hidden element without a text", []*ui.Node{hidden("")}, false},
-		{"a script", []*ui.Node{script()}, false},
-		{"a hidden paragraph", []*ui.Node{html.P(css.Style("display: none"), ui.Text("x"))}, false},
-		{"a paragraph", []*ui.Node{html.P(ui.Text("y"))}, true},
-		{"a hidden element, then a paragraph", []*ui.Node{hidden("x"), html.P(ui.Text("y"))}, true},
-		{"a break, then a hidden element", []*ui.Node{html.Br(), hidden("x")}, true},
+		{"nothing", nil, false, "two", ""},
+		{"a hidden element", []*ui.Node{hidden("x")}, false, "two", ""},
+		{"a hidden element without a text", []*ui.Node{hidden("")}, false, "two", ""},
+		{"a script", []*ui.Node{script()}, false, "two", ""},
+		{"a hidden paragraph", []*ui.Node{html.P(css.Style("display: none"), ui.Text("x"))}, false, "two", ""},
+		{
+			"a paragraph that is not visible",
+			[]*ui.Node{html.P(css.Style("visibility: hidden"), ui.Text("x"))}, false, "two", "",
+		},
+		{"a paragraph", []*ui.Node{html.P(ui.Text("y"))}, true, "two", ""},
+		{"a hidden element, then a paragraph", []*ui.Node{hidden("x"), html.P(ui.Text("y"))}, true, "two", ""},
+		{"a break, then a hidden element", []*ui.Node{html.Br(), hidden("x")}, true, "two", ""},
+		{"a hidden element, after a break of the text's own", []*ui.Node{hidden("x")}, true, "two\n", kept},
+		{"nothing, after a break of the text's own", nil, true, "two\n", kept},
+		{"a hidden element, after a space kept", []*ui.Node{hidden("x")}, false, "tw ", kept},
+		{"a hidden element, after a break that is a space", []*ui.Node{hidden("x")}, false, "two\n", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := usual.Document(css.CSS(`body { font: 20px monospace; user-select: text; } p { margin: 0; }`))
-			whole := html.Div(html.Span(ui.Text("two")))
+			whole := html.Div(css.Style(c.style), html.Span(ui.Text(c.text)))
 			whole.Append(c.holds...)
 			d.Body().Append(whole)
 			d.Layout(geom.V2(300, 200))
