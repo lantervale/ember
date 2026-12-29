@@ -225,6 +225,7 @@ func (n *Node) removeAttrAt(i int) {
 	}
 	switch name {
 	case idAttr:
+		identities.Add(1)
 		n.idHash = 0
 		n.changed("#" + was)
 		n.mark(DirtyStyle | DirtyTree)
@@ -247,6 +248,7 @@ func (n *Node) setID(id string) {
 		return
 	}
 
+	identities.Add(1)
 	n.idHash = 0
 	if id != "" {
 		n.idHash = NameHash('i', id)

@@ -30,7 +30,8 @@ func TestWhatACanvasAFrameOrAnSvgHoldsIsInTheTreeAndNotDrawn(t *testing.T) {
 
 			inner := element(dom.Div, Text("no canvas here"))
 			holder.Append(inner)
-			assert.Zero(t, dom.Data(holder).Dirty&dom.DirtyLayout, "nothing to lay out again")
+			laid := dom.Data(holder).Dirty&dom.DirtyLayout != 0
+			assert.Equal(t, tag == dom.Svg, laid, "an svg is drawn from what it holds, no other is laid out again")
 			d.Layout(size)
 			assert.Equal(t, alone.X-5, d.BorderBox(holder).X, "it is not empty")
 			assert.Equal(t, below, d.BorderBox(after))

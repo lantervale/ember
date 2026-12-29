@@ -725,9 +725,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	}
 	d.acts(c)
 	if in := c.Input(); in != nil {
-		if d.page == nil {
-			dom.SetSelectorAttr(d.top(), "data-input-device", in.LastDevice().String())
-		}
+		d.sayDevice(in)
 		d.notePointer(in)
 		if d.shield || in.PointerLocked() {
 			d.pointer(c, d.idleInput())

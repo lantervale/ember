@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -28,27 +29,36 @@ func Page(document *Node) DocumentOption {
 
 		dom.Data(document).SetRoot(true)
 		d.page = document
-		d.lone = loneTop{html: d.html, body: d.body}
-		d.body.Remove()
+		d.lone = d.current
+		d.current.body.Remove()
 		d.settleTop()
 	}
 }
 
-// loneTop is an html and a body in no page.
-type loneTop struct{ html, body *Node }
+// topNodes are an html and a body.
+type topNodes struct{ html, body *Node }
+
+// makeTop gives d an html and a body of its own.
+func (d *Document) makeTop() {
+	html, body := dom.NewElement(dom.HTML), dom.NewElement(dom.Body)
+	html.Append(body)
+	dom.Data(html).SetRoot(true)
+
+	d.current = topNodes{html: html, body: body}
+}
 
 // top is the root element: in a page given, its html as it stands.
 func (d *Document) top() *Node {
 	d.settleTop()
 
-	return d.html
+	return d.current.html
 }
 
 // pageBody is the body: in a page given, its html's as it stands.
 func (d *Document) pageBody() *Node {
 	d.settleTop()
 
-	return d.body
+	return d.current.body
 }
 
 // unfocused is the node a key goes to, and an event about the whole page, while no element
@@ -56,9 +66,9 @@ func (d *Document) pageBody() *Node {
 func (d *Document) unfocused() *Node {
 	switch {
 	case d.pageBody() != d.lone.body:
-		return d.body
-	case d.html != d.lone.html:
-		return d.html
+		return d.current.body
+	case d.current.html != d.lone.html:
+		return d.current.html
 	}
 
 	return d.page
@@ -75,13 +85,27 @@ func (d *Document) settleTop() {
 	if html == nil {
 		html = d.lone.html
 	}
-	if html != d.html {
+	if html != d.current.html {
 		d.takeTop(html)
 	}
+	if above := dom.Data(d.page); above.Dirty&dom.DirtyTree != 0 {
+		// it may be the html it had, put back: its box went when it was taken out, and the engine
+		// does not look at the document node, which is marked for another
+		above.Dirty = 0
+		dom.Data(html).Dirty |= dom.DirtyLayout
+	}
 
-	d.body = bodyIn(html)
-	if d.body == nil {
-		d.body = d.lone.body
+	d.current.body = bodyIn(html)
+	if d.current.body == nil {
+		d.current.body = d.lone.body
+	}
+}
+
+// sayDevice writes on the html the device a person last used, which the kit's hints read. A page
+// given is its program's, and nothing is written there.
+func (d *Document) sayDevice(in *input.State) {
+	if d.page == nil {
+		dom.SetSelectorAttr(d.current.html, "data-input-device", in.LastDevice().String())
 	}
 }
 
@@ -111,11 +135,14 @@ func bodyIn(html *Node) *Node {
 
 // takeTop makes html the root in the place of the one d had. What is the Document's and kept
 // on its root goes to the new one: the language, where the page is scrolled, and what the
-// engine shows of its own over the page.
+// engine shows of its own over the page. A smooth scroll of the page under way stops there, and
+// a thumb held lets go.
 func (d *Document) takeTop(html *Node) {
-	was := d.html
+	was := d.current.html
 	from, to := dom.Data(was), dom.Data(html)
-	d.html = html
+	d.current.html = html
+	// the html it had is not styled meanwhile, and is to be again if it comes back
+	dom.Data(d.page).Settle(true)
 
 	to.SetRoot(true)
 	to.SetSilentNames(from.SilentNames())
