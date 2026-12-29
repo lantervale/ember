@@ -103,6 +103,7 @@ func (d *Document) toggle(n *Node) {
 		return
 	}
 
+	d.followOpen(p, m) // the program may have written open since the last frame
 	toggled := m.Click()
 	d.sync(p, m)
 	d.fire(p, toggled)

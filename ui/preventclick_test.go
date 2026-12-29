@@ -103,3 +103,16 @@ func TestAClickPreventedLeavesTheFocusWhereThePressPutIt(t *testing.T) {
 
 	assert.True(t, l.doc.Focused(button))
 }
+
+func TestAKeyTurnsADisclosureFromWhatItsHandlerMadeOfIt(t *testing.T) {
+	summary := html.Summary(ui.Text("more"))
+	details := html.Details(summary, html.P(ui.Text("inside")))
+	ui.OnKey(func() { details.SetAttr("open", "") }).Apply(summary)
+	l := liveDocWith(t, []ui.DocumentOption{ui.KeysFirst()}, details)
+	l.doc.Focus(summary)
+	l.frames(1)
+
+	l.key(input.KeyEnter)
+
+	assert.False(t, l.doc.Open(details), "its handler opened it before the key acted, which closes it")
+}
