@@ -115,6 +115,13 @@ func ParentOf(n *Node) *Node {
 	return p
 }
 
+// IsPageRoot reports whether n is the root element of a page: the one a document holds, or the
+// html that a Document made for an app. The top of a tree that stands in no page is none, nor is
+// what a fragment or a shadow root holds.
+func IsPageRoot(n *Node) bool {
+	return n.parent != nil && n.parent.is == aDocument || n.pipe.Root()
+}
+
 // BorderBoxOf is n's border box after the last layout, in its Document's space, the
 // rectangle Chrome's getBoundingClientRect gives: none under a display: none element, nor in
 // one that is never drawn or covers what it holds.
