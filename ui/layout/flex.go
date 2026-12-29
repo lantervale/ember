@@ -792,6 +792,9 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 			minContentMain, ok := it.transferred(d, ckd, crossIsDefinite)
 			if !ok || !it.node.fills() {
 				minContentMain = t.measureChildSize(it.node, ckd, childParent, childAvail, contentSize, d.main(), [2]bool{})
+				if !crossIsDefinite {
+					minContentMain = it.replacedMain(d, minContentMain)
+				}
 			}
 			clampedMin := mMin(mMin(minContentMain, it.size.get(d.main())), tMax.get(d.main()))
 			it.resolvedMinimumMainSize = mMax(clampedMin, pbSums.get(d.main()))

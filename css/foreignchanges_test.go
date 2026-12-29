@@ -34,6 +34,7 @@ func TestAChangeReachesTheElementsOfEveryNamespace(t *testing.T) {
 			mark:     dom.NewElementNS(inHTML, "b"),
 		}
 		dom.SetAttrNS(p.mark, inXML, "o:kind", "a")
+		p.gradient.SetAttr("viewBox", "0 0 1 1")
 		p.group.Append(p.link, p.gradient, p.mark)
 		before(p)
 		p.doc = pageOf(sheet, p.group)
@@ -43,8 +44,11 @@ func TestAChangeReachesTheElementsOfEveryNamespace(t *testing.T) {
 	link := func(p page) *ui.Node { return p.link }
 	gradient := func(p page) *ui.Node { return p.gradient }
 	mark := func(p page) *ui.Node { return p.mark }
+	group := func(p page) *ui.Node { return p.group }
 	nothing := func(page) {}
 	on := func(p page) { p.group.SetAttr("class", "on") }
+	box := func(p page) { p.group.SetAttr("viewBox", "0 0 2 2") }
+	unbox := func(p page) { p.gradient.RemoveAttr("viewBox") }
 	kind := func(p page) { dom.SetAttrNS(p.group, inXML, "o:kind", "b") }
 	for _, c := range []struct {
 		name, sheet string
@@ -55,6 +59,10 @@ func TestAChangeReachesTheElementsOfEveryNamespace(t *testing.T) {
 		{"a class above a name with a capital", ".on linearGradient { width: 9px; }", on, gradient},
 		{"a class above an attribute of any namespace", ".on [*|kind] { width: 9px; }", on, mark},
 		{"a class above alternatives", ".on :is(a, q) { width: 9px; }", on, link},
+		{"a class above an attribute with a capital", ".on [viewBox] { width: 9px; }", on, gradient},
+		{"an attribute with a capital above", "[viewBox] a { width: 9px; }", box, link},
+		{"an attribute with a capital", "[viewbox] { width: 9px; }", box, group},
+		{"an attribute with a capital taken away", "[viewBox] { width: 9px; }", unbox, gradient},
 		{"an attribute of any namespace above", "[*|kind=b] a { width: 9px; }", kind, link},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -76,6 +84,7 @@ func TestAChangeReachesTheElementsOfEveryNamespace(t *testing.T) {
 		{"a { width: 9px; }", link},
 		{"linearGradient { width: 9px; }", gradient},
 		{"[*|kind] { width: 9px; }", mark},
+		{"[viewBox] { width: 9px; }", gradient},
 		{"a::before { content: 'x'; }", link},
 	} {
 		t.Run("a sheet that comes: "+sheet.text, func(t *testing.T) {
