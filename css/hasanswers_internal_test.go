@@ -145,7 +145,8 @@ func parsedSheets(t *testing.T, srcs []string) []*Sheet {
 	return out
 }
 
-// likeOf is a new tree of the shape of n, its elements of the same ids, classes and states.
+// likeOf is a new tree of the shape of n, its elements of the same ids, classes and states, and
+// the root of a page where n is one.
 func likeOf(n *dom.Node) *dom.Node {
 	if n.IsText() {
 		return dom.NewText(n.Text())
@@ -154,6 +155,9 @@ func likeOf(n *dom.Node) *dom.Node {
 	dom.SetState(like, dom.Hover, dom.StateOf(n).Has(dom.Hover))
 	for _, kid := range n.Children() {
 		like.Append(likeOf(kid))
+	}
+	if dom.IsPageRoot(n) {
+		topOf(like)
 	}
 
 	return like

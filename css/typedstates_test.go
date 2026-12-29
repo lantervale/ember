@@ -15,6 +15,7 @@ import (
 // pseudo-class tells apart, in the order of the tree.
 func statesPage() []*dom.Node {
 	page := dom.NewElement(dom.Div)
+	dom.Data(page).SetRoot(true)
 	page.SetAttr("lang", "en-GB")
 
 	states := []dom.State{

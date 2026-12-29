@@ -89,6 +89,9 @@ func (t *tree) grid(n *node, in input) output {
 	gaps := [2]float32{usedGap(n, horizontal, basis), usedGap(n, vertical, basis)}
 	columns := p.tracks(n, horizontal, gaps[horizontal], in.parent.w)
 	rows := p.tracks(n, vertical, gaps[vertical], in.parent.w)
+	if !some(known.w) && in.avail.w.definite() && slices.ContainsFunc(columns, isFlexibleTrack) {
+		return t.gridInRoom(n, in)
+	}
 	colItems := t.sizingItems(n, items, horizontal, gaps, basis)
 	rowItems := t.sizingItems(n, items, vertical, gaps, basis)
 	resolveItemTrackIndexes(items, finalCols, finalRows)
@@ -807,4 +810,25 @@ func (t *tree) sizedGridItem(n *node, s, inner, cb, adj size, heightMeasured boo
 		s.h = sizedLength(st.Size.Height, s.h, adj.h, cb.h)
 	}
 	return s
+}
+
+func isFlexibleTrack(tr gridTrack) bool { return tr.isFlexible() }
+
+// gridInRoom lays out n, a grid with flexible columns and no width of its own, in the room it is
+// given: held between its narrowest and its widest, as any box that shrinks to fit. Its columns
+// share that width, and not what they ask for where the room is no matter.
+func (t *tree) gridInRoom(n *node, in input) output {
+	widthIn := func(room space) float32 {
+		return t.measureChildSize(n, in.known, in.parent, in.avail.with(horizontal, room), in.sizing, horizontal, [2]bool{})
+	}
+	narrowest, widest := widthIn(minContentSpace), widthIn(maxContentSpace)
+	width := fmax(fmin(widest, in.avail.w.v), narrowest)
+	if in.run == computeSize && in.axis == axisHorizontal {
+		return sizeOutput(size{width, 0})
+	}
+
+	in.known.w = width
+	in.knownIsDefinite.w = true
+
+	return t.grid(n, in)
 }

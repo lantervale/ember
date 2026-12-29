@@ -70,7 +70,7 @@ func TestMatches(t *testing.T) {
 		with(el(dom.P, ""), a3),
 	)
 	nav := with(el(dom.Nav, "main"), ul)
-	body := with(el(dom.Body, ""), nav)
+	body := topOf(with(el(dom.Body, ""), nav))
 
 	cases := []struct {
 		src  string
