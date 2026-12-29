@@ -161,6 +161,9 @@ func (n *Node) linkLast(c *Node) {
 	if c.pipe.holds {
 		Hold(n)
 	}
+	if c.pipe.tied {
+		n.noteTies()
+	}
 	n.counts(c, 1)
 	if n.first == nil {
 		n.first, c.before = c, c
@@ -177,6 +180,9 @@ func (n *Node) linkBefore(c, next *Node) {
 	c.parent = n
 	if c.pipe.holds {
 		Hold(n)
+	}
+	if c.pipe.tied {
+		n.noteTies()
 	}
 	n.counts(c, 1)
 	c.next, c.before = next, next.before
@@ -239,6 +245,9 @@ func (n *Node) ByID(id string) *Node {
 func (n *Node) unlink(c *Node) {
 	if c.pipe.holds {
 		n.changed(HeldGone)
+	}
+	if c.pipe.tied {
+		c.endTiesOut()
 	}
 	next := c.next
 	if n.first == c {

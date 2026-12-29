@@ -1094,6 +1094,7 @@ dom: func RefOf(n *Node) any
 dom: func RemoveAttrNS(n *Node, namespace, local string)
 dom: func ReplaceAttrNS(n *Node, namespace, name, value string)
 dom: func SetAttrNS(n *Node, namespace, name, value string)
+dom: func SetFormOf(field, form *Node)
 dom: func SetRef(n *Node, ref any)
 dom: func ShadowOf(n *Node) *Node
 dom: func SlotOf(n *Node) *Node
