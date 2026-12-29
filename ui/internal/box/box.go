@@ -1,5 +1,5 @@
 // Package box is the box tree: what layout produces from the styled node
-// tree and paint, hit testing and Node.Box read.
+// tree and paint, hit testing and Document.BorderBox read.
 package box
 
 import (
@@ -64,9 +64,8 @@ type Fragment struct {
 	// Unspaced is set when Text starts with a space that starts its block's
 	// text: word-spacing does not widen that one, as in Chrome.
 	Unspaced bool
-	// Style is the text's style on a first line a ::first-line styles,
-	// nil where the run's own draws it. Only a run's first fragments
-	// have one.
+	// Style is the text's style on a first line a ::first-line styles; nil
+	// where the run's own draws it, or for an ellipsis its block's.
 	Style *computed.Computed
 	// Before and After are the text of the paragraph round Text, which it
 	// is shaped between, where a letter of Text may join theirs; empty
@@ -157,6 +156,10 @@ type Box struct {
 	// Blends and Backdrops are set with Ink where the box, or one under
 	// it, mixes or filters its backdrop in a group above the box.
 	Blends, Backdrops bool
+	// TopReads is set with Ink where a box of the top layer under it mixes with or filters
+	// the page. That one is drawn over the page, free of all that holds it, so no element
+	// between them is its group.
+	TopReads bool
 	// Rise and HeldRise are set with Ink. Rise is how high the box, or one
 	// under it, may stack in the stacking context round it: one more than
 	// the highest z-index, zero where all of it paints with the flow or

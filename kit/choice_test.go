@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -38,7 +39,7 @@ func TestAChoiceKeepsOneSelectedByPointerKeysAndAutomation(t *testing.T) {
 func TestAChoiceMayStartWithNothingSelected(t *testing.T) {
 	c := kit.Choice(-1, []*ui.Node{kit.Label("A"), kit.Label("B")}, ui.Class("kit-segmented"))
 	assert.Equal(t, -1, kit.Chosen(c))
-	assert.Equal(t, []string{"kit-choice", "kit-segmented"}, c.Classes())
+	assert.Equal(t, "kit-choice kit-segmented", classOf(c))
 }
 
 func TestSetChosenSelectsAnItemAndChoiceItemsCanBeNamed(t *testing.T) {
@@ -74,7 +75,7 @@ func TestAFilledChoiceSharesItsWidthAmongItsItems(t *testing.T) {
 		first, _ := s.doc.BoxOf(items[0])
 		last, _ := s.doc.BoxOf(items[2])
 		assert.InDelta(t, box.W, 300-2, 0.5, "segmented %v: the choice fills its column", segmented)
-		left, right := items[0].Box(), items[2].Box()
+		left, right := s.doc.BorderBox(items[0]), s.doc.BorderBox(items[2])
 		assert.InDelta(t, box.X, left.X, 0.5, "segmented %v: its first item starts it", segmented)
 		assert.InDelta(t, box.X+box.W, right.X+right.W, 0.5, "segmented %v: its last item ends it", segmented)
 		assert.InDelta(t, first.W, last.W, 0.5, "segmented %v: the items share it equally", segmented)
@@ -86,8 +87,9 @@ func TestAChoiceInAFormKeepsItsOwnWidthUnlessFilled(t *testing.T) {
 	filled := kit.Choice(0, []*ui.Node{kit.Label("A"), kit.Label("B")}, kit.Fill())
 	slider := kit.Slider(1, kit.Range(0, 2))
 	show(t, kit.Form(kit.Field("Own", own), kit.Field("Filled", filled), kit.Field("Slider", slider)))
-	column := slider.Box()
-	assert.Less(t, own.Box().W, column.W/2, "a choice is as wide as its items")
-	assert.InDelta(t, column.X+column.W, filled.Box().X+filled.Box().W, 0.5, "filled, it ends with the column")
-	assert.InDelta(t, column.X, own.Box().X, 0.5, "both start it")
+	column := dom.BorderBoxOf(slider)
+	assert.Less(t, dom.BorderBoxOf(own).W, column.W/2, "a choice is as wide as its items")
+	assert.InDelta(t, column.X+column.W, dom.BorderBoxOf(filled).X+dom.BorderBoxOf(filled).W, 0.5,
+		"filled, it ends with the column")
+	assert.InDelta(t, column.X, dom.BorderBoxOf(own).X, 0.5, "both start it")
 }

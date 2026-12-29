@@ -129,8 +129,8 @@ func (d *Document) fieldCorner(n *Node, t *control.Text, from int, at geom.Vec2)
 		return at
 	}
 	c := b.ContentRect()
-	x := n.Box().X + c.X - b.Scroll.X + t.Layout.X(from)
-	y := n.Box().Y + c.Y
+	x := dom.BorderBoxOf(n).X + c.X - b.Scroll.X + t.Layout.X(from)
+	y := dom.BorderBoxOf(n).Y + c.Y
 	if a, ok := t.Layout.(*area); ok {
 		row := a.Row(a.Line(from))
 		y += row.Y - b.Scroll.Y
@@ -265,7 +265,7 @@ func (d *Document) showGhost() {
 	g := &d.textDrag
 	src := g.field
 	if src == nil {
-		src = g.place.Node.Parent()
+		src = dom.ParentOf(g.place.Node)
 	}
 	b := element(dom.Div, Class("ember-drag-image"), Attr("aria-hidden", "true"))
 	b.SetText(g.text)
@@ -274,7 +274,7 @@ func (d *Document) showGhost() {
 	}
 	styleAt(b, g.from.X-g.grab.X, g.from.Y-g.grab.Y)
 	g.ghost = b
-	dom.Carry(d.html, b)
+	dom.Carry(d.top(), b)
 }
 
 // endTextDrag ends the drag, its ghost gone.

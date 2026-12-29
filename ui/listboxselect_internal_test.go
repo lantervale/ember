@@ -45,11 +45,11 @@ func newListed(t *testing.T) *listed {
 
 func TestAListBoxsOptionsAreRowsOfThePage(t *testing.T) {
 	l := newListed(t)
-	r := l.sel.Box()
+	r := l.doc.BorderBox(l.sel)
 	opts := dom.Options(l.sel)
-	first := opts[0].Box()
+	first := l.doc.BorderBox(opts[0])
 	assert.InDelta(t, r.Y+1, first.Y, 0.01, "the first row under the border, never centred")
-	wand := opts[1].Box()
+	wand := l.doc.BorderBox(opts[1])
 	label := wand.Y - first.Y - first.H
 	assert.Greater(t, label, first.H, "the group's label a row of its own, content-box under the game's border-box")
 	assert.InDelta(t, 4*label+2, r.H, 0.01, "four rows as tall as the tallest, and the border")
@@ -119,17 +119,17 @@ func TestEnterGoesPastAListBox(t *testing.T) {
 func TestAPressScrollsAListBoxsPartlyHiddenOptionIntoView(t *testing.T) {
 	l := newListed(t)
 	shield := dom.Options(l.sel)[4]
-	r, o := l.sel.Box(), shield.Box()
+	r, o := l.doc.BorderBox(l.sel), l.doc.BorderBox(shield)
 	l.doc.SetScroll(l.sel, geom.V2(0, o.Y+o.H/2-(r.Y+r.H-1)))
 	l.w.RunFrames(1)
-	o = shield.Box()
+	o = l.doc.BorderBox(shield)
 	assert.InDelta(t, r.Y+r.H-1, o.Y+o.H/2, 0.01, "Shield starts half hidden")
 	in := l.win.Input()
 	in.SetMouse(geom.V2(o.X+10, r.Y+r.H-3))
 	l.w.RunFrames(2)
 	in.SetMouseButton(input.MouseLeft, true)
 	l.w.RunFrames(2)
-	o = shield.Box()
+	o = l.doc.BorderBox(shield)
 	assert.InDelta(t, r.Y+r.H-1, o.Y+o.H, 0.01, "the press scrolls it by the least that shows it")
 	in.SetMouseButton(input.MouseLeft, false)
 	l.w.RunFrames(1)

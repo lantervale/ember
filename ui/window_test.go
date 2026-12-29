@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -88,11 +89,11 @@ func typedOf(n *ui.Node, property string) string {
 func TestAWindowIsDraggedByItsBar(t *testing.T) {
 	w, bar, _ := win()
 	l := windowDoc(t, w)
-	b := bar.Box()
+	b := l.doc.BorderBox(bar)
 	l.drag(geom.V2(b.X+100, b.Y+10), geom.V2(b.X+150, b.Y+70))
 	assert.Equal(t, "90px", typedOf(w, "left"))
 	assert.Equal(t, "90px", typedOf(w, "top"))
-	assert.InDelta(t, 90, w.Box().X, 0.01, "laid out where it was dropped")
+	assert.InDelta(t, 90, l.doc.BorderBox(w).X, 0.01, "laid out where it was dropped")
 }
 
 // dragged is a window dragged to 90, 90, its style attribute written before.
@@ -101,9 +102,9 @@ func dragged(t *testing.T, attribute string) (*live, *ui.Node) {
 	w, bar, _ := win(css.Style(attribute))
 	l := windowDoc(t, w)
 
-	b := bar.Box()
+	b := l.doc.BorderBox(bar)
 	grab := geom.V2(b.X+100, b.Y+10)
-	move := geom.V2(90-w.Box().X, 90-w.Box().Y)
+	move := geom.V2(90-l.doc.BorderBox(w).X, 90-l.doc.BorderBox(w).Y)
 	l.drag(grab, grab.Add(move))
 
 	return l, w
@@ -112,8 +113,8 @@ func dragged(t *testing.T, attribute string) (*live, *ui.Node) {
 func TestADraggedWindowMovesWhateverItsAttributeSaid(t *testing.T) {
 	_, w := dragged(t, "left: 10px; top: 20px")
 
-	assert.InDelta(t, 90, w.Box().X, 0.01)
-	assert.InDelta(t, 90, w.Box().Y, 0.01)
+	assert.InDelta(t, 90, dom.BorderBoxOf(w).X, 0.01)
+	assert.InDelta(t, 90, dom.BorderBoxOf(w).Y, 0.01)
 }
 
 func TestAStyleAttributeWrittenAfterADragMovesTheWindow(t *testing.T) {
@@ -122,14 +123,14 @@ func TestAStyleAttributeWrittenAfterADragMovesTheWindow(t *testing.T) {
 	css.SetStyle(w, "left: 10px; top: 20px")
 	l.frames(2)
 
-	assert.InDelta(t, 10, w.Box().X, 0.01, "the same text, written again")
-	assert.InDelta(t, 20, w.Box().Y, 0.01)
+	assert.InDelta(t, 10, l.doc.BorderBox(w).X, 0.01, "the same text, written again")
+	assert.InDelta(t, 20, l.doc.BorderBox(w).Y, 0.01)
 
 	css.SetStyle(w, "left: 30px")
 	l.frames(2)
 
-	assert.InDelta(t, 30, w.Box().X, 0.01)
-	assert.InDelta(t, 90, w.Box().Y, 0.01, "the text says nothing of top")
+	assert.InDelta(t, 30, l.doc.BorderBox(w).X, 0.01)
+	assert.InDelta(t, 90, l.doc.BorderBox(w).Y, 0.01, "the text says nothing of top")
 }
 
 func TestAStyleAttributeThatSaysNothingOfThePlaceLeavesADraggedWindow(t *testing.T) {
@@ -138,15 +139,15 @@ func TestAStyleAttributeThatSaysNothingOfThePlaceLeavesADraggedWindow(t *testing
 	css.SetStyle(w, "color: blue")
 	l.frames(2)
 
-	assert.InDelta(t, 90, w.Box().X, 0.01)
-	assert.InDelta(t, 90, w.Box().Y, 0.01)
+	assert.InDelta(t, 90, l.doc.BorderBox(w).X, 0.01)
+	assert.InDelta(t, 90, l.doc.BorderBox(w).Y, 0.01)
 }
 
 func TestAClickKeepsWhatTheAttributeSaidLast(t *testing.T) {
 	a, bar, _ := win()
 	b, _, _ := win(css.Style("left: 420px"))
 	l := windowDoc(t, a, b)
-	at := bar.Box()
+	at := l.doc.BorderBox(bar)
 	l.drag(geom.V2(at.X+100, at.Y+10), geom.V2(at.X+150, at.Y+70))
 
 	css.SetStyle(a, "left: 30px; width: 250px")
@@ -155,8 +156,8 @@ func TestAClickKeepsWhatTheAttributeSaidLast(t *testing.T) {
 	l.clickAt(a.Children()[1])
 	l.frames(2)
 
-	assert.InDelta(t, 30, a.Box().X, 0.01, "a click raises the window, no more")
-	assert.InDelta(t, 90, a.Box().Y, 0.01, "where it was dragged")
+	assert.InDelta(t, 30, l.doc.BorderBox(a).X, 0.01, "a click raises the window, no more")
+	assert.InDelta(t, 90, l.doc.BorderBox(a).Y, 0.01, "where it was dragged")
 }
 
 // The limit of decision 0299: CSSOM has no other way to write one property
@@ -164,63 +165,63 @@ func TestAClickKeepsWhatTheAttributeSaidLast(t *testing.T) {
 func TestAScriptThatWritesOnePropertyWritesTheOldPlaceAgain(t *testing.T) {
 	l, w := dragged(t, "left: 10px; top: 20px")
 
-	css.SetStyle(w, w.Style()+"; color: blue")
+	css.SetStyle(w, dom.StyleText(w)+"; color: blue")
 	l.frames(2)
 
-	assert.InDelta(t, 10, w.Box().X, 0.01)
-	assert.InDelta(t, 20, w.Box().Y, 0.01)
+	assert.InDelta(t, 10, l.doc.BorderBox(w).X, 0.01)
+	assert.InDelta(t, 20, l.doc.BorderBox(w).Y, 0.01)
 }
 
 func TestAnImportantAttributeWinsOverADrag(t *testing.T) {
 	_, w := dragged(t, "left: 10px !important")
 
-	assert.InDelta(t, 10, w.Box().X, 0.01)
+	assert.InDelta(t, 10, dom.BorderBoxOf(w).X, 0.01)
 }
 
 func TestADragLeavesTheStyleAttribute(t *testing.T) {
 	_, w := dragged(t, "color: red")
 
-	assert.Equal(t, "color: red", w.Style())
+	assert.Equal(t, "color: red", dom.StyleText(w))
 }
 
 func TestADragKeepsTheBarInTheWindow(t *testing.T) {
 	w, bar, _ := win()
 	l := windowDoc(t, w)
-	b := bar.Box()
+	b := l.doc.BorderBox(bar)
 	l.drag(geom.V2(b.X+100, b.Y+10), geom.V2(b.X+100, b.Y-200))
 	assert.Equal(t, "0px", typedOf(w, "top"), "the bar never goes above the window")
-	l.drag(geom.V2(w.Box().X+100, w.Box().Y+10), geom.V2(900, 600))
-	assert.LessOrEqual(t, w.Box().X, float32(640-20), "at least a bar's height of it stays in")
-	assert.LessOrEqual(t, w.Box().Y, float32(360-20))
+	l.drag(geom.V2(l.doc.BorderBox(w).X+100, l.doc.BorderBox(w).Y+10), geom.V2(900, 600))
+	assert.LessOrEqual(t, l.doc.BorderBox(w).X, float32(640-20), "at least a bar's height of it stays in")
+	assert.LessOrEqual(t, l.doc.BorderBox(w).Y, float32(360-20))
 }
 
 func TestAZoomedWindowIsNotDragged(t *testing.T) {
 	w, _, lights := win()
 	l := windowDoc(t, w)
 	l.clickAt(lights["zoom"])
-	require.Equal(t, float32(0), w.Box().X)
+	require.Equal(t, float32(0), l.doc.BorderBox(w).X)
 	l.drag(geom.V2(100, 10), geom.V2(200, 100))
-	assert.Equal(t, float32(0), w.Box().X)
+	assert.Equal(t, float32(0), l.doc.BorderBox(w).X)
 	assert.Empty(t, typedOf(w, "left"))
 }
 
 func TestAResizableWindowIsResizedByItsEdgesWithinItsMinimum(t *testing.T) {
 	w, _, _ := win(ui.Attr("data-resizable", ""))
 	l := windowDoc(t, w)
-	r := w.Box()
+	r := l.doc.BorderBox(w)
 	l.drag(geom.V2(r.X+r.W-2, r.Y+r.H-2), geom.V2(r.X+r.W+48, r.Y+r.H+28))
-	assert.InDelta(t, 250, w.Box().W, 0.01, "the corner resizes both ways")
-	assert.InDelta(t, 150, w.Box().H, 0.01)
-	r = w.Box()
+	assert.InDelta(t, 250, l.doc.BorderBox(w).W, 0.01, "the corner resizes both ways")
+	assert.InDelta(t, 150, l.doc.BorderBox(w).H, 0.01)
+	r = l.doc.BorderBox(w)
 	l.drag(geom.V2(r.X+r.W-2, r.Y+r.H/2), geom.V2(r.X, r.Y+r.H/2))
-	assert.InDelta(t, 120, w.Box().W, 0.01, "no narrower than min-width")
-	assert.InDelta(t, 150, w.Box().H, 0.01, "the right edge leaves the height")
+	assert.InDelta(t, 120, l.doc.BorderBox(w).W, 0.01, "no narrower than min-width")
+	assert.InDelta(t, 150, l.doc.BorderBox(w).H, 0.01, "the right edge leaves the height")
 }
 
 func TestTheCursorShowsHowAnEdgeResizes(t *testing.T) {
 	w, _, _ := win(ui.Attr("data-resizable", ""))
 	l := windowDoc(t, w)
-	r := w.Box()
+	r := l.doc.BorderBox(w)
 	for at, want := range map[geom.Vec2]platform.Cursor{
 		geom.V2(r.X+r.W-2, r.Y+r.H/2): platform.CursorResizeEW,
 		geom.V2(r.X+r.W/2, r.Y+r.H-2): platform.CursorResizeNS,
@@ -272,7 +273,7 @@ func TestTheZoomLightFillsTheWindowOverMinimised(t *testing.T) {
 	l.clickAt(lights["zoom"])
 	assert.True(t, hasAttr(w, "data-zoomed"))
 	assert.False(t, hasAttr(w, "data-minimised"), "zoomed wins over minimised")
-	assert.Equal(t, geom.V2(640, 360), geom.V2(w.Box().W, w.Box().H))
+	assert.Equal(t, geom.V2(640, 360), geom.V2(l.doc.BorderBox(w).W, l.doc.BorderBox(w).H))
 	assert.Contains(t, l.clicks, lights["zoom"])
 	assert.Contains(t, l.roles(automation.RoleButton), "zoom", "the lights are named for automation")
 }
@@ -283,10 +284,10 @@ func TestACSSCursorShowsOverAnyElement(t *testing.T) {
 	link := html.Div(css.Style("width: 80px; height: 20px; cursor: pointer"))
 	plain := html.Div(css.Style("width: 80px; height: 20px"))
 	l := liveDoc(t, link, plain)
-	l.win.Input().SetMouse(link.Box().Center())
+	l.win.Input().SetMouse(l.doc.BorderBox(link).Center())
 	l.frames(2)
 	assert.Equal(t, platform.CursorHand, l.win.Cursor())
-	l.win.Input().SetMouse(plain.Box().Center())
+	l.win.Input().SetMouse(l.doc.BorderBox(plain).Center())
 	l.frames(2)
 	assert.Equal(t, platform.CursorArrow, l.win.Cursor())
 }
@@ -296,7 +297,7 @@ func TestAPressOnAControlInTheBarClicksItRatherThanDragging(t *testing.T) {
 	back := html.Button(ui.Text("Back"), css.Style("width: 40px; height: 16px"))
 	bar.Append(back)
 	l := windowDoc(t, w)
-	b := back.Box()
+	b := l.doc.BorderBox(back)
 	l.drag(b.Center(), b.Center().Add(geom.V2(30, 30)))
 	assert.Empty(t, typedOf(w, "left"), "no drag from a button in the bar")
 	l.clickAt(back)
@@ -306,7 +307,7 @@ func TestAPressOnAControlInTheBarClicksItRatherThanDragging(t *testing.T) {
 func TestADragTellsWhereTheWindowWasMovedOnceReleased(t *testing.T) {
 	w, bar, _ := win()
 	l := windowDoc(t, w)
-	b := bar.Box()
+	b := l.doc.BorderBox(bar)
 	l.clickAt(bar)
 	assert.Empty(t, l.windows, "a press on its bar alone moves nothing")
 	assert.False(t, l.doc.MovedByUser(w))
@@ -318,7 +319,7 @@ func TestADragTellsWhereTheWindowWasMovedOnceReleased(t *testing.T) {
 func TestAnEdgeDragTellsTheWindowsNewSize(t *testing.T) {
 	w, _, _ := win(ui.Attr("data-resizable", ""))
 	l := windowDoc(t, w)
-	r := w.Box()
+	r := l.doc.BorderBox(w)
 	l.drag(geom.V2(r.X+r.W-2, r.Y+r.H-2), geom.V2(r.X+r.W+48, r.Y+r.H+28))
 	require.Len(t, l.windows, 1)
 	e, ok := l.windows[0].(ui.WindowResized)
@@ -331,12 +332,12 @@ func TestAnEdgeDragTellsTheWindowsNewSize(t *testing.T) {
 func TestAnEdgeDragTellsTheSizeTheWindowTookWithinItsLimits(t *testing.T) {
 	w, _, _ := win(ui.Attr("data-resizable", ""), css.Style("max-width: 220px; max-height: 130px"))
 	l := windowDoc(t, w)
-	r := w.Box()
+	r := l.doc.BorderBox(w)
 	l.drag(geom.V2(r.X+r.W-2, r.Y+r.H-2), geom.V2(r.X+r.W+148, r.Y+r.H+128))
 	require.Len(t, l.windows, 1)
 	e, ok := l.windows[0].(ui.WindowResized)
 	require.True(t, ok, "%T", l.windows[0])
-	b := w.Box()
+	b := l.doc.BorderBox(w)
 	assert.InDelta(t, b.W, e.Size.X, 0.01, "the width it took")
 	assert.InDelta(t, b.H, e.Size.Y, 0.01, "the height it took")
 	assert.LessOrEqual(t, e.Size.Y, float32(130))
@@ -357,14 +358,14 @@ func TestAWindowIsPlacedSizedAndFoldedByCodeWithoutEvents(t *testing.T) {
 	l.doc.SizeWindow(w, geom.V2(160, 90))
 	l.doc.SetFolded(w, true)
 	l.frames(2)
-	assert.InDelta(t, 300, w.Box().X, 0.01)
-	assert.InDelta(t, 100, w.Box().Y, 0.01)
-	assert.InDelta(t, 160, w.Box().W, 0.01)
+	assert.InDelta(t, 300, l.doc.BorderBox(w).X, 0.01)
+	assert.InDelta(t, 100, l.doc.BorderBox(w).Y, 0.01)
+	assert.InDelta(t, 160, l.doc.BorderBox(w).W, 0.01)
 	assert.True(t, hasAttr(w, "data-minimised"))
 	assert.Empty(t, l.windows, "as SetChecked, no events")
 	l.doc.SizeWindow(w, geom.V2(180, 0))
 	l.frames(1)
-	assert.InDelta(t, 180, w.Box().W, 0.01)
+	assert.InDelta(t, 180, l.doc.BorderBox(w).W, 0.01)
 	assert.Equal(t, "90px", typedOf(w, "height"), "a side of 0 left as it was")
 	assert.False(t, l.doc.MovedByUser(w), "placed by the game, not moved by the user")
 }

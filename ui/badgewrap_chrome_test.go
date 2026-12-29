@@ -5,6 +5,7 @@ package ui_test
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,13 +15,14 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 // TestAPositionedElementDoesNotPartAnElementFromItsEnd puts one among pictures, texts and the
-// ends of framed elements, in lines that a frame of 10 points just fills or overflows.
+// edges of framed elements, in lines that hold one of them, two, or all.
 func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 	const sheet = `
 		body { margin: 0; }
@@ -31,17 +33,26 @@ func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 	`
 	orders := []string{
 		"aa framed picture badge / bb", "aa framed picture / badge bb", "aa framed badge picture / bb",
-		"aa framed picture badge badge / bb", "aa framed framed picture badge / badge / bb",
-		"aa framed framed picture / badge / bb", "aa framed picture badge / picture", "aa framed picture badge cc / bb",
-		"aa framed cc badge / bb", "framed picture badge / framed picture badge /",
-		"aa framed picture badge framed / / bb", "aa picture badge bb", "aa framed picture badge",
+		"aa framed picture badge badge / bb", "aa framed picture badge / picture", "aa framed cc badge / bb",
+		"framed picture badge / framed picture badge / framed picture badge /", "aa picture badge bb",
+		"aa framed picture badge", "aa framed framed picture / / bb", "aa bb framed picture cc / bb",
+	}
+	// in some lines Chrome has these otherwise: an element whose end alone does not fit, and an
+	// end after a space in a full line
+	wide := []string{
+		"aa framed framed picture badge / badge / bb", "aa framed framed picture / badge / bb",
+		"aa framed picture badge framed / / bb", "aa framed picture badge cc / bb",
 	}
 
 	d := usual.Document(css.CSS(sheet))
 	var names []string
 	var pages []*ui.Node
-	for _, width := range []int{90, 100, 110, 130} {
-		for _, order := range orders {
+	for _, width := range []int{40, 60, 75, 90, 110, 130} {
+		asked := orders
+		if width >= 90 {
+			asked = slices.Concat(orders, wide)
+		}
+		for _, order := range asked {
 			page := html.Div(ui.Class("page"), css.Style(fmt.Sprintf("width: %dpx", width)))
 			into := []*ui.Node{page}
 			for word := range strings.FieldsSeq(order) {
@@ -79,10 +90,10 @@ func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 
 	for i, page := range pages {
 		var got []float32
-		page.Walk(func(n *ui.Node) bool {
+		dom.Walk(page, func(n *ui.Node) bool {
 			if n != page && !n.IsText() && (n.HasClass("framed") || n.HasClass("picture") || n.HasClass("badge")) {
-				at := n.Box()
-				got = append(got, at.X-page.Box().X, at.Y-page.Box().Y, at.W, at.H)
+				at := d.BorderBox(n)
+				got = append(got, at.X-d.BorderBox(page).X, at.Y-d.BorderBox(page).Y, at.W, at.H)
 			}
 
 			return true

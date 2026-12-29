@@ -29,7 +29,7 @@ func TestTheHashesFollowTheNames(t *testing.T) {
 		name string
 		do   func()
 	}{
-		{"an id", func() { n.SetID("one") }},
+		{"an id", func() { n.SetAttr("id", "one") }},
 		{"another id", func() { n.SetAttr("id", "two") }},
 		{"a class list", func() { n.SetAttr("class", "a b c") }},
 		{"a class added", func() { n.AddClass("d") }},

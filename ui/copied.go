@@ -16,7 +16,7 @@ func (d *Document) wrappingStyle(e *Node) any {
 		return nil
 	}
 	var background color.Color
-	for a := e; a != nil; a = a.Parent() {
+	for a := e; a != nil; a = dom.ParentOf(a) {
 		if as := dom.Data(a).Style; as != nil && as.Background.A > 0 {
 			background = as.Background
 			break
@@ -39,7 +39,7 @@ func (d *Document) copied(e *Node, wrapping any, wraps, keepFloat bool) styletex
 		KeepFloat: keepFloat,
 	}
 	if wraps {
-		c.Parent = d.declared(e.Parent())
+		c.Parent = d.declared(dom.ParentOf(e))
 	}
 
 	return c

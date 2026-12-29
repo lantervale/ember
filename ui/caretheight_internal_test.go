@@ -45,7 +45,7 @@ func TestTheCaretIsDrawnAsTallAsTheLetters(t *testing.T) {
 
 			drawn := redBar(t, w)
 			assert.InDelta(t, letters, drawn.H, 1)
-			assert.InDelta(t, field.Box().Y+line/2, drawn.Center().Y, 2, "in the middle of its line")
+			assert.InDelta(t, d.BorderBox(field).Y+line/2, drawn.Center().Y, 2, "in the middle of its line")
 
 			told, writing := inputfeed.Of(in).TextCaret()
 			require.True(t, writing)

@@ -20,7 +20,7 @@ func TestTheFontHoldsTheLanguageOfItsText(t *testing.T) {
 	Compute(root, nil, nil)
 	assert.Empty(t, styleOf(inner).Font.Lang, "no language anywhere")
 
-	root.Walk(clean)
+	dom.Walk(root, clean)
 	dom.SetLanguage(root, "zh-Hant")
 	outer.SetAttr("lang", "ja")
 	Compute(root, nil, nil)
@@ -28,7 +28,7 @@ func TestTheFontHoldsTheLanguageOfItsText(t *testing.T) {
 	assert.Equal(t, "ja", styleOf(inner).Font.Lang, "inherited from the nearest element that has one")
 	assert.Equal(t, "zh-Hant", styleOf(plain).Font.Lang, "the Document's")
 
-	root.Walk(clean)
+	dom.Walk(root, clean)
 	inner.SetAttr("lang", "ko")
 	Compute(root, nil, nil)
 	assert.Equal(t, "ko", styleOf(inner).Font.Lang)

@@ -70,7 +70,7 @@ func Check(d *ui.Document) []Fault {
 		return nil
 	}
 	c := checker{d: d, t: t}
-	d.HTML().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.HTML(), func(n *dom.Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -138,10 +138,10 @@ func (c *checker) name(n *dom.Node) string {
 		return p
 	}
 	s := n.TagName()
-	for _, cl := range n.Classes() {
+	for _, cl := range dom.ClassNames(n) {
 		s += "." + cl
 	}
-	for a := n.Parent(); a != nil; a = a.Parent() {
+	for a := dom.ParentOf(n); a != nil; a = dom.ParentOf(a) {
 		if p := assets.Path(c.d, a); p != "" {
 			return s + " in " + p
 		}
@@ -159,15 +159,15 @@ func isRow(b *box.Box) bool {
 // isControl reports whether n is a control whose height its row shares:
 // a button, a select, a text field, a switch, or a kit field wrapping one.
 func isControl(n *dom.Node) bool {
-	if n.Behaviour() == dom.Choice {
+	if dom.BehaviourOf(n) == dom.Choice {
 		return true
 	}
-	if n.Behaviour() == dom.Check {
+	if dom.BehaviourOf(n) == dom.Check {
 		_, isSwitch := n.Attr("switch")
 
 		return isSwitch
 	}
-	if n.Tag() == dom.Input {
+	if dom.TagOf(n) == dom.Input {
 		typ, _ := n.Attr("type")
 		switch typ {
 		case "", "text", "search", "number", "password":
@@ -177,7 +177,7 @@ func isControl(n *dom.Node) bool {
 		return isWrapper(n)
 	}
 
-	return n.Behaviour() == dom.Press || n.Behaviour() == dom.EditLine || isWrapper(n)
+	return dom.BehaviourOf(n) == dom.Press || dom.BehaviourOf(n) == dom.EditLine || isWrapper(n)
 }
 
 // isWrapper reports whether n is a kit field wrapping a control, which
@@ -195,7 +195,7 @@ func outOfFlow(b *box.Box) bool {
 // inRow reports whether the row n sits in a row around it as one of its
 // children, whose controls that row checks with its own.
 func (c *checker) inRow(n *dom.Node) bool {
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	if p == nil || isControl(n) {
 		return false
 	}
@@ -302,8 +302,8 @@ func (c *checker) centred(n *dom.Node, b *box.Box) {
 		c.faultf("centre", n, dy, 0, "label %.2fpt below the middle of its %.2fpt box (%.2fpt off)", dy, pad.H, abs(dy))
 		return
 	}
-	if a := b.Style.TextAlign; n.Tag() == dom.Button && a != computed.Left && a != computed.Right && a != computed.End &&
-		a != computed.BlockLeft && a != computed.BlockRight {
+	toASide := []computed.TextAlign{computed.Left, computed.Right, computed.End, computed.BlockLeft, computed.BlockRight}
+	if dom.TagOf(n) == dom.Button && !slices.Contains(toASide, b.Style.TextAlign) {
 		content := inFlowRect(b, text)
 		if dx := (content.X + content.W/2) - (pad.X + pad.W/2); abs(dx) > Tolerance {
 			c.faultf("centre", n, dx, 0, "label %.2fpt right of the middle of its %.2fpt box (%.2fpt off)", dx, pad.W, abs(dx))
@@ -587,7 +587,7 @@ func across(a, b geom.Rect) bool {
 // separator. One that takes the focus is a bar that resizes what it stands between, a
 // control and no line.
 func separates(n *dom.Node) bool {
-	if n.Tag() == dom.Hr {
+	if dom.TagOf(n) == dom.Hr {
 		return true
 	}
 

@@ -49,5 +49,5 @@ func TestAProgressFollowsItsAttributesAsTheyChange(t *testing.T) {
 
 	value, _ := bar.Attr("value")
 	assert.Equal(t, "75", value)
-	assert.Equal(t, "progress", bar.Behaviour().String())
+	assert.Equal(t, "progress", ui.BehaviourOf(bar).String())
 }

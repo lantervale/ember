@@ -581,3 +581,40 @@ func TestAPictureWithNoViewBoxKeepsItsUnitACSSPixelOnAScaledScreen(t *testing.T)
 		t.Errorf("over MaxSide: %v", err)
 	}
 }
+
+// TestThePercentagesOfAPictureWithNoSizeAreOfWhatItIsShownAt draws one picture at three sizes,
+// one after another: its parts in percentages are of each.
+func TestThePercentagesOfAPictureWithNoSizeAreOfWhatItIsShownAt(t *testing.T) {
+	const shapes = `<rect width="50%" height="100%" fill="red"/>
+		<circle cx="75%" cy="50%" r="4" fill="red"/>
+		<svg x="90%" width="10%" height="50%"><rect width="100%" height="100%" fill="red"/></svg>`
+	bare, err := NewPicture([]byte(`<svg ` + xmlns + `>` + shapes + `</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, size := range []image.Point{{X: 600, Y: 100}, {X: 80, Y: 200}, {X: 600, Y: 100}} {
+		for _, scale := range []int{1, 2} {
+			w, h := size.X*scale, size.Y*scale
+			img, drawErr := bare.RasteriseScaled(w, h, float64(scale))
+			if drawErr != nil {
+				t.Fatal(drawErr)
+			}
+			expect(t, img, "the rectangle: half of the width", w/2-2, h-2, redPx, 0)
+			expect(t, img, "and no more", w/2+2, h-2, clearPx, 0)
+			expect(t, img, "the circle", w*3/4, h/2, redPx, 0)
+			expect(t, img, "of its own radius", w*3/4, h/2+6*scale, clearPx, 0)
+			expect(t, img, "the svg in it", w-2, h/2-2, redPx, 0)
+			expect(t, img, "half as high", w-2, h/2+2, clearPx, 0)
+		}
+	}
+
+	wide, err := NewPicture([]byte(`<svg ` + xmlns + ` width="200"><rect width="50%" height="50%" fill="red"/></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, _ := wide.Rasterise(400, 80)
+	expect(t, img, "half of a width of its own, stretched", 198, 38, redPx, 0)
+	expect(t, img, "past it", 202, 38, clearPx, 0)
+	expect(t, img, "half of the height it is given", 100, 42, clearPx, 0)
+}

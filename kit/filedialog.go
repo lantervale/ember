@@ -330,12 +330,11 @@ func (d *FileDialog) listen() {
 // listenPath sends a click on one of the path pop-up's folders there, once
 // SetFolder has built them.
 func (d *FileDialog) listenPath() {
-	d.path.Walk(func(n *ui.Node) bool {
+	for n := range d.path.Descendants() {
 		if p, ok := n.Attr("data-path"); ok {
 			ui.On(n, ui.EventClick, func() { d.visit(fsPath(p)) })
 		}
-		return true
-	})
+	}
 }
 
 func viewGlyph(kind string) *ui.Node {

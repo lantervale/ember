@@ -94,7 +94,7 @@ func TestAViewportScrollsAsFarAsChromes(t *testing.T) {
 			got := ui.ScrollSize(d, d.HTML())
 			assert.InDelta(t, want[0], got.X, 1, "scrollWidth (Chrome %v)", want)
 			assert.InDelta(t, want[1], got.Y, 1, "scrollHeight (Chrome %v)", want)
-			assert.InDelta(t, want[5], -d.HTML().Box().Y, 1, "scrolled to its end (Chrome %v)", want)
+			assert.InDelta(t, want[5], -d.BorderBox(d.HTML()).Y, 1, "scrolled to its end (Chrome %v)", want)
 		})
 	}
 }
@@ -115,8 +115,8 @@ func TestAScrolledViewportIsHitAsInChrome(t *testing.T) {
 		n := ui.HitAt(d, p)
 		require.NotNil(t, n, "%v: Chrome hits %s", p, want[i])
 		got := n.ID()
-		if got == "" && len(n.Classes()) > 0 {
-			got = n.Classes()[0]
+		if got == "" && len(dom.ClassNames(n)) > 0 {
+			got = dom.ClassNames(n)[0]
 		}
 		if got == "" {
 			got = map[bool]string{true: "HTML", false: "BODY"}[n == d.HTML()]

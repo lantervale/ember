@@ -57,7 +57,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		env:      t.measuring(),
 		best:     map[int]ranked{},
 	}}
-	if src := n.Style(); src != "" {
+	if src := dom.StyleText(n); src != "" {
 		in.inline, _ = StyleReaderPlug.Declared(src, t.browser)
 	}
 	in.m.hints = appendHints(nil, n, t.hintings, nil)
@@ -65,7 +65,8 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		// As the restyler matched n: the rules of the native look left out once its
 		// appearance is none, the base-select rules in for a select of that appearance.
 		in.m.bare = !st.Appearance.Native()
-		in.m.baseSelect = n.Tag() == dom.Select && st.Appearance == computed.AppearanceBaseSelect
+		in.m.reframed = st.Reframed
+		in.m.baseSelect = dom.TagOf(n) == dom.Select && st.Appearance == computed.AppearanceBaseSelect
 	}
 	return in
 }
@@ -175,16 +176,18 @@ func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 	in := t.inspect(n)
 	parent := t.env.initialStyle()
 	var above StyledElement
-	if p := n.Parent(); p != nil && dom.Data(p).Style != nil {
+	if p := dom.ParentOf(n); p != nil && dom.Data(p).Style != nil {
 		above = StyledElement{t: t, n: p}
 		parent = above.Style()
 	}
 	casc := in.m.cascade(in.m.matched(n, t.all, in.inline), parent)
+	in.m.withoutOwnCorners(n, casc)
 	root := n
-	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
-		root = root.Parent()
+	for dom.ParentOf(root) != nil && dom.Data(dom.ParentOf(root)).Style != nil {
+		root = dom.ParentOf(root)
 	}
 	set := &InspectedElement{c: dom.Data(n).Style.Clone(), casc: casc, above: above}
+	readInColour(set.c, dom.Data(n).Shown)
 	x := &set.x
 	*x = ctx{c: set.c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: in.m.env,
 		root: root == n, node: n, flow: casc.flow}
@@ -196,6 +199,17 @@ func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 	x.em, x.sized, x.lined = set.c.Font.Size, true, true
 	t.setUps[n] = set
 	return set
+}
+
+// readInColour gives c, a copy of a style to read values of, the colour of shown, the style
+// its element shows: what it has as currentcolor is read in it.
+func readInColour(c, shown *computed.Computed) {
+	if shown == nil || shown.Color == c.Color {
+		return
+	}
+	c.OwnText()
+	c.Color = shown.Color
+	followCurrent(c, shown.Color)
 }
 
 // shownCustoms are the custom properties shown, the style n shows,
@@ -228,11 +242,11 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 	in := t.inspect(n)
 	// The restyler matches a pseudo-element with the native look's rules in, whatever
 	// its element's appearance.
-	in.m.bare = false
+	in.m.bare, in.m.reframed = false, false
 	parent := dom.Data(n).Style
 	root := n
-	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
-		root = root.Parent()
+	for dom.ParentOf(root) != nil && dom.Data(dom.ParentOf(root)).Style != nil {
+		root = dom.ParentOf(root)
 	}
 	rem := dom.Data(root).Style.Font.Size
 
@@ -260,6 +274,9 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 		box.display(false)
 	}
 	set := &InspectedElement{c: own.Clone(), above: StyledElement{t: t, n: n}}
+	if own.ColorInherited {
+		readInColour(set.c, dom.Data(n).Shown)
+	}
 
 	set.casc = in.m.cascadeFor(in.m.matchedFor(n, t.all, nil, pseudo), pseudo, parent)
 	set.x = ctx{

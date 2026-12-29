@@ -33,7 +33,7 @@ func nameCases() []nameCase {
 			w, bar, _ := win()
 
 			return w, func(l *live) {
-				from := bar.Box().Center()
+				from := l.doc.BorderBox(bar).Center()
 				l.drag(from, from.Add(geom.V2(60, 40)))
 			}
 		}},
@@ -44,7 +44,7 @@ func nameCases() []nameCase {
 			w, _, _ := win(ui.Attr("data-resizable", ""))
 
 			return w, func(l *live) {
-				box := w.Box()
+				box := l.doc.BorderBox(w)
 				corner := geom.V2(box.X+box.W-2, box.Y+box.H-2)
 				l.drag(corner, corner.Add(geom.V2(50, 30)))
 			}
@@ -64,7 +64,7 @@ func nameCases() []nameCase {
 // stateOf is what a behaviour would change of n: its attributes and those of what it
 // holds, its place, its size and whether it is open.
 func stateOf(l *live, n *ui.Node) string {
-	return fmt.Sprintln(writtenOf(n), n.Box(), l.doc.Open(n))
+	return fmt.Sprintln(writtenOf(n), l.doc.BorderBox(n), l.doc.Open(n))
 }
 
 func TestADataNameGivesABehaviourButInABrowsersPage(t *testing.T) {

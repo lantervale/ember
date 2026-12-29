@@ -6,6 +6,8 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
+
+	"github.com/lantervale/ember/internal/fontfile"
 )
 
 // installing is a Set's use of the machine's fonts: none until
@@ -143,13 +145,13 @@ func (c *Face) parse() error {
 	if err != nil {
 		return err
 	}
-	f, err := sfnt.Parse(ttf)
+	f, err := fontfile.Parse(ttf)
 	if err != nil {
 		bare, bareErr := c.file.read(tagKern)
 		if bareErr != nil {
 			return err
 		}
-		if f, bareErr = sfnt.Parse(bare); bareErr != nil {
+		if f, bareErr = fontfile.Parse(bare); bareErr != nil {
 			return err
 		}
 		ttf = bare

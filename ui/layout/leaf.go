@@ -65,6 +65,7 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		if !some(ratio) {
 			// A natural ratio holds between content boxes, whatever box-sizing.
 			ratio = n.naturalRatio()
+			through = pbSum
 			n.intrinsic = n.intrinsic || n.replaced && (styleSize.oneSided() || minSize.oneSided())
 			styleSize = styleSize.clampedOneSide(ratio, minSize, maxSize).mSub(pbSum).withAspectRatio(ratio).mAdd(pbSum)
 			minSize = minSize.mSub(pbSum).withAspectRatio(ratio).mAdd(pbSum)
@@ -75,7 +76,8 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		}
 		if n.replaced && !some(nodeSize.w) && !some(nodeSize.h) {
 			n.intrinsic = true
-			nodeSize = replacedSize(n.preferredIn(room, pbSum, st), ratio, minSize, maxSize)
+			preferred := n.preferredIn(room, pbSum, st).sub(through)
+			nodeSize = replacedSize(preferred, ratio, minSize.mSub(through), maxSize.mSub(through)).add(through)
 		}
 	}
 
@@ -258,7 +260,7 @@ func (t *tree) leafChildren(n *node, out *output, pb, border rect, gutter point)
 			inline:   true,
 		}
 		if o := n.inline.oofOf(k); o != nil {
-			c.x, c.y = o.staticFor(k)
+			c.x, c.y = o.staticFor(k, n)
 			if o.positioned && k.st.Position == computed.Absolute {
 				c.area = &oofArea{size: o.areaSize, offset: o.areaAt}
 			}

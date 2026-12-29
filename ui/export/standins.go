@@ -51,10 +51,10 @@ var partTags = map[computed.TablePart]dom.Tag{
 // writtenAs is the tag n is written under: its own unless it has none of HTML's and does
 // what one of them does.
 func writtenAs(n *dom.Node) dom.Tag {
-	if n.Tag() != dom.Unknown {
-		return n.Tag()
+	if dom.TagOf(n) != dom.Unknown {
+		return dom.TagOf(n)
 	}
-	if tag, ok := behaviourTags[n.Behaviour()]; ok {
+	if tag, ok := behaviourTags[dom.BehaviourOf(n)]; ok {
 		return tag
 	}
 
@@ -66,7 +66,7 @@ func writtenAs(n *dom.Node) dom.Tag {
 func tableTag(n *dom.Node) dom.Tag {
 	table := n
 	for table != nil && partTag(table) != dom.Table {
-		table = table.Parent()
+		table = dom.ParentOf(table)
 	}
 	if table == nil || !wellFormed(table) {
 		return dom.Unknown
@@ -79,8 +79,8 @@ func tableTag(n *dom.Node) dom.Tag {
 // display.
 func partTag(n *dom.Node) dom.Tag {
 	st := dom.Data(n).Style
-	if n.Tag() != dom.Unknown || st == nil {
-		return n.Tag()
+	if dom.TagOf(n) != dom.Unknown || st == nil {
+		return dom.TagOf(n)
 	}
 	if st.Table {
 		return dom.Table
@@ -105,7 +105,7 @@ func wellFormed(table *dom.Node) bool {
 	}
 
 	whole := true
-	table.Walk(func(n *dom.Node) bool {
+	dom.Walk(table, func(n *dom.Node) bool {
 		wanted, isPart := inside[partTag(n)]
 		if !isPart {
 			return false
@@ -123,7 +123,7 @@ func wellFormed(table *dom.Node) bool {
 // writtenName is the name n is written under.
 func writtenName(n *dom.Node) string {
 	tag := writtenAs(n)
-	if tag == dom.Unknown || tag == n.Tag() {
+	if tag == dom.Unknown || tag == dom.TagOf(n) {
 		return n.TagName()
 	}
 
@@ -136,7 +136,7 @@ func typeOf(n *dom.Node) string {
 	if typ, said := n.Attr("type"); said {
 		return typ
 	}
-	switch n.Behaviour() { //nolint:exhaustive // the others need none
+	switch dom.BehaviourOf(n) { //nolint:exhaustive // the others need none
 	case dom.Check:
 		return checkboxType
 	case dom.Range:
@@ -149,7 +149,7 @@ func typeOf(n *dom.Node) string {
 // standIns are the names of d's elements that are written under others, each with those.
 func standIns(d *ui.Document) map[string][]string {
 	names := map[string][]string{}
-	d.Body().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.Body(), func(n *dom.Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -176,7 +176,7 @@ const bareStandIns = "@layer ember-stand-ins {\n" +
 // align-content does here: Chrome heeds only a select's align-items.
 func middleOfChoice(n *dom.Node) string {
 	st := dom.Data(n).Style
-	if st == nil || writtenAs(n) != dom.Select || n.Tag() == dom.Select {
+	if st == nil || writtenAs(n) != dom.Select || dom.TagOf(n) == dom.Select {
 		return ""
 	}
 	if st.AlignContent.Position() != computed.AlignCenter {

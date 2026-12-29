@@ -82,14 +82,20 @@ type ctx struct {
 	// flow is the cascade's: the writing-mode and direction the
 	// element's logical declarations are placed by.
 	flow properties.Flow
+	// asked is set once the longhand being settled read the element's colour in an
+	// expression, and tint is the colour the element shows in place of its own, nil for that.
+	asked bool
+	tint  *tint
+	// list is all that the cascade declares on the element (cascaded.list).
+	list []applied
 }
 
-// setLanguage gives c the element's language: its lang attribute, the
+// setLanguage gives c the element's language: what it says, the
 // Document's on the root, else the parent's, which its text group holds
 // already.
 func setLanguage(c *computed.Computed, n *dom.Node, parent *computed.Computed, root bool) {
 	lang := parent.Font.Lang
-	if v, ok := n.Attr("lang"); ok {
+	if v, ok := dom.LangAttr(n); ok {
 		lang = v
 	} else if root {
 		lang = dom.Data(n).Language()
@@ -237,6 +243,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 		return
 	}
 	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
+	x.c.MixesCurrent = x.parent.MixesCurrent & mixesInherited
 	for i := range properties.Leading {
 		x.applyLeading(i, casc, root, over)
 	}
@@ -286,6 +293,11 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 		}
 	}
 	switch l.name {
+	case computed.PropColor:
+		if x.tint != nil {
+			x.c.OwnText()
+			x.c.Color = x.tint.now
+		}
 	case computed.PropFontSize:
 		x.em, x.sized = x.c.Font.Size, true
 		if root {
@@ -378,7 +390,9 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	into.Assign(base)
 	ps := into
 	ps.Opacity, ps.Content, ps.Background = 1, computed.Content{}, color.Color{}
-	ps.TextDecoration, ps.CurrentColor = computed.TextDecoration{}, ps.CurrentColor|computed.DecorationCurrent
+	ps.TextDecoration = computed.TextDecoration{}
+	ps.CurrentColor |= computed.DecorationCurrent
+	ps.CurrentColor &^= computed.BackgroundCurrent
 	ps.ColorInherited = true
 	ps.PaintInherited = 0
 	px := &ctx{c: ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}
@@ -412,7 +426,7 @@ func describe(n *dom.Node) string {
 	if id := n.ID(); id != "" {
 		s += "#" + id
 	}
-	for _, c := range n.Classes() {
+	for _, c := range dom.ClassNames(n) {
 		s += "." + c
 	}
 	return s + ">"

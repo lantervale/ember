@@ -116,14 +116,14 @@ func (x *ctx) resolveReference(address string) computed.ClipPath {
 // of n's document, false where there is none.
 func clipPathMarkup(n *dom.Node, id string) (string, bool) {
 	root := n
-	for root.Parent() != nil {
-		root = root.Parent()
+	for dom.ParentOf(root) != nil {
+		root = dom.ParentOf(root)
 	}
 	var found string
 	var walk func(*dom.Node) bool
 	walk = func(e *dom.Node) bool {
-		if e.Tag() == dom.Svg {
-			if markup, ok := clipPathIn(e.Markup(), id); ok {
+		if dom.TagOf(e) == dom.Svg {
+			if markup, ok := clipPathIn(dom.MarkupOf(e), id); ok {
 				found = markup
 				return true
 			}

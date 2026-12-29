@@ -40,3 +40,28 @@ func BenchmarkAdvanceSeenBefore(b *testing.B) {
 		}
 	}
 }
+
+// BenchmarkAdvanceOfAPageInTheMacsFonts is BenchmarkAdvanceOfAPage in the faces a browser
+// on a Mac draws a page with that names none, shaped by their old kern and morx tables.
+func BenchmarkAdvanceOfAPageInTheMacsFonts(b *testing.B) {
+	sentence := "the first officers found in Europe what five offices of finance had filed; " +
+		"the article tells of the years that followed, their battles and their final cost, "
+	text := strings.Fields(strings.Repeat(sentence, 40))
+	for _, family := range []string{"Times", "Helvetica"} {
+		b.Run(family, func(b *testing.B) {
+			s := Builtin()
+			s.SetInstalled(Scan(SystemDirs()...))
+			f := computed.Font{Family: []string{family}, Size: 16, Weight: 400}
+			if s.Face(f).Family != family {
+				b.Skip("not a Mac")
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				s.advances.forget()
+				for _, w := range text {
+					s.Advance(f, w)
+				}
+			}
+		})
+	}
+}

@@ -28,7 +28,7 @@ func TestALinkInABlockThatHidesTakesNoFocus(t *testing.T) {
 		d.Body().Append(menu)
 		d.Layout(size)
 		d.retarget()
-		shown, place := len(d.targets[d.flip]), link.Box()
+		shown, place := len(d.targets[d.flip]), d.BorderBox(link)
 		require.NotZero(t, shown, name)
 
 		menu.AddClass("none")
@@ -40,7 +40,7 @@ func TestALinkInABlockThatHidesTakesNoFocus(t *testing.T) {
 		d.Layout(size)
 		d.retarget()
 		assert.Len(t, d.targets[d.flip], shown, name)
-		assert.Equal(t, place, link.Box(), name)
+		assert.Equal(t, place, d.BorderBox(link), name)
 	}
 }
 
@@ -85,7 +85,7 @@ func TestWhatIsHiddenHasNoWidth(t *testing.T) {
 			}
 			d.Layout(size)
 			for i, n := range all {
-				place := n.Box()
+				place := d.BorderBox(n)
 				require.Equal(t, place.W > 0, hasWidth(n), "seed %d, step %d, element %d", seed, step, i)
 				if place == (geom.Rect{}) {
 					hidden++
@@ -129,7 +129,7 @@ func smallTable(held func() *Node) *Node {
 // partsOf are the table and its parts: what its cells hold is known already.
 func partsOf(table *Node) []*Node {
 	var parts []*Node
-	table.Walk(func(n *Node) bool {
+	dom.Walk(table, func(n *Node) bool {
 		if isTablePart(n) {
 			parts = append(parts, n)
 		}
@@ -141,7 +141,7 @@ func partsOf(table *Node) []*Node {
 }
 
 func isTablePart(n *Node) bool {
-	switch n.Tag() { //nolint:exhaustive // the parts smallTable makes
+	switch dom.TagOf(n) { //nolint:exhaustive // the parts smallTable makes
 	case dom.Table, dom.Caption, dom.Tbody, dom.Tr, dom.Td:
 		return true
 	}
@@ -162,7 +162,7 @@ func alike(n *Node) *Node {
 	if n.IsText() {
 		return dom.NewText(n.Text())
 	}
-	made := element(n.Tag(), Class(n.Classes()...), wideInOn())
+	made := element(dom.TagOf(n), Class(dom.ClassNames(n)...), wideInOn())
 	if on, set := n.Attr("data-on"); set {
 		made.SetAttr("data-on", on)
 	}
@@ -234,15 +234,15 @@ func TestAPageWhosePartsHideAndShowIsLaidOutAsAFreshOne(t *testing.T) {
 			fresh.Body().Append(like)
 			fresh.Layout(size)
 			var want []*Node
-			like.Walk(func(n *Node) bool {
+			dom.Walk(like, func(n *Node) bool {
 				want = append(want, n)
 
 				return true
 			})
 			i := 0
-			page.Walk(func(n *Node) bool {
-				at := fmt.Sprintf("seed %d, step %d, node %d of %v", seed, step, i, n.Classes())
-				require.Equal(t, want[i].Box(), n.Box(), at)
+			dom.Walk(page, func(n *Node) bool {
+				at := fmt.Sprintf("seed %d, step %d, node %d of %v", seed, step, i, dom.ClassNames(n))
+				require.Equal(t, dom.BorderBoxOf(want[i]), dom.BorderBoxOf(n), at)
 				if dom.Data(want[i]).Style == nil {
 					inside++
 					require.Nil(t, dom.Data(n).Style, at)

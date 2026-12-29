@@ -19,7 +19,7 @@ func TestAnInputOfAButtonTypeIsAButton(t *testing.T) {
 	l := liveDoc(t, submit, bare, reset, plain, off)
 	labels := []string{"Search", "Submit", "Reset", "", "Off"}
 	assert.Equal(t, labels, l.roles(automation.RoleButton), "each shows its value, else what its type says")
-	assert.Greater(t, bare.Box().W, plain.Box().W, "a submit without a value is as wide as its word")
+	assert.Greater(t, l.doc.BorderBox(bare).W, l.doc.BorderBox(plain).W, "a submit without a value is as wide as its word")
 
 	l.clickAt(submit)
 	l.typed("x")

@@ -15,6 +15,7 @@ import (
 // reference without fallback leaves an unregistered property unset; a
 // registered one computes as its syntax says.
 func (x *ctx) customs(casc cascaded) {
+	x.list = casc.list
 	if x.shown != nil {
 		x.c.Customs = *x.shown
 		return
@@ -66,6 +67,9 @@ func (x *ctx) apply(l *longhand, d *rules.Declaration) {
 	}
 	x.base = d.Origin()
 	x.place(l, d)
+	if x.asked || x.c.MixesCurrent != 0 {
+		x.noteMixed(l)
+	}
 }
 
 // applyKeyword computes l as keyword of the cascade says: the parent's value,
@@ -76,6 +80,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 	if inherits {
 		x.inherit(l)
 		x.takesPaint(l)
+		x.asked = !x.root && x.parent.MixesCurrent&mixBits[l.at] != 0
 	} else {
 		x.reset(l)
 	}
@@ -85,8 +90,9 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 }
 
 // place computes l from its declaration d: the keyword of the cascade d is, the
-// value read of it, or what its late value settles to on the element. A longhand
-// in a cycle is unset, as is a value that is invalid here.
+// value read of it, or what its late value settles to on the element, which may give
+// it up for what is left under it. A longhand in a cycle is unset, as is a value that
+// is invalid here.
 func (x *ctx) place(l *longhand, d *rules.Declaration) {
 	if x.font.inCycle(l.name) {
 		x.applyKeyword(l, rules.Unset)
@@ -110,11 +116,43 @@ func (x *ctx) place(l *longhand, d *rules.Declaration) {
 	switch {
 	case !settled.Ok:
 		x.applyKeyword(l, rules.Unset)
+	case settled.Keyword.RollsBack():
+		x.rollBack(l, d, settled.Keyword)
 	case settled.Keyword != rules.NoKeyword:
 		x.applyKeyword(l, settled.Keyword)
 	default:
 		l.prop.place(x, settled.Specified)
 	}
+}
+
+// rollBack computes l from what is left under its declaration d, which came to keyword,
+// a revert or a revert-layer, through a variable: unset where nothing is.
+func (x *ctx) rollBack(l *longhand, d *rules.Declaration, keyword rules.Keyword) {
+	left := x.LeftUnder(l.name, d, keyword)
+	if left == nil {
+		x.applyKeyword(l, rules.Unset)
+		return
+	}
+	x.base = left.Origin()
+	x.place(l, left)
+}
+
+// LeftUnder is the declaration of the longhand or custom property name that wins once d,
+// which gives it, is rolled back by keyword: nil for none, and for a d the cascade does
+// not have, as a keyframe's. What is under a declaration is the element's own, so no
+// other of the same declarations shares its style or its custom properties.
+func (x *ctx) LeftUnder(name string, d *rules.Declaration, keyword rules.Keyword) *rules.Declaration {
+	x.perNode = true
+	x.varsKeyed = false
+	for at, a := range slices.Backward(x.list) {
+		if a.Decl == d {
+			left, _ := rolledBackBy(x.list, at, name, keyword)
+
+			return left
+		}
+	}
+
+	return nil
 }
 
 // settledFor is what d's late value settles to for l on the element: d's own

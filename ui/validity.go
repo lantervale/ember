@@ -47,7 +47,7 @@ type radioKey struct {
 // radioKeyOf is the group of the named radio n.
 func radioKeyOf(n *Node) radioKey {
 	name, _ := n.Attr("name")
-	return radioKey{formOwner(n), name}
+	return radioKey{dom.FormOf(n), name}
 }
 
 // validity is what validate keeps from one frame to the next.
@@ -96,15 +96,15 @@ func (d *Document) validate() {
 	for _, n := range d.controls {
 		s := d.fieldStates(n, dom.Data(n).Control(), d.groupOf)
 		if s&dom.Invalid != 0 {
-			for p := n.Parent(); p != nil; p = p.Parent() {
-				d.invalid[p] = p.Tag() != dom.Form || d.invalid[p]
+			for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
+				d.invalid[p] = dom.TagOf(p) != dom.Form || d.invalid[p]
 			}
-			if f := formOwner(n); f != nil {
+			if f := dom.FormOf(n); f != nil {
 				d.invalid[f] = true
 			}
 		}
 		if submits(n) {
-			if f := formOwner(n); f != nil && !d.defaults[f] {
+			if f := dom.FormOf(n); f != nil && !d.defaults[f] {
 				d.defaults[f] = true
 				s |= dom.Default
 			}
@@ -115,7 +115,7 @@ func (d *Document) validate() {
 	for _, f := range d.forms {
 		dom.SetState(f, dom.Valid, !d.invalid[f])
 		dom.SetState(f, dom.Invalid, d.invalid[f])
-		if f.Tag() == dom.Fieldset {
+		if dom.TagOf(f) == dom.Fieldset {
 			dom.SetState(f, dom.Disabled, disabledField(f))
 		}
 	}
@@ -129,7 +129,7 @@ func (d *Document) groupOf(n *Node) radioSet { return d.groups[radioKeyOf(n)] }
 func (d *Document) groupNow(n *Node) radioSet {
 	var g radioSet
 	k := radioKeyOf(n)
-	d.html.Walk(func(c *Node) bool {
+	dom.Walk(d.top(), func(c *Node) bool {
 		if r, ok := d.machine(c).(*control.Radio); ok {
 			if has(c, "name") && radioKeyOf(c) == k {
 				g.checked, g.required = g.checked || r.Checked, g.required || has(c, "required")
@@ -203,7 +203,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 // a submit button, neither disabled nor read-only.
 func (d *Document) validates(n *Node, kind string) bool {
 	reads := submits(n) || operated(n) && !presses(n)
-	if n.Tag() == dom.Input {
+	if dom.TagOf(n) == dom.Input {
 		reads = kind != typeHidden && kind != typeReset && kind != typeButton
 	}
 	return reads && !disabledField(n) && !has(n, "readonly")
@@ -241,7 +241,7 @@ func (d *Document) mismatch(n *Node, m any, kind string, group func(*Node) radio
 // is too short or too long since the player edited it, or breaks its
 // type or its pattern.
 func (d *Document) textMismatch(n *Node, t *control.Text, kind string) bool {
-	if usesOf(n)&edited != 0 && (n.Behaviour() == dom.EditText || patterned(kind)) {
+	if usesOf(n)&edited != 0 && (dom.BehaviourOf(n) == dom.EditText || patterned(kind)) {
 		size := 0
 		for _, r := range t.Editor.Runes() {
 			size += utf16.RuneLen(r)
@@ -297,12 +297,9 @@ func (d *Document) numberMismatch(n *Node, v string) bool {
 	if hasLo && f < lo || hasHi && f > hi {
 		return true
 	}
-	if s, _ := n.Attr("step"); strings.EqualFold(s, "any") {
+	step := stepOf(n)
+	if step == 0 {
 		return false
-	}
-	step, ok := floatAttr(n, "step")
-	if !ok || step <= 0 {
-		step = 1
 	}
 	base := lo
 	if !hasLo {
@@ -350,9 +347,9 @@ func asciiEmail(v string) string {
 // control in it does. A disabled or read-only control, a button that
 // submits nothing, and what is no control are valid.
 func (d *Document) Valid(n *Node) bool {
-	if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
+	if dom.TagOf(n) == dom.Form || dom.TagOf(n) == dom.Fieldset {
 		valid := true
-		n.Walk(func(c *Node) bool {
+		dom.Walk(n, func(c *Node) bool {
 			valid = valid && (c == n || c.IsText() || d.Valid(c))
 			return valid && !c.IsText()
 		})
@@ -385,11 +382,11 @@ func disabledField(n *Node) bool {
 	if has(n, "disabled") {
 		return true
 	}
-	if !operated(n) && !slices.Contains(fieldsetted, n.Tag()) {
+	if !operated(n) && !slices.Contains(fieldsetted, dom.TagOf(n)) {
 		return false
 	}
-	for c, p := n, n.Parent(); p != nil; c, p = p, p.Parent() {
-		if p.Tag() == dom.Fieldset && has(p, "disabled") && c != firstLegend(p) {
+	for c, p := n, dom.ParentOf(n); p != nil; c, p = p, dom.ParentOf(p) {
+		if dom.TagOf(p) == dom.Fieldset && has(p, "disabled") && c != firstLegend(p) {
 			return true
 		}
 	}
@@ -405,41 +402,8 @@ var fieldsetted = []dom.Tag{dom.Input, dom.Fieldset}
 // firstLegend is the fieldset f's first legend child.
 func firstLegend(f *Node) *Node {
 	for c := range dom.ChildrenOf(f) {
-		if c.Tag() == dom.Legend {
+		if dom.TagOf(c) == dom.Legend {
 			return c
-		}
-	}
-	return nil
-}
-
-// formOwner is the form n belongs to: the one its form attribute names,
-// none when that is no form, else the nearest above it.
-func formOwner(n *Node) *Node {
-	if id, ok := n.Attr("form"); ok {
-		root := n
-		for root.Parent() != nil {
-			root = root.Parent()
-		}
-		var owner *Node
-		root.Walk(func(c *Node) bool {
-			if owner == nil && !c.IsText() && c.ID() == id {
-				owner = c
-			}
-			return owner == nil
-		})
-		if owner != nil && owner.Tag() == dom.Form {
-			return owner
-		}
-		return nil
-	}
-	return formOf(n)
-}
-
-// formOf is the form above n, the nearest.
-func formOf(n *Node) *Node {
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Tag() == dom.Form {
-			return p
 		}
 	}
 	return nil
@@ -448,7 +412,7 @@ func formOf(n *Node) *Node {
 // submits reports whether n is a submit button: one that presses, of type
 // submit, which a button is unless its type says otherwise.
 func submits(n *Node) bool {
-	if n.Tag() == dom.Input {
+	if dom.TagOf(n) == dom.Input {
 		t := inputType(n)
 		return t == typeImage || t == typeSubmit && presses(n)
 	}
@@ -458,7 +422,7 @@ func submits(n *Node) bool {
 
 	t, _ := n.Attr("type")
 	t = strings.ToLower(t)
-	if n.Tag() == dom.Button {
+	if dom.TagOf(n) == dom.Button {
 		return t != typeButton && t != typeReset
 	}
 
@@ -491,7 +455,7 @@ func patterned(kind string) bool {
 
 // placeholds reports whether n shows a placeholder.
 func placeholds(n *Node, kind string) bool {
-	return n.Behaviour() == dom.EditText || editsLine(n) && (patterned(kind) || kind == typeNumber)
+	return dom.BehaviourOf(n) == dom.EditText || editsLine(n) && (patterned(kind) || kind == typeNumber)
 }
 
 // placeholderOption reports whether the select n's first option is its
@@ -502,7 +466,7 @@ func placeholderOption(n *Node) bool {
 		return false
 	}
 	opts := dom.Options(n)
-	if len(opts) == 0 || opts[0].Parent() != n {
+	if len(opts) == 0 || dom.ParentOf(opts[0]) != n {
 		return false
 	}
 	v, ok := opts[0].Attr("value")

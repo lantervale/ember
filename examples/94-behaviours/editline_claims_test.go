@@ -26,7 +26,7 @@ func TestAnEditLineHoldsItsStartingTextAndTakesTyping(t *testing.T) {
 	assert.Equal(t, "Ember", s.doc.Value(tag))
 
 	s.click(tag)
-	s.key(input.KeyEnd)
+	toLineEnd(s.win.Input(), s.key)
 	s.typed(" II")
 
 	assert.Equal(t, "Ember II", s.doc.Value(tag))
@@ -163,10 +163,10 @@ func TestAnEditLineShowsItsValueNeverItsChildren(t *testing.T) {
 func TestAnEditLineLeftInlineIsTwentyCharactersWideOrItsSize(t *testing.T) {
 	plain := ui.Element("name-tag", ui.EditLine())
 	sized := ui.Element("name-tag", ui.EditLine(), ui.Attr("size", "40"))
-	stageOf(plain, sized)
+	s := stageOf(plain, sized)
 
-	assert.Greater(t, sized.Box().W, plain.Box().W)
-	assert.Greater(t, plain.Box().W, float32(0))
+	assert.Greater(t, s.doc.BorderBox(sized).W, s.doc.BorderBox(plain).W)
+	assert.Greater(t, s.doc.BorderBox(plain).W, float32(0))
 }
 
 func TestAnEditLineIsEnabledAndReadWrite(t *testing.T) {
@@ -181,7 +181,7 @@ func TestANumberTakesTheCharactersOfANumberOnly(t *testing.T) {
 	price := nameTag(ui.Type("number"), ui.Value("15"))
 	s := stageOf(price)
 	s.click(price)
-	s.key(input.KeyEnd)
+	toLineEnd(s.win.Input(), s.key)
 
 	s.typed("ab7")
 
@@ -205,7 +205,7 @@ func TestANumberIsKeptInItsBoundsAndOnItsStepByEnter(t *testing.T) {
 	price := nameTag(ui.Type("number"), ui.Value("15"), ui.Attr("min", "0"), ui.Attr("max", "100"), ui.Attr("step", "5"))
 	s := stageOf(price)
 	s.click(price)
-	s.key(input.KeyEnd)
+	toLineEnd(s.win.Input(), s.key)
 	s.typed("0")
 
 	s.key(input.KeyEnter)

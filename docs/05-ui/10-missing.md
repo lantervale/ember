@@ -7,10 +7,10 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | Section | Gaps |
 |---|---|
 | [Text](#text) | 61 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 25 |
 | [Layout](#layout) | 59 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
-| [Styles](#styles) | 113 |
+| [Styles](#styles) | 114 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 17 |
@@ -84,7 +84,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `font-size-adjust` | computed, animated and read back; text keeps the size `font-size` gives, not scaled to the face's x-height or the metric named |
 | fonts a script loads (Typekit…) | ui runs no script: a sheet a browser's script adds gives its `@font-face` rules as any other, but a `FontFace` a script makes itself is not known, and the next family of the list is used |
 | some installed fonts | `ui.SystemFonts()` skips a file it cannot read; nothing waits for the scan in the public API |
-| PingFang, Heiti and Songti TC as a fallback on macOS | passed over: PingFang's outlines are Apple's `hvgl`, which no reader but CoreText's draws, and `sfnt` refuses Heiti's and Songti TC's cmaps; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph, and Traditional Chinese in `serif` to Songti SC ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
+| PingFang as a fallback on macOS | passed over: its outlines are Apple's `hvgl`, which no reader but CoreText's draws; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
 | the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans before macOS 26.6, where Chrome's run of Han takes its punctuation into PingFang SC, and from 26.6 to PingFang SC with the kana, as the platform's cascade does, Hiragino Sans GB standing for it with lines of its own height (the Japanese without a language is not compared with Chrome there); a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
 | a fallback face's weight between regular and bold, or in italic | the regular face up to 599, the bold from 600 (Hiragino W3 and W6, Apple SD Gothic Neo Regular and Bold), upright: Chrome on macOS draws 500 in Hiragino W4 or Apple SD Gothic Neo Medium, and slants an italic |
 | the platform fallback on Linux and Windows | tables of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu; Yu Gothic, Microsoft YaHei, Malgun Gothic, Segoe UI…), not compared with Chrome: the comparisons run on macOS, whose runner has Hiragino, Apple SD Gothic Neo, Geeza Pro and Songti; the Ubuntu and Windows runners' fonts are not checked |
@@ -101,7 +101,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Arabic in a Windows-1256 face (old faces whose glyphs are in that code page's order) | drawn letter by letter, where HarfBuzz joins it by its tables for that code page; a face of presentation forms joins as Chrome's ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |
 | an emoji followed by VS15 or VS16 | VS16 draws the emoji set's picture and VS15 the face's glyph ([decision 0171](../99-decisions/0171-thai-hangul-and-hebrew-are-shaped-as-harfbuzz-and-a-run-between-the-text-round-it.md)); not compared, as Chrome takes its emoji from the system's colour font |
-| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads in Microsoft's version and in Apple's, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
+| a face of the Mac's with Apple's `morx` and `kerx` tables | shaped by `morx` in place of GSUB, as in Chrome, where all it turns on are ligatures and swaps of one glyph (Times, Helvetica, Palatino, Didot, Courier, Menlo). A run that turns on one of its other three kinds, or is of a script with a shaper of its own, is shaped without the table: Baskerville and Geneva lose their ligatures, Geeza Pro and the Mac's other Arabic faces the joining of their letters, Thonburi its Thai marks, and Khmer, Lao, Myanmar and Malayalam faces their forms. An upright run of a vertical line is shaped without it too, where Chrome takes it in a face without GSUB. `kerx` is not read: Helvetica Light and the Indic MN faces are not kerned by it. The old `kern` is read in Microsoft's version and in Apple's |
 | a pre-base matra after a letter of another element | takes `init` as at a word's start |
 | an inline element split by bidi reordering, one part of it empty (its text inside a ligature, `ab ل<span>ا cd</span>`) | its box spans from the empty part, across the text between, where Chrome's leaves the empty part out |
 | `letter-spacing` on the Arabic comma, tatweel and the other characters of no script whose script extensions are a cursive script's, in a run of another script (`ab،cd`), or on a digit or full stop that starts an element after Arabic text further than its word | spaced, where Chrome shapes them in a run of their own script and leaves them unspaced ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
@@ -116,6 +116,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
+| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186 |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
@@ -132,6 +133,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | Missing | Today |
 |---|---|
 | a part's `:focus`, `:focus-visible` and `:focus-within`, an author's `!important` `width` on a progress's value, a thumb hovered where it overhangs its range's box | the rule dropped with a warning, the value's width its fraction, and the thumb hovered only within the range's box, where Chrome reads the pseudo-classes and matches nothing, takes the width, and hovers the thumb wherever it is drawn |
+| a progress or a meter of its own look given a border or a background | keeps ui's own bar, where Chrome drops its native one and draws the parts of its sheet |
 | a meter of its own look whose parts a sheet styles | ui's flat bar in the parts' `background-color`s, where Chrome draws its rounded native bar in them |
 | `currentcolor` in `scrollbar-color` | that colour transparent, where Chrome takes the element's `color` |
 | `scrollbar-gutter: stable` on the root | the page keeps no gutter and `vw` counts it in, where Chrome keeps one and leaves it out of `vw` |
@@ -164,6 +166,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a positioned box whose `top` puts it below a column break forced in its containing block | starts in the column the break starts, where Chrome counts the room the break leaves |
 | in columns, a block of no height holding a float they cut, and a float holding lines beside other lines | the block stays in the float's first column, where Chrome gives it a part in each; the float's lines and those beside it stay together, where Chrome cuts each by its own |
 | a `br` ending the last line a `-webkit-line-clamp` or `line-clamp` shows | no wider than before, where Chrome's is as wide as the ellipsis drawn in its place |
+| a clamped line, or one cut by `text-overflow: ellipsis`, in a block whose lines hold boxes and no text | no ellipsis, where Chrome draws one |
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
@@ -283,6 +286,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| a page that shows its own scripts or styles (`style { display: block }`), or its `title` | not drawn, where Chrome shows their code: `getComputedStyle` says `block`, and there is no box |
 | an `@import` inserted with `InsertRule` after other rules | followed, where Chrome refuses the insertion |
 | the charset a sheet is served with, through `web.Sheets` | not read: the sheet is decoded by its byte order mark, its `@charset` and the importing sheet's encoding alone ([decision 0230](../99-decisions/0230-a-sheet-is-decoded-as-css-syntax-decodes-bytes.md)) |
 | the rules nested in a style rule as objects of their own (a style rule's `cssRules`, `CSSNestedDeclarations`), an `@scope`'s | read and applied, but `Sheet.Rules`, `InsertRule` and `DeleteRule` reach the top-level rules only, each with all it holds |
@@ -348,6 +352,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a corner or a centre in `-webkit-linear-gradient()`, `-webkit-gradient()`, the prefixed repeating gradients | keep their warning under `ui.BrowserSheets()`: Chrome reads them and ui cannot |
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
 | a `line-height` adding a percentage to a `sign()` of one (`calc(20px * sign(50% - 49px) + 150%)`) | the sum, the percentage outside `sign()` of the font size, where Chrome computes `0px` |
+| `currentcolor` in a `cross-fade()`, or in an `image()` anywhere but a background, while the element's `color` fades | drawn in the colour before the fade until it ends, where Chrome follows it at each frame: the picture is composed once, by its address |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
 | `min()` and `max()` of percentages alone (`min(1%, 2%, 3%)`) read back by a page | worked out by light to one value before ui is asked, where Chrome keeps the function until the percentage is resolved, writes `min(1%)` as `calc(1%)` and `-0%` as `0%` |
 | `fill` and `stroke` on an element of the Document (`fill: Canvas` on a `div`) | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` picture reads its own |
@@ -395,6 +400,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| `autofocus` in a page framed in another page | gives no focus, where a browser gives it if both are of the same origin: a Document does not know of origins |
+| `autofocus` given by a script to an element already in the page | gives the focus if the page gave none yet, where a browser reads it only as the element comes in |
 | the focus on an element that is no control, given a `tabindex` or an `href`, with a `disabled` attribute | it takes none, though a click still reaches it; in Chrome the attribute means nothing there and it takes both |
 | a `pattern` of a property of strings (`\p{RGI_Emoji}`), an emoji or case-mapping property (`\p{Emoji}`, `\p{Cased}`), a script's short name (`\p{sc=Grek}`) or `Script_Extensions`, or a group name used twice | constrains nothing, where Chrome reads it ([decision 0159](../99-decisions/0159-a-pattern-is-read-as-javascript-and-a-form-is-submitted-by-its-button.md)) |
 | a typed email's `Value` | the address as typed, where Chrome's value holds its domain in punycode |
@@ -443,7 +450,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@container` inside `@function` | dropped with a warning |
 | `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
 | `all` in `@position-try`, and one whose variable holds more than a keyword (`all: var(--w)` of `7px`) | dropped with a warning, and `unset`; Chrome takes the first, and gives each property the text of the second |
-| `revert-layer` or `revert-rule` as the `result` of a custom function | `revert-layer` is `unset`, as in a `var()`; `revert-rule` is kept as written in a custom property |
+| `revert-rule` as the `result` of a custom function | kept as written in a custom property |
 | `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
@@ -489,7 +496,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `loading="lazy"` on a slow network | asked for within Chrome's margins on a fast one, 1250 points along the page and 625 across, where Chrome widens them on 3G and slower |
 | `loading="lazy"` in an `iframe` | near its own Document's viewport, where Chrome measures it against the page's; an `iframe`'s own `loading` is not read |
 | the order Chrome asks for pictures in | by `fetchpriority` alone, six at a time; Chrome also lets a few low ones through while the page is laid out, raises those in view and starts what its parser found first, so that only a high picture going before the rest is compared |
-| the shapes inside an `svg` element | not elements of the tree: no rule of the Document reaches a `path` or a `g` (`svg path { fill: … }` matches nothing), and `fill` or `stroke` set on the `svg` by a rule is not read; presentation attributes and the element's own `style` are |
+| the shapes inside an `svg` element | in the tree, and drawn from it as one picture: no rule of the Document reaches a `path` or a `g` (`svg path { fill: … }` changes nothing), a `style` inside is of that picture alone, and `fill` or `stroke` set on the `svg` by a rule is not read; presentation attributes and the element's own `style` are |
 | an `svg` element with neither a size nor a `viewBox` as a flex item | keeps its 300 points where Chrome shrinks it |
 | an `svg` element whose markup changes every frame | each state is one more picture the Document keeps |
 

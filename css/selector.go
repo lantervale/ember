@@ -168,10 +168,19 @@ func matched(cs []Component) []Component {
 	return out
 }
 
+// takeLooks is cs without the user agent's pseudo-classes of a control's look, which s
+// takes.
+func takeLooks(s *selectors.Complex, cs []Component) []Component {
+	cs, s.Native = nativeOf(cs)
+	cs, s.Plain = plainOf(cs)
+	cs, s.BaseSelect = baseSelectOf(cs)
+
+	return cs
+}
+
 func parseComplex(cs []Component) (Selector, *SelectorError) {
 	var s selectors.Complex
-	cs, s.Native = nativeOf(cs)
-	cs, s.BaseSelect = baseSelectOf(cs)
+	cs = takeLooks(&s, cs)
 	cs, s.PartTail = partTailOf(cs)
 	cs, s.Parts = partStatesOf(cs)
 	cs, s.Inactive = windowInactive(cs)
@@ -328,7 +337,7 @@ func typeSelector(c *selectors.Parts, cs []Component) (int, bool, *SelectorError
 	}
 	switch t := cs[i]; {
 	case t.Kind == Ident:
-		c.Type = t.Text
+		c.Type, c.Everywhere = t.Text, true
 		return i + 1, false, unknown
 	case t.Kind == Delim && t.Text == "*":
 		return i + 1, true, unknown
@@ -344,9 +353,6 @@ func typeSelector(c *selectors.Parts, cs []Component) (int, bool, *SelectorError
 // any namespace, [*|att], with its star.
 func attrWritten(b Component, a selectors.Attribute) Component {
 	text := strings.TrimSuffix(strings.TrimPrefix(a.String(), "["), "]")
-	if anyNamespace(trim(b.Args)) {
-		text = "*|" + text
-	}
 	b.Args = []Component{{Token: Token{Kind: Delim, Text: text}}}
 	return b
 }
@@ -801,8 +807,12 @@ func forgiving(args []Component) []Selector {
 // ^=, $=, *=), with the i flag or the s flag, which compares an
 // attribute HTML compares whatever the case with it, as CSS has it.
 func parseAttr(b Component) (selectors.Attribute, *SelectorError) {
-	v, prefixed := withoutNamespace(items(b.Args))
+	written := items(b.Args)
+	v, prefixed := withoutNamespace(written)
 	a, err := parseAttrName(b, v)
+	if anyNamespace(written) {
+		a = selectors.Everywhere(a)
+	}
 	if err == nil && prefixed {
 		err = selErr(b, "ui reads no @namespace: %s matches nothing", b.String())
 		err.unmatched = true
@@ -811,9 +821,8 @@ func parseAttr(b Component) (selectors.Attribute, *SelectorError) {
 }
 
 // withoutNamespace is the components of an attribute selector without
-// the namespace before its name: none for *| and |, which name an
-// attribute of any namespace and of none, all ui's being of none; true
-// for a prefix, which ui reads no @namespace for.
+// the namespace before its name, *| for any, | for none; true for a
+// prefix, which ui reads no @namespace for.
 func withoutNamespace(v []Component) ([]Component, bool) {
 	bar := func(i int) bool { return i < len(v) && v[i].Kind == Delim && v[i].Text == "|" }
 	name := func(i int) bool { return i < len(v) && v[i].Kind == Ident }

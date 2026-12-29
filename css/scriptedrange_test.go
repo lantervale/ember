@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -156,7 +157,7 @@ func TestAScriptsRadiusStandsBesideTheAttributesText(t *testing.T) {
 	ui.SetStyled(box, scripted(t, "border-top-left-radius: calc(-30px)"))
 	doc.Layout(geom.V2(400, 300))
 	kept, _ := css.ComputedValue(doc, box, "border-top-left-radius")
-	text := box.Style()
+	text := dom.StyleText(box)
 
 	css.SetStyle(box, "border-top-left-radius: 5px")
 	doc.Layout(geom.V2(400, 300))

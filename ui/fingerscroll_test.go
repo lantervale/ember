@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -67,7 +68,7 @@ func TestAFingerScrollsWhatIsUnderIt(t *testing.T) {
 	ui.OnClick(func() { clicks++ }).Apply(s.items[1])
 	finger := s.finger()
 
-	finger.down(s.items[1].Box().Center())
+	finger.down(s.doc.BorderBox(s.items[1]).Center())
 	finger.move(geom.V2(0, -slop), 1)
 	assert.InDelta(t, 0, s.scrolled(), 0.01, "it may still be a tap")
 
@@ -89,7 +90,7 @@ func TestATapInAListClicksWhereTheFingerLifts(t *testing.T) {
 	clicks := 0
 	ui.OnClick(func() { clicks++ }).Apply(s.items[1])
 
-	s.finger().tap(s.items[1].Box().Center())
+	s.finger().tap(s.doc.BorderBox(s.items[1]).Center())
 
 	assert.Equal(t, 1, clicks)
 	assert.True(t, s.doc.Focused(s.items[1]))
@@ -99,7 +100,7 @@ func TestAFingerThatScrollsFocusesNothing(t *testing.T) {
 	s := newScroller(t)
 	finger := s.finger()
 
-	finger.down(s.items[1].Box().Center())
+	finger.down(s.doc.BorderBox(s.items[1]).Center())
 	finger.move(geom.V2(0, -8), 4)
 	finger.up()
 
@@ -110,7 +111,7 @@ func TestAThrownListCoastsAndSlowsDown(t *testing.T) {
 	s := newScroller(t)
 	finger := s.finger()
 
-	finger.down(s.items[1].Box().Center())
+	finger.down(s.doc.BorderBox(s.items[1]).Center())
 	finger.move(geom.V2(0, -4), 8)
 	lifted := s.scrolled()
 	finger.up()
@@ -135,7 +136,7 @@ func TestAThrownListStopsAtItsEnd(t *testing.T) {
 	s := newScroller(t)
 	finger := s.finger()
 
-	finger.down(s.items[1].Box().Center())
+	finger.down(s.doc.BorderBox(s.items[1]).Center())
 	finger.move(geom.V2(0, -30), 6)
 	finger.up()
 	s.w.RunFrames(200)
@@ -151,7 +152,7 @@ func TestAFingerStopsAListThatCoastsAndClicksNothing(t *testing.T) {
 		ui.OnClick(func() { clicks++ }).Apply(item)
 	}
 	finger := s.finger()
-	at := s.items[1].Box().Center()
+	at := s.doc.BorderBox(s.items[1]).Center()
 	finger.down(at)
 	finger.move(geom.V2(0, -4), 8)
 	finger.up()
@@ -173,7 +174,7 @@ func TestAFingerScrollsRoundAListAtItsEnd(t *testing.T) {
 	s.w.RunFrames(2)
 	finger := s.finger()
 
-	finger.down(s.list.Box().Center())
+	finger.down(s.doc.BorderBox(s.list).Center())
 	finger.move(geom.V2(0, -8), 6)
 
 	assert.InDelta(t, 300, s.scrolled(), 0.01)
@@ -182,7 +183,7 @@ func TestAFingerScrollsRoundAListAtItsEnd(t *testing.T) {
 
 func TestAMouseDragScrollsNothing(t *testing.T) {
 	s := newScroller(t)
-	at := s.items[1].Box().Center()
+	at := s.doc.BorderBox(s.items[1]).Center()
 
 	s.in.SetMouse(at)
 	s.in.SetMouseButton(input.MouseLeft, true)
@@ -222,7 +223,7 @@ func pageWith(t *testing.T, nodes ...*ui.Node) (*ui.Document, *touched) {
 func TestAFingerMovesASliderInAPageThatScrolls(t *testing.T) {
 	slider := html.Input(ui.Type("range"), ui.Value("0"), css.Style("display: block; width: 200px"))
 	doc, finger := pageWith(t, slider)
-	box := slider.Box()
+	box := doc.BorderBox(slider)
 
 	finger.down(geom.V2(box.X+20, box.Center().Y))
 	finger.move(geom.V2(20, 3), 6)
@@ -241,7 +242,7 @@ func TestAnElementThatHoldsThePointerKeepsTheFinger(t *testing.T) {
 	ui.OnPointerDown(func() { doc.SetPointerCapture(pad) }).Apply(pad)
 	ui.OnPointerMove(func() { moves++ }).Apply(pad)
 
-	finger.down(pad.Box().Center())
+	finger.down(doc.BorderBox(pad).Center())
 	moves = 0
 	finger.move(geom.V2(0, -8), 5)
 	finger.up()
@@ -255,16 +256,16 @@ func TestATapOpensASelectInAPageThatScrolls(t *testing.T) {
 	list := html.Select(html.Option(ui.Text("one")), html.Option(ui.Text("two")))
 	doc, finger := pageWith(t, list)
 
-	finger.down(list.Box().Center())
+	finger.down(doc.BorderBox(list).Center())
 	finger.move(geom.V2(0, -8), 3)
 	finger.up()
 	finger.w.RunFrames(60)
-	assert.Zero(t, list.Box().X, "a scroll begun on it leaves it closed")
+	assert.Zero(t, doc.BorderBox(list).X, "a scroll begun on it leaves it closed")
 
 	doc.SetScroll(doc.HTML(), geom.Vec2{})
 	finger.w.RunFrames(2)
-	finger.tap(list.Box().Center())
-	assert.InDelta(t, 7, list.Box().X, 0.01, "open")
+	finger.tap(doc.BorderBox(list).Center())
+	assert.InDelta(t, 7, doc.BorderBox(list).X, 0.01, "open")
 }
 
 func TestATouchTheSystemTakesBackClicksNothing(t *testing.T) {
@@ -278,7 +279,7 @@ func TestATouchTheSystemTakesBackClicksNothing(t *testing.T) {
 			ui.OnClick(func() { clicks++ }).Apply(button)
 			_, finger := pageWith(t, button)
 
-			finger.down(button.Box().Center())
+			finger.down(dom.BorderBoxOf(button).Center())
 			finger.w.RunFrames(2)
 			finger.in.EndTouch(1)
 			inputfeed.Of(finger.in).CancelPress()
@@ -293,7 +294,7 @@ func TestATouchTheSystemTakesBackFocusesNothingInWhatScrolls(t *testing.T) {
 	s := newScroller(t)
 	finger := s.finger()
 
-	finger.down(s.items[1].Box().Center())
+	finger.down(s.doc.BorderBox(s.items[1]).Center())
 	finger.in.EndTouch(1)
 	inputfeed.Of(finger.in).CancelPress()
 	finger.w.RunFrames(2)

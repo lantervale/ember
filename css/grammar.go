@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // items drops whitespace between components; commas and '/' stay. A
@@ -41,8 +42,8 @@ func isWord(c Component, words ...string) bool {
 func isSlash(c Component) bool { return c.Kind == Delim && c.Text == "/" }
 
 // globalKeyword returns inherit, initial or unset when v is one alone;
-// revert and revert-layer, which the cascade rolls back where they win,
-// are unset wherever they are left (a keyframe, a var()).
+// revert and revert-layer, which the cascade rolls back where they win
+// (settledKeyword), are unset wherever they are left, as in a keyframe.
 func globalKeyword(v []Component) string {
 	v = items(v)
 	if len(v) != 1 {
@@ -55,6 +56,17 @@ func globalKeyword(v []Component) string {
 		return kwUnset
 	}
 	return ""
+}
+
+// settledKeyword is globalKeyword for a value an element settled, which revert and
+// revert-layer still roll back.
+func settledKeyword(v []Component) rules.Keyword {
+	keyword := globalKeyword(v)
+	if keyword == "" {
+		return rules.NoKeyword
+	}
+
+	return rules.KeywordNamed(strings.ToLower(items(v)[0].Text))
 }
 
 // hasVar reports whether cs has a function the cascade replaces on each

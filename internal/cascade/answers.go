@@ -25,6 +25,10 @@ type Answers interface {
 	SettledCustom(name string) (computed.Custom, bool)
 	// ParentCustom is the custom property name of the element's parent.
 	ParentCustom(name string) (computed.Custom, bool)
+	// LeftUnder is the declaration that gives the property name its value once d is
+	// rolled back by keyword, a revert or a revert-layer it came to on the element; nil
+	// for none.
+	LeftUnder(name string, d *rules.Declaration, keyword rules.Keyword) *rules.Declaration
 	// IsRoot reports whether the element is the root, whose root units are
 	// its own.
 	IsRoot() bool
@@ -94,7 +98,7 @@ func (x *ctx) Path() string {
 // nodeKey names n for random()'s keys: its path from the root.
 func nodeKey(n *dom.Node) string {
 	var b strings.Builder
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		i, _ := siblings(n)
 		b.WriteString(strconv.Itoa(i))
 		b.WriteByte('.')
@@ -106,13 +110,13 @@ func nodeKey(n *dom.Node) string {
 // and how many they are; a pseudo-element's are its element's.
 func siblings(n *dom.Node) (int, int) {
 	for n != nil && dom.PseudoOf(n) != dom.NoPseudo {
-		n = n.Parent()
+		n = dom.ParentOf(n)
 	}
 	if n == nil || !dom.IsChild(n) {
 		return 1, 1
 	}
 	index, count := 0, 0
-	for k := range dom.ChildrenOf(n.Parent()) {
+	for k := range dom.ChildrenOf(dom.FamilyOf(n)) {
 		if k.IsText() || dom.PseudoOf(k) != dom.NoPseudo {
 			continue
 		}

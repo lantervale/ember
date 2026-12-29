@@ -420,12 +420,12 @@ func corpus(t *testing.T) []*computed.Computed {
 		}
 		for _, g := range []*dom.Node{data.Before, data.After, data.Shadow()} {
 			if g != nil {
-				g.Walk(visit)
+				dom.Walk(g, visit)
 			}
 		}
 		return true
 	}
-	d.HTML().Walk(visit)
+	dom.Walk(d.HTML(), visit)
 	return out
 }
 

@@ -197,7 +197,7 @@ func TestColumnsStandOverTheirTracksAndSizeThem(t *testing.T) {
 	pair.SetAttr("span", "2")
 	group := el(dom.Colgroup, nil, pair)
 	a, b, c := cell("H"), cell("HH"), cell("HHH")
-	tb := table(first, group, row(a, b, c), row(cell("H"), cell("H"), cell("H")))
+	tb := table(el(dom.Colgroup, nil, first), group, row(a, b, c), row(cell("H"), cell("H"), cell("H")))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, float32(50), tr.Of[a].Size.X, "the column's width is its cells'")
 	assert.Equal(t, geom.Rect{X: 2, Y: 2, W: 50, H: 26}, tr.Of[first].Rect(), "from the first row to the last")

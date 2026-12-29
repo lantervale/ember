@@ -305,10 +305,10 @@ func (d *Document) positionAt(n *Node, t *control.Text, at geom.Vec2) (int, bool
 
 	run := textRunOf(b)
 	if run == nil {
-		return t.Layout.At(0, at.X-n.Box().X-b.ContentRect().X+b.Scroll.X), true
+		return t.Layout.At(0, at.X-dom.BorderBoxOf(n).X-b.ContentRect().X+b.Scroll.X), true
 	}
 
-	inRun := at.Sub(geom.V2(n.Box().X, n.Box().Y)).Add(b.Scroll).Sub(run.Pos)
+	inRun := at.Sub(geom.V2(dom.BorderBoxOf(n).X, dom.BorderBoxOf(n).Y)).Add(b.Scroll).Sub(run.Pos)
 	first, last := lineRect(t, run, 0), lineRect(t, run, t.Layout.Lines()-1)
 	if d.platform != textedit.Windows {
 		_, end := t.Layout.Span(t.Layout.Lines() - 1)

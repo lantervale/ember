@@ -48,6 +48,7 @@ func declaredCustoms(
 	for _, d := range decls {
 		name := d.Name()
 		v, ok := r.lookup(name)
+		d = r.raw[name]
 		if givenInGo(d) != nil {
 			r.setGiven(&own, name)
 			continue
@@ -68,7 +69,8 @@ func declaredCustoms(
 }
 
 // lookup is the custom property name on the element, worked out the first time
-// it is asked for; false where it is not set, or in a cycle.
+// it is asked for; false where it is not set, or in a cycle. One that comes to a revert
+// or a revert-layer gives way to the declaration left under it.
 func (r reader) lookup(name string) ([]Component, bool) {
 	if v, ok := r.vars[name]; ok {
 		return v, v != nil
@@ -103,6 +105,12 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	r.resolving[name] = false
 	if r.cyclic[name] {
 		v, ok = nil, false
+	}
+	if keyword := settledKeyword(v); ok && keyword.RollsBack() {
+		if left := r.on.LeftUnder(name, d, keyword); left != nil {
+			r.raw[name] = left
+			return r.lookup(name)
+		}
 	}
 	if registered != nil {
 		var text string

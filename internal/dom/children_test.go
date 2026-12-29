@@ -75,7 +75,7 @@ func requireLinked(t *testing.T, p *dom.Node, want []*dom.Node) {
 	require.Nil(t, dom.NextSibling(want[len(want)-1]))
 	for i, c := range want {
 		require.Same(t, p, c.Parent())
-		require.Equal(t, i, c.Index())
+		require.Equal(t, i, dom.PlaceOf(c))
 		require.Same(t, c, dom.ChildAt(p, i))
 		if i > 0 {
 			require.Same(t, want[i-1], dom.PreviousSibling(c))
@@ -131,7 +131,7 @@ func TestWhatANodeCarriesIsNoneOfItsChildren(t *testing.T) {
 	dom.Carry(n, tip)
 
 	assert.False(t, dom.IsChild(tip))
-	assert.Equal(t, -1, tip.Index())
+	assert.Equal(t, -1, dom.PlaceOf(tip))
 	assert.Nil(t, dom.NextSibling(tip))
 	assert.Nil(t, dom.PreviousSibling(tip))
 	assert.Nil(t, dom.NextSibling(child))
@@ -218,7 +218,7 @@ func TestAWalkGoesOnWhateverTheProgramTakesOut(t *testing.T) {
 			nodes := map[string]*dom.Node{}
 			made := func(id string, held ...*dom.Node) *dom.Node {
 				n := dom.NewElement(dom.Div)
-				n.SetID(id)
+				n.SetAttr("id", id)
 				n.Append(held...)
 				nodes[id] = n
 
@@ -268,8 +268,8 @@ func TestByIDLooksInWhatANodeHolds(t *testing.T) {
 	page, list, item := dom.NewElement(dom.Main), dom.NewElement(dom.Ul), dom.NewElement(dom.Li)
 	list.Append(item)
 	page.Append(dom.NewText("before"), dom.NewElement(dom.P), list)
-	list.SetID("list")
-	item.SetID("item")
+	list.SetAttr("id", "list")
+	item.SetAttr("id", "item")
 
 	assert.Same(t, item, page.ByID("item"))
 	assert.Same(t, list, page.ByID("list"))

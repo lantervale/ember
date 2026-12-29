@@ -114,7 +114,7 @@ func TestMatches(t *testing.T) {
 	}
 	for _, c := range cases {
 		if got := mustSelector(t, c.src).Matches(c.e); got != c.want {
-			t.Errorf("%q on <%s>: got %v", c.src, c.e.Tag(), got)
+			t.Errorf("%q on <%s>: got %v", c.src, dom.TagOf(c.e), got)
 		}
 	}
 }
@@ -173,6 +173,27 @@ func TestNthChild(t *testing.T) {
 	}
 	if _, err := ParseSelectors("tr:nth-child(x)"); err == nil {
 		t.Error("tr:nth-child(x) parsed")
+	}
+}
+
+// TestOnlyAnAAndAnAreaAreLinks: an href is held on any element, and makes a link of these two,
+// as in Chrome (TestOnlyAnAAndAnAreaAreLinksAsInChrome).
+func TestOnlyAnAAndAnAreaAreLinks(t *testing.T) {
+	link, anyLink := mustSelector(t, ":link"), mustSelector(t, ":any-link")
+	held := mustSelector(t, "[href]")
+
+	for name, want := range map[string]bool{
+		"a": true, "area": true, "div": false, "link": false, "base": false, "button": false, "x-link": false,
+	} {
+		n := dom.NewElementNS("http://www.w3.org/1999/xhtml", name)
+		n.SetAttr("href", "#x")
+
+		if got := link.Matches(n); got != want || anyLink.Matches(n) != want {
+			t.Errorf("a %s with an href is a link: %v, want %v", name, got, want)
+		}
+		if !held.Matches(n) {
+			t.Errorf("a %s does not hold its href", name)
+		}
 	}
 }
 

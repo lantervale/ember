@@ -93,7 +93,7 @@ func TestAClickOpensAChoicesListAndAClickInItChooses(t *testing.T) {
 		assert.True(t, l.doc.Focused(n))
 		assert.Empty(t, l.changes)
 
-		box := n.Box()
+		box := l.doc.BorderBox(n)
 		second := geom.V2(box.X+20, box.Y+box.H+33)
 		l.click(second)
 
@@ -193,9 +193,9 @@ func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
 	tag := choiceSelect(classOptions(html.Option, css.Style(natural), wide())...)
 	liveDoc(t, html.Div(short), html.Div(long), html.Div(tag))
 
-	assert.Greater(t, long.Box().W, short.Box().W)
-	assert.InDelta(t, tag.Box().W, long.Box().W, 0.01)
-	assert.InDelta(t, 20, long.Box().H, 0.01, "one line, its options in the list")
+	assert.Greater(t, dom.BorderBoxOf(long).W, dom.BorderBoxOf(short).W)
+	assert.InDelta(t, dom.BorderBoxOf(tag).W, dom.BorderBoxOf(long).W, 0.01)
+	assert.InDelta(t, 20, dom.BorderBoxOf(long).H, 0.01, "one line, its options in the list")
 }
 
 func TestAChoiceOfSeveralRowsSelectsInThePage(t *testing.T) {
@@ -210,9 +210,9 @@ func TestAChoiceOfSeveralRowsSelectsInThePage(t *testing.T) {
 			html.Optgroup("Magic", wand, staff),
 		)
 		l := liveDoc(t, n)
-		require.Positive(t, wand.Box().H, "its options are rows of the page")
-		assert.GreaterOrEqual(t, n.Box().H, 3*wand.Box().H, "three of its four rows show")
-		assert.Less(t, n.Box().H, 4*wand.Box().H, "and not the fourth")
+		require.Positive(t, l.doc.BorderBox(wand).H, "its options are rows of the page")
+		assert.GreaterOrEqual(t, l.doc.BorderBox(n).H, 3*l.doc.BorderBox(wand).H, "three of its four rows show")
+		assert.Less(t, l.doc.BorderBox(n).H, 4*l.doc.BorderBox(wand).H, "and not the fourth")
 		assert.Empty(t, l.doc.SelectedOptions(n))
 
 		l.clickAt(wand)
@@ -239,9 +239,9 @@ func TestAnOptionReadsBackAndGivesNoLook(t *testing.T) {
 	word := html.Span(ui.Text("Mage"))
 	liveDoc(t, html.Div(offer), html.Div(word))
 
-	assert.Equal(t, html.Option().Behaviour(), offer.Behaviour())
-	assert.Equal(t, "option", offer.Behaviour().String())
-	assert.Equal(t, word.Box().W, offer.Box().W, "no padding of an option's")
+	assert.Equal(t, ui.BehaviourOf(html.Option()), ui.BehaviourOf(offer))
+	assert.Equal(t, "option", ui.BehaviourOf(offer).String())
+	assert.Equal(t, dom.BorderBoxOf(word).W, dom.BorderBoxOf(offer).W, "no padding of an option's")
 }
 
 func TestADisabledNeutralOptionIsNotChosen(t *testing.T) {
@@ -256,13 +256,13 @@ func TestADisabledNeutralOptionIsNotChosen(t *testing.T) {
 }
 
 func TestChooseReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, html.Select().Behaviour(), neutralChoice().Behaviour())
-	assert.Equal(t, "choice", neutralChoice().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Select()), ui.BehaviourOf(neutralChoice()))
+	assert.Equal(t, "choice", ui.BehaviourOf(neutralChoice()).String())
 
 	bare := ui.Element("x-bare", ui.Choose(), css.Style("font: 16px Go"), html.Option(ui.Text("Mage")))
 	word := html.Span(css.Style("font: 16px Go"), ui.Text("Mage"))
 	liveDoc(t, html.Div(bare), html.Div(word))
-	assert.InDelta(t, word.Box().W, bare.Box().W, 1, "no room for an arrow, no border")
+	assert.InDelta(t, dom.BorderBoxOf(word).W, dom.BorderBoxOf(bare).W, 1, "no room for an arrow, no border")
 }
 
 func TestAnInlineFieldKeepsTheBlocksInsideItOffThePage(t *testing.T) {
@@ -276,7 +276,7 @@ func TestAnInlineFieldKeepsTheBlocksInsideItOffThePage(t *testing.T) {
 			line := html.Div(ui.Text("before "), pick, ui.Text(" after"))
 			liveDoc(t, line)
 
-			assert.Less(t, line.Box().H, float32(40), "one line")
+			assert.Less(t, dom.BorderBoxOf(line).H, float32(40), "one line")
 		})
 	}
 }

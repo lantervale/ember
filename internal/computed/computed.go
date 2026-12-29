@@ -29,6 +29,9 @@ type Computed struct {
 	// PaintInherited are the longhands that only paint and that come from the parent by
 	// inherit, a bit each as the cascade numbers them: what moves there carries on to them.
 	PaintInherited uint16
+	// MixesCurrent are the longhands that read the element's colour in an expression, as a
+	// color-mix() or a gradient of currentcolor, a bit each as the cascade numbers them.
+	MixesCurrent uint32
 	// CurrentColor marks the colours that are currentColor, so they follow
 	// color, its transitions included.
 	CurrentColor CurrentColorFields
@@ -159,6 +162,7 @@ func (s *Computed) Assign(o *Computed) {
 	}
 	s.ColorInherited = o.ColorInherited
 	s.PaintInherited = o.PaintInherited
+	s.MixesCurrent = o.MixesCurrent
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
 	s.Reads = o.Reads
@@ -206,6 +210,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
 	s.PaintInherited = 0
+	s.MixesCurrent = 0
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
 	s.Reads = nil
@@ -2101,6 +2106,9 @@ const (
 type Look struct {
 	// Appearance is appearance: whether a control keeps ui's own look.
 	Appearance Appearance
+	// Reframed is a control whose border or background the page sets: it draws no frame
+	// of its own.
+	Reframed bool
 	// Parts are a range's, a progress's or a meter's parts, nil where no
 	// sheet styles any.
 	Parts *ControlParts
@@ -2217,6 +2225,9 @@ type Look struct {
 	// Isolate is isolation: isolate, the element such a group.
 	BlendMode BlendMode
 	Isolate   bool
+	// Stacks has the element paint as a stacking context while an animation of what would
+	// make it one runs or waits to, whatever its value, as Chrome does (WillPaintApart).
+	Stacks bool
 	// BackfaceHidden is backface-visibility: hidden, computed and never
 	// drawn: ember draws 3D transforms flattened.
 	BackfaceHidden bool
@@ -2421,7 +2432,7 @@ func (s *Computed) HoldsFixed() bool {
 		return false
 	}
 
-	return s.Transformed() || s.givesPerspective() || will&WillTransform != 0 || s.containsPlaced()
+	return s.Transformed() || s.GivesPerspective() || will&WillTransform != 0 || s.containsPlaced()
 }
 
 // HoldsAbsolute reports whether the element is the containing block of its absolute
@@ -2430,9 +2441,9 @@ func (s *Computed) HoldsAbsolute() bool {
 	return s.Position != Static || s.WillChange.Does&WillPosition != 0 || s.HoldsFixed()
 }
 
-// givesPerspective reports a perspective other than none, which is Auto where nothing says
+// GivesPerspective reports a perspective other than none, which is Auto where nothing says
 // it and None where a sheet does.
-func (s *Computed) givesPerspective() bool {
+func (s *Computed) GivesPerspective() bool {
 	return s.Perspective.Kind != Auto && s.Perspective.Kind != None
 }
 
@@ -2584,6 +2595,7 @@ const (
 	EmphasisCurrent
 	CaretCurrent
 	AccentCurrent
+	BackgroundCurrent
 )
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
@@ -2602,10 +2614,17 @@ func (s *Computed) FollowColor(c color.Color) {
 		{ColumnRuleCurrent, &s.ColumnRuleColor}, {StrokeCurrent, &s.TextStroke.Color},
 		{RowRuleCurrent, &s.RowRuleColor}, {EmphasisCurrent, &s.EmphasisColor},
 		{CaretCurrent, &s.CaretColor}, {AccentCurrent, &s.AccentColor},
+		{BackgroundCurrent, &s.Background},
 	} {
 		if s.CurrentColor&f.field != 0 && *f.p != c {
 			*f.p = c
 		}
+	}
+	if s.AccentAuto && s.AccentColor != c {
+		s.AccentColor = c
+	}
+	if s.CaretAuto && s.CaretColor != c {
+		s.CaretColor = c
 	}
 	if s.CurrentColor&DecorationCurrent != 0 && s.TextFilled {
 		// Chrome draws a decoration of currentColor in the glyphs' fill.

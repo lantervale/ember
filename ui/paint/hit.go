@@ -2,9 +2,11 @@ package paint
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/cull"
@@ -46,11 +48,46 @@ func hitTest(t *box.Tree, p geom.Vec2, opts []Option, whole bool) (*box.Box, int
 
 // probed is told, on a hit test's walk, of each element box painted at r
 // in the current space: the last holding point is the hit, but for one
-// with pointer-events: none.
+// with pointer-events: none, and a row of a table or a group of them, which
+// Chrome never hits: between its cells the table is.
 func (p *painter) probed(b *box.Box, r geom.Rect) {
-	if st := shown(b); !p.pointless && (st == nil || !st.PointerNone) && p.probe.holds(p.point, r) {
+	if st := shown(b); !p.pointless && (st == nil || !st.PointerNone && !holdsCells(st)) && p.probe.holds(p.point, r) {
 		p.found = b
+		if p.every {
+			p.all = append(p.all, b)
+		}
 	}
+}
+
+func holdsCells(st *computed.Computed) bool {
+	switch st.TablePart { //nolint:exhaustive // the others are hit
+	case computed.TableRow, computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup:
+		return true
+	}
+
+	return false
+}
+
+// HitAll are the element boxes at p that HitTest would find, one under the other once those
+// before it are gone: the one on top first. A box in several pieces is there for each of them
+// that holds p.
+func HitAll(t *box.Tree, p geom.Vec2, opts ...Option) []*box.Box {
+	every := func(pt *painter) { pt.every = true }
+	pt := scan(t, append(slices.Clone(opts), every), p, true, cull.Now() == cull.Off)
+	if pt == nil {
+		return nil
+	}
+	defer pt.free(&scanners)
+
+	hits := pt.all
+	for _, pp := range pt.popups {
+		if pt.place(pp).rect.Contains(p) {
+			hits = append(hits, pp.b)
+		}
+	}
+	slices.Reverse(hits)
+
+	return hits
 }
 
 // probe is a Surface that draws nothing, keeping only the transform and

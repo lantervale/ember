@@ -26,7 +26,7 @@ func sheetsDoc(opts ...ui.DocumentOption) (*ui.Document, *ui.Node) {
 
 func width(d *ui.Document, n *ui.Node) float32 {
 	d.Layout(geom.V2(800, 600))
-	return n.Box().W
+	return d.BorderBox(n).W
 }
 
 func TestASheetAddedLaterWinsByOrderAndLosesBySpecificity(t *testing.T) {
@@ -80,11 +80,11 @@ func TestASheetIsReplacedDisabledAndPutUnderAMedia(t *testing.T) {
 	assert.Equal(t, "(min-width: 900px)", css.MediaText(s))
 	assert.InDelta(t, 100, width(d, box), 0.01, "the viewport is 800 wide")
 	d.Layout(geom.V2(1000, 600))
-	assert.InDelta(t, 250, box.Box().W, 0.01, "a resize answers the sheet's media as a rule's")
+	assert.InDelta(t, 250, d.BorderBox(box).W, 0.01, "a resize answers the sheet's media as a rule's")
 
 	wide := css.AddSheet(d, `.box { height: 44px; }`, css.InMedia("(max-width: 500px)"))
 	d.Layout(geom.V2(400, 600))
-	assert.InDelta(t, 44, box.Box().H, 0.01)
+	assert.InDelta(t, 44, d.BorderBox(box).H, 0.01)
 	assert.Equal(t, "(max-width: 500px)", css.MediaText(wide))
 }
 
@@ -97,7 +97,7 @@ func TestRulesAreInsertedAndDeletedOneAtATime(t *testing.T) {
 	assert.InDelta(t, 210, width(d, box), 0.01)
 	require.NoError(t, css.InsertRule(s, 0, `.box { width: 220px; height: 30px }`))
 	assert.InDelta(t, 210, width(d, box), 0.01, "a rule put first loses to those after it")
-	assert.InDelta(t, 20, box.Box().H, 0.01)
+	assert.InDelta(t, 20, d.BorderBox(box).H, 0.01)
 
 	require.NoError(t, s.DeleteRule(3))
 	assert.InDelta(t, 200, width(d, box), 0.01)
@@ -140,8 +140,8 @@ func TestANestedRuleIsInsertedAndDeletedWhole(t *testing.T) {
 	require.NoError(t, css.InsertRule(s, 1, `.box { @media (min-width: 1px) { width: 230px; } &.box { height: 40px; } }`))
 	require.NoError(t, css.InsertRule(s, 0, `@scope (.box) { :scope { width: 240px; } .in { height: 3px; } }`))
 	assert.InDelta(t, 240, width(d, box), 0.01, "a scoped rule wins a tie of weight by proximity, before the order")
-	assert.InDelta(t, 40, box.Box().H, 0.01)
-	assert.InDelta(t, 2, inner.Box().H, 0.01, "an @scope's root weighs nothing in its selectors")
+	assert.InDelta(t, 40, d.BorderBox(box).H, 0.01)
+	assert.InDelta(t, 2, d.BorderBox(inner).H, 0.01, "an @scope's root weighs nothing in its selectors")
 	matched := css.MatchedRules(d, box)
 	require.Greater(t, len(matched), 3)
 	assert.Equal(t, []string{".box.box", ":scope", ".box"},
@@ -157,7 +157,7 @@ func TestANestedRuleIsInsertedAndDeletedWhole(t *testing.T) {
 	assert.InDelta(t, 230, width(d, box), 0.01, "the nested @media's declarations stand after the rule's own")
 	require.NoError(t, s.DeleteRule(1))
 	assert.InDelta(t, 200, width(d, box), 0.01)
-	assert.InDelta(t, 10, box.Box().H, 0.01)
+	assert.InDelta(t, 10, d.BorderBox(box).H, 0.01)
 	assert.Empty(t, d.Warnings())
 }
 
@@ -191,7 +191,7 @@ func TestARunTimeSheetIsReadAsTheDocumentsOthers(t *testing.T) {
 
 	require.NoError(t, css.InsertRule(s, 1, `@layer low { .box { width: 80px; min-height: 33px; } }`))
 	assert.InDelta(t, 70, width(d, box), 0.01, "a layer's rule loses to one in none")
-	assert.InDelta(t, 33, box.Box().H, 0.01)
+	assert.InDelta(t, 33, d.BorderBox(box).H, 0.01)
 	assert.Equal(t, "https://cdn.test/art/a.png", d.Sheets()[1].URL("../art/a.png"))
 
 	plain, _ := sheetsDoc()

@@ -22,13 +22,13 @@ func TestAPartThatDidNotMoveIsNotMovedByRounding(t *testing.T) {
 		holder := el(8, 8, 624, 20, turned, held)
 		el(0, 0, page, page, nil, holder)
 
-		p := &painter{placing: true, scale: 1}
+		p := &painter{base: geom.Identity2D(), placing: true, scale: 1}
 		part := livePart{
 			e:  entry{b: held, at: At(held, 1)},
 			xf: holder.Style.TransformAt(At(holder, 1), holder.Size),
 		}
 
-		assert.Equal(t, part.xf, p.outerNow(part, geom.Vec2{}), "turned by %d degrees", degrees)
+		assert.Equal(t, part.xf, p.outerNow(part), "turned by %d degrees", degrees)
 		assert.Equal(t, geom.Vec2{}, p.placedMove(part), "turned by %d degrees", degrees)
 	}
 }

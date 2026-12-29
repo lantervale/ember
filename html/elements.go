@@ -142,11 +142,11 @@ func Source(args ...ui.Arg) *ui.Node { return element(dom.Source, args) }
 // Svg is an svg element showing markup, the SVG inside it: a picture
 // drawn at the size the element takes, by its width and height
 // attributes, its viewBox and the rules that name it, with currentColor
-// the colour of its text. n.SetMarkup changes what it shows. It needs
-// ui/svg imported.
+// the colour of its text. To show another, put another Svg in its place.
+// It needs ui/svg imported.
 func Svg(markup string, args ...ui.Arg) *ui.Node {
 	n := element(dom.Svg, args)
-	n.SetMarkup(markup)
+	dom.SetMarkup(n, markup)
 	return n
 }
 

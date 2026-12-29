@@ -97,10 +97,10 @@ func AnswersMoved(r *ContainerRule, a, b *Subject) bool {
 func (q *ContainerQuery) answer(e *dom.Node, self bool, in Containers) answer {
 	a := e
 	if !self && a != nil {
-		a = a.Parent()
+		a = dom.ParentOf(a)
 	}
 
-	for ; a != nil; a = a.Parent() {
+	for ; a != nil; a = dom.ParentOf(a) {
 		st := dom.Data(a).Style
 		if st == nil || !q.picks(st) {
 			continue

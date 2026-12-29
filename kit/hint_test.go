@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -22,7 +23,7 @@ func shownHint(t *testing.T, hint *ui.Node) string {
 	t.Helper()
 	shown := ""
 	for _, c := range hint.Children() {
-		if !c.IsText() && c.Box().W > 0 {
+		if !c.IsText() && dom.BorderBoxOf(c).W > 0 {
 			assert.Empty(t, shown, "one text shows")
 			shown = c.Text()
 		}
@@ -79,7 +80,7 @@ func TestSetHintChangesAndAddsATextAndHintTextReadsIt(t *testing.T) {
 
 func TestAutomationReadsOnlyTheShownHint(t *testing.T) {
 	h := pickHint()
-	h.SetID("hint")
+	h.SetAttr("id", "hint")
 	s := show(t, h)
 	s.in.SetMouse(geom.V2(390, 290))
 	s.frames(2)

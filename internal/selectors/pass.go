@@ -45,9 +45,7 @@ func BeginPass() {
 	defer pass.Unlock()
 
 	if pass.depth == 0 {
-		pass.answers = map[hasKey]bool{}
-		pass.places = map[*dom.Node]int{}
-		pass.counted = map[countKey]countedChildren{}
+		forget()
 	}
 	pass.depth++
 }
@@ -70,16 +68,15 @@ func EndPass() {
 var restyling sync.Mutex
 
 // BeginRestyle is BeginPass for a restyle, which starts with no answer: one under way
-// around it may be of another document, changed since. It returns what ends it.
+// around it may be of another document, changed since. It returns what ends it. A pass still
+// open then, begun before it or during it by another document, goes on with no answer too.
 func BeginRestyle() func() {
 	restyling.Lock()
 
 	pass.Lock()
 	defer pass.Unlock()
 
-	answers, places, counted := pass.answers, pass.places, pass.counted
-	pass.answers, pass.places = map[hasKey]bool{}, map[*dom.Node]int{}
-	pass.counted = map[countKey]countedChildren{}
+	forget()
 	pass.depth++
 
 	return func() {
@@ -88,13 +85,21 @@ func BeginRestyle() func() {
 		pass.Lock()
 		defer pass.Unlock()
 
-		pass.answers, pass.places, pass.restyled = answers, places, nil
-		pass.counted = counted
+		pass.restyled = nil
 		pass.depth--
 		if pass.depth == 0 {
 			pass.answers, pass.places, pass.counted = nil, nil, nil
+			return
 		}
+		forget()
 	}
+}
+
+// forget has the pass, which is locked, remember nothing yet.
+func forget() {
+	pass.answers = map[hasKey]bool{}
+	pass.places = map[*dom.Node]int{}
+	pass.counted = map[countKey]countedChildren{}
 }
 
 // fewSiblings is the family size up to which an element's place is
@@ -105,10 +110,10 @@ const fewSiblings = 8
 // During a pass, once e's family is large, the places of them all are worked out at once
 // and remembered.
 func childIndex(e *dom.Node) int {
-	if !dom.IsChild(e) {
+	p := dom.FamilyOf(e)
+	if p == nil {
 		return 0
 	}
-	p := e.Parent()
 	if dom.ChildCount(p) <= fewSiblings {
 		return placeAmong(e, 1, false)
 	}
@@ -181,8 +186,8 @@ func (k hasKey) keep(answered bool) {
 }
 
 func rootOf(n *dom.Node) *dom.Node {
-	for n.Parent() != nil {
-		n = n.Parent()
+	for dom.ParentOf(n) != nil {
+		n = dom.ParentOf(n)
 	}
 
 	return n
@@ -230,7 +235,7 @@ func ForgetAnswers(a *dom.Node, live map[*Selector]bool) {
 func has(rels []Selector, a *dom.Node) bool {
 	for _, r := range rels {
 		last := len(r.compounds) - 1
-		match := func(e *dom.Node) bool { return r.matchFrom(last, e, a, a.Parent()) }
+		match := func(e *dom.Node) bool { return r.matchFrom(last, e, a, dom.ParentOf(a)) }
 		if !r.combinators[0].Sibling() {
 			if last == 1 && r.combinators[0] == Child {
 				for c := range dom.ChildrenOf(a) {

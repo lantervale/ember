@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 )
 
@@ -92,13 +93,8 @@ func TestTheMachinesSyllabicFacesShapeAsHarfBuzzShapesThem(t *testing.T) {
 		if rerr != nil {
 			continue
 		}
-		src, perr := sfnt.Parse(file)
-		if perr != nil {
-			c, cerr := sfnt.ParseCollection(file)
-			require.NoError(t, cerr)
-			src, perr = c.Font(face.index)
-			require.NoError(t, perr)
-		}
+		src, perr := fontAt(file, face.index)
+		require.NoError(t, perr)
 		f := shape.ParseFont(src, file, face.index)
 		for _, text := range face.texts {
 			glyphs := run(t, src, text)
@@ -118,6 +114,23 @@ func TestTheMachinesSyllabicFacesShapeAsHarfBuzzShapesThem(t *testing.T) {
 		}
 	}
 	t.Logf("texts compared by face: %v", compared)
+}
+
+// fontAt is the index-th font of file, a collection, or the font file itself.
+func fontAt(file []byte, index int) (*fontfile.Font, error) {
+	if src, err := fontfile.Parse(file); err == nil {
+		return src, nil
+	}
+	c, err := sfnt.ParseCollection(file)
+	if err != nil {
+		return nil, err
+	}
+	of, err := c.Font(index)
+	if err != nil {
+		return nil, err
+	}
+
+	return &fontfile.Font{Font: of}, nil
 }
 
 // TestDevanagariIsReorderedAndFormedAsHarfBuzzDoes shapes Devanagari in

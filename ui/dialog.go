@@ -86,26 +86,31 @@ func (d *Document) Open(n *Node) bool {
 }
 
 // SetOpen opens or closes the details n, without events; it does nothing
-// to anything else (a dialog opens by Show or ShowModal).
+// to anything else (a dialog opens by Show or ShowModal). Opened, one with a
+// name closes the other of that name.
 func (d *Document) SetOpen(n *Node, on bool) {
 	if m, ok := d.machine(n).(*control.Details); ok {
 		m.SetOpen(on)
 		d.sync(n, m)
+		d.hold(n)
 	}
 }
 
 // toggle opens or closes the disclosure n is the first discloser of, if
 // any: as in HTML, another one inside it opens and closes nothing.
 func (d *Document) toggle(n *Node) {
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	m, ok := d.machine(p).(*control.Details)
 	if !ok || dom.FirstDiscloser(p) != n {
 		return
 	}
 
+	d.followOpen(p, m) // the program may have written open since the last frame
 	toggled := m.Click()
 	d.sync(p, m)
+	other := d.hold(p)
 	d.fire(p, toggled)
+	d.tellShut(other)
 }
 
 // followOpen follows a change a page's script made to the open attribute
@@ -116,6 +121,7 @@ func (d *Document) followOpen(n *Node, m any) {
 	if fold, ok := m.(*control.Details); ok {
 		toggled := fold.SetOpen(has(n, "open"))
 		d.fire(n, toggled)
+		d.noteOpen(n, fold.Open, toggled != 0)
 		return
 	}
 
@@ -151,7 +157,7 @@ func (d *Document) scopeOf(n *Node) int {
 	if len(d.modals) == 0 {
 		return 0
 	}
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if !opens(p) {
 			continue
 		}
@@ -166,8 +172,9 @@ func (d *Document) scopeOf(n *Node) int {
 
 // trap moves the focus into the dialog just shown once its controls are
 // among the targets, the frame after it opened, trapping it there when
-// the dialog is modal: to its autofocus, else its first control, else,
-// modal, the dialog itself, as Chrome does: rung, as a script's focus is,
+// the dialog is modal: to its autofocus, else its first control, in a
+// window past the lights of its bar (firstPastLights), else, modal, the
+// dialog itself, as Chrome does: rung, as a script's focus is,
 // but after a click focused something quietly. In an iframe, the page's
 // focus moves to the frame, as Focus has it.
 func (d *Document) trap() {
@@ -179,24 +186,63 @@ func (d *Document) trap() {
 	shows := d.focus.Active() || d.focused() == nil
 	d.askedOf()
 	if s := d.scopeOf(n); s > 0 {
+		d.targetScrollStops()
 		d.focus.Trap(s)
 	}
 	if k := d.focused(); k != nil && holds(n, k) {
 		d.focus.Set(k, shows)
 	}
 	var first *Node
-	n.Walk(func(n *Node) bool {
-		if first == nil && !n.IsText() && has(n, "autofocus") {
+	dom.Walk(n, func(n *Node) bool {
+		if first == nil && takesAutofocus(n) {
 			first = n
 		}
 		return first == nil
 	})
+	if first == nil && d.scopeOf(n) > 0 && isWindowLight(d.focused()) {
+		first = d.firstPastLights(n)
+	}
 	if first != nil {
 		d.focus.Set(first, shows)
 	}
 	if d.scopeOf(n) > 0 && !holds(n, d.focused()) {
 		d.focus.Set(n, shows)
 	}
+}
+
+// takesAutofocus reports an element with autofocus that can take the focus now: a dialog passes
+// over one that cannot, as a browser's does.
+func takesAutofocus(n *Node) bool {
+	if n.IsText() || !has(n, "autofocus") {
+		return false
+	}
+	_, can := focusable(n)
+
+	return can && canHoldFocus(n)
+}
+
+// firstPastLights is where the focus goes as the modal window n opens: to its first field, else to
+// its first control that is none of the lights of its bar. It is nil without one.
+func (d *Document) firstPastLights(n *Node) *Node {
+	var field, control *Node
+	for _, target := range d.targets[d.flip] {
+		c := target.Key
+		if target.TabIndex < 0 || !holds(n, c) || isWindowLight(c) || d.scrollStop(c) {
+			continue
+		}
+		if control == nil {
+			control = c
+		}
+		if edits(c) || chooses(c) || checks(c) || slides(c) || d.isRadio(c) {
+			field = c
+			break
+		}
+	}
+	if field != nil {
+		return field
+	}
+
+	return control
 }
 
 // dialogClick is a click on n: a button with formmethod="dialog" closes
@@ -206,7 +252,7 @@ func (d *Document) dialogClick(n *Node) {
 	if m, _ := n.Attr("formmethod"); m != "dialog" {
 		return
 	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if opens(p) {
 			v, _ := n.Attr("value")
 			d.Close(p, v)
@@ -233,7 +279,7 @@ func (d *Document) backFromModal() bool {
 
 // holds reports whether x is n or under it.
 func holds(n, x *Node) bool {
-	for ; x != nil; x = x.Parent() {
+	for ; x != nil; x = dom.ParentOf(x) {
 		if x == n {
 			return true
 		}

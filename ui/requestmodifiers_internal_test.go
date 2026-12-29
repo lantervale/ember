@@ -142,8 +142,8 @@ func TestAFontFetcherIsHandedTheModifiersOfASrc(t *testing.T) {
 	landAll(d)
 
 	assert.ElementsMatch(t, []RequestModifiers{{}, asked}, got)
-	assert.NotEqual(t, bare.Box().W, plain.Box().W, "in its font")
-	assert.Equal(t, bare.Box().W, other.Box().W, "its font failed")
+	assert.NotEqual(t, d.BorderBox(bare).W, d.BorderBox(plain).W, "in its font")
+	assert.Equal(t, d.BorderBox(bare).W, d.BorderBox(other).W, "its font failed")
 	if assert.Len(t, d.Warnings(), 1) {
 		assert.Contains(t, d.Warnings()[0].Error(), "font a.ttf: its content does not match")
 	}

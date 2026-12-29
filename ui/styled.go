@@ -19,7 +19,7 @@ func Styled(given ...style.Given) Arg {
 //
 // They and the text of the style attribute are one style: on a property both give,
 // the one written last wins, and writing the attribute writes all of its text again.
-// Node.Style reads back that text alone. style.RevertLayer, written last, gives a
+// The style attribute reads back that text alone. style.RevertLayer, written last, gives a
 // property back to the sheets. A value its property does not take is dropped, with a
 // warning of the Document.
 func SetStyled(n *Node, given ...style.Given) {
@@ -30,8 +30,15 @@ func SetStyled(n *Node, given ...style.Given) {
 // what a control of a kit looks like. It stands over the sets of Defaults and under all
 // the rest, so a class, a rule of any sheet and Styled each win over it, whatever their
 // weight. Of two on one element the later wins, property by property.
+//
+// It is a program's base and not a page's rule: a border or a background it gives a field, a
+// select or a button leaves the element its own frame (decision 0324).
 func BaseStyle(s *style.Style) Arg {
-	return option(func(n *Node) {
-		rules.AddBaseStyle(n, s)
-	})
+	return baseStyle{style: s}
 }
+
+// baseStyle is BaseStyle's Arg, one pointer: a kit gives one to each control it makes, and a
+// function would be made for each.
+type baseStyle struct{ style *style.Style }
+
+func (b baseStyle) Apply(n *Node) { rules.AddBaseStyle(n, b.style) }

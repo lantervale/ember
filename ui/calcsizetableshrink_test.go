@@ -53,8 +53,8 @@ td {
 
 			doc.Layout(geom.V2(800, 600))
 
-			assert.InDelta(t, want, table.Box().W, 0.01, "the table")
-			assert.InDelta(t, want, shrink.Box().W, 0.01, "the box around it")
+			assert.InDelta(t, want, doc.BorderBox(table).W, 0.01, "the table")
+			assert.InDelta(t, want, doc.BorderBox(shrink).W, 0.01, "the box around it")
 		})
 		t.Run(width+" of a block", func(t *testing.T) {
 			doc := usual.Document(ui.BrowserSheets(), css.CSS(`.shrink {
@@ -78,8 +78,8 @@ td {
 
 			doc.Layout(geom.V2(800, 600))
 
-			assert.InDelta(t, want, block.Box().W, 0.01, "the block")
-			assert.InDelta(t, want, shrink.Box().W, 0.01, "the box around it")
+			assert.InDelta(t, want, doc.BorderBox(block).W, 0.01, "the block")
+			assert.InDelta(t, want, doc.BorderBox(shrink).W, 0.01, "the box around it")
 		})
 	}
 }

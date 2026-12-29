@@ -79,6 +79,10 @@ type picturePart struct {
 	// url is the address of the picture the markup makes in the colour ink.
 	url string
 	ink color.Color
+	// drawing is what an svg holds, as text, nil until it is asked for, and version counts
+	// the changes of it.
+	drawing *drawing
+	version uint64
 
 	// chosen is the picture an img shows in place of its src while
 	// choosing, of density device pixels a point, and source the source
@@ -90,9 +94,17 @@ type picturePart struct {
 	near     bool
 }
 
-// innerPart is of an element that holds a drawing or a Document of its own, and of the root
-// of a Document.
+// innerPart is of an element that holds a drawing or a Document of its own, of the root of a
+// Document, of an element with a namespace ember does not know, or an attribute with one, of a
+// processing instruction, of a template, of the host of a shadow tree, and of the fragment that
+// hangs on either.
 type innerPart struct {
+	namespace      string
+	namespaces     []string
+	target         string
+	content        *Node
+	shadowRoot     *Node
+	hangsOn        *Node
 	canvas         any
 	frame          any
 	broken         error
@@ -100,6 +112,7 @@ type innerPart struct {
 	guarded        bool
 	root           bool
 	silentNames    bool
+	lending        *lending
 	counts, firsts bool
 }
 
@@ -108,12 +121,68 @@ type innerPart struct {
 type givenPart struct {
 	// control holds what was typed, checked or picked.
 	control any
+	// retyped is whether the type of an input changed since control was made or looked at.
+	retyped bool
+	// offer is what a select offered as it was last looked at.
+	offer any
 	// uses is what was done to a field.
 	uses uint8
 	// focused is whether autofocus had its chance.
 	focused bool
 	// order is a grid's own order of its rows.
 	order any
+	// handlers are the node's callbacks.
+	handlers any
+	// form is a field's form where the program gave it one, and fields are a form's fields so
+	// given (SetFormOf).
+	form   *Node
+	fields []*Node
+}
+
+// FormGiven is the form the program gave the field (SetFormOf), nil for none.
+func (p *Pipeline) FormGiven() *Node {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.form
+}
+
+func (p *Pipeline) SetFormGiven(form *Node) {
+	if p.keepsGiven(form != nil) {
+		p.rare.given.form = form
+	}
+}
+
+// FieldsGiven are the fields the program gave the form (SetFormOf).
+func (p *Pipeline) FieldsGiven() []*Node {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.fields
+}
+
+func (p *Pipeline) SetFieldsGiven(fields []*Node) {
+	if p.keepsGiven(len(fields) > 0) {
+		p.rare.given.fields = fields
+	}
+}
+
+// Handlers are the node's callbacks (decision 0057), kept by ui. Few nodes have any, and one of
+// a control's keeps them beside what the control holds.
+func (p *Pipeline) Handlers() any {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.handlers
+}
+
+func (p *Pipeline) SetHandlers(kept any) {
+	if p.keepsGiven(kept != nil) {
+		p.rare.given.handlers = kept
+	}
 }
 
 // overPart is of what shows over the page.
@@ -629,6 +698,99 @@ func (p *Pipeline) SetLanguage(text string) {
 	}
 }
 
+// Namespace is the address of the element's namespace, where it is one ember does not know
+// (NamespaceOf).
+func (p *Pipeline) Namespace() string {
+	if p.rare == nil || p.rare.inner == nil {
+		return ""
+	}
+
+	return p.rare.inner.namespace
+}
+
+func (p *Pipeline) SetNamespace(address string) {
+	if p.keepsInner(address != "") {
+		p.rare.inner.namespace = address
+	}
+}
+
+// Namespaces are the addresses, each once, of the namespaces the element's attributes were
+// given that ember does not know. None leaves the list, whose places attributes keep.
+func (p *Pipeline) Namespaces() []string {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.namespaces
+}
+
+func (p *Pipeline) SetNamespaces(addresses []string) {
+	if p.keepsInner(len(addresses) > 0) {
+		p.rare.inner.namespaces = addresses
+	}
+}
+
+// Target is the name of a processing instruction (NewOfKind).
+func (p *Pipeline) Target() string {
+	if p.rare == nil || p.rare.inner == nil {
+		return ""
+	}
+
+	return p.rare.inner.target
+}
+
+func (p *Pipeline) SetTarget(name string) {
+	if p.keepsInner(name != "") {
+		p.rare.inner.target = name
+	}
+}
+
+// Content is the fragment a template holds, once it was asked for (ContentOf).
+func (p *Pipeline) Content() *Node {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.content
+}
+
+func (p *Pipeline) SetContent(fragment *Node) {
+	if p.keepsInner(fragment != nil) {
+		p.rare.inner.content = fragment
+	}
+}
+
+// ShadowRoot is the root of the shadow tree the element hosts (AttachShadow).
+func (p *Pipeline) ShadowRoot() *Node {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.shadowRoot
+}
+
+func (p *Pipeline) SetShadowRoot(root *Node) {
+	if p.keepsInner(root != nil) {
+		p.rare.inner.shadowRoot = root
+	}
+}
+
+// HangsOn is what a fragment hangs on without being its child: the host of a shadow root, the
+// template of a content.
+func (p *Pipeline) HangsOn() *Node {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.hangsOn
+}
+
+func (p *Pipeline) SetHangsOn(n *Node) {
+	if p.keepsInner(n != nil) {
+		p.rare.inner.hangsOn = n
+	}
+}
+
 // Marker is the style of a list item's ::marker when a rule styles it,
 // and MarkerText its content when that is not normal (HasMarkerText).
 // MarkerNode stands for that ::marker while a rule styles it, as a
@@ -664,6 +826,20 @@ func (p *Pipeline) MarkerNode() *Node {
 	}
 
 	return p.rare.item.markerNode
+}
+
+// MarkerShown is the style n's ::marker shows, where a rule styles it: with its transitions,
+// nil where none does.
+func MarkerShown(n *Node) *computed.Computed {
+	own := n.pipe.Marker()
+	if own == nil {
+		return nil
+	}
+	if g := n.pipe.MarkerNode(); g != nil && g.pipe.Shown != nil {
+		return g.pipe.Shown
+	}
+
+	return own
 }
 
 func (p *Pipeline) SetMarker(st *computed.Computed) {
@@ -750,6 +926,38 @@ func (p *Pipeline) Control() any {
 func (p *Pipeline) SetControl(kept any) {
 	if p.keepsGiven(kept != nil) {
 		p.rare.given.control = kept
+	}
+}
+
+// TakeRetyped reports whether the type of an input changed since its control was made or this
+// was last asked.
+func (p *Pipeline) TakeRetyped() bool {
+	if p.rare == nil || p.rare.given == nil || !p.rare.given.retyped {
+		return false
+	}
+	p.rare.given.retyped = false
+
+	return true
+}
+
+func (n *Node) typeWritten() {
+	if n.tag == Input && n.pipe.Control() != nil {
+		n.pipe.rare.given.retyped = true
+	}
+}
+
+// Offer is what a select offered as ui last looked at it.
+func (p *Pipeline) Offer() any {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.offer
+}
+
+func (p *Pipeline) SetOffer(kept any) {
+	if p.keepsGiven(kept != nil) {
+		p.rare.given.offer = kept
 	}
 }
 

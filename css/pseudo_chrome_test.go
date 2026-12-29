@@ -119,7 +119,7 @@ return Array.from(document.body.querySelectorAll("*")).map(e => Object.fromEntri
 	}
 	d.Layout(geom.V2(800, 600))
 	var els []*dom.Node
-	d.Body().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.Body(), func(n *dom.Node) bool {
 		if !n.IsText() && n != d.Body() {
 			els = append(els, n)
 		}

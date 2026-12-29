@@ -71,8 +71,8 @@ func copied(n *ui.Node) *ui.Node {
 	if n.IsText() {
 		return dom.NewText(n.Text())
 	}
-	c := dom.NewElement(n.Tag())
-	for _, class := range n.Classes() {
+	c := dom.NewElement(dom.TagOf(n))
+	for _, class := range dom.ClassNames(n) {
 		c.AddClass(class)
 	}
 	if number, has := n.Attr("data-n"); has {
@@ -173,11 +173,11 @@ func TestPagesOfLongListsRestyleAsFreshOnes(t *testing.T) {
 			fresh.Body().Append(like)
 			fresh.Layout(size)
 			for i, want := range listElements(like) {
-				at := fmt.Sprintf("seed %d, step %d, element %d, %v", seed, step, i, all[i].Classes())
+				at := fmt.Sprintf("seed %d, step %d, element %d, %v", seed, step, i, dom.ClassNames(all[i]))
 				got, wanted := dom.Data(all[i]), dom.Data(want)
 				require.Equal(t, wanted.Style == nil, got.Style == nil, at)
 				require.True(t, wanted.Style == nil || wanted.Style.Equal(got.Style), at)
-				require.Equal(t, want.Box(), all[i].Box(), at)
+				require.Equal(t, dom.BorderBoxOf(want), dom.BorderBoxOf(all[i]), at)
 				if got.Style != nil {
 					require.Zero(t, got.Dirty, "%s is left marked", at)
 				}
@@ -205,7 +205,7 @@ func TestAMarkedElementTakenOutIsLetGo(t *testing.T) {
 			return weak.Make(row)
 		}()
 		l.frames(2)
-		list.AddClass("a") // what was drawn last is kept until something else is
+		l.doc.Body().Append(html.P(ui.Text("new"))) // what the last layout dropped is kept until the next
 		l.frames(2)
 		runtime.GC()
 		runtime.GC()
@@ -274,7 +274,7 @@ func TestARowBesideAMarkedOneFollowsWhicheverWasMarkedFirst(t *testing.T) {
 		}
 		doc.Layout(geom.V2(400, 300))
 
-		assert.InDelta(t, 20, rows[11].Box().W, 0.01, "marked in the order %v", order)
-		assert.InDelta(t, 10, rows[31].Box().W, 0.01)
+		assert.InDelta(t, 20, doc.BorderBox(rows[11]).W, 0.01, "marked in the order %v", order)
+		assert.InDelta(t, 10, doc.BorderBox(rows[31]).W, 0.01)
 	}
 }

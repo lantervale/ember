@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 )
 
@@ -59,7 +59,7 @@ func TestTheMachinesAATFacesStrippedShapeAsHarfBuzzShapesThem(t *testing.T) {
 		require.NoError(t, perr, string(out))
 		file, rerr := os.ReadFile(path)
 		require.NoError(t, rerr)
-		src, serr := sfnt.Parse(file)
+		src, serr := fontfile.Parse(file)
 		require.NoError(t, serr)
 		f := shape.Parse(src, file)
 		for _, text := range face.texts {

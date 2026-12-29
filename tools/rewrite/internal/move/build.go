@@ -103,8 +103,8 @@ func mayName(path string, text []byte, rules []Rule) bool {
 		if strings.HasSuffix(folder, "/"+packageName(r.From)) || bytes.Contains(text, []byte(r.From)) {
 			return true
 		}
-		for _, name := range r.OnArgument {
-			if _, method, _ := strings.Cut(name, "."); bytes.Contains(text, []byte("."+method+"(")) {
+		for _, name := range r.calls() {
+			if _, method, _ := strings.Cut(name, "."); bytes.Contains(text, []byte("."+method)) {
 				return true
 			}
 		}

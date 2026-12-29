@@ -54,7 +54,7 @@ func TestThePageOfDesignTokensIsOne(t *testing.T) {
 	assert.Greater(t, testpages.ElementCount(root), 5000)
 
 	widths := map[float32]bool{}
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if n.HasClass("bar") {
 			widths[dom.Data(n).Style.Size.Width.Percent] = true
 		}

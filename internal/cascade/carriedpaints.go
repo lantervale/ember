@@ -88,7 +88,6 @@ func (t *Transitions) carryPaints(n *dom.Node, moving uint16) {
 		}
 		a.carried |= taken
 		t.build(k, a)
-		a.follows = !t.own(k, a)
 		t.carryPaints(k, t.paintsMoving(k, a))
 	}
 }
@@ -114,10 +113,10 @@ func (p paintValue) under(above *computed.Computed, carried uint16) paintValue {
 		return p
 	}
 	if p.from.PaintInherited&bit != 0 {
-		p.from = above
+		p.from, p.ofFrom = above, nil
 	}
 	if p.to.PaintInherited&bit != 0 {
-		p.to = above
+		p.to, p.ofTo = above, nil
 	}
 
 	return p

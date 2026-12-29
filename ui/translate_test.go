@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -49,7 +50,7 @@ func element(t *testing.T, l *live, role string) automation.Element {
 func TestATranslatorShowsTheLabelAndAutomationKeepsItsID(t *testing.T) {
 	plain := html.Span(css.Style("display: inline-block"), ui.Text("Save"))
 	shown := html.Span(css.Style("display: inline-block"), ui.Text("Save"))
-	width := liveDoc(t, plain).doc.Body().Children()[0].Box().W
+	width := dom.BorderBoxOf(liveDoc(t, plain).doc.Body().Children()[0]).W
 
 	tl := liveDocWith(
 		t,
@@ -57,7 +58,7 @@ func TestATranslatorShowsTheLabelAndAutomationKeepsItsID(t *testing.T) {
 		shown,
 		html.Button(ui.Text("Save")),
 	)
-	assert.Greater(t, shown.Box().W, width, "laid out as Enregistrer")
+	assert.Greater(t, tl.doc.BorderBox(shown).W, width, "laid out as Enregistrer")
 	assert.Equal(t, "Save", shown.Text(), "the node keeps its own text")
 	b := element(t, tl, automation.RoleButton)
 	assert.Equal(t, "Enregistrer", b.Label)
@@ -70,8 +71,8 @@ func TestTranslateNoOnAnAncestorKeepsTheText(t *testing.T) {
 	again := html.Span(css.Style("display: inline-block"), ui.Attr("translate", "yes"), ui.Text("Save"))
 	liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))},
 		plain, html.Div(ui.Attr("translate", "no"), html.P(kept), html.P(again)))
-	assert.Less(t, kept.Box().W, plain.Box().W)
-	assert.Equal(t, plain.Box().W, again.Box().W, "the nearest translate attribute decides")
+	assert.Less(t, dom.BorderBoxOf(kept).W, dom.BorderBoxOf(plain).W)
+	assert.Equal(t, dom.BorderBoxOf(plain).W, dom.BorderBoxOf(again).W, "the nearest translate attribute decides")
 }
 
 func TestThePlaceholderAndASelectsLabelAreTranslatedButNotAFieldsValue(t *testing.T) {
@@ -93,16 +94,16 @@ func TestThePlaceholderAndASelectsLabelAreTranslatedButNotAFieldsValue(t *testin
 func TestSetTranslatorLaysALongerTranslationOutAgain(t *testing.T) {
 	p := html.P(css.Style("width: 80px"), ui.Text("Save"))
 	l := liveDoc(t, p)
-	one := p.Box().H
+	one := l.doc.BorderBox(p).H
 	f := newFrench(map[string]string{"Save": "Enregistrer les modifications du niveau"})
 	l.doc.SetTranslator(f)
 	l.frames(1)
 	assert.Equal(t, f, l.doc.Translator())
-	assert.Greater(t, p.Box().H, 2*one, "the translation wraps")
+	assert.Greater(t, l.doc.BorderBox(p).H, 2*one, "the translation wraps")
 
 	l.doc.SetTranslator(nil)
 	l.frames(1)
-	assert.Equal(t, one, p.Box().H)
+	assert.Equal(t, one, l.doc.BorderBox(p).H)
 }
 
 func TestAMessageIsAskedOnceAcrossFrames(t *testing.T) {
@@ -110,7 +111,7 @@ func TestAMessageIsAskedOnceAcrossFrames(t *testing.T) {
 	b := html.Button(ui.Text("Save"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(f)}, b, html.P(ui.Text("Search")))
 	l.frames(10)
-	l.win.Input().SetMouse(b.Box().Center())
+	l.win.Input().SetMouse(l.doc.BorderBox(b).Center())
 	l.frames(5)
 	require.Equal(t, 1, f.asked["Save"])
 	assert.Equal(t, 1, f.asked["Search"])
@@ -129,8 +130,8 @@ func TestControlsShowChromesCursors(t *testing.T) {
 	in := html.Input(ui.Type("text"), ui.Value("x"))
 	l := liveDoc(t, b, in)
 	for n, want := range map[*ui.Node]platform.Cursor{b: platform.CursorArrow, in: platform.CursorText} {
-		l.win.Input().SetMouse(n.Box().Center())
+		l.win.Input().SetMouse(l.doc.BorderBox(n).Center())
 		l.frames(2)
-		assert.Equal(t, want, l.win.Cursor(), n.Tag().String())
+		assert.Equal(t, want, l.win.Cursor(), dom.TagOf(n).String())
 	}
 }

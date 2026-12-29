@@ -49,6 +49,9 @@ func Ending(s Selector) string {
 	if s.native {
 		b.WriteString(":" + NativeClass)
 	}
+	if s.plain {
+		b.WriteString(":" + PlainClass)
+	}
 	if s.baseSelect {
 		b.WriteString(":" + BaseSelectClass)
 	}
@@ -86,6 +89,9 @@ func (c Compound) String() string {
 // String is a in the text of CSS: [name="value" i].
 func (a Attribute) String() string {
 	text := Identifier(a.name)
+	if a.everywhere {
+		text = "*|" + text
+	}
 	if a.comparison != Present {
 		text += matcherOf(a.comparison) + Quoted(a.value)
 	}

@@ -9,13 +9,15 @@ import (
 // moves is written on the shown style alone, which layout does not read, so what it does there is
 // put on Style, as will-change does: when it starts and when it ends, not at each frame between.
 
-// holder is what a painted longhand that makes its element hold boxes does while it moves.
+// What has it paint as a stacking context, for the longhands Chrome 158 does so for, is read by
+// paint alone. That is on the shown style (nodeAnims.stacks), and restyles nothing.
+
+// holder is what a painted longhand has its element do while it moves.
 type holder struct {
-	does computed.WillChangeEffects
-	// whatever is set for a transform, which does so until its animation ends, whatever its
-	// value and in its delay too. Any other does so while its value sets it.
-	whatever bool
-	// set reports whether the value of a style is not none.
+	// always is what it does until its animation ends, whatever its value and in its delay
+	// too, and does what it does while its value sets it.
+	always, does computed.WillChangeEffects
+	// set reports whether the value of a style is not none; nil where nothing hangs on it.
 	set func(s *computed.Computed) bool
 }
 
@@ -25,11 +27,12 @@ type holder struct {
 var holders = func() map[int]holder {
 	const moves = computed.WillTransform | computed.WillStack
 	transform := func(set func(s *computed.Computed) bool) holder {
-		return holder{does: moves, whatever: true, set: set}
+		return holder{always: moves | computed.WillPaintApart, does: moves, set: set}
 	}
 	filter := func(set func(s *computed.Computed) bool) holder {
-		return holder{does: computed.WillFilter, set: set}
+		return holder{always: computed.WillPaintApart, does: computed.WillFilter, set: set}
 	}
+	stacks := holder{always: computed.WillPaintApart}
 
 	byName := map[string]holder{
 		"transform":       transform(func(s *computed.Computed) bool { return len(s.Transform) > 0 }),
@@ -38,6 +41,8 @@ var holders = func() map[int]holder {
 		"scale":           transform(func(s *computed.Computed) bool { return s.Scale.Set }),
 		"filter":          filter(func(s *computed.Computed) bool { return len(s.Filters) > 0 }),
 		"backdrop-filter": filter(func(s *computed.Computed) bool { return len(s.BackdropFilters) > 0 }),
+		"opacity":         stacks,
+		"clip-path":       stacks,
 	}
 
 	byPlace := map[int]holder{}
@@ -63,11 +68,10 @@ func (an *animation) holds(p float32, inEffect bool) computed.WillChangeEffects 
 		if !known {
 			continue
 		}
-		if h.whatever && toEnd {
-			does |= h.does
-			continue
+		if toEnd {
+			does |= h.always
 		}
-		if !inEffect {
+		if !inEffect || h.set == nil {
 			continue
 		}
 		// A value on its way to none, or from it, is one still at the end, as in Chrome.
@@ -81,12 +85,12 @@ func (an *animation) holds(p float32, inEffect bool) computed.WillChangeEffects 
 }
 
 // holds is what a's transitions have their element do until they end, where next, its style, does
-// not already.
+// not already. What a transition always does besides, it shows from its first frame to its last.
 func (a *nodeAnim) holds(next *computed.Computed) computed.WillChangeEffects {
 	var does computed.WillChangeEffects
 	for i, r := range a.runs {
 		h, known := holders[i]
-		if known && !r.over() && !h.set(next) {
+		if known && h.set != nil && !r.over() && !h.set(next) {
 			does |= h.does
 		}
 	}

@@ -30,8 +30,9 @@ type replay struct {
 	// (decision 0286); rebuilt is whether this frame did so.
 	changed, rebuilt bool
 	// moving are the elements whose shown values moved in the last frame:
-	// the chunks holding them are drawn again once the move ends.
-	moving []*dom.Node
+	// the chunks holding them are drawn again once the move ends. spared is
+	// the list before it, whose room the next one takes.
+	moving, spared []*dom.Node
 	// invalidated is set by Invalidate until the next frame: a canvas drawn
 	// in its place, covered, then repaints the frame.
 	invalidated bool
@@ -73,6 +74,8 @@ type replay struct {
 	// the chunk, when built, is placed again, nothing repainted.
 	scrolled bool
 	chunk    scrollChunk
+	// refused is the last chunk thrown away as it was built, for what a scroll may not move.
+	refused scrollChunk
 }
 
 // scrollChunk is what the last whole paint of a Document whose viewport scrolls
@@ -149,8 +152,8 @@ func dragging(in *input.State) bool {
 	return in.Down(input.MouseLeft) || in.Down(input.MouseRight) || in.Down(input.MouseMiddle)
 }
 
-// movesApart reports whether what moved this frame is only what elements
-// show, each in a stacking context the last paint drew in a gap of its
+// movesApart reports whether what moved this frame, or in the last one and
+// stopped, is only what elements show, each in a stacking context the last paint drew in a gap of its
 // own, which a replay round them draws again: no scroll glided.
 func (d *Document) movesApart() bool {
 	if d.replay.glided {
@@ -161,6 +164,12 @@ func (d *Document) movesApart() bool {
 			return false
 		}
 	}
+	for _, n := range d.replay.moving {
+		if !d.replay.live.Apart(n) {
+			return false
+		}
+	}
+
 	return true
 }
 
@@ -298,12 +307,7 @@ func (d *Document) stillLeavingTop() bool {
 
 // holdsNode reports whether n is in the Document's tree.
 func (d *Document) holdsNode(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
-			return true
-		}
-	}
-	return false
+	return d.inDocument(n)
 }
 
 // placedTolerance is how far, in device pixels, a vertex of a placed frame
@@ -311,6 +315,11 @@ func (d *Document) holdsNode(n *Node) bool {
 // float position rounds as the whole paint's arithmetic does not, within
 // a 256th of a pixel, below what any pixel shows (decision 0286).
 const placedTolerance = 1.0 / 256
+
+// glyphStep is how far apart the places are that text is drawn at, in device
+// pixels: as far as a chunk placed between two pixels may have it from where a
+// whole paint would.
+const glyphStep = 0.5
 
 // checkKept holds the frame replayed since m to a whole paint of the
 // same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
@@ -323,6 +332,10 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	var scratch paint.LiveSet
 	frame := d.replay.frame
 	frame.Time, frame.Live = d.clock, &scratch
+	tolerance := float32(placedTolerance)
+	if kept.TookBetween() {
+		tolerance += glyphStep
+	}
 	opts := append(slices.Clone(d.options()), paint.Each(&frame))
 	var what string
 	var same bool
@@ -332,9 +345,9 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 		case d.replay.chunk.built:
 			// the frame is a screen ahead, placed: held inside the viewport,
 			// its translation rounded as a float is
-			what, same = c.SameDrawingInside(m, placedTolerance, d.placing(c, geom.Vec2{}).Clip, whole)
+			what, same = c.SameDrawingInside(m, tolerance, d.placing(c, geom.Vec2{}).Clip, whole)
 		case placed:
-			what, same = c.SameDrawingWithin(m, placedTolerance, whole)
+			what, same = c.SameDrawingWithin(m, tolerance, whole)
 		default:
 			what, same = c.SameDrawing(m, whole)
 		}
@@ -352,11 +365,25 @@ func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
 // chunked reports whether d's whole paints build a chunk: d is the
 // window's Document, its viewport scrolls, frames are kept, and the
 // last paint drew no background fixed to the viewport, which a chunk
-// placed by the scroll would move.
+// placed by the scroll would move. Nor is one built again near where one
+// was refused: what was in its way may lie past the window, where only a
+// paint ahead sees it.
 func (d *Document) chunked() bool {
 	scrolls := d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport
 
-	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed
+	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed && !d.refusedNear()
+}
+
+// refusedNear reports whether the last chunk refused was built less than half a screen from
+// where the viewport is scrolled.
+func (d *Document) refusedNear() bool {
+	k := &d.replay.refused
+	if !k.built {
+		return false
+	}
+	gone := d.snappedScroll().Sub(k.at)
+
+	return math.Abs(float64(gone.X)) < float64(k.ahead.X/2) && math.Abs(float64(gone.Y)) < float64(k.ahead.Y/2)
 }
 
 // snappedScroll is the viewport's scroll as paint applies it, on device
@@ -397,7 +424,9 @@ func (d *Document) placement(c *twod.Canvas) (twod.Placing, bool) {
 // holding a background fixed to the viewport: placed, it would move.
 func (d *Document) cutBuilt(c *twod.Canvas, m twod.Mark) {
 	c.CutSince(m, d.placing(c, geom.Vec2{}).Clip)
+	d.replay.refused = scrollChunk{}
 	if !d.replay.recorded || d.replay.frame.Fixed {
+		d.replay.refused = d.replay.chunk
 		d.replay.chunk = scrollChunk{}
 	}
 }

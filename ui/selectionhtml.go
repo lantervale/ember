@@ -46,19 +46,19 @@ func (d *Document) SelectionHTML() string {
 	if s.highest == nil {
 		s.highest = (&serializer{d: d, start: start, end: end, dry: true}).traverse(first, pastEnd)
 	}
-	if s.highest != nil && s.highest.Parent() != nil {
-		s.wrapping = d.wrappingStyle(s.highest.Parent())
+	if s.highest != nil && dom.ParentOf(s.highest) != nil {
+		s.wrapping = d.wrappingStyle(dom.ParentOf(s.highest))
 	}
 	last := s.traverse(first, pastEnd)
 	if s.highest != nil && last != nil && last != s.highest && nodeInside(last, s.highest) {
-		for a := last.Parent(); a != nil; a = a.Parent() {
+		for a := dom.ParentOf(last); a != nil; a = dom.ParentOf(a) {
 			s.wrap(a, s.style(a, false))
 			if a == s.highest {
 				break
 			}
 		}
 	}
-	if (last == nil || last.Tag() != dom.Br) && d.paragraphBreakBefore(end) {
+	if (last == nil || dom.TagOf(last) != dom.Br) && d.paragraphBreakBefore(end) {
 		s.newline()
 	}
 	return s.out.String()
@@ -124,7 +124,7 @@ func (s *serializer) traverse(first, pastEnd *Node) *Node {
 		}
 		var nextParent *Node
 		if next != nil {
-			nextParent = next.Parent()
+			nextParent = dom.ParentOf(next)
 		}
 		if next == pastEnd || n == nextParent {
 			n = next
@@ -134,7 +134,7 @@ func (s *serializer) traverse(first, pastEnd *Node) *Node {
 		if last != nil && nodeInside(n, last) {
 			from = last
 		}
-		for p := from.Parent(); p != nil && p != nextParent; p = p.Parent() {
+		for p := dom.ParentOf(from); p != nil && p != nextParent; p = dom.ParentOf(p) {
 			if !s.shown(p) {
 				continue
 			}
@@ -156,7 +156,7 @@ func (s *serializer) shown(n *Node) bool {
 }
 
 func (s *serializer) wraps(n *Node) bool {
-	return s.wrapping != nil && s.highest != nil && s.highest.Parent() == n.Parent()
+	return s.wrapping != nil && s.highest != nil && dom.ParentOf(s.highest) == dom.ParentOf(n)
 }
 
 func (s *serializer) startTag(n *Node) {
@@ -171,7 +171,7 @@ func (s *serializer) startTag(n *Node) {
 }
 
 func (s *serializer) endTag(n *Node) {
-	if s.dry || n.IsText() || n.Tag().Void() {
+	if s.dry || n.IsText() || dom.TagOf(n).Void() {
 		return
 	}
 	s.out.WriteString("</" + n.TagName() + ">")
@@ -193,7 +193,7 @@ func (s *serializer) wrap(e *Node, st string) {
 	written := s.out.String()
 	s.out.Reset()
 	s.out.WriteString(open.String() + written)
-	if !e.Tag().Void() {
+	if !dom.TagOf(e).Void() {
 		s.out.WriteString("</" + e.TagName() + ">")
 	}
 }
@@ -207,10 +207,10 @@ func (s *serializer) openTag(out *strings.Builder, e *Node, st string) {
 	if id := e.ID(); id != "" {
 		write("id", id)
 	}
-	if c := e.Classes(); len(c) > 0 {
+	if c := dom.ClassNames(e); len(c) > 0 {
 		write("class", strings.Join(c, " "))
 	}
-	for _, a := range e.Attrs() {
+	for _, a := range dom.OtherAttrs(e) {
 		write(a.Name, a.Value)
 	}
 	if st != "" {
@@ -290,7 +290,7 @@ func (d *Document) isBlock(e *Node) bool {
 
 // enclosingBlock is the block n stands in, n itself where it is one.
 func (d *Document) enclosingBlock(n *Node) *Node {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if d.isBlock(n) {
 			return n
 		}
@@ -306,17 +306,17 @@ func (d *Document) enclosingBlock(n *Node) *Node {
 func (d *Document) wrapAncestor(common *Node, start, end Position) *Node {
 	var special *Node
 	if b := d.enclosingBlock(common); b != nil {
-		switch b.Tag() { //nolint:exhaustive // the blocks a paste keeps
+		switch dom.TagOf(b) { //nolint:exhaustive // the blocks a paste keeps
 		case dom.Tbody, dom.Tr:
-			special = closest(b.Parent(), dom.Table)
+			special = closest(dom.ParentOf(b), dom.Table)
 		case dom.Ol, dom.Ul, dom.Pre, dom.Table, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
 			special = b
 		}
 	}
 	if li := closest(start.Node, dom.Li); li != nil {
 		if first, last, ok := d.textIn(li); ok && first == start && last == end {
-			for a := li.Parent(); a != nil; a = a.Parent() {
-				if t := a.Tag(); t == dom.Ul || t == dom.Ol {
+			for a := dom.ParentOf(li); a != nil; a = dom.ParentOf(a) {
+				if t := dom.TagOf(a); t == dom.Ul || t == dom.Ol {
 					special = a
 					break
 				}
@@ -328,7 +328,7 @@ func (d *Document) wrapAncestor(common *Node, start, end Position) *Node {
 		check = special
 	}
 	block := d.enclosingBlock(check)
-	for a := check; a != nil && a != block; a = a.Parent() {
+	for a := check; a != nil && a != block; a = dom.ParentOf(a) {
 		if presentational(a) {
 			special = a
 		}
@@ -346,7 +346,7 @@ func (d *Document) wrapAncestor(common *Node, start, end Position) *Node {
 // presentational reports an element of bold, italic, underline or
 // strike-through.
 func presentational(e *Node) bool {
-	switch e.Tag() { //nolint:exhaustive // the presentational elements
+	switch dom.TagOf(e) { //nolint:exhaustive // the presentational elements
 	case dom.U, dom.S, dom.I, dom.Em, dom.B, dom.Strong:
 		return true
 	}
@@ -355,8 +355,8 @@ func presentational(e *Node) bool {
 
 // closest is n or the nearest element above it of tag t.
 func closest(n *Node, t dom.Tag) *Node {
-	for ; n != nil; n = n.Parent() {
-		if n.Tag() == t {
+	for ; n != nil; n = dom.ParentOf(n) {
+		if dom.TagOf(n) == t {
 			return n
 		}
 	}
@@ -417,7 +417,7 @@ func (d *Document) paragraphBreakBefore(p Position) bool {
 // brBetween reports a br laid out between the text nodes a and b.
 func (d *Document) brBetween(a, b *Node) bool {
 	for n := nextNode(a); n != nil && n != b; n = nextNode(n) {
-		if n.Tag() == dom.Br {
+		if dom.TagOf(n) == dom.Br {
 			return true
 		}
 	}
@@ -432,8 +432,11 @@ func (d *Document) pastEnd(end Position) *Node {
 		return nextSkipping(end.Node)
 	}
 	n := end.Node
-	for dom.IsChild(n) && dom.PreviousSibling(n) == nil && !d.isBlock(n.Parent()) {
-		n = n.Parent()
+	for above := dom.ParentOf(n); above != nil && dom.IsChild(n) && dom.PreviousSibling(n) == nil; {
+		if d.isBlock(above) {
+			break
+		}
+		n, above = above, dom.ParentOf(above)
 	}
 	return n
 }
@@ -470,7 +473,7 @@ func nextNode(n *Node) *Node {
 
 // nextSkipping is the node after n and its descendants.
 func nextSkipping(n *Node) *Node {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if s := dom.NextSibling(n); s != nil {
 			return s
 		}
@@ -481,7 +484,7 @@ func nextSkipping(n *Node) *Node {
 // commonAncestor is the deepest node holding both a and b, themselves
 // included.
 func commonAncestor(a, b *Node) *Node {
-	for n := a; n != nil; n = n.Parent() {
+	for n := a; n != nil; n = dom.ParentOf(n) {
 		if nodeInside(b, n) {
 			return n
 		}

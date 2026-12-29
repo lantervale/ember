@@ -17,7 +17,9 @@ import (
 
 func el(tag dom.Tag, id string, classes ...string) *dom.Node {
 	n := dom.NewElement(tag)
-	n.SetID(id)
+	if id != "" {
+		n.SetAttr("id", id)
+	}
 	for _, c := range classes {
 		n.AddClass(c)
 	}
@@ -55,7 +57,7 @@ func pct(v float32) computed.Length {
 
 // nameOf names n in a test's message: its tag, its id and its classes.
 func nameOf(n *dom.Node) string {
-	parts := append([]string{n.TagName(), n.ID()}, n.Classes()...)
+	parts := append([]string{n.TagName(), n.ID()}, dom.ClassNames(n)...)
 
 	return strings.Join(parts, " ")
 }
@@ -124,7 +126,7 @@ func withClass(root *dom.Node, class string) []*dom.Node {
 
 func elementsWhere(root *dom.Node, is func(*dom.Node) bool) []*dom.Node {
 	var out []*dom.Node
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if !n.IsText() && is(n) {
 			out = append(out, n)
 		}
@@ -137,5 +139,5 @@ func elementsWhere(root *dom.Node, is func(*dom.Node) bool) []*dom.Node {
 // laidOut clears the flags layout clears, which a Document's frame does
 // before the next restyle.
 func laidOut(root *dom.Node) {
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 }

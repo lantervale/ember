@@ -43,7 +43,7 @@ func TestTheThemeOnlyLaysAButtonOut(t *testing.T) {
 		for _, button := range buttons {
 			for _, match := range css.MatchedRules(d, button) {
 				if match.Origin == css.Author {
-					assert.Contains(t, match.Selector, laysAPress, "on %v", button.Classes())
+					assert.Contains(t, match.Selector, laysAPress, "on %s", classOf(button))
 				}
 			}
 		}
@@ -165,7 +165,7 @@ func TestAHiddenButtonShowsNothing(t *testing.T) {
 	d.Body().Append(button)
 	d.Layout(geom.V2(300, 300))
 
-	assert.Zero(t, button.Box())
+	assert.Zero(t, d.BorderBox(button))
 }
 
 // The theme styles the kit's own controls: the program still has to choose what the elements

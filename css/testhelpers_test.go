@@ -18,7 +18,9 @@ import (
 
 func el(tag dom.Tag, id string, classes ...string) *dom.Node {
 	n := dom.NewElement(tag)
-	n.SetID(id)
+	if id != "" {
+		n.SetAttr("id", id)
+	}
 	for _, c := range classes {
 		n.AddClass(c)
 	}
@@ -54,7 +56,7 @@ func pct(v float32) computed.Length {
 
 // nameOf names n in a test's message: its tag, its id and its classes.
 func nameOf(n *dom.Node) string {
-	parts := append([]string{n.TagName(), n.ID()}, n.Classes()...)
+	parts := append([]string{n.TagName(), n.ID()}, dom.ClassNames(n)...)
 
 	return strings.Join(parts, " ")
 }
@@ -101,13 +103,17 @@ func differing(a, b *computed.Computed) string {
 }
 
 // everyStyle are the computed styles of root's elements, in tree order,
-// copied out.
+// copied out, but for what stands in one that shows none of it, as an svg:
+// that has no style.
 func everyStyle(root *dom.Node) ([]*computed.Computed, []string) {
 	var out []*computed.Computed
 	var names []string
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
+		}
+		if dom.Data(n).Style == nil {
+			return false
 		}
 		out = append(out, dom.Data(n).Style.Clone())
 		names = append(names, nameOf(n))

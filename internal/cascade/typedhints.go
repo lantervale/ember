@@ -132,7 +132,7 @@ func readOn(carrier *dom.Node, hint *rules.Hint) (hintKey, bool) {
 // is nil.
 func appendHints(list []*rules.Declaration, n *dom.Node, hintings []*hinting, kept *keptHints) []*rules.Declaration {
 	for _, h := range hintings {
-		for _, hint := range h.byTag[n.Tag()] {
+		for _, hint := range h.byTag[dom.TagOf(n)] {
 			carrier := hintCarrier(hint.From, n)
 			if carrier == nil {
 				continue
@@ -167,12 +167,12 @@ func hintCarrier(from rules.HintCarrier, n *dom.Node) *dom.Node {
 func tableOf(n *dom.Node) *dom.Node {
 	const levels = 3
 
-	ancestor := n.Parent()
+	ancestor := dom.ParentOf(n)
 	for range levels {
-		if ancestor == nil || ancestor.Tag() == dom.Table {
+		if ancestor == nil || dom.TagOf(ancestor) == dom.Table {
 			return ancestor
 		}
-		ancestor = ancestor.Parent()
+		ancestor = dom.ParentOf(ancestor)
 	}
 
 	return nil

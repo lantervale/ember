@@ -79,9 +79,10 @@ func TestSuggestionsShowOnlyWhenUIOffersSome(t *testing.T) {
 	list.RemoveAttr("hidden")
 	s.frames(1)
 	assert.Equal(t, "flex", computed(s, list, "display"))
-	assert.InDelta(t, field.Box().Y+field.Box().H+4, list.Box().Y, 0.01, "under the field")
+	assert.InDelta(t, s.doc.BorderBox(field).Y+s.doc.BorderBox(field).H+4, s.doc.BorderBox(list).Y, 0.01,
+		"under the field")
 
 	list.SetAttr("data-side", "above")
 	s.frames(1)
-	assert.InDelta(t, field.Box().Y-4, list.Box().Y+list.Box().H, 0.01, "over it")
+	assert.InDelta(t, s.doc.BorderBox(field).Y-4, s.doc.BorderBox(list).Y+s.doc.BorderBox(list).H, 0.01, "over it")
 }

@@ -130,7 +130,7 @@ func showFollower(n *Node, on bool) {
 // for position: absolute, its nearest positioned ancestor, else the
 // page's origin, which a scrolled viewport moved.
 func (d *Document) containerOrigin(n *Node) geom.Vec2 {
-	for a := n.Parent(); a != nil; a = a.Parent() {
+	for a := dom.ParentOf(n); a != nil; a = dom.ParentOf(a) {
 		st := dom.Data(a).Style
 		if st == nil || st.Position == computed.Static || st.Display == computed.Contents {
 			continue

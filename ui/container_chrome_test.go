@@ -99,7 +99,7 @@ func TestContainerValuesAreChromes(t *testing.T) {
 			require.NoError(t, err)
 			d.Layout(size)
 			var got []*ui.Node
-			d.HTML().Walk(func(n *ui.Node) bool {
+			dom.Walk(d.HTML(), func(n *ui.Node) bool {
 				if !n.IsText() {
 					got = append(got, n)
 				}
@@ -116,11 +116,11 @@ func TestContainerValuesAreChromes(t *testing.T) {
 					}
 					if a, aOK := pixels(ours); aOK {
 						b, bOK := pixels(chromes)
-						assert.True(t, bOK && math.Abs(a-b) < 0.05, "%s.%v %s: ember %s, Chrome %s", n.Tag(),
-							n.Classes(), p, ours, chromes)
+						assert.True(t, bOK && math.Abs(a-b) < 0.05, "%s.%v %s: ember %s, Chrome %s", dom.TagOf(n),
+							dom.ClassNames(n), p, ours, chromes)
 						continue
 					}
-					assert.Equal(t, chromes, ours, "%s.%v %s", n.Tag(), n.Classes(), p)
+					assert.Equal(t, chromes, ours, "%s.%v %s", dom.TagOf(n), dom.ClassNames(n), p)
 				}
 			}
 		})
@@ -232,9 +232,9 @@ return [...document.querySelectorAll(".a, .b, .e, .f")].map(e => e.getBoundingCl
 	require.NoError(t, json.Unmarshal(raw, &want))
 	d.Layout(geom.V2(400, 300))
 	var got []float32
-	d.HTML().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.HTML(), func(n *ui.Node) bool {
 		if n.HasClass("a") || n.HasClass("b") || n.HasClass("e") || n.HasClass("f") {
-			got = append(got, n.Box().X)
+			got = append(got, d.BorderBox(n).X)
 		}
 		return true
 	})

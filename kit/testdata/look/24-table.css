@@ -23,6 +23,8 @@
 }
 :where(.kit-table [aria-sort="ascending"]:is(kit-table-title, th)) { background-image: url(images/sort-up.png); }
 :where(.kit-table [aria-sort="descending"]:is(kit-table-title, th)) { background-image: url(images/sort-down.png); }
+/* The focus ring stands inside the title: the well would cut it off outside. */
+:where(.kit-table :is(kit-table-title, th):focus-visible) { outline-offset: -2px; }
 /* The old ember/ui's 1px separators between the titles. */
 :where(.kit-table :is(kit-table-title, th):not(:first-child)) { border-left: 1px solid var(--window-edge); }
 /* The titles stay above the rows as they scroll, as the old ember/ui's do. */

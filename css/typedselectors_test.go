@@ -13,9 +13,9 @@ import (
 
 func menuPage() []*dom.Node {
 	page := dom.NewElement(dom.Div)
-	page.SetID("page")
+	page.SetAttr("id", "page")
 	menu := dom.NewElement(dom.Ul)
-	menu.SetID("menu")
+	menu.SetAttr("id", "menu")
 	menu.AddClass("list")
 	custom := dom.NewNamedElement("x-note")
 	custom.AddClass("item")
@@ -32,7 +32,7 @@ func menuPage() []*dom.Node {
 	menu.Children()[2].Append(link)
 
 	var all []*dom.Node
-	page.Walk(func(n *dom.Node) bool {
+	dom.Walk(page, func(n *dom.Node) bool {
 		all = append(all, n)
 		return true
 	})
@@ -79,7 +79,7 @@ func TestASelectorBuiltInGoIsItsText(t *testing.T) {
 			assert.Equal(t, text, css.SelectorText(built))
 			assert.Equal(t, read.Specificity(), built.Specificity())
 			for _, e := range menuPage() {
-				assert.Equal(t, read.Matches(e), built.Matches(e), "%s.%v", e.TagName(), e.Classes())
+				assert.Equal(t, read.Matches(e), built.Matches(e), "%s.%v", e.TagName(), dom.ClassNames(e))
 			}
 		})
 	}

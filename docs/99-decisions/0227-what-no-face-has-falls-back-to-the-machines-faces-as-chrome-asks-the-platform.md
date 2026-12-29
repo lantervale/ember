@@ -16,7 +16,7 @@ Under `ui.SystemFonts()` (decision 0081) a character that no face of the font li
 - `style.Font` holds the language (`Lang`), inherited in the cascade.
 - Cmaps are read once, cached across Documents; every installed font's is read off the frame once the scan lands, and text that waited for it is laid out again. A character's face is chosen once per context; nothing is chosen per frame.
 - Layout measures a run of one face as one shaped run (Arabic joins, `halt` trims CJK punctuation); paint draws the face after the font's own and Go Mono's, only the characters layout gave it (`Only`), rebuilt when a new character is chosen, so measuring, drawing, hit testing and selection agree.
-- Fonts ember cannot draw are passed over silently: PingFang (Apple's `hvgl` outlines), colour bitmaps, faces whose cmap `sfnt` refuses, LastResort.
+- Fonts ember cannot draw are passed over silently: PingFang (Apple's `hvgl` outlines), colour bitmaps, LastResort. A face whose cmap is too large for `sfnt`, as Songti TC's and Heiti's, is read by `internal/fontfile`, which finds its glyphs in the file itself (ember#1881).
 
 ## Alternatives
 

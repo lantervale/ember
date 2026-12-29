@@ -23,9 +23,11 @@ func TestAPositionedElementStandsBetweenItsNeighbours(t *testing.T) {
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.InDelta(t, line.Box().X+14, after.Box().X, 0.01, "after the frame of the element before it")
-	assert.InDelta(t, rtl.Box().X+200, first.Box().X+first.Box().W, 0.01, "the first text starts at the right")
-	assert.InDelta(t, first.Box().X, second.Box().X+second.Box().W, 0.01, "the second goes on from it")
+	assert.InDelta(t, d.BorderBox(line).X+14, d.BorderBox(after).X, 0.01, "after the frame of the element before it")
+	assert.InDelta(t, d.BorderBox(rtl).X+200, d.BorderBox(first).X+d.BorderBox(first).W, 0.01,
+		"the first text starts at the right")
+	assert.InDelta(t, d.BorderBox(first).X, d.BorderBox(second).X+d.BorderBox(second).W, 0.01,
+		"the second goes on from it")
 }
 
 // TestAnElementOfNothingButAPositionedOneIsLaidOut has no text to wrap at, in a box so narrow
@@ -38,7 +40,7 @@ func TestAnElementOfNothingButAPositionedOneIsLaidOut(t *testing.T) {
 	d.Body().Append(line)
 
 	assert.NotPanics(t, func() { d.Layout(geom.V2(400, 300)) })
-	assert.InDelta(t, 28, framed.Box().W, 0.01)
+	assert.InDelta(t, 28, d.BorderBox(framed).W, 0.01)
 }
 
 // TestABadgeDoesNotPartAPictureFromTheEndOfItsLink has a line that the picture still fits in
@@ -53,6 +55,23 @@ func TestABadgeDoesNotPartAPictureFromTheEndOfItsLink(t *testing.T) {
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.InDelta(t, 35, link.Box().W, 0.01)
-	assert.InDelta(t, picture.Box().X+25, badge.Box().X, 0.01)
+	assert.InDelta(t, 35, d.BorderBox(link).W, 0.01)
+	assert.InDelta(t, d.BorderBox(picture).X+25, d.BorderBox(badge).X, 0.01)
+}
+
+// TestAFramedLinkGoesToTheNextLineWithItsPicture has a line that the start of the link still
+// fits in and its picture not.
+func TestAFramedLinkGoesToTheNextLineWithItsPicture(t *testing.T) {
+	word := Span(Text("aa"))
+	picture := Span(Attr("style", "display: inline-block; width: 25px; height: 12px"))
+	link := Span(Attr("style", "border: solid; border-width: 0 7px 0 3px"), picture)
+	line := Div(Attr("style", "width: 40px"), word, Text(" "), link)
+	d := usualDocument()
+	d.Body().Append(line)
+
+	d.Layout(geom.V2(400, 300))
+
+	assert.Greater(t, d.BorderBox(link).Y, d.BorderBox(word).Y, "below the word")
+	assert.InDelta(t, d.BorderBox(line).X, d.BorderBox(link).X, 0.01)
+	assert.InDelta(t, 35, d.BorderBox(link).W, 0.01, "one box, both borders with the picture")
 }

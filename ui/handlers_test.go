@@ -45,7 +45,7 @@ func TestACallbackChangesTheTreeForTheNextFrame(t *testing.T) {
 	l := liveDoc(t, b, label)
 	l.clickAt(b)
 	assert.Equal(t, "1", label.Text())
-	assert.Greater(t, label.Box().W, float32(0))
+	assert.Greater(t, l.doc.BorderBox(label).W, float32(0))
 }
 
 func TestARemovedNodesCallbacksNeverRun(t *testing.T) {
@@ -63,7 +63,7 @@ func TestARemovedNodesCallbacksNeverRun(t *testing.T) {
 	other := html.Button(ui.Text("Other"), ui.OnClick(func() { ran++ }))
 	l.doc.Body().Append(other)
 	l.frames(2)
-	at := other.Box().Center()
+	at := l.doc.BorderBox(other).Center()
 	other.Remove()
 	in := l.win.Input()
 	in.SetMouse(at)
@@ -104,11 +104,11 @@ func TestPointerEnterAndLeaveRunOnTheElementsTheyCross(t *testing.T) {
 		}))
 	l := liveDoc(t, outer)
 	in := l.win.Input()
-	in.SetMouse(geom.V2(outer.Box().X+5, outer.Box().Y+5))
+	in.SetMouse(geom.V2(l.doc.BorderBox(outer).X+5, l.doc.BorderBox(outer).Y+5))
 	l.frames(2)
 	var r world.Reader[ui.PointerEntered]
 	r.Read(l.w)
-	in.SetMouse(inner.Box().Center())
+	in.SetMouse(l.doc.BorderBox(inner).Center())
 	l.frames(1)
 	entered := slices.Collect(r.Read(l.w))
 	l.frames(1)

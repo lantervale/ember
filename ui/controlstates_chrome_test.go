@@ -110,7 +110,7 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 				"the stable Chrome as tall as its track", styles[i])
 			continue
 		}
-		if got := [2]float32{n.Box().W, n.Box().H}; got != want[i] {
+		if got := [2]float32{d.BorderBox(n).W, d.BorderBox(n).H}; got != want[i] {
 			t.Errorf("%q: ui's %v, Chrome's %v", styles[i], got, want[i])
 		}
 	}

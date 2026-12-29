@@ -25,6 +25,9 @@ const (
 	WillPosition
 	// WillStack has it paint as a stacking context.
 	WillStack
+	// WillPaintApart is WillStack for an inline element too, by an animation alone: it is
+	// Look.Stacks on the shown style, and never on WillChange.
+	WillPaintApart
 )
 
 // NewWillChange is will-change naming names.

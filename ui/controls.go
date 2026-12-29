@@ -3,6 +3,7 @@ package ui
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
@@ -17,10 +18,23 @@ func (d *Document) machine(n *Node) any {
 	}
 	data := dom.Data(n)
 	if m := data.Control(); m != nil {
+		if data.TakeRetyped() {
+			m = d.retype(n, m)
+		}
+		if choice, ok := m.(*control.Select); ok {
+			d.followOffer(n, choice)
+		}
+
 		return m
 	}
 
 	m := newMachine(n)
+	if choice, ok := m.(*control.Select); ok {
+		d.followOffer(n, choice)
+	}
+	if t := textOf(m); t != nil && d.browserPage() {
+		t.Editor.Place(0, false) // a browser's caret starts before the text the page gives
+	}
 	data.SetControl(m)
 
 	return m
@@ -40,7 +54,7 @@ func number(n *Node, name string, or float64) float64 {
 func newMachine(n *Node) any {
 	value, _ := n.Attr("value")
 	disabled := has(n, "disabled")
-	switch n.Behaviour() {
+	switch dom.BehaviourOf(n) {
 	case dom.Press:
 		return &control.Button{Disabled: disabled}
 	case dom.Check:
@@ -62,7 +76,7 @@ func newMachine(n *Node) any {
 	case dom.NoBehaviour:
 		// its tag may still have a control
 	}
-	switch n.Tag() { //nolint:exhaustive // the others have no control of their own
+	switch dom.TagOf(n) { //nolint:exhaustive // the others have no control of their own
 	case dom.Iframe:
 		return &control.Canvas{Draw: frameDraw(n), Live: true}
 	case dom.Canvas:
@@ -105,7 +119,7 @@ func newEditLine(n *Node, value string) any {
 // a textarea's, which has none in HTML, else the text inside it.
 func newEditText(n *Node) *control.Text {
 	start, given := n.Attr("value")
-	if !given || n.Tag() == dom.Textarea {
+	if !given || dom.TagOf(n) == dom.Textarea {
 		start = n.Text()
 	}
 
@@ -120,13 +134,30 @@ func newNumber(n *Node, value string) *control.Number {
 	num := control.NewNumber(value)
 	num.Min = number(n, "min", math.NaN())
 	num.Max = number(n, "max", math.NaN())
-	num.Step = number(n, "step", 1)
-	if v, _ := n.Attr("step"); v == "any" {
-		num.Step = 0
-	}
+	num.Step = stepOf(n)
 	num.SetReadOnly(has(n, "readonly"))
 
 	return num
+}
+
+// anyStep reports whether n holds any value between its bounds: a step of "any".
+func anyStep(n *Node) bool {
+	step, _ := n.Attr("step")
+
+	return strings.EqualFold(step, "any")
+}
+
+// stepOf is the step n's attributes set, 0 for any value: 1 where they say none above zero, as in
+// HTML.
+func stepOf(n *Node) float64 {
+	if anyStep(n) {
+		return 0
+	}
+	if step := number(n, "step", 1); step > 0 {
+		return step
+	}
+
+	return 1
 }
 
 // newRange is the range n's attributes set, in its middle without a value.
@@ -134,9 +165,10 @@ func newRange(n *Node, disabled bool) *control.Range {
 	r := &control.Range{
 		Min:      number(n, "min", 0),
 		Max:      number(n, "max", 100),
-		Step:     number(n, "step", 1),
+		Step:     stepOf(n),
 		Disabled: disabled,
 	}
+	r.Max = max(r.Max, r.Min)
 
 	middle := r.Min + (r.Max-r.Min)/2
 	r.SetValue(number(n, "value", middle))
@@ -146,10 +178,11 @@ func newRange(n *Node, disabled bool) *control.Range {
 
 // newChoice is the machine of n's options: a list that opens, or a listbox.
 func newChoice(n *Node, disabled bool) *control.Select {
-	opts, groups, selected := listOf(n)
+	offered := offerOf(n)
+	selected := offered.markedOf(true)
 
-	s := control.NewSelect(opts...)
-	s.Groups = groups
+	s := control.NewSelect(offered.options...)
+	s.Groups = offered.groups
 	s.Disabled = disabled
 
 	switch {
@@ -168,21 +201,21 @@ func newChoice(n *Node, disabled bool) *control.Select {
 	return s
 }
 
-// listOf is what the select n offers: its options, its optgroups, each
-// label before its options, which a disabled one disables, and the
-// options its selected attributes choose.
-func listOf(n *Node) ([]control.Option, []control.Group, []int) {
-	var opts []control.Option
-	var groups []control.Group
-	var selected []int
+// offerOf is what the select n offers: its options, those that its selected attributes mark
+// among them, and its optgroups, each label before its options, which a disabled one disables.
+func offerOf(n *Node) *offer {
+	offered := &offer{at: dom.Revision()}
 	add := func(o *Node, group int, off bool) {
 		v, valued := o.Attr("value")
-		opts = append(opts, control.Option{
-			Label: o.Text(), Value: v, Valued: valued, Disabled: off || has(o, "disabled"), Group: group,
+		offered.options = append(offered.options, control.Option{
+			Label:    o.Text(),
+			Value:    v,
+			Valued:   valued,
+			Disabled: off || has(o, "disabled"),
+			Group:    group,
 		})
-		if has(o, "selected") {
-			selected = append(selected, len(opts)-1)
-		}
+		offered.nodes = append(offered.nodes, o)
+		offered.marked = append(offered.marked, has(o, "selected"))
 	}
 	dom.WalkOptions(n, func(o, group *Node) {
 		if o == nil {
@@ -190,18 +223,19 @@ func listOf(n *Node) ([]control.Option, []control.Group, []int) {
 			opened := control.Group{
 				Label:    label,
 				Disabled: has(group, "disabled"),
-				At:       len(opts),
+				At:       len(offered.options),
 			}
-			groups = append(groups, opened)
+			offered.groups = append(offered.groups, opened)
 			return
 		}
 		if group == nil {
 			add(o, 0, false)
 			return
 		}
-		add(o, len(groups), has(group, "disabled"))
+		add(o, len(offered.groups), has(group, "disabled"))
 	})
-	return opts, groups, selected
+
+	return offered
 }
 
 // buttonLabel is what an input that is a button shows: its value, else
@@ -238,7 +272,7 @@ func (d *Document) sync(n *Node, m any) {
 	switch m := m.(type) {
 	case *control.Button:
 		m.Disabled = disabled
-		if n.Tag() == dom.Input {
+		if dom.TagOf(n) == dom.Input {
 			dom.SetShadow(n, buttonLabel(n), false)
 		}
 	case *control.Range:
@@ -254,21 +288,13 @@ func (d *Document) sync(n *Node, m any) {
 	case *control.Dialog:
 		dom.SetState(n, dom.Open, m.Open)
 		dom.SetState(n, dom.Modal, m.Open && m.Modal)
-		if m.Open {
-			n.SetAttr("open", "")
-		} else {
-			n.RemoveAttr("open")
-		}
+		d.markOpen(n, m.Open)
 	case *control.Details:
 		dom.SetState(n, dom.Open, m.Open)
-		if m.Open {
-			n.SetAttr("open", "")
-		} else {
-			n.RemoveAttr("open")
-		}
+		d.markOpen(n, m.Open)
 	case *control.Select:
 		m.Disabled = disabled
-		m.SetListBox(dom.ListBox(n), has(n, "multiple"), dom.ListBoxRows(n))
+		d.followOffer(n, m)
 		dom.SetState(n, dom.Open, m.Open)
 		d.showOptions(n, m)
 		if m.ListBox {
@@ -325,6 +351,10 @@ func (d *Document) Value(n *Node) string {
 		return strconv.FormatFloat(m.Value, 'g', -1, 64)
 	}
 	if t := textOf(d.machine(n)); t != nil {
+		if holdsColour(n) {
+			return colourIn(t.Value())
+		}
+
 		return t.Value()
 	}
 	return ""

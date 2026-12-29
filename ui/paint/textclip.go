@@ -28,6 +28,7 @@ func (p *painter) textMask(e entry) *twod.Picture {
 		return nil
 	}
 	held := p.clip
+	p.boxInPicture(e.b, e.at)
 	p.use(nil)
 	on.BeginPicture()
 	p.pictures++

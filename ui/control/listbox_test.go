@@ -103,6 +103,14 @@ func TestPageDownAndUpGoAPageLessARow(t *testing.T) {
 	assert.Equal(t, []int{2}, picked(s))
 }
 
+func TestAPageUpWithNothingChosenIsTheFirst(t *testing.T) {
+	s := gear(false)
+
+	s.Key(control.PageUp, false, false)
+
+	assert.Equal(t, []int{0}, picked(s), "as Chrome's")
+}
+
 func TestAPressSelectsCommandTogglesShiftRuns(t *testing.T) {
 	s := gear(true)
 	s.Press(1, false, false)

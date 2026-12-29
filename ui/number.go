@@ -17,7 +17,9 @@ func settle(m any) {
 }
 
 // stepNumber steps the number input n one step by Up or Down, ten with
-// Shift as the old ember/ui's NumberField does.
+// Shift as the old ember/ui's NumberField does. In a browser's page each
+// press is a change of its own, where a program hears one as the focus
+// leaves.
 func (d *Document) stepNumber(n *Node, num *control.Number, i control.Intent, shift bool) {
 	times := 1
 	if shift {
@@ -25,6 +27,9 @@ func (d *Document) stepNumber(n *Node, num *control.Number, i control.Intent, sh
 	}
 	for range times {
 		d.fire(n, num.Do(i))
+	}
+	if d.browserPage() {
+		d.fire(n, num.Blur())
 	}
 }
 

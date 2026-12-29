@@ -17,18 +17,14 @@ import (
 func (t *tree) viewportOf(root *dom.Node) *computed.Computed {
 	st := styleOf(root)
 	view, bars := st.Viewport, st.ViewportBars
-	for c := range dom.ChildrenOf(root) {
-		if c.IsText() || c.Tag() != dom.Body {
-			continue
-		}
-		b := styleOf(c)
+	if body := bodyOf(root); body != nil {
+		b := styleOf(body)
 		if !st.OverflowPropagated && b.OverflowPropagated && b.Viewport != nil {
 			view = b.Viewport
 		}
 		if b.ViewportBars != nil {
 			bars = b.ViewportBars
 		}
-		break
 	}
 	if view == nil || bars == nil {
 		return view

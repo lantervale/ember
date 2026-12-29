@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/colourfont"
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/render"
@@ -45,7 +46,7 @@ type Emoji interface {
 // size.
 type Face struct {
 	name string
-	font *opentype.Font
+	font *fontfile.Font
 	// layout is the file's OpenType layout tables, which shape its text.
 	layout *shape.Font
 	// colour is the file's colour glyphs, nil without any.
@@ -89,13 +90,28 @@ var (
 
 // ParseFace parses ttf, the bytes of a TrueType or OpenType font file
 // called name in errors.
-func ParseFace(name string, ttf []byte) (*Face, error) {
-	f, err := opentype.Parse(ttf)
+func ParseFace(name string, ttf []byte) (*Face, error) { return parseFace(name, ttf, shape.Parse) }
+
+// ParseInstalledFace is ParseFace for a font of the machine's, shaped by its morx table too.
+func ParseInstalledFace(name string, ttf []byte) (*Face, error) {
+	return parseFace(name, ttf, func(f *fontfile.Font, ttf []byte) *shape.Font {
+		return shape.ParseInstalled(f, ttf, 0)
+	})
+}
+
+func parseFace(name string, ttf []byte, layout func(f *fontfile.Font, ttf []byte) *shape.Font) (*Face, error) {
+	f, err := fontfile.Parse(ttf)
 	if err != nil {
 		return nil, fmt.Errorf("twod: parse font %s: %w", name, err)
 	}
-	return &Face{name: name, font: f, layout: shape.Parse(f, ttf), colour: colourfont.Parse(ttf, f),
-		sizes: map[float32]*Font{}}, nil
+
+	return &Face{
+		name:   name,
+		font:   f,
+		layout: layout(f, ttf),
+		colour: colourfont.Parse(ttf, f),
+		sizes:  map[float32]*Font{},
+	}, nil
 }
 
 func mustFace(name string, ttf []byte) *Face {
@@ -396,7 +412,7 @@ type Font struct {
 	// by face, index and phase.
 	indexed map[indexKey]glyph
 	faces   []font.Face
-	sources []*opentype.Font
+	sources []*fontfile.Font
 	// layouts are each source's layout tables, memos the plan each
 	// shaped with last, and shapedRuns the runs shaped so far, by plan
 	// and key (shape.AppendKey), shapedCount of them; pending, run and key are scratch
@@ -456,7 +472,7 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 		smoothing: how, blank: f.blank, hidden: f.hidden, stroke: stroke}
 	for _, src := range append([]*Face{f}, f.fallbacks...) {
 		face, err := opentype.NewFace(
-			src.font,
+			src.font.Font,
 			&opentype.FaceOptions{Size: float64(px * oversample * src.look.scale()), DPI: 72, Hinting: font.HintingNone},
 		)
 		if err != nil {
@@ -685,7 +701,8 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 	var mask image.Image
 	var mp image.Point
 	var ok bool
-	if l := f.looks[face]; l.Bold || l.Oblique || l.varied() != nil || r < 0 || f.stroke > 0 {
+	byIndex := r < 0 || f.sources[face].LargeCmap()
+	if l := f.looks[face]; l.Bold || l.Oblique || l.varied() != nil || byIndex || f.stroke > 0 {
 		dr, mask, ok = f.synthetic(face, idx, dot, l)
 	} else {
 		dr, mask, mp, _, ok = f.faces[face].Glyph(dot, r)

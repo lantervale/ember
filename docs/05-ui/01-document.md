@@ -46,6 +46,7 @@ A program that wants another look, or none, writes the second form and gives wha
 | `ui.FontFace(family, fsys, name)` | a font for the text, under the family name `font-family` and `style.FontFamily` take: TrueType, OpenType, WOFF or WOFF2. It draws every weight and style, a bold or an italic made up from it. An `@font-face` of the same family in a sheet wins over it. A missing file is a warning |
 | `ui.Images(fsys)` | where `url()` and an `img`'s `src` find pictures, by name, the last added first. It holds no rules: `ui.Images(crypt.Art)` when a game's art lives apart from its sheets |
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
+| `ui.ExactNames()` | for the page of an XML document: `attr()` in a style looks for an attribute's name as written, on elements of HTML too |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
 
 ### A style several elements share
@@ -162,6 +163,14 @@ The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points),
 | `ui.InstantScrolls()` | off | the wheel, the keys and a click on a scrollbar's track scroll at once instead of gliding ([below](#wheel-and-glide)) |
 | `ui.RightDragSelects()` | off | a drag of the right button selects text, as the left button's does ([Events](04-events.md#selected-text), [decision 0109](../99-decisions/0109-a-right-drag-selects-text-only-where-a-document-asks.md)) |
 
+### A page that was read
+
+`ui.Page(document)` is for a program that reads web pages. The Document then shows the page under `document`, a document node the program made (`dom.NewOfKind`), and makes no `html` and `body` of its own ([decision 0322](../99-decisions/0322-one-tree-in-package-dom.md)):
+
+- `d.HTML()` and `d.Body()` are those of the page as it stands. When one is replaced, the next frame shows the new one, scrolled where the page was.
+- A page without one gives an empty element of no page: what is put in it is no part of the page. To know whether it has one, ask the document node.
+- Events go up to the document node, so a callback that must outlive a `body` goes there: `ui.OnKey(heard).Apply(document)`.
+
 ### Browser sheets
 
 `ui.BrowserSheets()` is for pages written for browsers. It applies to every sheet and style attribute of the Document, wherever it stands among the other options:
@@ -172,6 +181,7 @@ The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points),
 - a width is its content's (`box-sizing: content-box`);
 - the page's text can be selected and copied (`user-select: auto`);
 - a `role` gives an element no behaviour and no look. A `role="menu"` is shown, a click on a `role="tab"` selects nothing and the arrows move in no `role="listbox"`: in a browser, that is the work of the page's scripts. An element keeps what its tag does, and [automation](06-automation.md) still records it by its role;
+- with `ui.ScrollingViewport()` too, the arrows and Space scroll the page and never move the focus ([Focus and keys](05-focus-and-keys.md#in-a-page-for-browsers));
 - the `data-` attributes ui knows (`data-window-bar`, `data-window-action`, `data-resizable`, `data-shortcodes`) do nothing: in a page, such a name is the page's own.
 
 Without it, a game's sheet keeps its warnings ([CSS](03-css.md#browser-sheets), [decision 0085](../99-decisions/0085-browser-sheets-are-an-option-of-a-document.md)).
@@ -265,7 +275,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `n.ByID(id)` | the same, among what the node `n` holds |
 | `for d := range n.Descendants()` | all that `n` holds, at any depth, in the order of the page: elements and texts, which `d.IsText()` tells apart. The page may change as it goes: a node taken out before its turn is passed over |
 | `n.Children()` | its children, in a slice of your own |
-| `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. `InsertBefore` puts it exactly there, where `Append` gives a row of a table its `tbody` |
+| `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. Both put it exactly there: only a table written with its rows, `html.Table(html.Tr())`, gets the `tbody` HTML gives it |
 | `n.Remove()` | takes it out of where it is, with all it holds; it can be put back |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
@@ -273,11 +283,13 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 
 | Boxes on screen | |
 |---|---|
-| `node.Box()` | an element's place on screen, after layout |
+| `doc.BorderBox(n)` | an element's border box after layout, in the page's points, as a browser's `getBoundingClientRect`; empty for one that is not shown or not in the page |
 | `doc.BoxOf(n)` | its content box in window points; false until laid out or while hidden. A resize reaches it the frame after. Use it to draw over an element that only holds room, and give that element `pointer-events: none` so the game's own widget gets the pointer |
-| `doc.BoxRects(n)` | an element's border box in parts, in the space of `node.Box()`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
+| `doc.BoxRects(n)` | an element's border box in parts, in the space of `doc.BorderBox(n)`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
 | `doc.BoxesOf(n)` | an element's four boxes, margin, border, padding and content (`ui.Boxes`), in the points of `BoxOf`; false as `BoxOf` |
 | `doc.ElementAt(at)` | the innermost element under a point in window points, as `elementFromPoint`: what a click there finds, through `pointer-events: none`; nil where no box takes the pointer. For a Document drawn in another's canvas, `host.PointerOn(canvas)` is the point to ask it |
+| `doc.ElementsAt(at)` | every element with a box under the point, front to back, as `elementsFromPoint`: the one `ElementAt` answers, then each that a click there would find with those before it gone. One that holds another is there only where it has a box there itself |
+| `doc.PositionAt(at)` | the place in a text nearest the point, as `caretPositionFromPoint`: a text node, or a text field, and the characters before it; false where the element there holds no text |
 
 | Styles, for tools | |
 |---|---|

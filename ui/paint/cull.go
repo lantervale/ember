@@ -1,8 +1,11 @@
 package paint
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // culled reports whether ink, in the root's space under the surface's
@@ -72,32 +75,77 @@ func overlaps(a, b geom.Rect) bool {
 }
 
 // inkOf is what an element's decoration may cover: its border box grown
-// by its outer shadows' reach.
+// by its outer shadows' reach, and by how far its border image stands out.
 func inkOf(e entry, st *computed.Computed) geom.Rect {
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	for _, f := range e.b.Fragments {
 		r = union(r, geom.Rect{X: e.at.X + f.X, Y: e.at.Y + f.Y, W: f.W, H: f.H})
 	}
-	return grow(r, shadowReach(st.Shadows))
+	out := outsets(st.BorderImageOutset, st.Border)
+	image := geom.Rect{X: r.X - out.Left, Y: r.Y - out.Top, W: r.W + out.Left + out.Right, H: r.H + out.Top + out.Bottom}
+
+	return union(grow(r, shadowReach(st.Shadows)), image)
 }
 
-// textInk is what a text run's lines may cover, glyphs overhanging their
-// line boxes by up to an em, its shadows included.
-func textInk(e entry, st *computed.Computed) geom.Rect {
-	var r geom.Rect
+// fewLines is how many lines a text is painted whole with, whatever of it shows: finding those in
+// view would cost what it saves.
+const fewLines = 64
+
+// linesInView are the lines [first, end) of e's text that may show, all of them for a text of few.
+// Those between two that show are among them, as the text of several columns has it. The text of a
+// field is painted whole: its selection counts its lines from the first.
+func (p *painter) linesInView(e entry, st *computed.Computed) (int, int) {
+	lines := e.b.Lines
+	view, bounded := p.view(e.clip)
+	if len(lines) <= fewLines || !bounded || e.b.Parent != nil && p.editing(e.b.Parent) != nil {
+		return 0, len(lines)
+	}
+
+	view = grow(view, textReach(e, st))
+	shows := func(f box.Fragment) bool { return overlaps(lineAt(e, f), view) }
+	first := slices.IndexFunc(lines, shows)
+	if first < 0 {
+		return 0, 0
+	}
+	end := len(lines)
+	for !shows(lines[end-1]) {
+		end--
+	}
+
+	return first, end
+}
+
+// lineAt is where the line f of e's text stands.
+func lineAt(e entry, f box.Fragment) geom.Rect {
+	return geom.Rect{X: e.at.X + f.Rect.X, Y: e.at.Y + f.Rect.Y, W: f.Rect.W, H: f.Rect.H}
+}
+
+// textReach is how far the text of e may draw past its line boxes: its glyphs overhang them by up
+// to an em, and it has its decorations and shadows.
+func textReach(e entry, st *computed.Computed) float32 {
 	reach := max(st.Font.Size, decorationReach(st)) + max(shadowReach(st.TextShadows), shadowReach(st.SelectionShadows))
-	for i, f := range e.b.Lines {
-		if s := f.Style; s != nil {
+	for _, f := range e.b.Lines {
+		if f.Style != nil || f.Ellipsis {
+			s := styleOf(e.b, &f)
 			reach = max(reach, max(s.Font.Size, decorationReach(s))+shadowReach(s.TextShadows))
 		}
-		l := geom.Rect{X: e.at.X + f.Rect.X, Y: e.at.Y + f.Rect.Y, W: f.Rect.W, H: f.Rect.H}
+	}
+
+	return reach
+}
+
+// textInk is what a text run's lines may cover, as far as they reach.
+func textInk(e entry, st *computed.Computed) geom.Rect {
+	var r geom.Rect
+	for i, f := range e.b.Lines {
+		l := lineAt(e, f)
 		if i == 0 {
 			r = l
 		} else {
 			r = union(r, l)
 		}
 	}
-	return grow(r, reach)
+	return grow(r, textReach(e, st))
 }
 
 // shadowReach is how far outer shadows reach past their box.

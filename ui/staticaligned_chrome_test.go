@@ -18,6 +18,36 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
+// TestAPositionedElementInAVerticalLineIsAlignedOnItsStaticPlace is the same on lines that
+// run down or up, for elements of another direction or writing mode too.
+func TestAPositionedElementInAVerticalLineIsAlignedOnItsStaticPlace(t *testing.T) {
+	const sheet = `
+		body { margin: 0; }
+		.page { position: relative; width: 200px; height: 90px; margin-left: 100px; }
+		.tip { position: absolute; width: 20px; height: 10px; }
+		.inline { display: inline; }
+		.backwards { direction: rtl; }
+		.across { writing-mode: horizontal-tb; }
+		.rl, .rtl-rl { writing-mode: vertical-rl; }
+		.lr, .rtl-lr { writing-mode: vertical-lr; }
+		.up { writing-mode: sideways-lr; }
+	`
+	holdsStaticPlaces(t, sheet, staticPlaces{
+		lines:    []string{"rl", "lr", "rtl-rl", "rtl-lr", "up"},
+		elements: []string{"tip", "tip inline", "tip backwards", "tip across"},
+		styles: []string{
+			"", "justify-self: center", "justify-self: end", "justify-self: left", "justify-self: right",
+			"justify-self: self-start", "justify-self: self-end",
+			"align-self: center", "align-self: end", "align-self: self-start", "align-self: self-end",
+		},
+		orders: []string{"text tip", "tip text", "text tip text"},
+	})
+}
+
+// staticPlaces are the lines, the elements in them, their styles and what stands beside them,
+// each with each.
+type staticPlaces struct{ lines, elements, styles, orders []string }
+
 // TestAPositionedElementInALineIsAlignedOnItsStaticPlace gives an element without insets, at
 // the start of a line or among its texts, each self-alignment.
 func TestAPositionedElementInALineIsAlignedOnItsStaticPlace(t *testing.T) {
@@ -40,6 +70,17 @@ func TestAPositionedElementInALineIsAlignedOnItsStaticPlace(t *testing.T) {
 	// in placing, the words after it are in a relative inline element
 	orders := []string{"text tip", "tip text", "text tip text", "text placing text tip text", "text tip block"}
 
+	holdsStaticPlaces(t, sheet, staticPlaces{
+		lines:    []string{"ltr", "rtl", "tall"},
+		elements: []string{"tip", "tip inline"},
+		styles:   styles,
+		orders:   orders,
+	})
+}
+
+// holdsStaticPlaces holds the place of each element of places, in a page of sheet, to Chrome's.
+func holdsStaticPlaces(t *testing.T, sheet string, places staticPlaces) {
+	t.Helper()
 	d := usual.Document(css.CSS(sheet))
 	var names []string
 	var pages, tips []*ui.Node
@@ -67,10 +108,10 @@ func TestAPositionedElementInALineIsAlignedOnItsStaticPlace(t *testing.T) {
 		names = append(names, strings.Join([]string{line, class, order, style}, " | "))
 		pages, tips = append(pages, page), append(tips, tip)
 	}
-	for _, style := range styles {
-		for _, class := range []string{"tip", "tip inline"} {
-			for _, line := range []string{"ltr", "rtl", "tall"} {
-				for _, order := range orders {
+	for _, style := range places.styles {
+		for _, class := range places.elements {
+			for _, line := range places.lines {
+				for _, order := range places.orders {
 					add(line, class, order, style)
 				}
 			}
@@ -88,7 +129,7 @@ func TestAPositionedElementInALineIsAlignedOnItsStaticPlace(t *testing.T) {
 	d.Layout(size)
 
 	for i, page := range pages {
-		from, at := page.Box(), tips[i].Box()
+		from, at := d.BorderBox(page), d.BorderBox(tips[i])
 		assert.InDeltaSlice(t, want[i], []float32{at.X - from.X, at.Y - from.Y}, 0.6, names[i])
 	}
 }

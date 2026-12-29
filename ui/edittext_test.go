@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -93,15 +94,14 @@ func TestUpAndDownMoveBetweenTheLinesOfAText(t *testing.T) {
 		l := liveDoc(t, n)
 		l.doc.Focus(n)
 		l.frames(1)
-		l.key(input.KeyPageUp)
-		l.key(input.KeyHome)
+		l.doc.SetSelectionRange(n, 0, 0)
 
 		l.key(input.KeyDown)
 		l.typed("x")
 		assert.Equal(t, "one\nx\ntwo", l.doc.Value(n), "the empty line holds the caret")
 
 		l.key(input.KeyUp)
-		l.key(input.KeyEnd)
+		l.toLineEnd()
 		l.typed("y")
 		assert.Equal(t, "oney\nx\ntwo", l.doc.Value(n))
 	})
@@ -121,7 +121,7 @@ func TestATextTallerThanItsBoxScrollsToItsCaret(t *testing.T) {
 		l.frames(1)
 
 		assert.Positive(t, l.doc.Scroll(n).Y)
-		assert.InDelta(t, 60, n.Box().H, 0.01, "its text never makes it taller")
+		assert.InDelta(t, 60, l.doc.BorderBox(n).H, 0.01, "its text never makes it taller")
 	})
 }
 
@@ -132,15 +132,15 @@ func TestATextReadsATextareasAttributes(t *testing.T) {
 		fixed := build(ui.Attr("readonly", ""), ui.Text("kept"))
 		off := build(ui.Disabled(), ui.Text("off"))
 		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n, fixed, off)
-		assert.InDelta(t, 60, n.Box().W, 0.01, ":placeholder-shown")
-		assert.InDelta(t, 30, n.Box().H, 0.01, ":invalid while a required text is empty")
+		assert.InDelta(t, 60, l.doc.BorderBox(n).W, 0.01, ":placeholder-shown")
+		assert.InDelta(t, 30, l.doc.BorderBox(n).H, 0.01, ":invalid while a required text is empty")
 
 		l.clickAt(n)
 		l.typed("abcde")
 		l.frames(1)
 		assert.Equal(t, "abc", l.doc.Value(n))
-		assert.InDelta(t, 100, n.Box().W, 0.01)
-		assert.InDelta(t, 60, n.Box().H, 0.01)
+		assert.InDelta(t, 100, l.doc.BorderBox(n).W, 0.01)
+		assert.InDelta(t, 60, l.doc.BorderBox(n).H, 0.01)
 
 		l.clickAt(fixed)
 		l.typed("x")
@@ -229,9 +229,9 @@ func TestATextIsAsBigAsATextareaUntilItsStyleSaysOtherwise(t *testing.T) {
 			n := ui.Element("x-page", append([]ui.Arg{ui.EditText()}, args...)...)
 			liveDoc(t, html.Div(area), html.Div(n))
 
-			require.Positive(t, n.Box().W)
-			assert.InDelta(t, area.Box().W, n.Box().W, 0.01)
-			assert.InDelta(t, area.Box().H, n.Box().H, 0.01)
+			require.Positive(t, dom.BorderBoxOf(n).W)
+			assert.InDelta(t, dom.BorderBoxOf(area).W, dom.BorderBoxOf(n).W, 0.01)
+			assert.InDelta(t, dom.BorderBoxOf(area).H, dom.BorderBoxOf(n).H, 0.01)
 		})
 	}
 }
@@ -254,8 +254,9 @@ func TestANeutralTextKeepsItsBreaksWhateverItsWhiteSpace(t *testing.T) {
 			l := liveDoc(t, n)
 			l.doc.Focus(n)
 			l.frames(1)
-			l.key(input.KeyPageDown)
-			l.key(input.KeyPageDown)
+			for range 6 {
+				l.key(input.KeyDown)
+			}
 			l.frames(1)
 
 			assert.Positive(t, l.doc.Scroll(n).Y, "six lines in the room of three")
@@ -270,7 +271,7 @@ func TestANeutralTextKeepsItsSpacesWhateverItsWhiteSpace(t *testing.T) {
 			l := liveDoc(t, n)
 
 			l.clickAt(n)
-			l.key(input.KeyHome)
+			l.toLineStart()
 			l.drag(alongOf(n, 0.2, 0.1), alongOf(n, 0.35, 0.1))
 			l.typed("-")
 
@@ -280,6 +281,6 @@ func TestANeutralTextKeepsItsSpacesWhateverItsWhiteSpace(t *testing.T) {
 }
 
 func TestEditTextReadsBack(t *testing.T) {
-	assert.Equal(t, textArea().Behaviour(), neutralPage().Behaviour())
-	assert.Equal(t, "edit-text", neutralPage().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(textArea()), ui.BehaviourOf(neutralPage()))
+	assert.Equal(t, "edit-text", ui.BehaviourOf(neutralPage()).String())
 }

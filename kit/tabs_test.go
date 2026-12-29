@@ -17,14 +17,14 @@ func TestTabsShowOnePageAtATime(t *testing.T) {
 	tabs := kit.Tabs(kit.Tab("Video", video), kit.Tab("Audio", audio), kit.Tab("Controls", kit.Label("Controls page")))
 	s := show(t, tabs)
 	changes := watch[ui.Changed](s)
-	assert.Greater(t, video.Box().W, float32(0), "the first tab's page shows")
-	assert.Zero(t, audio.Box().W)
+	assert.Greater(t, s.doc.BorderBox(video).W, float32(0), "the first tab's page shows")
+	assert.Zero(t, s.doc.BorderBox(audio).W)
 	assert.Equal(t, automation.RoleSelect, s.element(t, "Audio").Role)
 	assert.Equal(t, 0, kit.SelectedTab(s.doc, tabs))
 
 	s.click(kit.TabOf(tabs, 1))
-	assert.Zero(t, video.Box().W)
-	assert.Greater(t, audio.Box().W, float32(0))
+	assert.Zero(t, s.doc.BorderBox(video).W)
+	assert.Greater(t, s.doc.BorderBox(audio).W, float32(0))
 	require.Len(t, *changes, 1)
 	assert.Equal(t, 1, kit.SelectedTab(s.doc, tabs))
 

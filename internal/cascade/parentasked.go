@@ -31,7 +31,7 @@ func holdsOn(n *dom.Node, c rules.Condition) bool {
 		return false
 	}
 	for _, asked := range c.Parents {
-		if !parentHolds(n.Parent(), asked) {
+		if !parentHolds(dom.ParentOf(n), asked) {
 			return false
 		}
 	}

@@ -45,7 +45,7 @@ func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
 			t.Errorf("%s: border-box %v, want %v", name, got, border[name])
 		}
 	}
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
 	NewTransitions().Compute(root, nil)
 	for name, n := range kinds {
 		if styleOf(n).BoxSizing != computed.BorderBox {
@@ -116,7 +116,7 @@ func TestABrowsersDefaultMonospaceIs13PxWhereItsSizeIsNotAbsolute(t *testing.T) 
 		assert.InDelta(t, size, got, 0.001, "%s, as Chrome", names[n])
 	}
 
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
 	NewTransitions().Compute(root, []*Sheet{typed})
 
 	assert.Equal(t, float32(16), styleOf(alone).Font.Size, "a game's monospace")

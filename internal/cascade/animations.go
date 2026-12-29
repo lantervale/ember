@@ -43,6 +43,9 @@ type nodeAnims struct {
 	// paints are the values they show through Shown, over sets on Style.
 	paints []paintValue
 	over   []override
+	// stacks is set while they have it paint as a stacking context: paint alone reads that,
+	// so it is on Shown (build).
+	stacks bool
 	// restyled is set when the element's style changed since its
 	// animations were matched to it, and hidden when they were matched
 	// under display: none.
@@ -51,9 +54,12 @@ type nodeAnims struct {
 	// style: its place among its siblings, the size of a container, what its
 	// parent has of a longhand that is not inherited (recounted).
 	apart bool
-	// varied is set when a keyframe sets or reads a custom property: what
+	// varied is set when a keyframe sets or reads a custom property, or moves the font: what
 	// it gives may change with the element's (settle).
 	varied bool
+	// ofParent is set when a keyframe may take what the parent has, which n's own style hides
+	// once the animation gives it (recounted).
+	ofParent bool
 	// under is the parent's style its keyframes were last worked out under, turns
 	// how many times in this Compute since that changed, and looped is set once
 	// they are more than its custom properties account for: one of them comes back
@@ -109,6 +115,8 @@ type key struct {
 	// decl is what the keyframe declares a custom property as, nil for an
 	// implicit one.
 	decl *rules.Declaration
+	// of is the keyframe s is of, nil for an implicit one.
+	of *frame
 }
 
 // end is how a keyframe's value combines with what is under it: as
@@ -157,27 +165,39 @@ type paintValue struct {
 	from, to *computed.Computed
 	e        float32
 	comp     composite
+	// ofFrom and ofTo are the keyframes the two are of (key.of).
+	ofFrom, ofTo *frame
 }
 
-// on writes p's value into dst: the colours of the ends given as
-// currentColor are current, when set, the animated colour, as in Chrome.
+// on writes p's value into dst: what the ends give as currentColor is current,
+// when set, the colour the element shows, as in Chrome.
 func (p paintValue) on(dst *computed.Computed, current *color.Color) {
-	l := &longhands[p.index].prop
 	from, to := p.from, p.to
-	if f := l.anim.current; current != nil && f != 0 {
-		from, to = following(from, f, *current), following(to, f, *current)
+	if current != nil {
+		from, to = following(from, *current), following(to, *current)
 	}
-	l.composed(dst, from, to, p.e, p.comp)
+	longhands[p.index].prop.composed(dst, from, to, p.e, p.comp)
 }
 
-// following is s with c for its colour f, when that is currentColor.
-func following(s *computed.Computed, f computed.CurrentColorFields, c color.Color) *computed.Computed {
-	if s.CurrentColor&f == 0 {
+// following is s with c for what it has as currentColor, s itself where it has nothing.
+func following(s *computed.Computed, c color.Color) *computed.Computed {
+	if !hasCurrent(s) {
 		return s
 	}
 	o := s.Clone()
-	o.FollowColor(c)
+	followCurrent(o, c)
+
 	return o
+}
+
+// hasCurrent reports whether something of s is given as currentColor (followCurrent).
+func hasCurrent(s *computed.Computed) bool {
+	ofShadow := func(shadow computed.Shadow) bool { return shadow.CurrentColor }
+	ofFilter := func(filter computed.Filter) bool { return filter.Shadow.CurrentColor }
+
+	return s.CurrentColor != 0 ||
+		slices.ContainsFunc(s.Shadows, ofShadow) || slices.ContainsFunc(s.TextShadows, ofShadow) ||
+		slices.ContainsFunc(s.Filters, ofFilter) || slices.ContainsFunc(s.BackdropFilters, ofFilter)
 }
 
 // override is a value an animation or a transition gives Style: the
@@ -188,6 +208,8 @@ type override struct {
 	src, to *computed.Computed
 	t       float32
 	comp    composite
+	// ofSrc and ofTo are the keyframes src and to are of (key.of).
+	ofSrc, ofTo *frame
 	// custom names the custom property it sets instead, to value, or
 	// to the guaranteed-invalid value when unset; tainted when either
 	// end's value attr() made.
@@ -206,12 +228,14 @@ type override struct {
 }
 
 func (o override) apply(c *computed.Computed) {
-	p := &longhands[o.index].prop
+	p, bit := &longhands[o.index].prop, mixBits[o.index]
 	if o.to == nil {
 		p.inherit(c, o.src)
+		c.MixesCurrent = c.MixesCurrent&^bit | o.src.MixesCurrent&bit
 		return
 	}
 	p.composed(c, o.src, o.to, o.t, o.comp)
+	c.MixesCurrent = c.MixesCurrent&^bit | (o.src.MixesCurrent|o.to.MixesCurrent)&bit
 }
 
 // Events drains the animation events since the last call, in the order
@@ -278,7 +302,7 @@ func (t *Transitions) animate() bool {
 		hidden := hiddenNode(n)
 		if t.animated(n, displayIndex) {
 			// What its own animations make of its display hides nothing.
-			hidden = hiddenNode(n.Parent())
+			hidden = hiddenNode(dom.ParentOf(n))
 		}
 		if a.restyled || t.rekey || hidden != a.hidden {
 			t.matchAnimations(n, a, hidden)
@@ -330,13 +354,22 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	t.env.apartRead = false
 	running := slices.Concat(next, a.scripted)
 	moving := slices.ContainsFunc(running, setsCustom)
-	a.varied = moving || slices.ContainsFunc(running, readsLate)
+	font := shownFontOf(n, running)
+	a.varied = moving || len(font) > 0 || slices.ContainsFunc(running, readsLate)
 	t.turned(n, a, running)
 	for _, an := range running {
-		t.resolve(n, an, moving && !a.looped)
+		t.resolve(n, an, moving && !a.looped, font)
 	}
+	a.ofParent = a.varied || slices.ContainsFunc(running, mayInherit)
 	inherits := inheritsInKeyframes(n, running)
 	a.apart = t.env.apartRead || inherits
+}
+
+// mayInherit reports whether a keyframe of an may take what the parent has.
+func mayInherit(an *animation) bool {
+	return an.declares(func(d *rules.Declaration) bool {
+		return d.MayInherit() || d.Keyword() == rules.Unset || d.Keyword().RollsBack()
+	})
 }
 
 // inheritsInKeyframes reports whether a keyframe of the animations running on n
@@ -361,7 +394,8 @@ func inheritsInKeyframes(n *dom.Node, running []*animation) bool {
 // recounted has the animations of n, worked out again, and of its
 // pseudo-elements matched again where a keyframe reads what is not in its
 // style, which may stay as it was when that changes: when a sibling comes or
-// goes, or the container is resized. While the animations settle only what the
+// goes, the container is resized, or the parent has another value of what the
+// animations themselves give. While the animations settle only what the
 // parent has may change, as its own do.
 func (t *Transitions) recounted(n *dom.Node) {
 	if len(t.anims) == 0 {
@@ -371,10 +405,13 @@ func (t *Transitions) recounted(n *dom.Node) {
 	data := dom.Data(n)
 	for _, on := range [...]*dom.Node{n, data.Before, data.After} {
 		a := t.anims[on]
-		if a == nil || !a.apart || t.settling && a.under == t.styleAbove(on) {
+		if a == nil {
 			continue
 		}
-		a.restyled = true
+		moved := a.under != t.styleAbove(on)
+		if moved && (a.apart || a.ofParent) || a.apart && !t.settling {
+			a.restyled = true
+		}
 	}
 }
 
@@ -428,9 +465,10 @@ func (t *Transitions) keyframes(name string) *rules.Keyframes {
 // computed over n's own style, as Chrome does, so var(), em and
 // currentColor in a keyframe are n's, and missing 0% and 100% keyframes
 // take n's own value. With moving, some animation of n sets a custom
-// property: the keyframes read those n shows (animatedcustoms.go).
-func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool) {
-	base := t.probe(n, nil)
+// property: the keyframes read those n shows (animatedcustoms.go). font is what they show
+// of n's font, which the units in them are of (keyframefont.go).
+func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool, font shownFont) {
+	base := t.probeFrame(n, &frame{})
 	frames := slices.Clone(an.frames.Frames())
 	slices.SortStableFunc(frames, func(a, b rules.Keyframe) int {
 		switch {
@@ -474,11 +512,16 @@ func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool) {
 		if len(decls) == 0 {
 			continue
 		}
-		s := t.probeFrame(n, decls, moving)
+		styles := keyframeStyles{font: font, work: func(font []override) (*computed.Computed, *frame) {
+			of := &frame{decls: decls, moving: moving, font: font}
+
+			return t.probeFrame(n, of), of
+		}}
 		for _, d := range decls {
 			for _, name := range properties.Longhands(d.Name()) {
+				s, of := styles.of(name)
 				name = properties.FlowOf(s).Place(name, d)
-				an.add(name, key{at: f.At(), easing: fe, s: s, op: op})
+				an.add(name, key{at: f.At(), easing: fe, s: s, op: op, of: of})
 			}
 		}
 	}
@@ -517,24 +560,13 @@ func (an *animation) add(name string, k key) {
 	tr.keys = append(tr.keys, k)
 }
 
-// probe is n's style with decls over its cascade, under its !important
+// probeFrame is n's style with the declarations of f over its cascade, under its !important
 // declarations, as an animation's are; its own style with none.
-func (t *Transitions) probe(n *dom.Node, decls []*rules.Declaration) *computed.Computed {
-	return t.probeIn(n, decls, t.off)
+func (t *Transitions) probeFrame(n *dom.Node, f *frame) *computed.Computed {
+	return t.probeWith(n, f.decls, f.over(n, probing{off: t.off, env: &t.env, vars: &t.vars}))
 }
 
-// probeFrame is probe for a keyframe's declarations: with moving, over the
-// custom properties n shows, which its animations set.
-func (t *Transitions) probeFrame(n *dom.Node, decls []*rules.Declaration, moving bool) *computed.Computed {
-	if !moving {
-		return t.probe(n, decls)
-	}
-	shown := dom.Data(n).Style.Customs
-
-	return t.probeWith(n, decls, probing{off: t.off, env: &t.env, vars: &t.vars, customs: &shown})
-}
-
-// probeIn is probe with the rules off sets off left out. It takes the custom
+// probeIn is probeFrame with the rules off sets off left out. It takes the custom
 // properties the restyle of n kept, and keeps those it works out.
 func (t *Transitions) probeIn(n *dom.Node, decls []*rules.Declaration, off [][]bool) *computed.Computed {
 	return t.probeWith(n, decls, probing{off: off, env: &t.env, vars: &t.vars})
@@ -551,9 +583,15 @@ type probing struct {
 	// customs, when set, are the custom properties the element has, in place
 	// of those its rules declare.
 	customs *computed.Customs
+	// over is what stands on the style besides, nil for nothing.
+	over func(n *dom.Node) []override
+	// tint is the colour the element shows in place of its own, nil for that, and shown has
+	// it inherit from what its parent shows.
+	tint  *tint
+	shown bool
 }
 
-// probeWith is probe, worked out by p.
+// probeWith is probeFrame, worked out by p.
 func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probing) *computed.Computed {
 	off, env := p.off, p.env
 	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
@@ -572,10 +610,19 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 		inlines:  &t.inlines,
 		vars:     p.vars,
 		customs:  p.customs,
+		over:     p.over,
+		tint:     p.tint,
+	}
+	styleOf := func(above *dom.Node) *computed.Computed {
+		if p.shown {
+			return dom.Data(above).Shown
+		}
+
+		return dom.Data(above).Style
 	}
 	if pseudo := dom.PseudoOf(n); pseudo != dom.NoPseudo {
-		origin := n.Parent()
-		if s := r.generated(origin, dom.Data(origin).Style, t.rem(), pseudo.String()); s != nil {
+		origin := dom.ParentOf(n)
+		if s := r.generated(origin, styleOf(origin), t.rem(), pseudo.String()); s != nil {
 			return s
 		}
 		return dom.Data(n).Style
@@ -583,7 +630,7 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 	if n == t.root {
 		return r.compute(n, nil, 0)
 	}
-	return r.compute(n, dom.Data(n.Parent()).Style, t.rem())
+	return r.compute(n, styleOf(dom.ParentOf(n)), t.rem())
 }
 
 func (t *Transitions) rem() float32 { return dom.Data(t.root).Style.Font.Size }
@@ -614,19 +661,36 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			}
 			comp := composite{from.op, to.op}
 			if longhands[tr.index].prop.anim.kind == painted {
-				a.paints = stack(a.paints, paintValue{index: tr.index, from: from.s, to: to.s, e: e, comp: comp},
+				a.paints = stack(a.paints, paintValue{
+					index:  tr.index,
+					from:   from.s,
+					to:     to.s,
+					e:      e,
+					comp:   comp,
+					ofFrom: from.of,
+					ofTo:   to.of,
+				},
 					func(q paintValue) bool { return q.index == tr.index })
 				continue
 			}
-			over = stack(over, override{index: tr.index, src: from.s, to: to.s, t: e, comp: comp},
+			over = stack(over, override{
+				index: tr.index,
+				src:   from.s,
+				to:    to.s,
+				t:     e,
+				comp:  comp,
+				ofSrc: from.of,
+				ofTo:  to.of,
+			},
 				func(q override) bool { return q.index == tr.index && q.custom == "" })
 		}
 	}
-	if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
-		standOnBase(over)
+	if slices.ContainsFunc(over, override.movesUnits) {
+		standOnBase(over, a.paints)
 	}
-	if does != 0 {
-		over = append(over, doing(does))
+	a.stacks = does&computed.WillPaintApart != 0
+	if held := does &^ computed.WillPaintApart; held != 0 {
+		over = append(over, doing(held))
 	}
 	if slices.Equal(over, a.over) {
 		return false
@@ -786,7 +850,7 @@ func (an *animation) running() bool {
 // generated node's element, which styles it.
 func restyle(n *dom.Node) {
 	if dom.PseudoOf(n) != dom.NoPseudo {
-		n = n.Parent()
+		n = dom.ParentOf(n)
 	}
 	dom.Data(n).Dirty |= dom.DirtyStyle
 	dom.MarkAbove(n)
@@ -794,7 +858,7 @@ func restyle(n *dom.Node) {
 
 // hiddenNode reports whether n or an element above it is display: none.
 func hiddenNode(n *dom.Node) bool {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if s := dom.Data(n).Style; s != nil && s.Display == computed.DisplayNone {
 			return true
 		}
@@ -806,7 +870,7 @@ func hiddenNode(n *dom.Node) bool {
 // while its element keeps it.
 func (t *Transitions) live(n *dom.Node) bool {
 	if p := dom.PseudoOf(n); p != dom.NoPseudo {
-		d := dom.Data(n.Parent())
+		d := dom.Data(dom.ParentOf(n))
 		if d.Before != n && d.After != n {
 			return false
 		}

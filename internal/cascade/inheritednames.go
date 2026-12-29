@@ -44,7 +44,7 @@ func (i *inheritedNames) learn(name string, inherits bool) {
 // rememberInherited has the parent of n keep what the declarations n alone is given set to
 // inherit: no sheet says it, and n is styled again when it changes there.
 func rememberInherited(n *dom.Node, declarations []*rules.Declaration) {
-	parent := n.Parent()
+	parent := dom.ParentOf(n)
 	if parent == nil {
 		return
 	}

@@ -75,6 +75,10 @@ type Plan struct {
 	// arabic are the lookups of HarfBuzz's Arabic fallback, applied after
 	// rlig's stage, for Arabic in a face without its joined forms.
 	arabic []planned
+	// morx are the subtables of the font's morx table applied in place of gsub, and
+	// apple whether it is the table's turn, also where none of them is on.
+	morx  []*morxSubtable
+	apple bool
 	// first are the glyphs one of its lookups may start at.
 	first glyphSet
 	// kerns is whether the run is kerned.
@@ -174,8 +178,13 @@ func (f *Font) PlanAt(script Tag, features string, vf *varfont.Font, at varfont.
 	case useShaper:
 		p.use = &usePlan{rphf: m[MakeTag("rphf")]}
 	}
+	p.takeMorx(ParseFeatures(features))
 	for _, l := range p.lookups() {
 		p.first.union(l.lk.first)
+	}
+	for _, s := range p.morx {
+		s.read(f.morx.glyphs)
+		p.first.union(s.starts)
 	}
 	p.backwards = p.rtl
 	f.plans[key] = p

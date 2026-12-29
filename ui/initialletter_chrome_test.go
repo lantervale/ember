@@ -165,7 +165,7 @@ func TestAnIndentedDropCapMovesTheTextBesideItAsInChrome(t *testing.T) {
 	require.Len(t, want, len(samples))
 
 	for k, p := range paragraphs {
-		from := p.Box()
+		from := d.BorderBox(p)
 		for i, r := range text {
 			rects := d.TextRects(p.Children()[0], i, i+1)
 			if i == 0 || r == ' ' || len(rects) == 0 {

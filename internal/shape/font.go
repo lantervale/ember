@@ -16,6 +16,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/varfont"
 )
 
@@ -41,7 +42,7 @@ func (t Tag) String() string {
 
 // Font is a font file's layout tables, with the plans made of them.
 type Font struct {
-	src          *sfnt.Font
+	src          *fontfile.Font
 	upem         int32
 	gsub, gpos   layout
 	glyphClasses data
@@ -57,6 +58,9 @@ type Font struct {
 	// back to it; kerns are its pairs.
 	kernTable bool
 	kerns     kernPairs
+	// morx is Apple's table of substitutions, which takes the place of GSUB, nil for
+	// none and for a font that is not the machine's (ParseInstalled).
+	morx *morxTable
 	// arabic are the lookups of HarfBuzz's Arabic fallback, made of the
 	// presentation forms of cmap when first asked.
 	arabic *[7]*lookup
@@ -112,26 +116,23 @@ func (l *layout) lists(t Tag) bool {
 
 // Parse reads the layout tables of ttf, src's file: what it lacks or
 // cannot read does nothing.
-func Parse(src *sfnt.Font, ttf []byte) *Font { return ParseFont(src, ttf, 0) }
+func Parse(src *fontfile.Font, ttf []byte) *Font { return ParseFont(src, ttf, 0) }
+
+// ParseInstalled is ParseFont for a font of the machine's, whose morx it reads too. Chrome
+// reads it of no other: its check of a page's fonts takes it out.
+func ParseInstalled(src *fontfile.Font, file []byte, index int) *Font {
+	f := ParseFont(src, file, index)
+	tables := tablesOf(file, index)
+	f.morx = readMorx(tables[MakeTag("morx")], tables[MakeTag("feat")], src.NumGlyphs())
+
+	return f
+}
 
 // ParseFont is Parse for the index-th font of file, a collection, or
 // the font file itself.
-func ParseFont(src *sfnt.Font, file []byte, index int) *Font {
+func ParseFont(src *fontfile.Font, file []byte, index int) *Font {
 	f := &Font{src: src, upem: int32(src.UnitsPerEm()), plans: map[planKey]*Plan{}}
-	d := data(file)
-	at := 0
-	if Tag(d.u32(0)) == MakeTag("ttcf") {
-		at = int(d.u32(12 + 4*index))
-	}
-	tables := map[Tag]data{}
-	for i := range int(d.u16(at + 4)) {
-		rec := at + 12 + 16*i
-		off, n := int(d.u32(rec+8)), int(d.u32(rec+12))
-		if off <= 0 || n <= 0 || off+n > len(d) {
-			continue
-		}
-		tables[Tag(d.u32(rec))] = d[off : off+n]
-	}
+	tables := tablesOf(file, index)
 	gdef := tables[MakeTag("GDEF")]
 	if slices.Contains(brokenGDEFs, [3]int{len(gdef), len(tables[MakeTag("GSUB")]), len(tables[MakeTag("GPOS")])}) {
 		gdef = nil
@@ -154,6 +155,27 @@ func ParseFont(src *sfnt.Font, file []byte, index int) *Font {
 	f.kerns = readKern(tables[MakeTag("kern")])
 	f.kernTable = len(f.kerns) > 0 && !f.gpos.lists(kern)
 	return f
+}
+
+// tablesOf are the tables of the index-th font of file, those that lie in it.
+func tablesOf(file []byte, index int) map[Tag]data {
+	d := data(file)
+	at := 0
+	if Tag(d.u32(0)) == MakeTag("ttcf") {
+		at = int(d.u32(12 + 4*index))
+	}
+
+	tables := map[Tag]data{}
+	for i := range int(d.u16(at + 4)) {
+		rec := at + 12 + 16*i
+		off, n := int(d.u32(rec+8)), int(d.u32(rec+12))
+		if off <= 0 || n <= 0 || off+n > len(d) {
+			continue
+		}
+		tables[Tag(d.u32(rec))] = d[off : off+n]
+	}
+
+	return tables
 }
 
 // brokenGDEFs are the lengths of the GDEF, GSUB and GPOS tables of the

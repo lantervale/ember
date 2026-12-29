@@ -17,6 +17,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -62,7 +63,7 @@ type verticalCaret struct {
 // verticalTexts are d's text nodes in tree order, as Chrome's walk lists them.
 func verticalTexts(d *ui.Document) []*ui.Node {
 	var texts []*ui.Node
-	d.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.Body(), func(n *ui.Node) bool {
 		if n.IsText() {
 			texts = append(texts, n)
 		}
@@ -87,7 +88,7 @@ func TestAPressOnVerticalLinesIsChromes(t *testing.T) {
 	var at []geom.Vec2
 	var got []verticalCaret
 	for _, p := range ps {
-		b := p.Box()
+		b := l.doc.BorderBox(p)
 		for x := b.X + 1; x < b.X+b.W; x += 5 {
 			for y := b.Y + 1; y < b.Y+b.H; y += 9 {
 				l.down(geom.V2(x, y))
@@ -138,7 +139,7 @@ func characterAt(d *ui.Document, p *ui.Node, i int) geom.Vec2 {
 	}
 	r := d.SelectionRects()[0]
 	along := r.Y + r.H/3
-	if slices.Contains(p.Classes(), "slr") {
+	if slices.Contains(dom.ClassNames(p), "slr") {
 		along = r.Y + r.H*2/3
 	}
 	return geom.V2(r.X+r.W/2, along)

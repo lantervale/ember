@@ -147,7 +147,7 @@ func (d *Document) heldRightSelection(in *input.State, at geom.Vec2) {
 		s.rightArmed = false
 		d.endDragScroll()
 		if s.rightDragged && s.anchor != s.focus {
-			d.events = append(d.events, RightDragSelected{Node: d.body})
+			d.events = append(d.events, RightDragSelected{Node: d.unfocused()})
 		}
 		return
 	}
@@ -307,7 +307,7 @@ func (d *Document) moveSelection(a textedit.Action) bool {
 	case textedit.LineStart, textedit.LineEnd:
 		to = d.lineEdge(cur, a == textedit.LineEnd)
 	case textedit.Start, textedit.End:
-		first, last, found := d.textIn(d.html)
+		first, last, found := d.textIn(d.top())
 		if !found {
 			return false
 		}
@@ -451,7 +451,7 @@ func (d *Document) stepLine(cur piece, down bool) Position {
 	var best, other piece
 	found, passed, hasOther := false, false, false
 	order, bestAt, otherAt := 0, 0, 0
-	d.pieces(geom.Vec2{}, nil, func(p piece) {
+	d.pieces(geom.Vec2{}, nil, false, func(p piece) {
 		order++
 		if p.b == cur.b && p.k == cur.k {
 			passed = true
@@ -491,7 +491,7 @@ func (d *Document) stepLine(cur piece, down bool) Position {
 	if found {
 		return d.positionIn(best, flow(m, at).X)
 	}
-	first, last, _ := d.textIn(d.html)
+	first, last, _ := d.textIn(d.top())
 	if down {
 		return last
 	}
@@ -501,7 +501,7 @@ func (d *Document) stepLine(cur piece, down bool) Position {
 // lineEdge is the start of cur's line, or its end.
 func (d *Document) lineEdge(cur piece, end bool) Position {
 	best := cur
-	d.pieces(geom.V2(cur.x, cur.r.Y), nil, func(p piece) {
+	d.pieces(geom.V2(cur.x, cur.r.Y), nil, false, func(p piece) {
 		if abs(p.r.Y-cur.r.Y) > 0.5 || container(p.b) != container(cur.b) {
 			return
 		}
