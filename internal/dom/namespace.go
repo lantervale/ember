@@ -81,6 +81,16 @@ func NamespaceOf(n *Node) string {
 	return ""
 }
 
+// SameType reports whether a and b are elements of one type: of one name and one namespace. The
+// elements ember has no tag for share one, a custom element's and an a of SVG's.
+func SameType(a, b *Node) bool {
+	if a.tag != b.tag {
+		return false
+	}
+
+	return a.tag != Unknown || a.text == b.text && NamespaceOf(a) == NamespaceOf(b)
+}
+
 // attributeSpaces are the namespaces of attributes ember knows, by the number an Attribute
 // keeps: 0 for none, which nearly all have. The numbers past them are of the addresses the
 // node itself keeps (Pipeline.Namespaces), in their order.
