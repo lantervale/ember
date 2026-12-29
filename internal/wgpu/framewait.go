@@ -29,6 +29,20 @@ func (d *Device) markFrame() *C.ember_wait {
 	return mark
 }
 
+// frameDone looks whether the GPU is done up to mark, which it lets go of then.
+func (d *Device) frameDone(mark *C.ember_wait) bool {
+	if mark.done == 0 && !d.pollOnce() {
+		return false
+	}
+
+	// A mark whose callback is still to come is left for it.
+	if mark.done != 0 {
+		freeWait(mark)
+	}
+
+	return true
+}
+
 // waitForFrame waits until the GPU is done up to mark. It never blocks in the library, which
 // has no end to give such a wait: it looks, and rests.
 func (d *Device) waitForFrame(mark *C.ember_wait) {
