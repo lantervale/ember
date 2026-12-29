@@ -368,7 +368,8 @@ func (d *Document) Indeterminate(n *Node) bool {
 
 // SetIndeterminate shows a checkbox neither checked nor unchecked, as a
 // "select all" over a list partly selected, until it is clicked or
-// checked; it keeps its checked state.
+// checked; it keeps its checked state, and :checked leaves it out, as in
+// Chrome.
 func (d *Document) SetIndeterminate(n *Node, on bool) {
 	if c, ok := d.machine(n).(*control.Checkbox); ok {
 		c.Indeterminate = on

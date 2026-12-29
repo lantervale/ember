@@ -244,17 +244,20 @@ func (p *painter) marks(e entry, alpha float32) {
 // it, darker or lighter while hovered or pressed as Chrome shades its
 // accent, and returns the ink of its mark, a radio's dot in the accent, a
 // checkbox's tick white or dark as the accent contrasts more with each;
-// ink where the accent is auto or the control unchecked.
+// ink where the accent is auto, the control unchecked, or disabled. The
+// dash of a checkbox that shows neither is white on any accent but where
+// it is ticked.
 func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink color.Color) color.Color {
 	n := e.b.Node
-	checked := dom.StateOf(n).Has(dom.Checked)
+	checked, mixed := dom.StateOf(n).Has(dom.Checked), false
 	switch m := p.machine(n).(type) {
 	case *control.Checkbox:
-		checked = m.Checked || m.Indeterminate
+		checked, mixed = m.Checked, m.Indeterminate
 	case *control.Radio:
 		checked = m.Checked
 	}
-	if st.AccentAuto || !checked {
+	filled := checked || mixed
+	if st.AccentAuto || !filled || dom.StateOf(n).Has(dom.Disabled) {
 		return ink
 	}
 	light := computed.LightCheck(st.AccentColor)
@@ -266,7 +269,7 @@ func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink co
 	}
 	radius, _ := st.Radius.TopLeft.Width.Resolve(r.W)
 	p.s.RoundRect(r, radius, accent)
-	if light {
+	if light && checked {
 		return fade(darkTick, alpha)
 	}
 	return fade(color.White, alpha)
@@ -340,14 +343,15 @@ func (p *painter) checkbox(n *dom.Node, c geom.Rect, ink color.Color) {
 		checked, mixed = m.Checked, m.Indeterminate
 	}
 	if _, ok := n.Attr("switch"); ok {
-		p.switchThumb(c, checked, ink)
+		p.switchThumb(c, checked && !mixed, ink)
 		return
 	}
 	at := func(x, y float32) geom.Vec2 { return geom.V2(c.X+x*c.W, c.Y+y*c.H) }
 	switch {
 	case mixed:
-		h := max(2, c.H*0.12)
-		p.s.Rect(geom.Rect{X: c.X + 0.2*c.W, Y: c.Y + (c.H-h)/2, W: 0.6 * c.W, H: h}, ink)
+		w, h := c.W*8/11, c.H*2/11
+		dash := geom.Rect{X: c.X + (c.W-w)/2, Y: c.Y + (c.H-h)/2, W: w, H: h}
+		p.s.RoundRect(dash, h/2, ink)
 	case checked:
 		w := max(1.5, c.W/8)
 		p.s.Line(at(0.2, 0.5), at(0.42, 0.72), w, ink)
