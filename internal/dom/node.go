@@ -39,8 +39,6 @@ type Node struct {
 	// children.go.
 	first, next, before *Node
 	pipe                Pipeline
-	// ref is the program's own (RefOf).
-	ref any
 }
 
 // NewElement is an element of tag with no attributes or children; an svg
@@ -107,11 +105,11 @@ func (n *Node) TagName() string {
 }
 
 // RefOf is what the program keeps on n (SetRef), nil for nothing.
-func RefOf(n *Node) any { return n.ref }
+func RefOf(n *Node) any { return n.pipe.Ref() }
 
 // SetRef keeps a value of the program's own on n. It goes where n goes, and changes nothing of
 // the page.
-func SetRef(n *Node, ref any) { n.ref = ref }
+func SetRef(n *Node, ref any) { n.pipe.SetRef(ref) }
 
 // NewText is a text node.
 func NewText(s string) *Node {
