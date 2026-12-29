@@ -789,6 +789,11 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			if it.sizeStyle.Width.Sized {
 				floatKnown.w = t.sizedFloatWidth(it, floatKnown.w, itemAvail, parent, innerW)
 			}
+			if !some(floatKnown.w) && cst.Display == computed.FlexDisplay {
+				// the shares its items ask for are of this width, as in an inline-flex box
+				floatKnown.w = t.measureChildSize(it.node, noSize, parent, spaces{itemAvail, maxContentSpace},
+					inherentSize, horizontal, [2]bool{})
+			}
 			lo := t.computeChild(it.node, input{
 				run:             run,
 				sizing:          inherentSize,

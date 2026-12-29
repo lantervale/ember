@@ -19,6 +19,8 @@ var narrowRows = []string{ //nolint:gochecknoglobals // a constant list
 	"display: inline-flex",
 	"display: inline-flex; flex-wrap: wrap",
 	"display: inline-flex; padding: 0 3px; border: 1px solid",
+	"display: flex; float: left",
+	"display: flex; float: right; flex-wrap: wrap",
 	"display: flex; width: min-content",
 	"display: flex; width: max-content",
 	"display: flex; width: fit-content",
@@ -55,7 +57,7 @@ func TestAFlexRowIsAsNarrowAsItsPicturesMayBeAsInChrome(t *testing.T) {
 	for _, room := range []string{"20px", "160px"} {
 		d := usual.Document(ui.Images(fsys), css.CSS(`
 			body { margin: 0; }
-			.room { height: 60px; width: `+room+`; }
+			.room { display: flow-root; height: 60px; width: `+room+`; }
 		`))
 		for _, row := range narrowRows {
 			for _, size := range sizes {
@@ -107,7 +109,7 @@ func TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome(t *testing.T) {
 	for _, room := range []string{"20px", "200px"} {
 		d := usual.Document(css.CSS(`
 			body { margin: 0; }
-			.room { width: ` + room + `; height: 30px; }
+			.room { display: flow-root; width: ` + room + `; height: 30px; }
 			.held { width: 40px; height: 9px; }
 		`))
 		for _, row := range narrowRows {
