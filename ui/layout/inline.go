@@ -428,7 +428,7 @@ func isAtomicDisplay(d computed.Display) bool {
 func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineContent {
 	c := &inlineContent{owner: owner, unit: unitsPerPoint(t.fonts), line: firstLineOf(owner), height: none}
 	t.gather(c, owner.box, items)
-	if n := owner.box.Node; n != nil && n.Tag() == dom.Summary && owner.st.ListItem && markerOf(owner.st) != "" {
+	if n := owner.box.Node; n != nil && dom.TagOf(n) == dom.Summary && owner.st.ListItem && markerOf(owner.st) != "" {
 		c.marker = &box.Box{Kind: box.Marker, Node: n, Style: owner.st}
 	} else if listItem != nil {
 		if m, ok := t.markerOf(listItem); ok {
@@ -568,7 +568,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			t.gatherPlaced(c, parent, it.element)
 			continue
 		}
-		if it.element.Tag() == dom.Br {
+		if dom.TagOf(it.element) == dom.Br {
 			t.lineBreak(c, parent, it.element, st)
 			continue
 		}
@@ -3498,7 +3498,7 @@ func (c *inlineContent) brClear(l line) computed.Clear {
 		return computed.ClearNone
 	}
 	b := c.runs[c.pieces[i].run].parent
-	if b == nil || b.Node == nil || b.Node.Tag() != dom.Br || c.spans[c.pieces[i+1].span].box != b {
+	if b == nil || b.Node == nil || dom.TagOf(b.Node) != dom.Br || c.spans[c.pieces[i+1].span].box != b {
 		return computed.ClearNone
 	}
 	return b.Style.Clear

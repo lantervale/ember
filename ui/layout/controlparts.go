@@ -47,10 +47,10 @@ func controlPartOf(e *dom.Node) partKind {
 	if d.Before == nil && d.After == nil {
 		return noPart
 	}
-	if e.Tag() == dom.Progress || e.Tag() == dom.Meter {
+	if dom.TagOf(e) == dom.Progress || dom.TagOf(e) == dom.Meter {
 		return innerPart
 	}
-	if e.Tag() == dom.Input && dom.DrawnAsRange(e, d.Style) {
+	if dom.TagOf(e) == dom.Input && dom.DrawnAsRange(e, d.Style) {
 		return sliderPart
 	}
 	return noPart
@@ -67,7 +67,7 @@ func (n *node) formControl() bool {
 	if n.box.Node == nil {
 		return false
 	}
-	tag := n.box.Node.Tag()
+	tag := dom.TagOf(n.box.Node)
 
 	return tag == dom.Input || tag == dom.Textarea || tag == dom.Select || tag == dom.Button || n.ranged()
 }
