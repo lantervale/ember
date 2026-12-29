@@ -44,6 +44,7 @@ func NewElementNS(namespace, name string) *Node {
 	}
 	if n.tag == Unknown {
 		n.text = name
+		n.pipe.undrawn = is == inHTML && isUndrawnName(name)
 	}
 
 	return n

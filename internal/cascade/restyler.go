@@ -328,11 +328,11 @@ func countsOn(key string) bool {
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
 	r.visited++
 	data := dom.Data(n)
-	if n.IsText() {
-		return visitText(n, data, parent)
+	if !dom.DrawnElement(n) {
+		return r.visitOther(n, data, parent)
 	}
 	dirty := r.dirtyOf(n, data)
-	hid := hidesBelow(data.Style)
+	hid := hidesBelow(n, data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
 		force, deep = true, true
@@ -358,7 +358,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
-	if hidesBelow(data.Style) {
+	if hidesBelow(n, data.Style) {
 		r.hide(n, data, hid && dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0)
 
 		return data.Dirty&dom.DirtyLayout != 0
@@ -390,6 +390,16 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	return laysOut(n, data, below)
 }
 
+// visitOther visits a text or an element that is never drawn, neither of which has a style of
+// its own, as visit does.
+func (r *restyler) visitOther(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool {
+	if n.IsText() {
+		return visitText(n, data, parent)
+	}
+
+	return r.passOver(n, data)
+}
+
 // visitText gives the text node n the style of what it stands in, parent, and reports
 // whether it needs layout.
 func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool {
@@ -398,6 +408,19 @@ func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool 
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
 
 	return data.Dirty&dom.DirtyLayout != 0
+}
+
+// passOver settles the element n, which is never drawn: what changed on it has been read by
+// the elements beside it, and there is nothing to style or to lay out. What was moved into
+// it loses its style, as in a part that hides.
+func (r *restyler) passOver(n *dom.Node, data *dom.Pipeline) bool {
+	settled := data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0
+	data.StyledState = dom.StateOf(n)
+	data.Settle(false)
+	data.Dirty = 0
+	r.hide(n, data, settled)
+
+	return false
 }
 
 // laysOut has the element of data keep whether something below it needs layout, and reports

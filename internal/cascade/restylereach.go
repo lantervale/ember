@@ -3,7 +3,6 @@ package cascade
 import (
 	"slices"
 
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
@@ -45,14 +44,16 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 // under it: it is styled whole, and its parent's children changed. Not so in
 // a hidden part, under an element that shows no box: what has no style there
 // may be no newcomer, and turn a :has() above that part or before it. A part whose
-// children changed need not be looked into: flagAround asked every :has() round it.
+// children changed need not be looked into: flagAround asked every :has() round it. An
+// element that is never drawn is such a part, and so is what one covers.
 func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	data := dom.Data(n)
 	dirty := r.dirtyOf(n, data)
+	inHidden = inHidden || dom.Undrawn(n)
 	if data.Style == nil && !inHidden {
 		return
 	}
-	hidden := inHidden || data.Style.Display == computed.DisplayNone
+	hidden := inHidden || hidesBelow(n, data.Style)
 	tree := dirty&dom.DirtyTree != 0
 	turn := turning{moved: movedStates(n)}
 	if tree {

@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"testing"
@@ -236,6 +237,42 @@ func running(d *ui.Document) func(frames int) {
 	w := ember.New().AddEntities(win)
 
 	return func(frames int) { w.RunFrames(frames) }
+}
+
+// TestTheHeadOfAPageGivenIsNotShown holds that what a page keeps in its head is in the tree,
+// where selectors count it, and is neither laid out nor fetched.
+func TestTheHeadOfAPageGivenIsNotShown(t *testing.T) {
+	link := classed("link", "")
+	link.SetAttr("rel", "icon")
+	link.SetAttr("href", "icon.png")
+	head := classed("head", "",
+		classed("title", "", dom.NewText("a title")),
+		classed("meta", ""),
+		link,
+		classed("base", ""),
+		classed("style", "", dom.NewText("p { color: red }")),
+		classed("script", "", dom.NewText("run()")),
+		classed("template", ""),
+	)
+	body := classed("body", "", paragraphs()...)
+	d := pageDocument(
+		documentNode(classed("html", "", head, body)),
+		css.CSS("head + body { padding: 3px }"),
+		ui.FetchImages(func(url string, _ ui.RequestModifiers) ([]byte, error) {
+			t.Errorf("%s is fetched", url)
+
+			return nil, errors.New("no picture")
+		}),
+	)
+
+	d.Layout(pageSize)
+
+	assert.Empty(t, d.BorderBox(head))
+	for n := range head.Descendants() {
+		assert.Empty(t, d.BorderBox(n), n.TagName())
+	}
+	assert.InDelta(t, 4, d.BorderBox(body).Y, 0.01, "the margin of the body alone is above it")
+	assert.InDelta(t, 4+3+6, d.BorderBox(body.Children()[0]).Y, 0.01, "a selector finds the head beside it")
 }
 
 func TestAPageWithoutItsHTMLOrItsBodyHasEmptyOnesOfNoPage(t *testing.T) {

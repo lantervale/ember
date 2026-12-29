@@ -83,6 +83,7 @@ func groups() []group {
 func browserGroups() []group {
 	return []group{
 		{forLight, browserLook()},
+		{forLight, neverDrawn()},
 	}
 }
 

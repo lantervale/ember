@@ -186,4 +186,5 @@ input[type="button"], input[type="submit"], input[type="reset"], select { white-
 select[data-ember-listbox], option { white-space-collapse: collapse; text-wrap-mode: nowrap; white-space-trim: none; }
 html { font-size: medium; }
 code, kbd, samp, pre { font-family: monospace; font-size: inherit; }
+base, head, link, meta, script, style, template, title { display: none; }
 ol[type], ul[type], li[type] { list-style-type: revert-layer; }

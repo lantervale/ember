@@ -27,4 +27,4 @@ ember has a tree of nodes and light, the browser built on it, has another. light
 
 ## Consequences
 
-`parent.Remove(child)` no longer compiles, and the compiler finds each call. `table.Append(row)` changes silently, so the release notes name it. `dom.` shows 34 names, of which an app uses 3: the 32 of the design, and `AttrNS` and `ReplaceAttrNS`, which light needs beside `SetAttrNS` and `RemoveAttrNS`. The design, and the order it is built in, are on #1656; nothing of it is built at this date.
+`parent.Remove(child)` no longer compiles, and the compiler finds each call. `table.Append(row)` changes silently, so the release notes name it. `dom.` shows 35 names, of which an app uses 3: the 32 of the design; `AttrNS` and `ReplaceAttrNS`, which light needs beside `SetAttrNS` and `RemoveAttrNS`; and `SlotOf`, which light asks at each step of an event and which the engine will ask to draw a slot. The design, and the order it is built in, are on #1656; nothing of it is built at this date.
