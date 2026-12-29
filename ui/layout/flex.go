@@ -839,6 +839,29 @@ func (t *tree) narrowestRow(avail spaces, lines []*flexLine, c *flexConstants) f
 	return total + sumAxisGaps(c.gap.w, items)
 }
 
+// widestBesideBasis is the most that an item with a flex-basis asks a wrapping row for at its
+// narrowest, which its basis may be less than; 0 where none has one.
+func (t *tree) widestBesideBasis(avail spaces, lines []*flexLine, c *flexConstants) float32 {
+	narrow := avail.with(horizontal, minContentSpace)
+	widest := float32(0)
+	for _, l := range lines {
+		for _, it := range l.items {
+			if it.basisIsWritten() {
+				widest = fmax(widest, t.askedWidth(it, narrow, c)+it.margin.horizontal())
+			}
+		}
+	}
+
+	return widest
+}
+
+// basisIsWritten reports an item whose flex-basis is a length or a percentage.
+func (it *flexItem) basisIsWritten() bool {
+	basis := it.node.st.Basis
+
+	return basis.Kind != computed.Auto && !isSizingKeyword(basis)
+}
+
 // askedWidth is the width that an item of a row asks for in the room avail, its margins left
 // out: its width, else its content's, within its limits.
 func (t *tree) askedWidth(it *flexItem, avail spaces, c *flexConstants) float32 {
@@ -1200,14 +1223,10 @@ func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexCon
 	d := c.dir
 	inset := d.mainSum(c.contentBoxInset)
 	itemMainLength := func(it *flexItem) float32 {
-		basis := it.node.st.Basis
-		if c.isRow && basis.Kind != computed.Auto && !isSizingKeyword(basis) {
+		if c.isRow && it.basisIsWritten() {
 			asked := t.askedWidth(it, avail.with(horizontal, maxContentSpace), c)
-			if !c.isWrap {
-				asked = it.movedWidth(asked)
-			}
 
-			return asked + it.margin.horizontal()
+			return it.movedWidth(asked) + it.margin.horizontal()
 		}
 		pb := d.mainSum(it.padding.add(it.border))
 		return fmax(mClamp(it.flexBasis, it.minSize.get(d.main()), it.maxSize.get(d.main())), pb) + d.mainSum(it.margin)
@@ -1230,6 +1249,9 @@ func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexCon
 		switch a := avail.get(d.main()); {
 		case a.kind == definite:
 			s := longestLine() + inset
+			if c.isRow && c.isWrap {
+				s = fmax(s, t.widestBesideBasis(avail, lines, c)+inset)
+			}
 			switch {
 			case c.balance && c.lineCount > 1:
 				s = fmax(fmin(balancedMaxContent(lines, c), a.v), minContentMainSize(lines, c)) + inset

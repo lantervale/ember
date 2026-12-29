@@ -76,8 +76,9 @@ func TestAFlexRowIsAsNarrowAsItsPicturesMayBeAsInChrome(t *testing.T) {
 	}
 }
 
-// TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome shrinks rows round items that hold a box of 40
-// points: a row is as wide as its items ask, though they may shrink further once it is.
+// TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome puts items that hold a box of 40 points in rows,
+// in a room too narrow and in one that is not: a row is as wide as its items ask, though they may
+// shrink further once it is.
 func TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome(t *testing.T) {
 	items := []string{
 		"",
@@ -103,23 +104,25 @@ func TestAFlexRowIsAsNarrowAsItsItemsAskAsInChrome(t *testing.T) {
 		"flex: 0 1 0",
 		"flex: 1; width: 60px",
 	}
-	d := usual.Document(css.CSS(`
-		body { margin: 0; }
-		.room { width: 20px; height: 30px; }
-		.held { width: 40px; height: 9px; }
-	`))
-	for _, row := range narrowRows {
-		for _, item := range items {
-			first := html.Div(css.Style(item), html.Div(ui.Class("held")))
-			second := html.Div(css.Style("width: 15px"))
-			d.Body().Append(html.Div(ui.Class("room"), html.Span(css.Style(row), first, second)))
+	for _, room := range []string{"20px", "200px"} {
+		d := usual.Document(css.CSS(`
+			body { margin: 0; }
+			.room { width: ` + room + `; height: 30px; }
+			.held { width: 40px; height: 9px; }
+		`))
+		for _, row := range narrowRows {
+			for _, item := range items {
+				first := html.Div(css.Style(item), html.Div(ui.Class("held")))
+				second := html.Div(css.Style("width: 15px"))
+				d.Body().Append(html.Div(ui.Class("room"), html.Span(css.Style(row), first, second)))
+			}
+
+			words := html.Div(ui.Text("some words here"))
+			more := html.Div(ui.Text("and more"))
+			d.Body().Append(html.Div(css.Style("width: 60px"), html.Span(css.Style(row), words, more)))
 		}
 
-		words := html.Div(ui.Text("some words here"))
-		more := html.Div(ui.Text("and more"))
-		d.Body().Append(html.Div(css.Style("width: 60px"), html.Span(css.Style(row), words, more)))
+		r := uichrome.Match(t, d, geom.V2(800, 600))
+		t.Logf("in %s: %d boxes, max delta %.3f pt", room, r.Boxes, r.MaxDelta)
 	}
-
-	r := uichrome.Match(t, d, geom.V2(800, 600))
-	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
