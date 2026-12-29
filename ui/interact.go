@@ -2129,10 +2129,10 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 }
 
 // fieldKeys tells the OnKey callbacks of the focused text field n and its
-// ancestors each key pressed or repeated this frame, the typed text with
-// the first, before n acts on them (decision 0142). It returns the keys a
-// callback prevented, the text left to type, nothing when the key that
-// typed it was prevented, and whether n still has the focus and t as its
+// ancestors each key pressed or repeated this frame, with the character it
+// typed, before n acts on them (decision 0142). It returns the keys a
+// callback prevented, the text left to type, without what those typed,
+// and whether n still has the focus and t as its
 // field: a callback may blur it or move the focus on.
 func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *control.Text) (keySet, []rune, bool) {
 	var prevented keySet
@@ -2144,30 +2144,16 @@ func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *contro
 	if w == nil || !d.heardKeys(n, EventKey) {
 		return prevented, typed, true
 	}
-	f := inputfeed.Of(in)
-	text := string(typed)
-	for k := input.Key(0); k <= input.KeyMenu; k++ {
-		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
-			continue
-		}
-		if modifier(k) {
-			if d.keysFirst {
-				d.dispatch(w, d.keyPressed(f, n, k, ""))
-			}
-			continue
-		}
-		e := d.keyPressed(f, n, k, text)
-		if d.dispatch(w, e) {
-			prevented.add(k)
-			if text != "" {
-				typed = nil
-			}
-		}
-		text = ""
-		if d.focused() != n || textOf(d.machine(n)) != t {
-			return prevented, nil, false
-		}
+	stays := true
+	prevented, typed = d.tellStrokes(w, inputfeed.Of(in), n, typed, func(input.Key) bool {
+		stays = d.focused() == n && textOf(d.machine(n)) == t
+
+		return stays
+	})
+	if !stays {
+		return prevented, nil, false
 	}
+
 	return prevented, typed, true
 }
 

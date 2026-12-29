@@ -96,6 +96,7 @@ Most events stay on their element. These bubble: `OnBack`, `OnKey`, `OnContextMe
 - A pad button that focus navigation leaves (West, North, the shoulders, the triggers, Back, Start) is a `KeyPressed` too, as `Pad`, with `Key` `input.KeyUnknown`.
 - In a focused text field, `OnKey` hears every key before the field, as a keydown, and `e.PreventDefault()` keeps it from the field. Those keys emit no World event. [Focus and keys](05-focus-and-keys.md) has more.
 - `ui.OnKeyUp` hears each key as it is let go of, as a page's keyup: on the element that has the focus then, else the open modal dialog, else the body. It hears those that a field or a control took, and the modifiers. No World event tells of it.
+- A slow frame may see several letters typed: each is told with its own key and its own `Text`, and one that is prevented takes nothing from the others.
 - `e.Repeat` says that the system repeats a key held down.
 
 ### Forms
