@@ -399,6 +399,39 @@ func TestAClipMovedWithinATurnedOneCutsTheirOverlap(t *testing.T) {
 	}
 }
 
+// TestTurnedClipsThatDoNotMeetShowNothing moves the second clip out of the first, whose upright
+// bounds still meet its own.
+func TestTurnedClipsThatDoNotMeetShowNothing(t *testing.T) {
+	const side = 60
+	turn := geom.Transform2DFrom(geom.V2(40, 10), 0.35, 0, geom.V2(1, 1))
+	for _, by := range []geom.Vec2{{X: side}, {X: 70}, {Y: 70}, {X: -70}} {
+		var c List
+		c.SetTransform(turn)
+		c.PushClip(geom.Rect{W: side, H: side})
+		c.SetTransform(turn.Mul(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: by}))
+		c.PushClip(geom.Rect{W: side, H: side})
+		c.Rect(geom.Rect{W: side, H: side}, color.White)
+
+		for _, b := range c.Batches {
+			if b.Clip.W > 0 && b.Clip.H > 0 {
+				t.Errorf("moved by %v, it shows in %+v", by, b.Clip)
+			}
+		}
+	}
+}
+
+func TestATurnedClipOfNoWidthShowsNothing(t *testing.T) {
+	var c List
+	c.SetTransform(geom.Transform2DFrom(geom.V2(40, 10), 0.35, 0, geom.V2(1, 1)))
+
+	c.PushClip(geom.Rect{H: 45})
+	c.Rect(geom.Rect{W: 60, H: 60}, color.White)
+
+	if got := c.Batches[0].Clip; got.W > 0 && got.H > 0 {
+		t.Fatalf("it shows in %+v", got)
+	}
+}
+
 func TestARoundedClipSplitsBatchesAndShiftsWithTheList(t *testing.T) {
 	var c List
 	c.Rect(geom.Rect{W: 5, H: 5}, color.White)

@@ -581,6 +581,10 @@ func (c *List) PushClip(r geom.Rect) {
 			local.X, local.Y = local.X+apart.X, local.Y+apart.Y
 			s.round.Rect = Intersect(s.round.Rect, local)
 		}
+		if s.round.Rect.W <= 0 || s.round.Rect.H <= 0 {
+			// the shader takes a turned clip of no size for none
+			s.rect.W, s.rect.H = 0, 0
+		}
 	}
 	c.clips = append(c.clips, s)
 }

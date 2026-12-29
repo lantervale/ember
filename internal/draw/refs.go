@@ -372,7 +372,18 @@ func (t triangle) within(o triangle, tol float32) bool {
 		}
 	}
 
-	return t.b.within(o.b, tol)
+	was, is := o.b, t.b
+	if bounds := t.bounds(); is.Clipped && was.Clipped && holds(is.Clip, bounds) && holds(was.Clip, bounds) {
+		// neither cuts it
+		was.Clip = is.Clip
+	}
+
+	return is.within(was, tol)
+}
+
+// holds reports whether inner lies within r.
+func holds(r, inner geom.Rect) bool {
+	return inner.X >= r.X && inner.Y >= r.Y && inner.X+inner.W <= r.X+r.W && inner.Y+inner.H <= r.Y+r.H
 }
 
 // sameColor reports whether no channel of a and b is apart by more than a hundredth of what a
