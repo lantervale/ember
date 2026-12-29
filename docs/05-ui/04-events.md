@@ -87,7 +87,7 @@ Most events stay on their element. These bubble: `OnBack`, `OnKey`, `OnContextMe
 
 ### The pointer's click
 
-`doc.PreventClick()` keeps the release the Document is about to see from being a click: nothing is ticked, opened, chosen or sent by it, and no `Clicked` goes out. Call it before the Document's frame. It is for a program that hears of the release first, as a browser asks a page's scripts whether the click stands. The focus has moved with the press already.
+`doc.PreventClick()` keeps the release the Document is about to see from being a click: nothing is ticked, opened, chosen or sent by it, and no `Clicked` goes out. Call it before the Document's frame. It is for a program that hears of the release first, as a browser asks a page's scripts whether the click stands. The focus has moved with the press already. A program that then ticks a checkbox itself calls `doc.MarkChanged(box)`, so that `:user-valid` and `:user-invalid` say what its person did.
 
 ### Keys
 

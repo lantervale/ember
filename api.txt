@@ -6739,6 +6739,7 @@ ui: func (*Document) Invalidate(n *Node)
 ui: func (*Document) Language() string
 ui: func (*Document) Layout(size geom.Vec2)
 ui: func (*Document) LoadFonts(families []string, weight int, italic bool, text string) bool
+ui: func (*Document) MarkChanged(n *Node)
 ui: func (*Document) Measure(size geom.Vec2)
 ui: func (*Document) MovedByUser(w *Node) bool
 ui: func (*Document) Open(n *Node) bool

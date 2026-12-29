@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -115,4 +116,21 @@ func TestAKeyTurnsADisclosureFromWhatItsHandlerMadeOfIt(t *testing.T) {
 	l.key(input.KeyEnter)
 
 	assert.False(t, l.doc.Open(details), "its handler opened it before the key acted, which closes it")
+}
+
+func TestAControlMarkedChangedSaysWhetherItsPersonLeftItValid(t *testing.T) {
+	box := html.Input(ui.Type("checkbox"), ui.Attr("required", ""), ui.Attr("checked", ""))
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(":user-invalid { outline: 9px solid red }")}, box)
+	outline := func() string {
+		l.frames(1)
+		width, _ := css.ComputedValue(l.doc, box, "outline-width")
+
+		return width
+	}
+
+	l.doc.SetChecked(box, false)
+	assert.NotEqual(t, "9px", outline(), "its program unticked it")
+
+	l.doc.MarkChanged(box)
+	assert.Equal(t, "9px", outline(), "for its person")
 }
