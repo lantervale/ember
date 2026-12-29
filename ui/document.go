@@ -53,14 +53,15 @@ type Document struct {
 	endedComposing bool
 	// answering is the element whose callbacks are running, whose value a
 	// SetValue sets though it is typed in.
-	answering  *Node
-	drawnOnce  bool
-	fresh      bool
-	html, body *Node
+	answering *Node
+	drawnOnce bool
+	fresh     bool
+	// current are the html and the body as last looked for: ask top and pageBody for them.
+	current topNodes
 	// page is the document node of the page d was given (Page), nil for one of its own, and
 	// lone what stands for an html or a body that page has not.
 	page *Node
-	lone loneTop
+	lone topNodes
 	// topped is set once the page has another html, until its lists are made again.
 	topped bool
 	tree   *box.Tree
@@ -251,9 +252,7 @@ type DocumentOption func(*Document)
 func NewDocument(opts ...DocumentOption) *Document {
 	d := &Document{
 		Item:        twod.Base(),
-		html:        dom.NewElement(dom.HTML),
 		faceCount:   faceCounts.Add(1),
-		body:        dom.NewElement(dom.Body),
 		fonts:       fonts.Builtin(),
 		cacheList:   &caches.Registry{},
 		trans:       cascade.NewTransitions(),
@@ -261,8 +260,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		wheel:       1,
 		initialFont: initialFont,
 	}
-	d.html.Append(d.body)
-	dom.Data(d.html).SetRoot(true)
+	d.makeTop()
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
@@ -559,7 +557,7 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.trans.SetSafeArea(d.safeArea()) {
 		dom.Data(d.top()).Dirty |= dom.DirtyStyle
 	}
-	dom.FollowLent(d.html)
+	dom.FollowLent(d.top())
 	d.style()
 	if d.choosePictures(media, false) {
 		d.style()
