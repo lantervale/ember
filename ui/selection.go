@@ -936,7 +936,7 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 				s.order = append(s.order, l.run)
 			}
 		}
-		if ps := d.partsOf(n, b, from, to, n != end.Node, d.tailTo(b, next)); len(ps) > 0 {
+		if ps := d.partsOf(n, b, from, to, i+1 < hi || d.breaksBetween(n, end.Node), d.tailTo(b, next)); len(ps) > 0 {
 			s.parts[b] = ps
 			s.order = append(s.order, b)
 		}
@@ -963,6 +963,13 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 		})
 	}
 	return s.parts
+}
+
+// breaksBetween reports whether a br that shows stands after n and before end.
+func (d *Document) breaksBetween(n, end *Node) bool {
+	return slices.ContainsFunc(d.sel.breaks, func(br *Node) bool {
+		return treeBefore(n, br) && treeBefore(br, end)
+	})
 }
 
 // aloneOnLine reports whether the br b holds a line no text of its block
@@ -1045,6 +1052,7 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 	mode := b.Style.Mode
 	ws := b.Style.WhiteSpace
 	keeps := ws.KeepsBreaks()
+	last := lastFragment(b)
 	var out []paint.Selected
 	for k, f := range b.Lines {
 		if k > 0 && keeps {
@@ -1053,7 +1061,7 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 		if f.Ellipsis {
 			continue
 		}
-		x0, x1, goesOn := float32(0), f.Rect.W, true
+		x0, x1, goesOn := float32(0), f.Rect.W, on || k < last
 		if mode.Vertical() {
 			x1 = f.Rect.H
 		}
@@ -1095,6 +1103,16 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 		out = append(out, paint.Selected{Line: k, Rect: geom.Rect{X: f.Rect.X + x0, Y: top, W: x1 - x0, H: bottom - top}})
 	}
 	return out
+}
+
+// lastFragment is the place of b's last fragment of text, the "…" of a cut line left out.
+func lastFragment(b *box.Box) int {
+	last := len(b.Lines) - 1
+	for last > 0 && b.Lines[last].Ellipsis {
+		last--
+	}
+
+	return last
 }
 
 // tabRoom is the room the tabs from to to take between fragment k of b
