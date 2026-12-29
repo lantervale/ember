@@ -70,7 +70,6 @@ func (n *Node) tagByName() (Tag, bool) {
 	return TagNamed(strings.ToLower(n.text))
 }
 
-
 func tagIn(is being, name string) Tag {
 	tag, known := TagNamed(name)
 	if known && is == inHTML && tag != Svg || is == inSVG && tag == Svg {
