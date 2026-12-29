@@ -33,6 +33,14 @@ const pageSheet = `
 	@media (min-width: 500px) { p { margin-left: 30px; } }
 `
 
+// placesSheet counts siblings, those of the html among them. The html of a Document's own page has no
+// place, having no parent, so it is for pages given alone.
+const placesSheet = `
+	:nth-child(1) { letter-spacing: 1px; }
+	:nth-last-child(2 of p) { word-spacing: 2px; }
+	:only-of-type { text-indent: 3px; }
+`
+
 var pageSize = geom.V2(400, 300) //nolint:gochecknoglobals // the size of the pages here
 
 func documentNode(children ...*ui.Node) *ui.Node {
@@ -149,7 +157,7 @@ func TestAPageWhoseTopIsReplacedShowsAsOneMadeSo(t *testing.T) {
 	for seed := range uint64(20) {
 		by := rand.New(rand.NewPCG(seed, 9))
 		page := documentNode(classed("html", "", classed("body", "", paragraphs()...)))
-		d := pageDocument(page)
+		d := pageDocument(page, css.CSS(placesSheet))
 		d.Layout(pageSize)
 		var gone []*ui.Node
 
@@ -162,7 +170,7 @@ func TestAPageWhoseTopIsReplacedShowsAsOneMadeSo(t *testing.T) {
 			size := geom.V2([]float32{400, 600}[by.IntN(2)], 300)
 			d.Layout(size)
 
-			fresh := pageDocument(copiedPage(page))
+			fresh := pageDocument(copiedPage(page), css.CSS(placesSheet))
 			fresh.Layout(size)
 			requireShownAlike(t, fresh, d, fmt.Sprintf("seed %d, step %d, %s", seed, step, change))
 		}

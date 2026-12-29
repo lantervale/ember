@@ -115,6 +115,17 @@ func NextSibling(n *Node) *Node { return readFrom(n.next) }
 // PreviousSibling is the child before n under its parent, nil for none.
 func PreviousSibling(n *Node) *Node { return readBackFrom(PreviousNode(n)) }
 
+// FamilyOf is the node n is a child of, nil for none (IsChild), to count n among its siblings. The
+// top of a page, and what stands in a fragment, have siblings as any child, though the engine finds
+// no parent above them (ParentOf).
+func FamilyOf(n *Node) *Node {
+	if !IsChild(n) {
+		return nil
+	}
+
+	return n.parent
+}
+
 // IsChild reports whether n is among its parent's children: one carried or generated has a
 // parent and is not.
 func IsChild(n *Node) bool { return n.before != nil }

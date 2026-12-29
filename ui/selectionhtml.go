@@ -432,8 +432,11 @@ func (d *Document) pastEnd(end Position) *Node {
 		return nextSkipping(end.Node)
 	}
 	n := end.Node
-	for dom.IsChild(n) && dom.PreviousSibling(n) == nil && !d.isBlock(dom.ParentOf(n)) {
-		n = dom.ParentOf(n)
+	for above := dom.ParentOf(n); above != nil && dom.IsChild(n) && dom.PreviousSibling(n) == nil; {
+		if d.isBlock(above) {
+			break
+		}
+		n, above = above, dom.ParentOf(above)
 	}
 	return n
 }
