@@ -36,8 +36,8 @@ document.querySelectorAll("[class^=t]").forEach(e => e.classList.add("on"));
 els.forEach(e => getComputedStyle(e).fontSize);
 document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*1000)
 	then := func() {
-		d.HTML().Walk(func(n *dom.Node) bool {
-			if strings.HasPrefix(strings.Join(n.Classes(), " "), "t") {
+		dom.Walk(d.HTML(), func(n *dom.Node) bool {
+			if strings.HasPrefix(strings.Join(dom.ClassNames(n), " "), "t") {
 				n.AddClass("on")
 			}
 			return true

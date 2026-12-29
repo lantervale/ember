@@ -109,7 +109,7 @@ p { width: 1px; }
 			want = 23
 		}
 		if w := styleOf(k).Size.Width.Px; w != want {
-			t.Errorf("%s: %gpx before any layout, where no container has a size yet", k.Classes()[0], w)
+			t.Errorf("%s: %gpx before any layout, where no container has a size yet", dom.ClassNames(k)[0], w)
 		}
 	}
 	if !requery(tr, root, sheets, boxes{outer: {500, 300}, mid: {200, 18}}) {
@@ -118,7 +118,7 @@ p { width: 1px; }
 	want := []float32{1, 12, 13, 14, 15, 16, 17, 18, 1, 20, 21, 22, 23, 24, 25, 1, 27, 28, 29}
 	for i, k := range kids {
 		if w := styleOf(k).Size.Width.Px; w != want[i] {
-			t.Errorf("%s: %gpx, want %g", k.Classes()[0], w, want[i])
+			t.Errorf("%s: %gpx, want %g", dom.ClassNames(k)[0], w, want[i])
 		}
 	}
 	if requery(tr, root, sheets, boxes{outer: {500, 300}, mid: {200, 18}}) {
@@ -156,7 +156,7 @@ p { width: 1px; }
 	want := []float32{11, 12, 1, 14, 15, 16, 17, 18, 1}
 	for i, k := range kids {
 		if w := styleOf(k).Size.Width.Px; w != want[i] {
-			t.Errorf("%s: %gpx, want %g", k.Classes()[0], w, want[i])
+			t.Errorf("%s: %gpx, want %g", dom.ClassNames(k)[0], w, want[i])
 		}
 	}
 	if w := styleOf(in).Size.Width.Px; w != 20 {

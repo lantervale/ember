@@ -203,20 +203,20 @@ func (d *Document) textRuns() []*Node {
 	if d.tree == nil {
 		return nil
 	}
-	d.top().Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if n.IsText() {
 			if b := d.tree.Of[n]; b != nil && b.Kind == box.TextRun && (len(b.Lines) > 0 || dom.Data(n).Letter() != nil) {
 				s.runs = append(s.runs, n)
 			}
 			return false
 		}
-		if n.Tag() == dom.Br {
+		if dom.TagOf(n) == dom.Br {
 			if d.tree.Of[n] != nil {
 				s.breaks = append(s.breaks, n)
 			}
 			return false
 		}
-		if n.Tag() == dom.Input || chooses(n) || edits(n) {
+		if dom.TagOf(n) == dom.Input || chooses(n) || edits(n) {
 			return false
 		}
 		st := dom.Data(n).Style
@@ -770,7 +770,7 @@ func plainInline(e *Node) bool {
 	if edits(e) || pictures(e) {
 		return false
 	}
-	switch e.Tag() { //nolint:exhaustive // the inline elements that break a stretch of text
+	switch dom.TagOf(e) { //nolint:exhaustive // the inline elements that break a stretch of text
 	case dom.Br, dom.Svg, dom.Input, dom.Select, dom.Button, dom.Canvas, dom.Iframe:
 		return false
 	}
@@ -817,7 +817,7 @@ func inlineLevel(e *Node) bool {
 	if st == nil {
 		return true
 	}
-	switch e.Tag() { //nolint:exhaustive // the table's parts, blocks whatever their display
+	switch dom.TagOf(e) { //nolint:exhaustive // the table's parts, blocks whatever their display
 	case dom.Table, dom.Caption, dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr, dom.Td, dom.Th:
 		return false
 	}
@@ -1258,7 +1258,7 @@ func (c *copier) node(n *Node) {
 		return
 	}
 	st := dom.Data(n).Style
-	tag := n.Tag()
+	tag := dom.TagOf(n)
 	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || chooses(n) ||
 		edits(n)
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
@@ -1295,7 +1295,7 @@ func (c *copier) node(n *Node) {
 // a block in the flow, a table row, never the page's html and body nor a
 // table's cell.
 func (c *copier) breaks(n *Node) bool {
-	if n.Tag() == dom.HTML || n.Tag() == dom.Body {
+	if dom.TagOf(n) == dom.HTML || dom.TagOf(n) == dom.Body {
 		return false
 	}
 	switch tablePartOf(n) { //nolint:exhaustive // the others by their style
@@ -1315,7 +1315,7 @@ func (c *copier) breaks(n *Node) bool {
 // tablePartOf is the part of a table n is, by its tag or, where that names none, by its
 // display.
 func tablePartOf(n *Node) computed.TablePart {
-	switch n.Tag() { //nolint:exhaustive // the others by their display
+	switch dom.TagOf(n) { //nolint:exhaustive // the others by their display
 	case dom.Td, dom.Th:
 		return computed.TableCell
 	case dom.Tr:

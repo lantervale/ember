@@ -66,16 +66,16 @@ func gridOf(n *Node) *Node {
 func inHead(n *Node) bool { return inGroup(n, computed.TableHeaderGroup) }
 
 // isRow reports a table's row, of its body or not, by its tag or its role.
-func isRow(n *Node) bool { return n.Tag() == dom.Tr || roleOf(n) == roleRow }
+func isRow(n *Node) bool { return dom.TagOf(n) == dom.Tr || roleOf(n) == roleRow }
 
 // isTitle reports a cell that heads a column, by its tag or its role.
-func isTitle(n *Node) bool { return n.Tag() == dom.Th || roleOf(n) == roleColumnHeader }
+func isTitle(n *Node) bool { return dom.TagOf(n) == dom.Th || roleOf(n) == roleColumnHeader }
 
 // holdsTitles reports a row told by its role that heads the columns wherever it is: all
 // its cells are titles, where a body's row may start with one. A tr is told by the thead
 // it is in.
 func holdsTitles(row *Node) bool {
-	if row.Tag() == dom.Tr {
+	if dom.TagOf(row) == dom.Tr {
 		return false
 	}
 
@@ -113,7 +113,7 @@ func isHeadOrFoot(n *Node) bool {
 // gridRows are grid's body rows, in tree order: its head's and foot's are not.
 func gridRows(grid *Node) []*Node {
 	var out []*Node
-	grid.Walk(func(n *Node) bool {
+	dom.Walk(grid, func(n *Node) bool {
 		if n.IsText() || n != grid && isGrid(n) || isHeadOrFoot(n) {
 			return false
 		}
@@ -238,7 +238,7 @@ func (d *Document) sortGrid(grid, th *Node) {
 // grid's SortBy order if it has one, and shows the header's arrow, the
 // others none; it emits nothing.
 func (d *Document) Sort(grid *Node, column int, descending bool) {
-	grid.Walk(func(n *Node) bool {
+	dom.Walk(grid, func(n *Node) bool {
 		if isSortHeader(n) {
 			switch {
 			case cellIndex(n) != column:
@@ -346,7 +346,7 @@ func firstCellText(row *Node, text func(*Node) string) string {
 // stuckTitles is how much of its scroller grid's titles hide as they stick to its top.
 func (d *Document) stuckTitles(grid *Node) float32 {
 	height := float32(0)
-	grid.Walk(func(n *Node) bool {
+	dom.Walk(grid, func(n *Node) bool {
 		if isTitle(n) && (inHead(n) || holdsTitles(dom.ParentOf(n))) {
 			if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.Position == computed.Sticky {
 				height = max(height, b.Rect().H)

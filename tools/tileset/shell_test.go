@@ -144,12 +144,12 @@ func TestTheInspectorsFieldsReachItsRightPadding(t *testing.T) {
 			t.Fatalf("at %v, the properties, the open object's fields and Delete: %d", size, fields)
 		}
 		var band *ui.Node
-		tool.tilePanel.n.Walk(func(n *ui.Node) bool {
+		for n := range tool.tilePanel.n.Descendants() {
 			if n.HasClass("band") {
 				band = n
+				break
 			}
-			return band == nil
-		})
+		}
 		if r, _ := tool.dialogs.BoxOf(band); math.Abs(float64(r.X+r.W-edge)) > 0.5 {
 			t.Fatalf("at %v, the object's band %v reaches the padding at %v", size, r, edge)
 		}

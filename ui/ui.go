@@ -63,7 +63,7 @@ func ID(id string) Arg {
 	})
 }
 
-// Class adds classes, read back with Node.Classes.
+// Class adds classes, read back with Node.HasClass.
 func Class(names ...string) Arg {
 	return option(func(n *Node) {
 		for _, c := range names {

@@ -99,8 +99,8 @@ func TestBoxesOfALayerPaintInTheOrderOfTheDocument(t *testing.T) {
 
 	for i, holder := range holders {
 		var all []*ui.Node
-		holder.Walk(func(n *ui.Node) bool {
-			if n != holder && !n.IsText() && (n.Tag() == dom.Div || n.HasClass("label")) {
+		dom.Walk(holder, func(n *ui.Node) bool {
+			if n != holder && !n.IsText() && (dom.TagOf(n) == dom.Div || n.HasClass("label")) {
 				all = append(all, n)
 			}
 

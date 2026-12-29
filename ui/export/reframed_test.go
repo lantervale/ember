@@ -17,9 +17,9 @@ import (
 func TestAnExportedControlSaysWhetherThePageFramesIt(t *testing.T) {
 	d := usual.Document(embercss.CSS(".framed { background-color: white }"))
 	framed, plain := html.Input(), html.Input()
-	framed.SetID("framed")
+	framed.SetAttr("id", "framed")
 	framed.AddClass("framed")
-	plain.SetID("plain")
+	plain.SetAttr("id", "plain")
 	d.Body().Append(framed, plain)
 	d.Layout(geom.V2(400, 300))
 

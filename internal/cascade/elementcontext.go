@@ -426,7 +426,7 @@ func describe(n *dom.Node) string {
 	if id := n.ID(); id != "" {
 		s += "#" + id
 	}
-	for _, c := range n.Classes() {
+	for _, c := range dom.ClassNames(n) {
 		s += "." + c
 	}
 	return s + ">"

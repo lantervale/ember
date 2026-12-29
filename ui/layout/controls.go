@@ -212,7 +212,7 @@ func centresContent(n *node) bool {
 	}
 	e := n.box.Node
 	if dom.TagOf(e) != dom.Input {
-		return dom.TagOf(e) == dom.Button || e.Tag() == dom.Select && !dom.ListBox(e)
+		return dom.TagOf(e) == dom.Button || dom.TagOf(e) == dom.Select && !dom.ListBox(e)
 	}
 	t, _ := e.Attr("type")
 	t = strings.ToLower(strings.TrimSpace(t))

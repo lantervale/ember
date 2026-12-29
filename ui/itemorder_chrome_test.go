@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -86,7 +87,7 @@ func TestItemsPaintInTheirOrder(t *testing.T) {
 
 	for i, page := range pages {
 		var all []*ui.Node
-		page.Walk(func(n *ui.Node) bool {
+		dom.Walk(page, func(n *ui.Node) bool {
 			if n != page && !n.IsText() {
 				all = append(all, n)
 			}

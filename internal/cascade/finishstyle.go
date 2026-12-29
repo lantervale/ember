@@ -11,11 +11,11 @@ import (
 // overflow the viewport takes when the root's is visible.
 func rootBody(n *dom.Node) bool {
 	p := dom.ParentOf(n)
-	if n.Tag() != dom.Body || p == nil || p.Tag() != dom.HTML || dom.ParentOf(p) != nil {
+	if dom.TagOf(n) != dom.Body || p == nil || dom.TagOf(p) != dom.HTML || dom.ParentOf(p) != nil {
 		return false
 	}
 	for c := range dom.ChildrenOf(p) {
-		if !c.IsText() && c.Tag() == dom.Body {
+		if !c.IsText() && dom.TagOf(c) == dom.Body {
 			return c == n
 		}
 	}
@@ -188,7 +188,7 @@ func (x *ctx) display(root bool) {
 		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
 		c.Float = computed.FloatNone
 	}
-	if x.node != nil && !x.self && x.node.Tag() == dom.Legend {
+	if x.node != nil && !x.self && dom.TagOf(x.node) == dom.Legend {
 		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
 	}
 	if !root && inlinifies(x.parent) && c.Ruby == computed.NoRubyPart {
@@ -255,7 +255,7 @@ func outOfRuby(part computed.RubyPart) computed.RubyPart {
 // control that draws itself, a line break. With display: contents it shows nothing, as CSS
 // Display 3 has it for its unusual elements.
 func showsMoreThanContents(n *dom.Node) bool {
-	switch n.Tag() { //nolint:exhaustive // the unusual elements, of all there are
+	switch dom.TagOf(n) { //nolint:exhaustive // the unusual elements, of all there are
 	case dom.Br, dom.Canvas, dom.Iframe, dom.Img, dom.Input, dom.Meter, dom.Progress, dom.Select, dom.Svg, dom.Textarea:
 		return true
 	case dom.Unknown:

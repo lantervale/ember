@@ -95,7 +95,7 @@ func roleCases() []roleCase {
 // writtenOf is the elements of n with their attributes.
 func writtenOf(n *ui.Node) string {
 	var b strings.Builder
-	n.Walk(func(c *ui.Node) bool {
+	dom.Walk(n, func(c *ui.Node) bool {
 		if !c.IsText() {
 			fmt.Fprintln(&b, c.TagName(), c.Attrs())
 		}

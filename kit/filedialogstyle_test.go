@@ -17,16 +17,17 @@ import (
 
 func withClass(t *testing.T, root *ui.Node, class string) *ui.Node {
 	t.Helper()
-	var found *ui.Node
+	if root.HasClass(class) {
+		return root
+	}
 	for n := range root.Descendants() {
 		if n.HasClass(class) {
-			found = n
-			break
+			return n
 		}
 	}
-	require.NotNil(t, found, class)
+	require.Fail(t, "no node of this class", class)
 
-	return found
+	return nil
 }
 
 func TestThePlainestRuleOfAProgramChangesAFileDialog(t *testing.T) {

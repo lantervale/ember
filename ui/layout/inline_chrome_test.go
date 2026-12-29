@@ -82,7 +82,7 @@ func ourLines(d *ui.Document, size geom.Vec2) ([][]chromeLine, []*dom.Node) {
 	walk(tree.Root)
 	var out [][]chromeLine
 	var nodes []*dom.Node
-	d.Body().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.Body(), func(n *dom.Node) bool {
 		if !n.IsText() || strings.TrimSpace(n.Text()) == "" {
 			return true
 		}
@@ -376,8 +376,8 @@ func matchSpanFragments(t *testing.T, d *ui.Document, size geom.Vec2) {
 	d.Layout(size)
 	tree := layout.Layout(d.HTML(), size, fonts.Of(d))
 	var spans []*dom.Node
-	d.Body().Walk(func(n *dom.Node) bool {
-		if !n.IsText() && n.Tag() == dom.Span {
+	dom.Walk(d.Body(), func(n *dom.Node) bool {
+		if !n.IsText() && dom.TagOf(n) == dom.Span {
 			spans = append(spans, n)
 		}
 		return true

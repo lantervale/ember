@@ -37,7 +37,7 @@ p { width: 1px; }
 		t.Helper()
 		for i, k := range kids {
 			if w := styleOf(k).Size.Width.Px; w != want[i] {
-				t.Errorf("%s: %gpx, want %g", k.Classes()[0], w, want[i])
+				t.Errorf("%s: %gpx, want %g", dom.ClassNames(k)[0], w, want[i])
 			}
 		}
 	}

@@ -91,7 +91,7 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 // page's script reads it as Chrome writes it; typed where no language writes the
 // attribute.
 func writeSize(n *Node, name string, pixels float32, typed func(style.Size) style.Declaration) {
-	text, written := styletext.Current().Redeclared(n.Style(), name, px(pixels))
+	text, written := styletext.Current().Redeclared(dom.StyleText(n), name, px(pixels))
 	if written {
 		n.SetAttr("style", text)
 		return
@@ -103,7 +103,7 @@ func writeSize(n *Node, name string, pixels float32, typed func(style.Size) styl
 // isFormControl reports n a form control, whose margins Chrome writes
 // beside the size it resizes.
 func isFormControl(n *Node) bool {
-	t := n.Tag()
+	t := dom.TagOf(n)
 	return t == dom.Input || t == dom.Select || t == dom.Textarea || t == dom.Button
 }
 

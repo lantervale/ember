@@ -1,5 +1,5 @@
 // Package box is the box tree: what layout produces from the styled node
-// tree and paint, hit testing and Node.Box read.
+// tree and paint, hit testing and Document.BorderBox read.
 package box
 
 import (

@@ -15,7 +15,7 @@ func (d *Document) controlOf(n *Node, kind func(*Node) bool) *Node {
 
 	var held []*Node
 	for c := range dom.ChildrenOf(n) {
-		c.Walk(func(c *Node) bool {
+		dom.Walk(c, func(c *Node) bool {
 			if !kind(c) {
 				return len(held) < 2
 			}

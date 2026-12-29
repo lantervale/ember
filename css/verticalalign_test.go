@@ -55,7 +55,7 @@ p { vertical-align: top; }
 		cell: computed.AlignTop, head: computed.AlignBottom, lone: computed.AlignMiddle,
 	} {
 		if got := styleOf(n).VerticalAlign; got != want {
-			t.Errorf("%v: %v, want %v", n.Tag(), got, want)
+			t.Errorf("%v: %v, want %v", dom.TagOf(n), got, want)
 		}
 	}
 }

@@ -28,8 +28,8 @@ func Form(rows ...*ui.Node) *ui.Node {
 func Field(label string, field *ui.Node) *ui.Node {
 	field.AddClass("kit-form-field")
 	control := controlIn(field)
-	if control.ID() == "" {
-		control.SetAttr("id", automation.Slug(label))
+	if slug := automation.Slug(label); control.ID() == "" && slug != "" {
+		control.SetAttr("id", slug)
 	}
 	text := newLabel(
 		ui.Class("kit-label", "kit-form-label"),

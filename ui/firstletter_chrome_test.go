@@ -42,7 +42,7 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 	}
 	l := selectableDoc(t, sheet, ps...)
 	var texts []*ui.Node
-	l.doc.Body().Walk(func(n *ui.Node) bool {
+	dom.Walk(l.doc.Body(), func(n *ui.Node) bool {
 		if n.IsText() {
 			texts = append(texts, n)
 		}

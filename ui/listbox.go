@@ -35,7 +35,7 @@ func isOption(n *Node) bool { return roleOf(n) == roleOption && listboxOf(dom.Pa
 // listOptions are listbox's options, in tree order.
 func listOptions(listbox *Node) []*Node {
 	var out []*Node
-	listbox.Walk(func(n *Node) bool {
+	dom.Walk(listbox, func(n *Node) bool {
 		if n.IsText() || n != listbox && isListbox(n) {
 			return false
 		}

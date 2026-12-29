@@ -482,7 +482,7 @@ func focusable(n *Node) (int, bool) {
 		return 0, true
 	}
 	controls := []dom.Tag{dom.Input, dom.Iframe}
-	if !operated(n) && !toggles(n) && !slices.Contains(controls, n.Tag()) {
+	if !operated(n) && !toggles(n) && !slices.Contains(controls, dom.TagOf(n)) {
 		return 0, false
 	}
 	if t, _ := n.Attr("type"); t == "hidden" {
@@ -499,7 +499,7 @@ func focusedByKeysAlone(n *Node) bool {
 
 // isLink reports an a element with an href: one that takes the focus and
 // clicks.
-func isLink(n *Node) bool { return n.Tag() == dom.A && has(n, "href") }
+func isLink(n *Node) bool { return dom.TagOf(n) == dom.A && has(n, "href") }
 
 // pressable reports an element without a control that still clicks: one
 // with a tabindex that hears clicks, or a link. A tabindex alone gives the
@@ -868,7 +868,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 	if e.Has(control.Submitted) {
 		d.events = append(d.events, Submitted{n})
 		use(n, changed, 0)
-		if n.Tag() == dom.Input || editsLine(n) {
+		if dom.TagOf(n) == dom.Input || editsLine(n) {
 			defer d.implicitSubmit(n)
 		}
 	}
@@ -975,7 +975,7 @@ func (d *Document) click(n *Node) {
 
 func (d *Document) byID(id string) *Node {
 	var found *Node
-	d.top().Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if found == nil && n.ID() == id {
 			found = n
 		}
@@ -1552,7 +1552,7 @@ func (d *Document) cssCursor(c *twod.Canvas, hit *box.Box) {
 // markerCursor is the cursor of the marker box b: its ::marker's as it stands, where a rule
 // styles that, else the one it was laid out with.
 func markerCursor(b *box.Box) computed.Cursor {
-	if b.Node != nil && b.Node.Tag() != dom.Summary {
+	if b.Node != nil && dom.TagOf(b.Node) != dom.Summary {
 		if own := dom.MarkerShown(b.Node); own != nil {
 			return own.Cursor
 		}
@@ -1821,7 +1821,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	if k != input.KeyUnknown && d.browserPage() {
 		return n, d.pageKey(f, n, m, i, k)
 	}
-	if isEnter(k) && checks(n) && n.Tag() != dom.Input {
+	if isEnter(k) && checks(n) && dom.TagOf(n) != dom.Input {
 		return n, d.submitsFrom(n)
 	}
 	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {
@@ -2632,7 +2632,7 @@ func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
 // labelable reports whether a label can name n: a control, or what shows
 // a value, as in HTML.
 func labelable(n *Node) bool {
-	t := n.Tag()
+	t := dom.TagOf(n)
 
 	return operated(n) || progresses(n) || t == dom.Input || t == dom.Meter
 }
@@ -2650,7 +2650,7 @@ func (d *Document) labelled(l *Node) *Node {
 		return named
 	}
 	var found *Node
-	l.Walk(func(n *Node) bool {
+	dom.Walk(l, func(n *Node) bool {
 		if found != nil {
 			return false
 		}

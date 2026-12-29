@@ -41,7 +41,7 @@ func ControlPartsAt(b *box.Box, origin, at geom.Vec2, opts ...Option) dom.State 
 		c.X, c.W = part.X, part.W
 		l := rangeRects(c, st, f)
 		container, track, thumb = l.container, l.track, l.thumb
-	case n.Tag() == dom.Progress && !st.Appearance.Native():
+	case dom.TagOf(n) == dom.Progress && !st.Appearance.Native():
 		parts := partsOf(st)
 		f, known := progressOf(p.machine(n), n)
 		if !known {
@@ -49,7 +49,7 @@ func ControlPartsAt(b *box.Box, origin, at geom.Vec2, opts ...Option) dom.State 
 		}
 		container, track, thumb = barRects(partRect(e, c), parts.Inner, parts.Bar, parts.Value, f, st.Dir == computed.RTL,
 			false)
-	case n.Tag() == dom.Meter && !st.Appearance.Native():
+	case dom.TagOf(n) == dom.Meter && !st.Appearance.Native():
 		m := meterOf(p.machine(n), n)
 		parts := partsOf(st)
 		container, track, thumb = barRects(partRect(e, c), parts.Inner, parts.Bar, parts.Regions[m.Region()],

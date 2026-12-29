@@ -75,7 +75,7 @@ func TestTheNewPseudoClassesMatchWhatChromeMatches(t *testing.T) {
 			continue
 		}
 		var got []string
-		d.HTML().Walk(func(n *ui.Node) bool {
+		dom.Walk(d.HTML(), func(n *ui.Node) bool {
 			if !n.IsText() && n.ID() != "" && parsed[0].Matches(n) {
 				got = append(got, n.ID())
 			}
@@ -180,7 +180,7 @@ return [document.documentElement, document.body, ...document.body.querySelectorA
 	d.SetChecked(box, true)
 	d.Layout(geom.V2(800, 600))
 	var got []*dom.Node
-	d.HTML().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.HTML(), func(n *dom.Node) bool {
 		if !n.IsText() {
 			got = append(got, n)
 		}

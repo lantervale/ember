@@ -63,7 +63,7 @@ func listBoxColours(t *testing.T, scheme string) {
 				got = linux
 			}
 			if got != want {
-				t.Errorf("element %d (%s %q) %s: %v, Chrome %v", i, n.Tag(), n.Text(), p, got, want)
+				t.Errorf("element %d (%s %q) %s: %v, Chrome %v", i, dom.TagOf(n), n.Text(), p, got, want)
 			}
 		}
 	}

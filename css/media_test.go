@@ -378,7 +378,7 @@ func TestACrossedBoundaryLaysOutOnlyWhatChanged(t *testing.T) {
 	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 500, Height: 400})
 	tr.Compute(root, sheets)
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 	if !tr.SetMedia(Media{Width: 700, Height: 400}) {
 		t.Fatal("600 is crossed")
 	}

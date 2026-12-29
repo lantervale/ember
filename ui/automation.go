@@ -246,7 +246,7 @@ func (d *Document) recordedAs(n *Node) recorded {
 	if r, ok := d.recordedPicture(n); ok {
 		return r
 	}
-	switch n.Tag() {
+	switch dom.TagOf(n) {
 	case dom.Meter:
 		return recorded{automation.RoleMeter, ariaLabelOr(n, d.labelOf(n, d.shown)), number(n, "value", 0), true, nil}
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
@@ -304,7 +304,7 @@ func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 		return ""
 	}
 	label := ""
-	d.top().Walk(func(l *Node) bool {
+	dom.Walk(d.top(), func(l *Node) bool {
 		if f, ok := l.Attr("for"); ok && labels(l) && f == n.ID() {
 			label = say(l, text)
 		}
@@ -355,7 +355,7 @@ func (d *Document) record(c *twod.Canvas) {
 // recorded of it: not those without a box, display: none and what is under them, nor
 // display: contents itself, whose children are seen.
 func (d *Document) eachSeen(f func(n *Node, leaf string, rec recorded)) {
-	d.top().Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -409,7 +409,7 @@ func (d *Document) named(c *twod.Canvas) []namedNode {
 	})
 
 	var all []namedNode
-	d.top().Walk(func(n *Node) bool {
+	dom.Walk(d.top(), func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -649,8 +649,8 @@ func dialogLabel(n *Node, text func(*Node) string) string {
 		return l
 	}
 	label := ""
-	n.Walk(func(c *Node) bool {
-		if t := c.Tag(); label == "" && (t == dom.H1 || t == dom.H2 || t == dom.H3 || t == dom.H4) {
+	dom.Walk(n, func(c *Node) bool {
+		if t := dom.TagOf(c); label == "" && (t == dom.H1 || t == dom.H2 || t == dom.H3 || t == dom.H4) {
 			label = say(c, text)
 		}
 		return label == ""

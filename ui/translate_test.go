@@ -132,6 +132,6 @@ func TestControlsShowChromesCursors(t *testing.T) {
 	for n, want := range map[*ui.Node]platform.Cursor{b: platform.CursorArrow, in: platform.CursorText} {
 		l.win.Input().SetMouse(l.doc.BorderBox(n).Center())
 		l.frames(2)
-		assert.Equal(t, want, l.win.Cursor(), n.Tag().String())
+		assert.Equal(t, want, l.win.Cursor(), dom.TagOf(n).String())
 	}
 }

@@ -48,7 +48,7 @@ const (
 )
 
 func frameOf(n *dom.Node) controlFrame {
-	switch n.Tag() { //nolint:exhaustive // the others have no frame of the engine's
+	switch dom.TagOf(n) { //nolint:exhaustive // the others have no frame of the engine's
 	case dom.Button:
 		return buttonFrame
 	case dom.Select, dom.Textarea:

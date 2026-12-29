@@ -176,19 +176,19 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	b.WriteByte('<')
 	b.WriteString(name)
 	attrs(b, d, n)
-	if n.Tag() == dom.Canvas && p.snapshot != nil {
+	if dom.TagOf(n) == dom.Canvas && p.snapshot != nil {
 		if data, ok := p.snapshot(n); ok {
 			fmt.Fprintf(b, ` data-ember-snapshot="data:image/png;base64,%s"`, base64.StdEncoding.EncodeToString(data))
 		}
 	}
-	if n.Tag() == dom.Iframe {
+	if dom.TagOf(n) == dom.Iframe {
 		frame(b, d, n)
 	}
 	b.WriteByte('>')
 	if tag.Void() {
 		return
 	}
-	if n.Tag() == dom.Svg {
+	if dom.TagOf(n) == dom.Svg {
 		b.WriteString(n.Markup() + "</svg>")
 		return
 	}
@@ -370,7 +370,7 @@ func standInMarks(n *dom.Node, write func(name, value string)) {
 	if writtenName(n) != n.TagName() {
 		write(nameMark, n.TagName())
 	}
-	if typ := typeOf(n); typ != "" && !hasAttr(n, "type") && writtenAs(n) != n.Tag() {
+	if typ := typeOf(n); typ != "" && !hasAttr(n, "type") && writtenAs(n) != dom.TagOf(n) {
 		write("type", typ)
 	}
 }
@@ -378,7 +378,7 @@ func standInMarks(n *dom.Node, write func(name, value string)) {
 // focusedOnlyByEmber reports an element that takes the focus by the press it was given,
 // which Chrome gives to its own buttons alone.
 func focusedOnlyByEmber(n *dom.Node) bool {
-	if n.Behaviour() != dom.Press || n.Tag() == dom.Button || n.Tag() == dom.Input {
+	if n.Behaviour() != dom.Press || dom.TagOf(n) == dom.Button || dom.TagOf(n) == dom.Input {
 		return false
 	}
 
@@ -402,7 +402,7 @@ func popoverAttrs(d *ui.Document, n *dom.Node, write func(name, value string)) {
 // switch's thumb, a bar's fill, a placeholder's colour.
 func liveStyle(d *ui.Document, n *dom.Node) string {
 	before, after := rules.Styled(n)
-	style := css.OwnText(before, n.Style(), after)
+	style := css.OwnText(before, dom.StyleText(n), after)
 	if thumb := switchThumb(d, n); thumb != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+thumb), "; ")
 	}
@@ -466,7 +466,7 @@ func controlState(d *ui.Document, n *dom.Node, typ string) (string, string, bool
 		return "value", v, v != ""
 	case tag == dom.Option:
 		p := dom.ParentOf(n)
-		if p != nil && p.Tag() == dom.Optgroup {
+		if p != nil && dom.TagOf(p) == dom.Optgroup {
 			p = dom.ParentOf(p)
 		}
 		return "selected", "", p != nil && writtenAs(p) == dom.Select &&
@@ -673,7 +673,7 @@ const ownLook = "</style>\n<style data-ember-own-look>\n" +
 // from its CSS alone.
 func bare(n *dom.Node) bool {
 	st := dom.Data(n).Style
-	t := n.Tag()
+	t := dom.TagOf(n)
 	control := t == dom.Input || t == dom.Button || t == dom.Select || t == dom.Textarea || t == dom.Progress ||
 		t == dom.Meter
 	return control && st != nil && !st.Appearance.Native()
@@ -1094,7 +1094,7 @@ func styledBars(n *ui.Node) bool {
 	if st.Scrollbar != nil || st.ViewportBars != nil {
 		return true
 	}
-	if p := dom.ParentOf(n); n.Tag() == dom.Body && p != nil {
+	if p := dom.ParentOf(n); dom.TagOf(n) == dom.Body && p != nil {
 		if ps := dom.Data(p).Style; ps != nil && ps.ViewportBars != nil {
 			return true
 		}

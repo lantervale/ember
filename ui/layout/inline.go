@@ -3908,7 +3908,7 @@ func (t *tree) outsidePictureTop(c *inlineContent) float32 {
 // nil for content of another owner or a marker in the item's own style.
 func (c *inlineContent) listMarker() *computed.Computed {
 	n := c.owner.box.Node
-	if n == nil || !c.owner.st.ListItem || n.Tag() == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
+	if n == nil || !c.owner.st.ListItem || dom.TagOf(n) == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
 		!dom.Data(n).HasMarkerText() {
 		return nil
 	}
@@ -5050,7 +5050,7 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 		if lo > hi {
 			continue
 		}
-		if c.parts.seen[k] && sp.box.Node != nil && sp.box.Node.Tag() == dom.Br {
+		if c.parts.seen[k] && sp.box.Node != nil && dom.TagOf(sp.box.Node) == dom.Br {
 			// a br's box is where its line ends, not the start of the next
 			continue
 		}

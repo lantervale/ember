@@ -261,7 +261,7 @@ func holdsTab(items []item) bool {
 	for _, it := range items {
 		switch {
 		case it.text != nil:
-			it.text.Walk(visit)
+			dom.Walk(it.text, visit)
 		case it.element != nil:
 			dom.WalkShown(it.element, visit)
 		}

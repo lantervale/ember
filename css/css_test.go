@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -77,7 +78,7 @@ func TestAStyleAddsToThoseBeforeIt(t *testing.T) {
 			t.Parallel()
 			item := html.Div(c.before, css.Style("width: 7px"))
 
-			assert.Equal(t, c.want, item.Style())
+			assert.Equal(t, c.want, dom.StyleText(item))
 			assert.Equal(t, "7px", width(t, page(item), item), "the later value")
 		})
 	}

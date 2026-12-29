@@ -76,7 +76,7 @@ document.querySelectorAll(".turning").forEach(e => e.classList.add("on"));
 els.forEach(e => getComputedStyle(e).opacity);
 document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*1000)
 			then := func() {
-				d.HTML().Walk(func(n *dom.Node) bool {
+				dom.Walk(d.HTML(), func(n *dom.Node) bool {
 					if n.HasClass("turning") {
 						n.AddClass("on")
 					}

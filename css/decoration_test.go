@@ -223,7 +223,7 @@ func TestADecorationThatChangesRestylesDescendantsWithoutLayout(t *testing.T) {
 		dom.Data(n).Dirty = 0
 		return true
 	}
-	root.Walk(clean)
+	dom.Walk(root, clean)
 	box.AddClass("on")
 	Compute(root, []*Sheet{sheet(t, ".on { text-decoration: underline; }")})
 	assert.Len(t, styleOf(sp).Decorations, 1, "the span is restyled though nothing it inherits changed")

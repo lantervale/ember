@@ -549,11 +549,11 @@ type rootStyles struct{ own, on *computed.Computed }
 
 // bodyOf is root's first body child, nil for none, and for a root that is no html.
 func bodyOf(root *dom.Node) *dom.Node {
-	if root.Tag() != dom.HTML {
+	if dom.TagOf(root) != dom.HTML {
 		return nil
 	}
 	for c := range dom.ChildrenOf(root) {
-		if !c.IsText() && c.Tag() == dom.Body {
+		if !c.IsText() && dom.TagOf(c) == dom.Body {
 			return c
 		}
 	}
@@ -595,12 +595,12 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildImage(n, e)
 		return n
 	}
-	if e.Tag() == dom.Canvas {
+	if dom.TagOf(e) == dom.Canvas {
 		buildCanvas(n, e)
 		n.turnPicture()
 		return n
 	}
-	if e.Tag() == dom.Iframe {
+	if dom.TagOf(e) == dom.Iframe {
 		buildFrame(n)
 		n.turnPicture()
 		return n
@@ -1757,7 +1757,7 @@ type markerContent struct {
 // otherwise.
 func (t *tree) markerOf(n *node) (markerContent, bool) {
 	e := n.box.Node
-	if e == nil || !n.st.ListItem || e.Tag() == dom.Summary || n.st.Display == computed.DisplayNone {
+	if e == nil || !n.st.ListItem || dom.TagOf(e) == dom.Summary || n.st.Display == computed.DisplayNone {
 		return markerContent{}, false
 	}
 	data := dom.Data(e)

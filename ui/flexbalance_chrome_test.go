@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -40,7 +41,7 @@ func TestFlexBalanceValuesAreChromes(t *testing.T) {
 	require.NoError(t, err)
 	d.Layout(geom.Vec2{X: 400, Y: 300})
 	var got []*ui.Node
-	d.HTML().Walk(func(n *ui.Node) bool {
+	dom.Walk(d.HTML(), func(n *ui.Node) bool {
 		if !n.IsText() {
 			got = append(got, n)
 		}

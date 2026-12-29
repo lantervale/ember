@@ -85,15 +85,15 @@ textarea { resize: both; }`))
 		s.Eval(`[...document.body.children].map(e => { const r = e.getBoundingClientRect();
 	return {X: r.x, Y: r.y, W: r.width, H: r.height, Width: e.style.width, Height: e.style.height}; })`, &want)
 		for i, b := range boxes {
-			if pinned && b.Tag() == dom.Textarea {
+			if pinned && dom.TagOf(b) == dom.Textarea {
 				continue // textareaNarrower
 			}
 			got := d.BorderBox(b)
 			if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 ||
 				math.Abs(float64(got.Y-want[i].Y)) > 0.5 {
-				t.Errorf("%s: box %d (%s): ui %v, Chrome %v", step, i, b.Style(), got, want[i])
+				t.Errorf("%s: box %d (%s): ui %v, Chrome %v", step, i, dom.StyleText(b), got, want[i])
 			}
-			if w, h := declaredIn(b.Style(), "width"), declaredIn(b.Style(), "height"); w != want[i].Width ||
+			if w, h := declaredIn(dom.StyleText(b), "width"), declaredIn(dom.StyleText(b), "height"); w != want[i].Width ||
 				h != want[i].Height {
 				t.Errorf("%s: box %d: ui's style says width %q and height %q, Chrome's %q and %q", step, i, w, h,
 					want[i].Width, want[i].Height)
@@ -176,7 +176,7 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 				if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 {
 					t.Errorf("textarea %d: ui %v, Chrome %vx%v", i, got, want[i].W, want[i].H)
 				}
-				if w, h := declaredIn(b.Style(), "width"), declaredIn(b.Style(), "height"); w != want[i].Width ||
+				if w, h := declaredIn(dom.StyleText(b), "width"), declaredIn(dom.StyleText(b), "height"); w != want[i].Width ||
 					h != want[i].Height {
 					t.Errorf("textarea %d: ui's style says width %q and height %q, Chrome's %q and %q", i, w, h,
 						want[i].Width, want[i].Height)

@@ -68,7 +68,7 @@ func TestTwoNamesLostAtOnceUnstyleWhatTheyStyled(t *testing.T) {
 		root.AddClass("a")
 		menu.AddClass("a")
 		menu.AddClass("b")
-		menu.SetID("m")
+		menu.SetAttr("id", "m")
 		src := map[string]string{
 			"on one element":    ".a.b .label { color: #f00 }",
 			"on two":            "div.a .b .label, :root.a .b .label { color: #f00 }",

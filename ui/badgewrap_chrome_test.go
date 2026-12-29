@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -89,7 +90,7 @@ func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 
 	for i, page := range pages {
 		var got []float32
-		page.Walk(func(n *ui.Node) bool {
+		dom.Walk(page, func(n *ui.Node) bool {
 			if n != page && !n.IsText() && (n.HasClass("framed") || n.HasClass("picture") || n.HasClass("badge")) {
 				at := d.BorderBox(n)
 				got = append(got, at.X-d.BorderBox(page).X, at.Y-d.BorderBox(page).Y, at.W, at.H)

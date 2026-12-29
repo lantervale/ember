@@ -78,7 +78,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 			r.dropFirsts(k)
 		case leavesTheFlow(st):
 			r.firstsOf(k, nil, rem)
-		case k.Tag() != dom.Br && !laysOutText(k) || st.Display == computed.InlineBlock ||
+		case dom.TagOf(k) != dom.Br && !laysOutText(k) || st.Display == computed.InlineBlock ||
 			st.Display == computed.InlineFlex || st.Display == computed.InlineGrid:
 			*open = false
 			r.setLine(k, block, nil)
@@ -89,7 +89,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 				in = r.underLine(n, k, line, rem)
 			}
 			r.setLine(k, block, in)
-			if k.Tag() == dom.Br {
+			if dom.TagOf(k) == dom.Br {
 				*open = false
 			}
 			r.lineContent(k, block, in, rem, open)
@@ -409,4 +409,4 @@ func blockContainer(st *computed.Computed) bool {
 // laysOutText reports an element whose content is text laid out in lines:
 // one that takes ::before and ::after, but a checkbox and a radio, which
 // are drawn whole however they generate.
-func laysOutText(n *dom.Node) bool { return generates(n) && n.Tag() != dom.Input }
+func laysOutText(n *dom.Node) bool { return generates(n) && dom.TagOf(n) != dom.Input }

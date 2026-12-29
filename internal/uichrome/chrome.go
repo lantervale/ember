@@ -2,7 +2,7 @@
 
 // Package uichrome is the layout tests' reference: it lays an exported
 // Document out in headless Google Chrome and compares every element's
-// getBoundingClientRect with its Node.Box. Tests run with -tags chrome
+// getBoundingClientRect with its border box. Tests run with -tags chrome
 // against EMBER_CHROME, else the Chrome for Testing task chrome fetched
 // (the one CI pins, VERSION), else the system's Chrome on macOS. One that is not
 // the pinned build ends the run at once, unless EMBER_CHROME_OTHER
@@ -516,7 +516,7 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 	}
 	d.Layout(size)
 	var got []*dom.Node
-	d.HTML().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.HTML(), func(n *dom.Node) bool {
 		if !n.IsText() {
 			got = append(got, n)
 		}
@@ -602,7 +602,7 @@ func path(n *dom.Node) string {
 		s += "#" + n.ID()
 	}
 	if p := dom.ParentOf(n); p != nil {
-		return fmt.Sprintf("%s > %s:%d", path(p), s, n.Index())
+		return fmt.Sprintf("%s > %s:%d", path(p), s, dom.PlaceOf(n))
 	}
 	return s
 }

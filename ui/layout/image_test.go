@@ -31,7 +31,7 @@ func img(src string, edit func(*computed.Computed)) *dom.Node {
 func layImages(root *dom.Node) map[*dom.Node]geom.Vec2 {
 	tr := Layout(root, geom.V2(400, 300), ahemFonts{}, Images(pictures{"tile.png": geom.V2(40, 20)}))
 	out := map[*dom.Node]geom.Vec2{}
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if b := tr.Of[n]; b != nil {
 			out[n] = b.Size
 		}

@@ -51,7 +51,7 @@ func statesPage() []*dom.Node {
 	}
 
 	var all []*dom.Node
-	page.Walk(func(n *dom.Node) bool {
+	dom.Walk(page, func(n *dom.Node) bool {
 		all = append(all, n)
 		return true
 	})

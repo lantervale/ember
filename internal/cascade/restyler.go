@@ -805,7 +805,7 @@ func inheritSelection(c, parent *computed.Computed) {
 // same attribute on many elements, and restyles them many times. The
 // warnings are the element's each time.
 func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
-	src := n.Style()
+	src := dom.StyleText(n)
 	if src == "" {
 		return nil
 	}
@@ -899,7 +899,7 @@ func (r *restyler) ownLook(x *ctx, n *dom.Node, casc cascaded, inline []rules.De
 // cascade again with the rules of :-ember-base-select taken in.
 func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
 	parent *computed.Computed) cascaded {
-	if n.Tag() != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
+	if dom.TagOf(n) != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
 		return casc
 	}
 

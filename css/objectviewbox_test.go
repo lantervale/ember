@@ -64,7 +64,7 @@ func TestChangingObjectViewBoxLaysThePictureOutAgain(t *testing.T) {
 	img := el(dom.Img, "i")
 	root := page(img)
 	Compute(root, nil)
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		dom.Data(n).Dirty = 0
 		return true
 	})
