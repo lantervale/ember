@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/world"
 )
 
@@ -196,29 +197,66 @@ type keyReleased struct {
 	Super   bool
 }
 
-// keysUp tells the OnKeyUp callbacks of the keys let go of this frame, n focused.
+// keysUp tells the OnKeyUp callbacks of the keys let go of this frame, n focused, and has Space
+// click what it went down on, unless one prevented it.
 func (d *Document) keysUp(c *twod.Canvas, f inputfeed.Feed, n *Node) {
-	if c == nil || c.World() == nil || !f.Changed() {
+	if !f.Changed() {
 		return
 	}
 	n = d.keysGoTo(n)
-	if n == nil || !d.heardKeys(n, EventKeyUp) {
-		return
-	}
+	hears := n != nil && c != nil && c.World() != nil && d.heardKeys(n, EventKeyUp)
 
 	for k := input.Key(0); k <= input.KeyMenu; k++ {
 		if !f.RawReleased(int(k)) {
 			continue
 		}
-		held := d.keyPressed(f, n, k, "")
-		d.dispatch(c.World(), keyReleased{
-			Node:    held.Node,
-			Key:     k,
-			Command: held.Command,
-			Shift:   held.Shift,
-			Alt:     held.Alt,
-			Control: held.Control,
-			Super:   held.Super,
-		})
+		prevented := hears && d.dispatch(c.World(), releaseOf(d.keyPressed(f, n, k, "")))
+		if k == input.KeySpace {
+			d.spaceUp(prevented)
+		}
+	}
+}
+
+func releaseOf(e KeyPressed) keyReleased {
+	return keyReleased{
+		Node:    e.Node,
+		Key:     e.Key,
+		Command: e.Command,
+		Shift:   e.Shift,
+		Alt:     e.Alt,
+		Control: e.Control,
+		Super:   e.Super,
+	}
+}
+
+// spaceDown has Space hold n down, in a page for browsers, where it clicks as it comes up. It
+// reports whether n is one that it clicks.
+func (d *Document) spaceDown(n *Node) bool {
+	if !presses(n) && !checks(n) && !toggles(n) && !d.radioInput(n) {
+		return false
+	}
+	d.spaced = ancestry(d.spaced[:0], n)
+
+	return true
+}
+
+// spaceUp clicks what Space holds down, where it still has the focus and no callback prevented it.
+func (d *Document) spaceUp(prevented bool) {
+	d.forgetSpace()
+	if len(d.spaced) == 0 {
+		return
+	}
+	n := d.spaced[0]
+	d.spaced = d.spaced[:0]
+	if !prevented {
+		d.intent(n, d.machine(n), control.Activate)
+	}
+}
+
+// forgetSpace lets go of what Space holds down once the focus left it, for another element, out of
+// the page or with the window: it is not clicked then, though the focus came back.
+func (d *Document) forgetSpace() {
+	if len(d.spaced) > 0 && (d.focused() != d.spaced[0] || !d.keyed() || d.inactive) {
+		d.spaced = d.spaced[:0]
 	}
 }
