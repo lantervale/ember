@@ -287,6 +287,8 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `doc.BoxRects(n)` | an element's border box in parts, in the space of `doc.BorderBox(n)`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
 | `doc.BoxesOf(n)` | an element's four boxes, margin, border, padding and content (`ui.Boxes`), in the points of `BoxOf`; false as `BoxOf` |
 | `doc.ElementAt(at)` | the innermost element under a point in window points, as `elementFromPoint`: what a click there finds, through `pointer-events: none`; nil where no box takes the pointer. For a Document drawn in another's canvas, `host.PointerOn(canvas)` is the point to ask it |
+| `doc.ElementsAt(at)` | every element with a box under the point, front to back, as `elementsFromPoint`: the one `ElementAt` answers, then each that a click there would find with those before it gone. One that holds another is there only where it has a box there itself |
+| `doc.PositionAt(at)` | the place in a text nearest the point, as `caretPositionFromPoint`: a text node, or a text field, and the characters before it; false where the element there holds no text |
 
 | Styles, for tools | |
 |---|---|

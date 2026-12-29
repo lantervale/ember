@@ -314,6 +314,9 @@ type painter struct {
 	// and probe its surface.
 	found *box.Box
 	probe *probe
+	// every has a hit test keep in all each box it met holding point, in paint order.
+	every bool
+	all   []*box.Box
 	// slabs hold the walk's clips, reused paint after paint; used of them
 	// are taken.
 	slabs [][]clip

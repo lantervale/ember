@@ -493,11 +493,12 @@ func (p piece) at(d *Document, j int) Position {
 
 // pieces calls each for the fragments that take a selection and show,
 // those inside scope when it is not nil, in the text's order, at the
-// point at: a text's first letter before the rest of it.
-func (d *Document) pieces(at geom.Vec2, scope *box.Box, each func(p piece)) {
+// point at: a text's first letter before the rest of it. With all, those
+// that take none are among them.
+func (d *Document) pieces(at geom.Vec2, scope *box.Box, all bool, each func(p piece)) {
 	for _, n := range d.textRuns() {
 		b := d.tree.Of[n]
-		if !selects(b.Style) || scope != nil && !under(b, scope) {
+		if !all && !selects(b.Style) || scope != nil && !under(b, scope) {
 			continue
 		}
 		if l, ok := d.letterOf(n); ok {
@@ -545,13 +546,18 @@ func under(b, scope *box.Box) bool {
 // the nearest one, the character edge nearest across it; the text's start
 // above all of it and its end below, as Chrome on macOS.
 func (d *Document) positionNear(at geom.Vec2, scope *box.Box) (Position, bool) {
+	return d.nearest(at, scope, false)
+}
+
+// nearest is positionNear, among the text that takes no selection too with all.
+func (d *Document) nearest(at geom.Vec2, scope *box.Box, all bool) (Position, bool) {
 	if d.tree == nil {
 		return Position{}, false
 	}
 	var best, first, last piece
 	var bestY, bestX, top, bottom float32
 	found := false
-	d.pieces(at, scope, func(p piece) {
+	d.pieces(at, scope, all, func(p piece) {
 		dy, dx := away(p.q.Y, p.r.Y, p.r.Y+p.r.H-0.01), away(p.q.X, p.r.X, p.r.X+p.r.W)
 		if !found {
 			first, top, bottom = p, p.r.Y, p.r.Y+p.r.H

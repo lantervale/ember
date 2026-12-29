@@ -4833,6 +4833,7 @@ ui/paint: func Faces(face func(f computed.Font) *twod.Face) Option
 ui/paint: func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option)
 ui/paint: func Filters(graph func(id string, size geom.Vec2) *fx.Graph) Option
 ui/paint: func Fonts(f box.Fonts) Option
+ui/paint: func HitAll(t *box.Tree, p geom.Vec2, opts ...Option) []*box.Box
 ui/paint: func HitTest(t *box.Tree, p geom.Vec2, opts ...Option) *box.Box
 ui/paint: func Images(image func(name string) *twod.Texture) Option
 ui/paint: func Inked(t *box.Tree)
@@ -6716,6 +6717,7 @@ ui: func (*Document) Costs() Costs
 ui: func (*Document) DefaultSheets() []*rules.Sheet
 ui: func (*Document) Draw(c *twod.Canvas)
 ui: func (*Document) ElementAt(at geom.Vec2) *Node
+ui: func (*Document) ElementsAt(at geom.Vec2) []*Node
 ui: func (*Document) Focus(n *Node)
 ui: func (*Document) Focused(n *Node) bool
 ui: func (*Document) FocusedElement() *Node
@@ -6750,6 +6752,7 @@ ui: func (*Document) PointerCapture() *Node
 ui: func (*Document) PointerOn(n *Node) (geom.Vec2, bool)
 ui: func (*Document) PopoverOpen(n *Node) bool
 ui: func (*Document) PopoverSource(n *Node) *Node
+ui: func (*Document) PositionAt(at geom.Vec2) (Position, bool)
 ui: func (*Document) Preferences() *platform.Preferences
 ui: func (*Document) Profile(on bool)
 ui: func (*Document) ReducedMotion() bool

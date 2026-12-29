@@ -4,6 +4,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -73,13 +74,78 @@ func (d *Document) ElementAt(at geom.Vec2) *Node {
 	if d.tree == nil {
 		return nil
 	}
+
+	return elementOf(paint.HitTest(d.inked(), d.inTree(at), d.hitOptions()...))
+}
+
+// ElementsAt are the elements under at, as the DOM's elementsFromPoint: the one ElementAt
+// answers, then each that a click there would find with those before it out of the way. One that
+// holds another is there only where it has a box under at itself, and one whose ::before or
+// ::after lies under another element is there again.
+func (d *Document) ElementsAt(at geom.Vec2) []*Node {
+	if d.tree == nil {
+		return nil
+	}
+
+	var elements []*Node
+	for _, b := range paint.HitAll(d.inked(), d.inTree(at), d.hitOptions()...) {
+		n := elementOf(b)
+		again := len(elements) > 0 && elements[len(elements)-1] == n
+		if n != nil && !again {
+			elements = append(elements, n)
+		}
+	}
+
+	return elements
+}
+
+// PositionAt is the place in a text nearest at, a point in the space BoxOf answers in, as the
+// DOM's caretPositionFromPoint: in the text that the element under at holds, whether it may be
+// selected or not. In a text field Node is the field, and Offset counts in its value. It is
+// false where the element holds no text. Where no element is, it is the nearest in the Document.
+func (d *Document) PositionAt(at geom.Vec2) (Position, bool) {
+	in := d.inTree(at)
+	n := d.ElementAt(at)
+	if n == nil {
+		return d.nearest(in, nil, true)
+	}
+
+	if t := textOf(d.machine(n)); t != nil {
+		d.layText()
+		offset, ok := d.positionAt(n, t, in)
+
+		return Position{Node: n, Offset: offset}, ok
+	}
+	b := d.tree.Of[n]
+	if b == nil {
+		return Position{}, false
+	}
+
+	return d.nearest(in, b, true)
+}
+
+// inTree is at, a point in the space BoxOf answers in, in that of the tree of boxes.
+func (d *Document) inTree(at geom.Vec2) geom.Vec2 {
 	at.Y += d.slide.drawn
-	hit := paint.HitTest(d.inked(), at.Scale(1/d.Zoom()), paint.Controls(d.machine), paint.Viewport(d.viewport),
-		paint.Scale(d.fonts.Scale()))
-	for b := hit; b != nil; b = b.Parent {
+
+	return at.Scale(1 / d.Zoom())
+}
+
+func (d *Document) hitOptions() []paint.Option {
+	return []paint.Option{
+		paint.Controls(d.machine),
+		paint.Viewport(d.viewport),
+		paint.Scale(d.fonts.Scale()),
+	}
+}
+
+// elementOf is the element b is of, or the innermost round it; nil for none.
+func elementOf(b *box.Box) *Node {
+	for ; b != nil; b = b.Parent {
 		if n := dom.Origin(b.Node); n != nil && !n.IsText() {
 			return n
 		}
 	}
+
 	return nil
 }
