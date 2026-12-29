@@ -19,8 +19,14 @@ func (d *Document) isRadio(n *Node) bool {
 	if n == nil || n.IsText() {
 		return false
 	}
-	_, native := d.machine(n).(*control.Radio)
-	return native || isAriaRadio(n)
+	return d.radioInput(n) || isAriaRadio(n)
+}
+
+// radioInput reports whether n is a radio input, and not another element that plays one.
+func (d *Document) radioInput(n *Node) bool {
+	_, ok := d.machine(n).(*control.Radio)
+
+	return ok
 }
 
 // radioGroup is the radios n is checked among, in tree order.
