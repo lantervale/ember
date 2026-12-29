@@ -121,18 +121,14 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 }
 
 // namesUnknown reports whether e, an element ember has no tag for, is of the element name c asks
-// for, whatever the case the sheet writes it in, but on an element of HTML in an XML document. One
-// of another namespace has the name in any case, as Chrome has it in a page of HTML; ember does
-// not tell one of an XML document, whose case would count.
+// for. One of HTML has it in lower case, or in an XML document as it is written; one of another
+// namespace has it in any case, as Chrome has it in a page of HTML.
 func (c *Compound) namesUnknown(e *dom.Node) bool {
-	switch {
-	case dom.InXHTML(e):
-		return c.tag == dom.Unknown && c.asked == e.TagName()
-	case e.ExactNames():
+	if e.ExactNames() {
 		return (c.everywhere || c.tag == dom.Unknown) && c.Type() == ASCIILower(e.TagName())
 	}
 
-	return c.tag == dom.Unknown && c.name == e.TagName()
+	return c.tag == dom.Unknown && (c.name == e.TagName() || c.asked == e.TagName())
 }
 
 // Names reports whether e has c's type, ids, classes and attributes: all

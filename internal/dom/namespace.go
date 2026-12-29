@@ -70,8 +70,6 @@ func (n *Node) tagByName() (Tag, bool) {
 	return TagNamed(strings.ToLower(n.text))
 }
 
-// InXHTML reports an element of HTML in an XML document, whose name has the case it is written in.
-func InXHTML(n *Node) bool { return n.is == inXHTML }
 
 func tagIn(is being, name string) Tag {
 	tag, known := TagNamed(name)
