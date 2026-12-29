@@ -207,7 +207,8 @@ func listSize(n *Node) int {
 
 // Options are the select n's options in tree order, as the DOM's options of a
 // customizable select: its option descendants, in optgroups and wrapper elements
-// at any depth, but not those of a select inside it.
+// at any depth, but not those of a select inside it, nor those where HTML counts none
+// (holdsNoOption).
 func Options(n *Node) []*Node {
 	var out []*Node
 	WalkOptions(n, func(o, _ *Node) {
@@ -226,10 +227,10 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 	visit = func(d *Node) {
 		for c := range ChildrenOf(d) {
 			switch {
-			case BehaviourOf(c) == Choice:
+			case BehaviourOf(c) == Choice || holdsNoOption(c, group):
 			case BehaviourOf(c) == Offered:
 				fn(c, group)
-			case c.tag == Optgroup && group == nil:
+			case c.tag == Optgroup:
 				group = c
 				fn(nil, c)
 				visit(c)
@@ -240,6 +241,12 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 		}
 	}
 	visit(n)
+}
+
+// holdsNoOption reports whether HTML counts no option in n, inside a select and its optgroup
+// group: in a separator, a datalist, or an optgroup within another.
+func holdsNoOption(n, group *Node) bool {
+	return n.tag == Hr || n.tag == Optgroup && group != nil || n.TagName() == "datalist"
 }
 
 // Walk visits n and its descendants depth first, in document order,
