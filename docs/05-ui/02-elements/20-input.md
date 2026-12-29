@@ -65,7 +65,7 @@ Set a border or a background on a text field, and its corners are yours to set t
 | `ui.Submitted{Node}` | Enter in a text, number, search or password field |
 | `ui.Clicked{Node}` | a click on a button, submit or reset input, or Enter or Space while it has the focus |
 
-Space alone ticks a focused checkbox, or the pad's South. Enter submits the form it is in, as in a text field; without a form, the key is the program's.
+Space alone ticks a focused checkbox or radio, or the pad's South. Enter submits the form it is in, as in a text field; without a form, the key is the program's.
 
 What a checkbox or a range does can be given to any element, with no look of its own: [`ui.Check()`](../12-behaviours.md#check), [`ui.Range()`](../12-behaviours.md#range).
 

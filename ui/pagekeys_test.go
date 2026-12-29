@@ -76,15 +76,6 @@ func TestEnterChecksNothingInAPage(t *testing.T) {
 	}
 }
 
-func TestEnterChecksARadioOfAProgram(t *testing.T) {
-	radio := html.Input(ui.Type("radio"))
-	program, press := focusedIn(false, radio)
-
-	press(input.KeyEnter)
-
-	assert.True(t, program.Checked(radio))
-}
-
 func TestEnterOnACheckOfAPageSubmitsItsForm(t *testing.T) {
 	check := html.Input(ui.Attr("type", "checkbox"))
 	submitted := 0

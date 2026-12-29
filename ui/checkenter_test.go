@@ -10,11 +10,12 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// programChecks are the ways a program makes what is ticked.
+// programChecks are the ways a program makes what Space ticks.
 var programChecks = map[string]func() *ui.Node{ //nolint:gochecknoglobals // the rows of the tests
 	"an element given Check": func() *ui.Node { return ui.Element("torch-toggle", ui.Check(), ui.Text("Torch")) },
 	"a checkbox":             func() *ui.Node { return html.Input(ui.Type("checkbox")) },
 	"a switch":               func() *ui.Node { return html.Input(ui.Type("checkbox"), ui.Attr("switch", "")) },
+	"a radio":                func() *ui.Node { return html.Input(ui.Type("radio")) },
 }
 
 func TestSpaceAloneTicksACheckOfAProgram(t *testing.T) {
@@ -67,4 +68,17 @@ func TestEnterOnACheckOfNoFormIsTheProgramsOwn(t *testing.T) {
 			assert.Equal(t, 1, heard)
 		})
 	}
+}
+
+func TestEnterPressesAButtonThatPlaysARadio(t *testing.T) {
+	button := html.Button(ui.Attr("role", "radio"), ui.Attr("aria-checked", "false"), ui.Text("Free"))
+	pressed := 0
+	ui.OnClick(func() { pressed++ }).Apply(button)
+	_, press := focusedIn(false, button)
+
+	press(input.KeyEnter)
+
+	assert.Equal(t, 1, pressed)
+	checked, _ := button.Attr("aria-checked")
+	assert.Equal(t, "true", checked)
 }
