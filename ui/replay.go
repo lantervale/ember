@@ -307,12 +307,7 @@ func (d *Document) stillLeavingTop() bool {
 
 // holdsNode reports whether n is in the Document's tree.
 func (d *Document) holdsNode(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
-			return true
-		}
-	}
-	return false
+	return d.inDocument(n)
 }
 
 // placedTolerance is how far, in device pixels, a vertex of a placed frame

@@ -26,8 +26,8 @@ func (d *Document) isRadio(n *Node) bool {
 // radioGroup is the radios n is checked among, in tree order.
 func (d *Document) radioGroup(n *Node) []*Node {
 	if isAriaRadio(n) {
-		scope := n.Parent()
-		for ; scope != nil; scope = scope.Parent() {
+		scope := dom.ParentOf(n)
+		for ; scope != nil; scope = dom.ParentOf(scope) {
 			if roleOf(scope) == "radiogroup" {
 				break
 			}
@@ -50,7 +50,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 	k := radioKeyOf(n)
 	var out []*Node
 	d.grouped++
-	d.html.Walk(func(c *Node) bool {
+	d.top().Walk(func(c *Node) bool {
 		if c.IsText() {
 			return false
 		}

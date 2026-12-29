@@ -257,8 +257,8 @@ func (d *Document) choose(n *Node) {
 // menuGroup is the radio items n checks among: those of its role=group,
 // else of its menu.
 func menuGroup(n *Node) []*Node {
-	p := n.Parent()
-	for q := p; q != nil; q = q.Parent() {
+	p := dom.ParentOf(n)
+	for q := p; q != nil; q = dom.ParentOf(q) {
 		if roleOf(q) == "group" || isMenuBox(q) {
 			p = q
 			break

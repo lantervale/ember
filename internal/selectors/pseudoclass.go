@@ -168,7 +168,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	case KindLastChild:
 		return edgeChild(e, -1)
 	case KindRoot:
-		return e.Parent() == nil
+		return dom.ParentOf(e) == nil
 	case KindLink:
 		return dom.IsLink(e)
 	case KindVisited, KindShadow:
@@ -227,7 +227,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 		return headingMatches(e, p.levels)
 	case KindScope:
 		if scope == nil {
-			return e.Parent() == nil
+			return dom.ParentOf(e) == nil
 		}
 		return e == scope
 	}

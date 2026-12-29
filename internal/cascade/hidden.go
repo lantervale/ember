@@ -143,7 +143,7 @@ func (t *Transitions) hidingAbove(n *dom.Node) *dom.Node {
 	}
 
 	undrawn := dom.Undrawn(n)
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if st := dom.Data(p).Style; st != nil {
 			if (undrawn || hidesBelow(p, st)) && t.attached(p) {
 				return p
@@ -174,7 +174,7 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 	}
 
 	var path []*dom.Node
-	for k := n; k != hiding; k = k.Parent() {
+	for k := n; k != hiding; k = dom.ParentOf(k) {
 		path = append(path, k)
 	}
 	t.aside.lending = true

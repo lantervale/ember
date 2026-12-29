@@ -77,7 +77,7 @@ func (r *restyler) restylesBars(data *dom.Pipeline, c *computed.Computed) bool {
 // the viewport's node.
 func (r *restyler) viewportBars(c *computed.Computed, n *dom.Node, rem float32, parent *computed.Computed) {
 	view, root := c.Viewport, n
-	if p := n.Parent(); p != nil {
+	if p := dom.ParentOf(n); p != nil {
 		root = p
 		if view == nil {
 			view = parent.Viewport

@@ -682,11 +682,19 @@ func roundWindow(outer, inner geom.Rect) []geom.Rect {
 // bodyBox is the box of the root element's body child, wherever the
 // root's display or the body's position put it: an anonymous table
 // wrapper, or a positioned body's containing block.
-func bodyBox(root *box.Box) *box.Box { return bodyUnder(root, root.Node) }
+//
+// A root that is no html has none: a body in it is an element as any other.
+func bodyBox(root *box.Box) *box.Box {
+	if root.Node == nil || root.Node.Tag() != dom.HTML {
+		return nil
+	}
+
+	return bodyUnder(root, root.Node)
+}
 
 func bodyUnder(b *box.Box, html *dom.Node) *box.Box {
 	for _, c := range b.Children {
-		if c.Kind == box.Element && c.Node != nil && c.Node.Tag() == dom.Body && c.Node.Parent() == html {
+		if c.Kind == box.Element && c.Node != nil && c.Node.Tag() == dom.Body && dom.ParentOf(c.Node) == html {
 			return c
 		}
 		if c.Node == nil || c.Node == html {

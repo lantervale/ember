@@ -35,7 +35,7 @@ func everySnapContainer(d *Document) []*box.Box {
 	walk = func(b *box.Box) {
 		st := snapStyle(b)
 		viewport := b.Kind == box.Viewport
-		propagated := b.Node == d.html && !viewport && d.tree.Root.Kind == box.Viewport
+		propagated := b.Node == d.top() && !viewport && d.tree.Root.Kind == box.Viewport
 		ofNode := b.Node != nil && (viewport || b.Kind == box.Element) && !propagated
 		if ofNode && st.Snap.Type != 0 && scrollContainer(b.Style.Overflow) {
 			found = append(found, b)
@@ -56,7 +56,7 @@ func TestTheSnapContainersAreThoseAWalkOfEveryBoxFinds(t *testing.T) {
 	for seed := range uint64(20) {
 		r := rand.New(rand.NewPCG(seed, 774))
 		d := usualDocument(sheetText(snapSheet))
-		nodes := []*Node{d.html, d.body}
+		nodes := []*Node{d.top(), d.pageBody()}
 		for i := range 30 {
 			n := Div(Text(fmt.Sprint("box ", i)))
 			nodes[1+r.IntN(len(nodes)-1)].Append(n)

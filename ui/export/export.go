@@ -353,10 +353,10 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 // a field.
 func selectionMarks(d *ui.Document, n *dom.Node, write func(name, value string)) {
 	if sel := d.Selection(); !sel.Empty() {
-		if sel.Anchor.Node.Parent() == n {
+		if dom.ParentOf(sel.Anchor.Node) == n {
 			write("data-ember-anchor", place(d, sel.Anchor))
 		}
-		if sel.Focus.Node.Parent() == n {
+		if dom.ParentOf(sel.Focus.Node) == n {
 			write("data-ember-focus", place(d, sel.Focus))
 		}
 	}
@@ -465,9 +465,9 @@ func controlState(d *ui.Document, n *dom.Node, typ string) (string, string, bool
 		v := d.Value(n)
 		return "value", v, v != ""
 	case tag == dom.Option:
-		p := n.Parent()
+		p := dom.ParentOf(n)
 		if p != nil && p.Tag() == dom.Optgroup {
-			p = p.Parent()
+			p = dom.ParentOf(p)
 		}
 		return "selected", "", p != nil && writtenAs(p) == dom.Select &&
 			slices.Contains(d.SelectedOptions(p), slices.Index(dom.Options(p), n))
@@ -953,7 +953,7 @@ const (
 // its offset in that node in UTF-16 units.
 func place(d *ui.Document, p ui.Position) string {
 	index, offset, text := 0, 0, false
-	for c := range dom.ChildrenOf(p.Node.Parent()) {
+	for c := range dom.ChildrenOf(dom.ParentOf(p.Node)) {
 		if !c.IsText() {
 			index, offset, text = index+1, 0, false
 			continue
@@ -1094,7 +1094,7 @@ func styledBars(n *ui.Node) bool {
 	if st.Scrollbar != nil || st.ViewportBars != nil {
 		return true
 	}
-	if p := n.Parent(); n.Tag() == dom.Body && p != nil {
+	if p := dom.ParentOf(n); n.Tag() == dom.Body && p != nil {
 		if ps := dom.Data(p).Style; ps != nil && ps.ViewportBars != nil {
 			return true
 		}

@@ -35,7 +35,7 @@ func walked(d *Document) collected {
 		choosing:    []*Node{},
 		prioritized: []*Node{},
 	}
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
@@ -121,7 +121,7 @@ func TestTheControlsKeptOverAnyChangeAreTheWholeWalks(t *testing.T) {
 			d.Layout(size)
 
 			require.Equal(t, walked(d), listsOf(d), step)
-			d.html.Walk(func(n *Node) bool {
+			d.top().Walk(func(n *Node) bool {
 				if progresses(n) {
 					require.Equal(t, !has(n, "value"), dom.StateOf(n).Has(dom.Indeterminate), step)
 				}

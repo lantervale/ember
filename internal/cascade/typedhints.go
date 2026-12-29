@@ -167,12 +167,12 @@ func hintCarrier(from rules.HintCarrier, n *dom.Node) *dom.Node {
 func tableOf(n *dom.Node) *dom.Node {
 	const levels = 3
 
-	ancestor := n.Parent()
+	ancestor := dom.ParentOf(n)
 	for range levels {
 		if ancestor == nil || ancestor.Tag() == dom.Table {
 			return ancestor
 		}
-		ancestor = ancestor.Parent()
+		ancestor = dom.ParentOf(ancestor)
 	}
 
 	return nil

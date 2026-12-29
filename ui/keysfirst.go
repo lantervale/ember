@@ -26,7 +26,7 @@ func (d *Document) heardFirst(c *twod.Canvas, f inputfeed.Feed, in *input.State,
 		n = d.modals[len(d.modals)-1]
 	}
 	if n == nil {
-		n = d.body
+		n = d.unfocused()
 	}
 	if n == nil || !d.heardKeys(n) {
 		return prevented

@@ -709,7 +709,7 @@ func (t *Transitions) Active() bool {
 func (t *Transitions) Moving() iter.Seq[*dom.Node] { return maps.Keys(t.nodes) }
 
 func (t *Transitions) attached(n *dom.Node) bool {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if n == t.root {
 			return true
 		}

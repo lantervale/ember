@@ -94,7 +94,7 @@ func (s *Scope) roots(e *dom.Node) []scopeRoot {
 
 	var found []scopeRoot
 	near := 0
-	for a := e; a != nil; a = a.Parent() {
+	for a := e; a != nil; a = dom.ParentOf(a) {
 		if s.rootedAt(a, near, outer) {
 			found = append(found, scopeRoot{node: a, near: near})
 		}
@@ -124,7 +124,7 @@ func (s *Scope) rootedAt(a *dom.Node, near int, outer []scopeRoot) bool {
 // root, nil for s outermost.
 func (s *Scope) startsAt(a, root *dom.Node) bool {
 	if s.start == nil {
-		return a == root || root == nil && a.Parent() == nil
+		return a == root || root == nil && dom.ParentOf(a) == nil
 	}
 
 	return matchesOne(s.start, a, root)
@@ -137,7 +137,7 @@ func (s *Scope) limited(e, root *dom.Node) bool {
 		return false
 	}
 
-	for a := e; a != nil; a = a.Parent() {
+	for a := e; a != nil; a = dom.ParentOf(a) {
 		if matchesOne(s.end, a, root) {
 			return true
 		}

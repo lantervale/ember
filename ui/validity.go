@@ -96,7 +96,7 @@ func (d *Document) validate() {
 	for _, n := range d.controls {
 		s := d.fieldStates(n, dom.Data(n).Control(), d.groupOf)
 		if s&dom.Invalid != 0 {
-			for p := n.Parent(); p != nil; p = p.Parent() {
+			for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 				d.invalid[p] = p.Tag() != dom.Form || d.invalid[p]
 			}
 			if f := formOwner(n); f != nil {
@@ -129,7 +129,7 @@ func (d *Document) groupOf(n *Node) radioSet { return d.groups[radioKeyOf(n)] }
 func (d *Document) groupNow(n *Node) radioSet {
 	var g radioSet
 	k := radioKeyOf(n)
-	d.html.Walk(func(c *Node) bool {
+	d.top().Walk(func(c *Node) bool {
 		if r, ok := d.machine(c).(*control.Radio); ok {
 			if has(c, "name") && radioKeyOf(c) == k {
 				g.checked, g.required = g.checked || r.Checked, g.required || has(c, "required")
@@ -385,7 +385,7 @@ func disabledField(n *Node) bool {
 	if !operated(n) && !slices.Contains(fieldsetted, n.Tag()) {
 		return false
 	}
-	for c, p := n, n.Parent(); p != nil; c, p = p, p.Parent() {
+	for c, p := n, dom.ParentOf(n); p != nil; c, p = p, dom.ParentOf(p) {
 		if p.Tag() == dom.Fieldset && has(p, "disabled") && c != firstLegend(p) {
 			return true
 		}
@@ -414,8 +414,8 @@ func firstLegend(f *Node) *Node {
 func formOwner(n *Node) *Node {
 	if id, ok := n.Attr("form"); ok {
 		root := n
-		for root.Parent() != nil {
-			root = root.Parent()
+		for dom.ParentOf(root) != nil {
+			root = dom.ParentOf(root)
 		}
 		var owner *Node
 		root.Walk(func(c *Node) bool {
@@ -434,7 +434,7 @@ func formOwner(n *Node) *Node {
 
 // formOf is the form above n, the nearest.
 func formOf(n *Node) *Node {
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if p.Tag() == dom.Form {
 			return p
 		}
@@ -499,7 +499,7 @@ func placeholderOption(n *Node) bool {
 		return false
 	}
 	opts := dom.Options(n)
-	if len(opts) == 0 || opts[0].Parent() != n {
+	if len(opts) == 0 || dom.ParentOf(opts[0]) != n {
 		return false
 	}
 	v, ok := opts[0].Attr("value")

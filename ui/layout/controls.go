@@ -403,7 +403,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 // GroupIndent is what Chrome sets before the text of an option in an
 // optgroup to measure a select's width and to show it in the list.
 func GroupIndent(o *dom.Node) string {
-	if p := o.Parent(); p != nil && p.Tag() == dom.Optgroup {
+	if p := dom.ParentOf(o); p != nil && p.Tag() == dom.Optgroup {
 		return "    "
 	}
 	return ""

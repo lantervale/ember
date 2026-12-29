@@ -547,8 +547,11 @@ func (t *tree) unpaddedTable(st *computed.Computed) *computed.Computed {
 // direction.
 type rootStyles struct{ own, on *computed.Computed }
 
-// bodyOf is root's first body child, nil for none.
+// bodyOf is root's first body child, nil for none, and for a root that is no html.
 func bodyOf(root *dom.Node) *dom.Node {
+	if root.Tag() != dom.HTML {
+		return nil
+	}
 	for c := range dom.ChildrenOf(root) {
 		if !c.IsText() && c.Tag() == dom.Body {
 			return c
@@ -662,7 +665,7 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 // was a scroll container. The root's is the viewport's.
 func (t *tree) place(k *dom.Node, b *box.Box) {
 	data := dom.Data(k)
-	if data.Scroll() != (geom.Vec2{}) && k.Parent() != nil && !isScrollContainer(b.Style) {
+	if data.Scroll() != (geom.Vec2{}) && dom.ParentOf(k) != nil && !isScrollContainer(b.Style) {
 		data.SetScroll(geom.Vec2{})
 	}
 
