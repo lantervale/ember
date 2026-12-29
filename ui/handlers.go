@@ -115,7 +115,8 @@ func (e Event) StopPropagation() {
 
 // PreventDefault keeps a focused text field from the key its OnKey heard,
 // as a page's keydown preventDefault: no character typed, no caret moved,
-// no Enter submitted, no Tab or Escape leaving it (decision 0142). Other
+// no Enter submitted, no Tab or Escape leaving it (decision 0142). In a page
+// for browsers, that of Space in OnKeyUp keeps it from clicking. Other
 // events have no default it holds back.
 func (e Event) PreventDefault() {
 	if e.prevented != nil {

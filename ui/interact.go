@@ -72,6 +72,9 @@ type interaction struct {
 	targets     [2][]control.Target[*Node]
 	flip        int
 	focus       control.Focus[*Node]
+	// spaced is what Space went down on and is held on, in a page for browsers, and the elements
+	// round it.
+	spaced []*Node
 	// hovered and pressed are the element chains under the pointer and
 	// held by its left button, innermost first.
 	hovered, pressed []*Node
@@ -1726,7 +1729,10 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	pressed = func(k input.Key) bool {
 		return !prevented.has(k) && (f.RawPressed(int(k)) || f.RawRepeated(int(k)))
 	}
-	n = d.focused()
+	if moved := d.focused(); moved != n {
+		n = moved
+		prevented.add(input.KeySpace) // it went down elsewhere
+	}
 	m = d.machine(n)
 	if d.selectionKeys(c, in, &taken) {
 		return
@@ -1908,6 +1914,9 @@ func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k
 		return true
 	}
 
+	if k == input.KeySpace && d.spaceDown(n) {
+		return true
+	}
 	if slides(n) {
 		i = d.rangeArrow(n, i)
 	}
@@ -2216,6 +2225,7 @@ func heardUp(n *Node, t EventType) bool {
 // change, so it visits those rather than the tree.
 func (d *Document) states() {
 	focused, takes := d.focused(), d.takes()
+	spaced := d.heldBySpace()
 	d.within = d.within[:0]
 	for n, held := range d.pinned {
 		if held&dom.Focus != 0 {
@@ -2228,7 +2238,7 @@ func (d *Document) states() {
 	set := func(n *Node) {
 		held := d.pinned[n]
 		dom.SetState(n, dom.Hover, contains(d.hovered, n) || held&dom.Hover != 0)
-		dom.SetState(n, dom.Active, contains(d.pressed, n) || held&dom.Active != 0)
+		dom.SetState(n, dom.Active, contains(d.pressed, n) || contains(spaced, n) || held&dom.Active != 0)
 		parts := held & (dom.PartHover | dom.PartActive)
 		if len(d.hovered) > 0 && d.hovered[0] == n {
 			parts |= d.overParts
@@ -2256,6 +2266,9 @@ func (d *Document) states() {
 		add(n)
 	}
 	for _, n := range d.pressed {
+		add(n)
+	}
+	for _, n := range spaced {
 		add(n)
 	}
 	add(focused)
