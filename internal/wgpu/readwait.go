@@ -50,19 +50,50 @@ type readWait struct {
 	timeout time.Duration
 	now     func() time.Time
 	pause   func()
+	// push, where it is set, waits for the device in the library, for a callback that no poll
+	// brings though the queue is empty: a software GPU loses it so (#1337). It may take what is
+	// left of the wait.
+	push func(left time.Duration)
 }
 
 func (w readWait) await() error {
 	start := w.now()
+	pushed := false
 	for {
 		queueEmpty := w.poll()
 		if w.done() {
 			return nil
 		}
-		if w.timeout > 0 && w.now().Sub(start) >= w.timeout {
+		spent := w.now().Sub(start)
+		if w.timeout > 0 && spent >= w.timeout {
 			return w.gaveNoAnswer(queueEmpty)
 		}
+		if queueEmpty && !pushed && w.push != nil {
+			pushed = true
+			w.push(w.timeout - spent)
+
+			continue
+		}
 		w.pause()
+	}
+}
+
+// within runs work on a goroutine of its own and waits for it, for as long as limit (0: without
+// end): the library's own wait has none, and stood once for half an hour.
+func within(limit time.Duration, work func()) {
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		work()
+	}()
+
+	if limit <= 0 {
+		<-finished
+		return
+	}
+	select {
+	case <-finished:
+	case <-time.After(limit):
 	}
 }
 
