@@ -22,6 +22,7 @@ var colored = map[string]bool{
 	computed.PropRowRuleColor: true,
 	"accent-color":            true, computed.PropEmphasisColor: true,
 	"caret-color": true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
+	computed.PropFill: true, computed.PropStroke: true,
 	"backdrop-filter": true, "-webkit-text-stroke-color": true, "-webkit-text-fill-color": true,
 }
 

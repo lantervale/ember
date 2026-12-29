@@ -260,6 +260,9 @@ func unsetColourText(name, text string, s *computed.Computed) string {
 	case kwCurrentColor, properties.Known["color"].Initial:
 		return elementColour(s)
 	}
+	if server, found := strings.CutSuffix(text, " "+kwCurrentColor); found {
+		return server + " " + elementColour(s) // fill: url(#id) currentcolor
+	}
 
 	return text
 }

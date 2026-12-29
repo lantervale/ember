@@ -13,7 +13,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Styles](#styles) | 114 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
-| [Pictures](#pictures) | 17 |
+| [Pictures](#pictures) | 19 |
 | [SVG pictures](#svg-pictures) | 16 |
 | [Not checked](#not-checked) | parts built and tested in ember, not yet against Chrome |
 
@@ -355,7 +355,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `currentcolor` in a `cross-fade()`, or in an `image()` anywhere but a background, while the element's `color` fades | drawn in the colour before the fade until it ends, where Chrome follows it at each frame: the picture is composed once, by its address |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
 | `min()` and `max()` of percentages alone (`min(1%, 2%, 3%)`) read back by a page | worked out by light to one value before ui is asked, where Chrome keeps the function until the percentage is resolved, writes `min(1%)` as `calc(1%)` and `-0%` as `0%` |
-| `fill` and `stroke` on an element of the Document (`fill: Canvas` on a `div`) | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` picture reads its own |
+| `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `fill-rule`, `clip-rule` and `paint-order` in a rule | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` reads them from its own attributes and `style` ([ember#1993](https://github.com/lantervale/ember/issues/1993)) |
 
 ### Filters, blending and opacity
 
@@ -496,9 +496,11 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `loading="lazy"` on a slow network | asked for within Chrome's margins on a fast one, 1250 points along the page and 625 across, where Chrome widens them on 3G and slower |
 | `loading="lazy"` in an `iframe` | near its own Document's viewport, where Chrome measures it against the page's; an `iframe`'s own `loading` is not read |
 | the order Chrome asks for pictures in | by `fetchpriority` alone, six at a time; Chrome also lets a few low ones through while the page is laid out, raises those in view and starts what its parser found first, so that only a high picture going before the rest is compared |
-| the shapes inside an `svg` element | in the tree, and drawn from it as one picture: no rule of the Document reaches a `path` or a `g` (`svg path { fill: … }` changes nothing), a `style` inside is of that picture alone, and `fill` or `stroke` set on the `svg` by a rule is not read; presentation attributes and the element's own `style` are |
+| the shapes inside an `svg` element | in the tree, and drawn from it as one picture: no rule of the Document reaches a `path` or a `g` (`svg path { fill: … }` changes nothing), a `style` inside is of that picture alone; presentation attributes and the element's own `style` are |
 | an `svg` element with neither a size nor a `viewBox` as a flex item | keeps its 300 points where Chrome shrinks it |
 | an `svg` element whose markup changes every frame | each state is one more picture the Document keeps |
+| a `transition` or an animation of `fill`, `stroke` and the other colours an `svg` hands to its shapes | the end at once: each step would be one more picture the Document keeps |
+| the font of a `text` in an `svg` | its size, weight and slant are the element's; its face is one of ember's own two, for a `font-family` with "mono" in it and for any other |
 
 ## SVG pictures
 

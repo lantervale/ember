@@ -1,0 +1,103 @@
+//go:build chrome
+
+package css_test
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
+)
+
+// TestTheInkOfAnSvgIsAsInChrome gives svg elements the properties SVG hands to its shapes, by
+// attribute, by rule, by style and from above, each over the others, and asks for all six. A mix is
+// not among them: it is the right colour, written as rgb() where Chrome writes color(srgb …).
+func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
+	properties := []string{"fill", "stroke", "fill-opacity", "stroke-opacity", "stroke-width", "text-anchor", "font-size"}
+	values := map[string][]string{
+		"fill": {
+			"none", "red", "#0f08", "currentcolor", "currentColor", "transparent", "rgb(1 2 3 / 40%)", "hsl(120 50% 50%)",
+			"url(#a)", "url(#a) none", "url(#a) red", `url("#a") currentcolor`, "var(--ink)", "var(--none, blue)",
+			"inherit", "initial", "unset", "bogus", "red blue", "red url(#a)",
+		},
+		"stroke":         {"none", "blue", "currentcolor", "url(#a) blue", "inherit", "initial", "bogus"},
+		"fill-opacity":   {"0", "0.5", "50%", "2", "-1", "calc(0.25 * 2)", "bogus"},
+		"stroke-opacity": {"0.25", "inherit"},
+		"stroke-width":   {"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin"},
+		"text-anchor":    {"start", "middle", "end", "inherit", "bogus"},
+		"font-size":      {"10", "10px", "2em", "large", "50%"},
+	}
+
+	d := usual.Document(css.CSS(`
+		body { color: #123456; font-size: 20px; }
+		.above { --ink: #abcdef; color: #654321; fill: green; stroke: currentcolor; stroke-width: 7px; text-anchor: end; }
+		.ruled { fill: purple; stroke-width: 5px; }
+	`))
+	var svgs []*ui.Node
+	var about []string
+	add := func(said string, holder string, args ...ui.Arg) {
+		svg := html.Svg("", append(args, ui.Attr("data-asked", ""))...)
+		d.Body().Append(html.Div(ui.Class(holder), svg))
+		svgs = append(svgs, svg)
+		about = append(about, said)
+	}
+	for _, name := range properties {
+		for _, value := range values[name] {
+			said := name + ": " + value
+			for _, holder := range []string{"", "above"} {
+				add("attribute "+said+" in "+holder, holder, ui.Attr(name, value))
+				if said == "font-size: 10" {
+					continue // no length but in an attribute
+				}
+				add("style "+said+" in "+holder, holder, css.Style(said))
+				add("attribute under a rule, "+said+" in "+holder, holder, ui.Attr(name, value), ui.Class("ruled"))
+				add("style over a rule, "+said+" in "+holder, holder, css.Style(said), ui.Class("ruled"))
+			}
+		}
+	}
+
+	names, err := json.Marshal(properties)
+	require.NoError(t, err)
+	size := geom.V2(800, 600)
+	raw, err := uichrome.Eval(d, size, `return [...document.querySelectorAll("[data-asked]")].map(svg => {
+		const style = getComputedStyle(svg);
+		return `+string(names)+`.map(name => style.getPropertyValue(name));
+	});`)
+	require.NoError(t, err)
+	var want [][]string
+	require.NoError(t, json.Unmarshal(raw, &want))
+	require.Len(t, want, len(svgs))
+
+	d.Layout(size)
+
+	for i, svg := range svgs {
+		for k, name := range properties {
+			got, _ := css.ComputedValue(d, svg, name)
+			assert.Equal(t, want[i][k], paintInChromesColours(got), "%s of %s", name, about[i])
+		}
+	}
+	t.Logf("%d svgs", len(svgs))
+}
+
+// paintInChromesColours is inChromesColours for a colour that may stand after an address, its alpha
+// with the decimals Chrome writes.
+func paintInChromesColours(value string) string {
+	server, colour, found := strings.Cut(value, " #")
+	if found {
+		return server + " " + inChromesColours("#"+colour)
+	}
+	if value == "#00ff0088" || value == "#0f08" {
+		return "rgba(0, 255, 0, 0.533)"
+	}
+
+	return inChromesColours(value)
+}
