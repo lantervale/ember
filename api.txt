@@ -1080,6 +1080,7 @@ dom: func AttrNS(n *Node, namespace, local string) (string, bool)
 dom: func AttributesOf(n *Node) iter.Seq[Attribute]
 dom: func ContentOf(n *Node) *Node
 dom: func FirstChild(n *Node) *Node
+dom: func FormOf(field *Node) *Node
 dom: func HostOf(root *Node) *Node
 dom: func KindOf(n *Node) Kind
 dom: func LastChild(n *Node) *Node

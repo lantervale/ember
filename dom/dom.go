@@ -40,6 +40,15 @@ func SetRef(n *Node, ref any) { dom.SetRef(n, ref) }
 // out with it, once the field's form attribute is written or taken away, and for a form of nil.
 func SetFormOf(field, form *Node) { dom.SetFormOf(field, form) }
 
+// For reading web pages: FormOf is the form a field is of, the one ember goes by when a form is
+// sent or reset, for what is valid and for a group of radios. A field gets it in one of three
+// ways, the first that holds: SetFormOf tied it to one; its form attribute has the id of one; or
+// it is inside one, the nearest. It is nil with none.
+//
+// As in a browser, a form attribute that names no form leaves the field without one, though it
+// is inside another, and one of a field that is in no page is not read.
+func FormOf(field *Node) *Node { return dom.FormOf(field) }
+
 // For reading web pages: FirstChild is the first node n holds, comments among them, nil for
 // none.
 func FirstChild(n *Node) *Node { return dom.FirstNode(n) }

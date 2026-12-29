@@ -47,7 +47,7 @@ type radioKey struct {
 // radioKeyOf is the group of the named radio n.
 func radioKeyOf(n *Node) radioKey {
 	name, _ := n.Attr("name")
-	return radioKey{formOwner(n), name}
+	return radioKey{dom.FormOf(n), name}
 }
 
 // validity is what validate keeps from one frame to the next.
@@ -99,12 +99,12 @@ func (d *Document) validate() {
 			for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 				d.invalid[p] = p.Tag() != dom.Form || d.invalid[p]
 			}
-			if f := formOwner(n); f != nil {
+			if f := dom.FormOf(n); f != nil {
 				d.invalid[f] = true
 			}
 		}
 		if submits(n) {
-			if f := formOwner(n); f != nil && !d.defaults[f] {
+			if f := dom.FormOf(n); f != nil && !d.defaults[f] {
 				d.defaults[f] = true
 				s |= dom.Default
 			}
@@ -404,43 +404,6 @@ func firstLegend(f *Node) *Node {
 	for c := range dom.ChildrenOf(f) {
 		if c.Tag() == dom.Legend {
 			return c
-		}
-	}
-	return nil
-}
-
-// formOwner is the form n belongs to: the one the program gave it
-// (dom.SetFormOf), the one its form attribute names, none when that is no
-// form, else the nearest above it.
-func formOwner(n *Node) *Node {
-	if form := dom.FormGiven(n); form != nil {
-		return form
-	}
-	if id, ok := n.Attr("form"); ok {
-		root := n
-		for dom.ParentOf(root) != nil {
-			root = dom.ParentOf(root)
-		}
-		var owner *Node
-		root.Walk(func(c *Node) bool {
-			if owner == nil && !c.IsText() && c.ID() == id {
-				owner = c
-			}
-			return owner == nil
-		})
-		if owner != nil && owner.Tag() == dom.Form {
-			return owner
-		}
-		return nil
-	}
-	return formOf(n)
-}
-
-// formOf is the form above n, the nearest.
-func formOf(n *Node) *Node {
-	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
-		if p.Tag() == dom.Form {
-			return p
 		}
 	}
 	return nil
