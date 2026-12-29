@@ -1839,7 +1839,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	if k != input.KeyUnknown && d.browserPage() {
 		return n, d.pageKey(f, n, m, i, k)
 	}
-	if isEnter(k) && checks(n) && dom.TagOf(n) != dom.Input {
+	if isEnter(k) && checks(n) {
 		return n, d.submitsFrom(n)
 	}
 	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {

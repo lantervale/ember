@@ -46,7 +46,7 @@ The callbacks' bodies, in `status.go`, write the status line; `doc.Value(n)` and
 
 ## Keyboard and gamepad
 
-The volume slider has the focus from the start (`autofocus`). Tab and the arrows or a pad's cross move it, Enter, Space or the pad's South press or toggle, left and right step the slider, and Escape or East closes the window ([Focus and keys](../05-focus-and-keys.md)).
+The volume slider has the focus from the start (`autofocus`). Tab and the arrows or a pad's cross move it, Enter, Space or the pad's South press a button, Space or South tick a check, left and right step the slider, and Escape or East closes the window ([Focus and keys](../05-focus-and-keys.md)).
 
 ![A pad steps the volume up, moves down to Fullscreen and turns it on, then left to Music and turns it off, then closes the settings with its east button; Enter opens them again](controls-pad.gif "ember · controls")
 
