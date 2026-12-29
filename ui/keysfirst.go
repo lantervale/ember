@@ -17,18 +17,26 @@ func KeysFirst() DocumentOption { return func(d *Document) { d.keysFirst = true 
 
 // heardFirst hands the keys pressed this frame to n's OnKey handlers
 // before ui acts on them, when d hears keys first. Each key told is taken,
-// so it goes on as no KeyPressed; it returns those a handler prevented.
-func (d *Document) heardFirst(c *twod.Canvas, f inputfeed.Feed, in *input.State, n *Node, taken *keySet) keySet {
+// so it goes on as no KeyPressed; it returns those a handler prevented, and the text left:
+// none when the key that typed it was prevented.
+func (d *Document) heardFirst(
+	c *twod.Canvas,
+	f inputfeed.Feed,
+	in *input.State,
+	n *Node,
+	taken *keySet,
+) (keySet, []rune) {
 	var prevented keySet
+	typed := in.Text()
 	if !d.keysFirst || c == nil || c.World() == nil {
-		return prevented
+		return prevented, typed
 	}
 	n = d.keysGoTo(n)
 	if n == nil || !d.heardKeys(n, EventKey) {
-		return prevented
+		return prevented, typed
 	}
 	w := c.World()
-	text := string(in.Text())
+	text := string(typed)
 	for k := input.Key(0); k <= input.KeyMenu; k++ {
 		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
 			continue
@@ -38,13 +46,16 @@ func (d *Document) heardFirst(c *twod.Canvas, f inputfeed.Feed, in *input.State,
 			continue
 		}
 		e := d.keyPressed(f, n, k, text)
-		text = ""
 		taken.add(k)
 		if d.dispatch(w, e) {
 			prevented.add(k)
+			if text != "" {
+				typed = nil
+			}
 		}
+		text = ""
 	}
-	return prevented
+	return prevented, typed
 }
 
 // keysGoTo is where a key goes with n focused, nil for nothing: n, else the open modal dialog,

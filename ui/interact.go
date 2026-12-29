@@ -1699,7 +1699,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	}
 	var taken keySet
 	defer d.keysLeft(in, n, &taken)
-	prevented := d.heardFirst(c, f, in, n, &taken)
+	prevented, typed := d.heardFirst(c, f, in, n, &taken)
 	pressed = func(k input.Key) bool {
 		return !prevented.has(k) && (f.RawPressed(int(k)) || f.RawRepeated(int(k)))
 	}
@@ -1714,7 +1714,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	}
 	if n != nil && menuBoxOf(n) != nil && isMenuItem(n) {
 		f.CaptureKeys(navKeys...)
-		for _, r := range in.Text() {
+		for _, r := range typed {
 			d.menuType(n, r)
 			n = d.focused()
 		}
@@ -1728,7 +1728,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 		d.tab(f.RawDown(int(input.KeyShift)))
 		return
 	}
-	if d.typedIn(n, f, in) {
+	if d.typedIn(n, f, typed) {
 		return
 	}
 	d.keyIntents(f, n, m, pressed, &taken)
@@ -1754,15 +1754,15 @@ func (d *Document) keyIntents(f inputfeed.Feed, n *Node, m any, pressed func(inp
 // typedIn hands the focused n what was typed: a select finds an option
 // by it, a grid a row and a listbox an option, unless an OnKey round it
 // hears the keys: the letters are then the program's. It reports a grid with a shortcut held, which leaves the keys.
-func (d *Document) typedIn(n *Node, f inputfeed.Feed, in *input.State) bool {
+func (d *Document) typedIn(n *Node, f inputfeed.Feed, typed []rune) bool {
 	if n != nil && isGrid(n) && (f.RawDown(int(input.KeySuper)) || f.RawDown(int(input.KeyControl))) {
 		return true
 	}
 	if s, ok := d.machine(n).(*control.Select); ok && !d.commandHeld(f) {
-		d.selectType(n, s, in.Text())
+		d.selectType(n, s, typed)
 	}
 	if n != nil && (isGrid(n) || isListbox(n)) && !d.commandHeld(f) && !d.heardKeys(n, EventKey) {
-		d.typedPick(n, in.Text())
+		d.typedPick(n, typed)
 	}
 	return false
 }

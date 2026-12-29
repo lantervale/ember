@@ -105,3 +105,25 @@ func TestAKeyThatMovesTheFocusComesUpWhereItWent(t *testing.T) {
 	tab := fmt.Sprint(input.KeyTab)
 	assert.Equal(t, []string{"down " + tab + "@input", "up " + tab + "@button"}, told())
 }
+
+func TestALetterPreventedFindsNoOption(t *testing.T) {
+	for _, prevented := range []bool{false, true} {
+		choice := html.Select(html.Option(ui.Text("tea")), html.Option(ui.Text("coffee")))
+		l, _ := keysTold(t, choice)
+		ui.OnKey(func(e ui.Event) {
+			if prevented {
+				e.PreventDefault()
+			}
+		}).Apply(choice)
+		l.doc.Focus(choice)
+
+		l.win.Input().AddText('c')
+		l.hold(input.KeyC, true)
+
+		want := "coffee"
+		if prevented {
+			want = "tea"
+		}
+		assert.Equal(t, want, l.doc.Value(choice))
+	}
+}
