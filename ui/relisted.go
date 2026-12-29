@@ -30,7 +30,7 @@ var unlisted = map[string]bool{
 // leavesLists reports whether a change that dom.Pipeline.Changed names key leaves the lists as
 // they are, whatever the element. Of one that moved, its new parent asks (bringsListed).
 func leavesLists(key string) bool {
-	return key == dom.Moved || unlisted[key] || strings.HasPrefix(key, ".") || strings.HasPrefix(key, "[data-")
+	return key == dom.Moved || key == dom.Numbers || unlisted[key] || strings.HasPrefix(key, ".") || strings.HasPrefix(key, "[data-")
 }
 
 // ordersOthers reports an element that decides of others whether a list holds them: the

@@ -172,6 +172,8 @@ type restyler struct {
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
 	counts, recount bool
+	// numberings counts the times the page was numbered (count), nil for nobody asking.
+	numberings *int
 	// cache answers an element like one computed before (stylecache.go);
 	// inCache is set by compute when the style it gives is the cache's,
 	// answered or stored, which restyle never recycles, and stored is the
@@ -250,6 +252,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	defer r.dropAncestors()
 
 	r.readSheets()
+	r.recount = r.recount || r.resheeted
 	if r.resheeted {
 		r.forgetAnswers(root)
 		r.resheeted = false
@@ -309,10 +312,10 @@ func (r *restyler) dropAncestors() {
 }
 
 // countsOn reports a change of an element, as dom.Pipeline.Changed names
-// it, that moves the counters: a child added or removed, or one of the
-// attributes a list counts from.
+// it, that moves the counters: a child that numbers added or removed, or
+// one of the attributes a list counts from.
 func countsOn(key string) bool {
-	return key == dom.Children || key == "[start" || key == "[reversed" || key == "[value"
+	return key == dom.Numbers || key == "[start" || key == "[reversed" || key == "[value"
 }
 
 // visit restyles n where it needs it, and its subtree, and reports
@@ -627,6 +630,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 			r.spare = s
 		}
 		r.generate(n, data, rem)
+		r.numbered(n, data, old)
 		return false, nil
 	}
 	data.Style = s
@@ -641,9 +645,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	}
 	if old == nil || r.layoutChanged(old, s) {
 		data.Dirty |= dom.DirtyLayout
-		r.recount = true
 	}
 	r.generate(n, data, rem)
+	r.numbered(n, data, old)
 	return change != inheritsSame, r.passed(old, s, change)
 }
 

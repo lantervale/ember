@@ -66,6 +66,9 @@ func (r *restyler) count(root *dom.Node) {
 	if !data.Counts() || !r.recount {
 		return
 	}
+	if r.numberings != nil {
+		*r.numberings++
+	}
 	c := counting{r: r}
 	c.element(root, 0)
 }
