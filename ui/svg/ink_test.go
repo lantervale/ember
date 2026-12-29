@@ -2,6 +2,7 @@ package svg_test
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -136,4 +137,26 @@ func TestAnSvgElementFollowsItsAttributes(t *testing.T) {
 	d.Layout(geom.V2(200, 200))
 
 	assert.Contains(t, drawnAs(t, icon), "fill: rgba(0,255,0,1)")
+}
+
+// TestNoValueTellsAPictureMoreThanItsOwnProperty puts what would end a declaration in the texts a
+// value may hold: an address, and a family's name. An attribute beside the style is its own value.
+func TestNoValueTellsAPictureMoreThanItsOwnProperty(t *testing.T) {
+	const more = `; opacity: 0`
+	d := usual.Document()
+	picture := html.Svg(`<text x="4" y="20">icon</text>`,
+		ui.Attr("fill", `url("#a`+more+`") red`),
+		ui.Attr("stroke", `url("#a\3b opacity: 0")`),
+		ui.Attr("font-family", `'a`+more+`', "b}", 'c\3b opacity: 0', Fine Face, monospace`),
+	)
+	d.Body().Append(picture)
+
+	d.Layout(geom.V2(200, 200))
+
+	_, style, found := strings.Cut(drawnAs(t, picture), `style="`)
+	require.True(t, found)
+	style, _, _ = strings.Cut(style, `"`)
+	assert.NotContains(t, style, "opacity")
+	assert.Contains(t, style, "font-family: Fine Face, monospace")
+	assert.Contains(t, style, "fill: rgba(255,0,0,1)")
 }

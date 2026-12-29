@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/lantervale/ember/color"
 )
@@ -121,11 +122,14 @@ func InkNamed(name string) bool {
 	return false
 }
 
-// Declarations is f as the style of a picture's root element, for the texts in it.
+// Declarations is f as the style of a picture's root element, for the texts in it. A family whose
+// name would need quotes to stand for itself alone is left out: a picture has no such face.
 func (f Font) Declarations() string {
-	families := make([]string, len(f.Family))
-	for i, entry := range f.Family {
-		families[i], _ = FamilyName(entry)
+	var families []string
+	for _, entry := range f.Family {
+		if name, _ := FamilyName(entry); plainFamily(name) {
+			families = append(families, name)
+		}
 	}
 	style := "normal"
 	if f.Italic {
@@ -141,6 +145,14 @@ func (f Font) Declarations() string {
 	}
 
 	return strings.Join(parts, "; ")
+}
+
+func plainFamily(name string) bool {
+	other := func(r rune) bool {
+		return r != ' ' && r != '-' && r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}
+
+	return name != "" && !strings.ContainsFunc(name, other)
 }
 
 // text is p as a picture reads it. The reader of pictures knows no escape in an address: one that
