@@ -136,3 +136,32 @@ func TestAnAttributeIsAskedForInAnyNamespace(t *testing.T) {
 	n.SetAttr("kind", "a")
 	assert.Equal(t, [3]string{"31px", "italic", "400"}, said())
 }
+
+// TestTheCaseOfAnAttributesNameCountsOnHTMLAlone asks for a viewBox in small letters and with its
+// capital: the name of an attribute has any case but on an element of HTML, as in Chrome 158.
+func TestTheCaseOfAnAttributesNameCountsOnHTMLAlone(t *testing.T) {
+	boxed, bare := dom.NewElementNS(inSVG, "svg"), dom.NewElementNS(inSVG, "svg")
+	written := dom.NewElementNS(inHTML, "b")
+	dom.SetAttrNS(boxed, "", "viewBox", "0 0 1 1")
+	dom.SetAttrNS(written, "", "viewBox", "0 0 1 1")
+	d := pageOf(`
+		[viewBox] { font-weight: 800; }
+		[viewbox] { font-style: italic; }
+		svg:not([viewBox]) { font-size: 30px; }
+	`, boxed, bare, written)
+
+	for _, c := range []struct {
+		name string
+		of   *ui.Node
+		want [3]string
+	}{
+		{"an svg with one", boxed, [3]string{"800", "italic", "16px"}},
+		{"an svg without", bare, [3]string{"400", "normal", "30px"}},
+		{"an element of HTML", written, [3]string{"700", "normal", "16px"}},
+	} {
+		weight, _ := css.ComputedValue(d, c.of, "font-weight")
+		style, _ := css.ComputedValue(d, c.of, "font-style")
+		size, _ := css.ComputedValue(d, c.of, "font-size")
+		assert.Equal(t, c.want, [3]string{weight, style, size}, c.name)
+	}
+}

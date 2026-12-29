@@ -246,7 +246,7 @@ func RemoveAttrNS(n *Node, namespace, local string) {
 func (n *Node) spacedAttr(namespace, name, value string) Attribute {
 	return Attribute{
 		Attr:  Attr{Name: name, Value: value},
-		Hash:  NameHash('a', name),
+		Hash:  NameHash('a', strings.ToLower(name)),
 		space: n.newAttributeSpace(namespace),
 	}
 }
@@ -266,9 +266,9 @@ func (n *Node) setSpacedAttr(at int, value string) {
 }
 
 func (n *Node) spacedChanged(a Attribute) {
-	n.changed("[" + a.Name)
+	n.changed(attributeKey(a.Name))
 	if local := a.Local(); local != a.Name {
-		n.changed("[" + local) // [*|name] asks for it so
+		n.changed(attributeKey(local)) // [*|name] asks for it so
 	}
 	if a.isXMLLang() {
 		n.changed(LangChanged)

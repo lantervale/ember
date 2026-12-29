@@ -128,10 +128,13 @@ func (a Attribute) Case() Case { return a.letterCase }
 func (a Attribute) Matches(e *dom.Node) bool {
 	if a.everywhere {
 		return slices.ContainsFunc(dom.AttributesOf(e), func(written dom.Attribute) bool {
-			return written.Local() == a.name && a.compares(e, written.Value)
+			local := written.Local()
+			named := local == a.name || !dom.OfHTML(e) && strings.EqualFold(local, a.name)
+
+			return named && a.compares(e, written.Value)
 		})
 	}
-	value, ok := dom.PlainAttr(e, a.name)
+	value, ok := dom.SheetAttr(e, a.name)
 
 	return ok && a.compares(e, value)
 }
@@ -153,7 +156,7 @@ func (a Attribute) compares(e *dom.Node, value string) bool {
 
 func (a Attribute) ignoresCaseOn(e *dom.Node) bool {
 	if a.letterCase == CaseByName {
-		return a.caseless && dom.OfHTML(e)
+		return a.caseless && !a.everywhere && dom.OfHTML(e)
 	}
 
 	return a.letterCase == CaseInsensitive

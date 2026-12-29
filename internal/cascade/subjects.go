@@ -179,7 +179,7 @@ func (s *subjects) holds(e *dom.Node, above *ancestors) bool {
 		}
 	}
 	for name, needs := range s.attrs {
-		if _, has := e.Attr(name); has && needs.above(above) {
+		if _, has := dom.SheetAttr(e, name); has && needs.above(above) {
 			return true
 		}
 	}
