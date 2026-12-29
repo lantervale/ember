@@ -22,7 +22,7 @@ html.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("follow"), ui.C
 | `email`, `url`, `tel` | text; `email` and `url` checked by constraint validation ([`:invalid`](../03-css.md#selectors)) |
 | `hidden` | a value a form carries: no box, no focus |
 | `button`, `submit`, `reset` | a button saying its value, as wide as it; without a value a submit says Submit, a reset Reset |
-| `color`, `date`, `datetime-local`, `month`, `time`, `week`, `file`, `image`, or an unknown type | a plain text field: no picker and no file chooser ([What is missing](../10-missing.md)) |
+| `color`, whose value is a colour, `#000000` where it has none, `date`, `datetime-local`, `month`, `time`, `week`, `file`, `image`, or an unknown type | a plain text field: no picker and no file chooser ([What is missing](../10-missing.md)) |
 
 No spin buttons on `number`, no clear button on `search`: `kit.NumberField` and `kit.SearchField` add them as real elements.
 
@@ -64,6 +64,8 @@ Set a border or a background on a text field, and its corners are yours to set t
 | `ui.Changed{Node}` | a text field left or submitted after an edit, a range let go after a drag or stepped by a key, a checkbox toggled, a radio checked |
 | `ui.Submitted{Node}` | Enter in a text, number, search or password field |
 | `ui.Clicked{Node}` | a click on a button, submit or reset input, or Enter or Space while it has the focus |
+
+**A type may change while the input is shown**, as a button that shows a password makes it `text`: the text, the caret, the selection and what may be undone stay. Of a type that works otherwise, as `text` made `checkbox`, the input starts anew from its attributes, and keeps what both hold: a tick between a checkbox and a radio, a value between a text, a number and a range.
 
 Space alone ticks a focused checkbox or radio, or the pad's South. Enter submits the form it is in, as in a text field; without a form, the key is the program's.
 
