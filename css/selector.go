@@ -560,9 +560,10 @@ func (ns *namespaces) pseudoClass(t Component) (selectors.PseudoClass, int, *Sel
 // view transition. An element is never inactive, only its ::selection.
 //
 //nolint:gochecknoglobals // lookup table
-var neverClasses = strings.Fields("active-view-transition autofill -webkit-autofill -webkit-drag " +
-	"-webkit-full-page-media -webkit-full-screen -webkit-full-screen-ancestor buffering current fullscreen future interest-source interest-target muted past paused picture-in-picture playing seeking stalled " +
-	"target-after target-before target-current volume-locked window-inactive xr-overlay")
+var neverClasses = strings.Fields("active-view-transition autofill -webkit-autofill -webkit-drag -webkit-full-page-media " +
+	"-webkit-full-screen -webkit-full-screen-ancestor buffering current fullscreen future interest-source " +
+	"interest-target muted past paused picture-in-picture playing seeking stalled target-after " +
+	"target-before target-current volume-locked window-inactive xr-overlay")
 
 // The pseudo-classes of custom states and shadow trees.
 const (
