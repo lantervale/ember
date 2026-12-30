@@ -38,7 +38,7 @@ A rule reaches a shape that is in the tree, as in Chrome: `.chart .bar { fill: t
 | `opacity`, `transform`, `display: none`, `visibility` | for the shape or its whole group |
 | `color`, `font-size`, `font-weight`, `font-style`, `font-family` | what `currentcolor` is, and how a `text` is written |
 
-A change of any of them shows at once, without its transition. The shapes of an `svg` are styled only where a rule of the page may match one of them: an icon that none can match costs no style.
+A change of any of them shows at once: a transition or an animation of a shape stands where it ends, an endless one where its first round does, as the picture does not move. The shapes of an `svg` are styled only where a rule of the page may match one of them: an icon that none can match costs no style.
 
 Automation: not recorded.
 

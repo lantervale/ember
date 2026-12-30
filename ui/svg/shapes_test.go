@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // chart is an svg of the class chart that holds a g of the class bars, and in it a rect of the class
@@ -95,4 +96,56 @@ func TestAShapeHasNoBox(t *testing.T) {
 
 	assert.Equal(t, geom.V2(16, 16), geom.V2(box.W, box.H))
 	assert.Equal(t, geom.Rect{}, d.BorderBox(rect))
+}
+
+// TestAnAnimatedShapeStandsAtItsEnd has a picture, which does not move, show where an animation or a
+// transition of a shape ends.
+func TestAnAnimatedShapeStandsAtItsEnd(t *testing.T) {
+	const frames = `
+		@keyframes show { from { opacity: 0 } to { opacity: 1 } }
+		@keyframes grow { to { transform: none } }
+		@keyframes turn { to { transform: rotate(360deg) } }
+		@keyframes tint { to { fill: blue } }
+	`
+	for _, c := range []struct{ name, rule, want string }{
+		{"it fades in", ".bar { opacity: 0; animation: show 1s 2s forwards }", "opacity: 1"},
+		{"it grows", ".bar { transform: scale(0); animation: grow 1s both }", "transform: matrix(1,0,0,1,0,0)"},
+		{"it turns for ever", ".bar { opacity: 1; animation: turn 1s linear infinite }", "transform: matrix(1,0,0,1,0,0)"},
+		{"for ever and nothing else", ".bar { animation: tint 1s infinite }", "fill: rgba(0,0,255,1)"},
+		{"no fill: its own style", ".bar { opacity: 0.5; animation: show 1s }", "opacity: 0.5"},
+		{"backwards", ".bar { animation: show 1s reverse forwards }", "opacity: 0"},
+		{"not begun", ".bar { opacity: 0; animation: show 1s forwards paused }", "opacity: 0"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, picture, _, _ := chart(frames + c.rule)
+
+			d.Layout(geom.V2(200, 200))
+
+			assert.Contains(t, drawnFrom(t, picture), c.want+`"`)
+		})
+	}
+
+	d, picture, _, rect := chart(".bar { fill: red; opacity: 1; transition: all 1s } .bar.on { fill: blue; opacity: 0.5 }")
+	d.Layout(geom.V2(200, 200))
+	rect.AddClass("on")
+	d.Layout(geom.V2(200, 200))
+	assert.Contains(t, drawnFrom(t, picture), "opacity: 0.5; fill: rgba(0,0,255,1)")
+}
+
+func TestAScriptMovesAShapeItself(t *testing.T) {
+	d, picture, _, rect := chart(".bar { opacity: 1 }")
+	d.Layout(geom.V2(200, 200))
+	frames := []style.Keyframe{
+		style.Frame(0, style.Opacity(0)),
+		style.Frame(1, style.Opacity(1)),
+	}
+	moving := d.Animate(rect, frames, style.Timing{Duration: 1, Iterations: 1})
+
+	moving.Seek(0.25, true)
+	d.Layout(geom.V2(200, 200))
+	assert.Contains(t, drawnFrom(t, picture), "opacity: 0.408", "a quarter of the way, eased")
+
+	moving.Seek(0.5, true)
+	d.Layout(geom.V2(200, 200))
+	assert.Contains(t, drawnFrom(t, picture), "opacity: 0.802")
 }

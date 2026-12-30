@@ -81,7 +81,7 @@ func (r *restyler) forget(n *dom.Node, data *dom.Pipeline) {
 	data.SetBarsShown(nil)
 	data.SetBarsOwn(nil)
 	data.SetBarsStale(computed.BarStale{})
-	dom.SetShape(n, "")
+	dom.SetShape(n, 0, "")
 	r.env.forget(n)
 	if r.hid != nil {
 		r.hid(n)

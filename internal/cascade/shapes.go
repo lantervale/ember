@@ -28,7 +28,9 @@ var shapePlaces = func() []int {
 
 // saysOfShapes reports whether r declares something that a picture reads of its shapes.
 func saysOfShapes(r *rules.Rule) bool {
-	reads := func(name string) bool { return slices.Contains(computed.ShapeProperties[:], name) }
+	reads := func(name string) bool {
+		return name == "animation-name" || slices.Contains(computed.ShapeProperties[:], name)
+	}
 
 	return slices.ContainsFunc(r.Declarations(), func(d rules.Declaration) bool {
 		if strings.HasPrefix(d.Name(), "--") {
@@ -136,4 +138,26 @@ func shapeSet(casc cascaded, hints []*rules.Declaration) computed.ShapeSet {
 	}
 
 	return set
+}
+
+// drawShapes writes in their pictures the shapes whose animations set what only paint reads, which
+// their styles do not have.
+func (t *Transitions) drawShapes() {
+	for n := range t.anims {
+		data := dom.Data(n)
+		if data.Shown == nil || !dom.IsShape(n) {
+			continue
+		}
+
+		said := dom.SaidOfShape(n)
+		set := said
+		for i, place := range shapePlaces {
+			if t.animated(n, place) {
+				set |= 1 << i
+			}
+		}
+		if dom.SetShape(n, said, computed.ShapeText(data.Shown, set)) {
+			dom.MarkAbove(n)
+		}
+	}
 }

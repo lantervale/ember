@@ -1,6 +1,7 @@
 package computed
 
 import (
+	"math"
 	"strings"
 
 	"github.com/lantervale/ember/geom"
@@ -62,6 +63,9 @@ func (c *Computed) shapeValue(name string) string {
 	return ink.value(name)
 }
 
+// turnNoise is what a turn by a right angle leaves of a zero, computed in floats.
+const turnNoise = 1e-6
+
 // matrixOf is ops as one matrix() of a picture, "" where they move by a percentage or out of the
 // page.
 func matrixOf(ops []TransformOp) string {
@@ -79,7 +83,11 @@ func matrixOf(ops []TransformOp) string {
 
 	var entries []string
 	for _, at := range [...]int{0, 1, 4, 5, 12, 13} {
-		entries = append(entries, decimalText(float32(whole[at])))
+		entry := float32(whole[at])
+		if math.Abs(float64(entry)) < turnNoise {
+			entry = 0
+		}
+		entries = append(entries, decimalText(entry))
 	}
 
 	return "matrix(" + strings.Join(entries, ",") + ")"

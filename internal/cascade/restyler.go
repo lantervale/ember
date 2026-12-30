@@ -627,7 +627,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	s := r.compute(n, parent, rem)
 	*r.computed++
 	if r.drawing > 0 {
-		dom.SetShape(n, computed.ShapeText(s, r.shape))
+		dom.SetShape(n, r.shape, computed.ShapeText(s, r.shape))
 	}
 	if r.again != nil {
 		r.again(n)
@@ -952,7 +952,7 @@ func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules
 
 // transitOf has x tell r's transit of n's style.
 func (r *restyler) transitOf(x *ctx, n *dom.Node) {
-	if r.transit != nil {
+	if r.transit != nil && r.drawing == 0 {
 		x.transit, x.moving, x.transits = r.transit, n, r.transits(n)
 		if p := dom.ParentOf(n); p != nil && r.afterChange != nil {
 			x.afterParent = r.afterChange(p)

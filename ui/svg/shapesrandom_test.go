@@ -26,6 +26,8 @@ var shapesSheets = []string{
 	`rect:nth-child(2 of .c) { transform: translate(2px, 1px) } .a .b { fill: inherit; stroke: red }`,
 	`* { visibility: visible } .c { visibility: hidden }`,
 	`.e:not(.a) path { fill: var(--ink, gold) } .d { --ink: navy }`,
+	`@keyframes come { from { opacity: 0 } to { opacity: .7; fill: olive } } .b { animation: come 1s forwards }
+	 .a .c { animation: come 1s infinite reverse; transition: all 1s }`,
 }
 
 // TestShapesAfterChangesAreThoseOfAFreshPage changes a page of three svgs at random, and has each

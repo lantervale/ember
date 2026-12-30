@@ -662,7 +662,7 @@ func (t *Transitions) Step(dt float32) bool {
 			continue
 		}
 		for _, an := range a.list {
-			if !an.Paused {
+			if !an.Paused && !an.atEnd {
 				an.elapsed += dt
 			}
 		}
@@ -1080,6 +1080,7 @@ func (t *Transitions) refresh() {
 			setShown(n, dom.Data(n).Style)
 		}
 	}
+	t.drawShapes()
 }
 
 // shows reports whether a has something on Shown, which Style does not have.
