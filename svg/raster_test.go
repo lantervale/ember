@@ -618,3 +618,27 @@ func TestThePercentagesOfAPictureWithNoSizeAreOfWhatItIsShownAt(t *testing.T) {
 	expect(t, img, "past it", 202, 38, clearPx, 0)
 	expect(t, img, "half of the height it is given", 100, 42, clearPx, 0)
 }
+
+// TestTheDashesOfAClosedLineMeetWhereItStarts has the last dash of a closed line go on into its first,
+// with the join of a corner there. One dash all the way round has none, but on an upright rectangle: all
+// as Chrome draws them.
+func TestTheDashesOfAClosedLineMeetWhereItStarts(t *testing.T) {
+	const square, slanted = "M30 30H70V70H30Z", "M30 30H70L60 70H20Z"
+	for _, c := range []struct {
+		name, line, dashes string
+		corner             color.RGBA
+	}{
+		{"a dash at both ends", square, `stroke-dasharray="10 5 5 5"`, redPx},
+		{"a dash at both ends, slanted", slanted, `stroke-dasharray="100 3"`, redPx},
+		{"one dash all the way round", square, `stroke-dasharray="500 5"`, redPx},
+		{"one dash all the way round, slanted", slanted, `stroke-dasharray="500 5"`, clearPx},
+		{"a gap at the end", square, `stroke-dasharray="10 10"`, clearPx},
+		{"a gap at the start", square, `stroke-dasharray="10 5 5 5" stroke-dashoffset="12"`, clearPx},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			img := draw(t, `<path d="`+c.line+`" fill="none" stroke="red" stroke-width="10" `+c.dashes+`/>`)
+
+			expect(t, img, "outside the corner", 26, 26, c.corner, 0)
+		})
+	}
+}
