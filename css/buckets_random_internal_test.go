@@ -87,6 +87,7 @@ func randomSelector(r *rand.Rand) string {
 		":is([data-a], #e3)", ":is(.c1 > p, span)", ":is(:is(.c1), p)", ":is(*, .c1)", ":is(.c1):is(.c2)",
 		":where(.c0 .c1, [data-b])", ":is(.c1, .c1 p)", ":is(.c4, .c4)", ":is(:root, [title])", ":is(li, [data-c])",
 		":is(.c2, &)", ":is(div, p) > :is(.c1, .c2)",
+		":is()", ":where()", "p:is(,)", ":is(.c1,)", ":not(:is())", ":where(:bogus, ::before)", ":is(:bogus, .c2)",
 		"*", ":first-child", ":last-child", ":nth-child(2)",
 	}
 	subject := subjects[r.IntN(len(subjects))]
