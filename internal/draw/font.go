@@ -99,6 +99,12 @@ func ParseInstalledFace(name string, ttf []byte) (*Face, error) {
 	})
 }
 
+// ParseShapedFace is ParseFace for a font whose layout tables are read already, as measuring its text did: what
+// they take to be read, Apple's of a font of emoji above all, is taken once.
+func ParseShapedFace(name string, ttf []byte, layout *shape.Font) (*Face, error) {
+	return parseFace(name, ttf, func(*fontfile.Font, []byte) *shape.Font { return layout })
+}
+
 func parseFace(name string, ttf []byte, layout func(f *fontfile.Font, ttf []byte) *shape.Font) (*Face, error) {
 	f, err := fontfile.Parse(ttf)
 	if err != nil {
