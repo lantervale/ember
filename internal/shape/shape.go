@@ -105,7 +105,7 @@ func (p *Plan) preprocesses() bool {
 // table, its GPOS having no kern feature, as the shapers that place
 // marks a font cannot do.
 func (p *Plan) KernTable() bool {
-	return p.kerns && p.font.kernTable && p.shaper.fallbackPosition()
+	return p.kerns && p.font.kernTable && p.placesMarks
 }
 
 // Joins reports whether p's runs are of a script whose letters join, so
@@ -119,7 +119,7 @@ func (p *Plan) RightToLeft() bool { return p.rtl }
 // fallbackMarks is whether marks are placed by their combining classes,
 // the font's GPOS not placing them, as HarfBuzz's default, Arabic,
 // Hebrew and Hangul shapers do.
-func (p *Plan) fallbackMarks() bool { return !p.positions && p.shaper.fallbackPosition() }
+func (p *Plan) fallbackMarks() bool { return !p.positions && p.placesMarks }
 
 // Shape substitutes and positions run, glyphs of p's font with their
 // clusters in the order of the text, and gives each its advance; run is

@@ -44,7 +44,7 @@ func combiningClass(r rune) uint8 {
 //
 //nolint:gochecknoglobals // a fixed table
 var modifiedClasses = [...]uint8{
-	22, 15, 16, 17, 23, 18, 19, 20, 21, 14, 24, 12, 25, 25, 10, 11, 26,
+	22, 15, 16, 17, 23, 18, 19, 20, 21, 14, 24, 12, 25, 13, 10, 11, 26,
 	28, 29, 30, 31, 32, 33, 27, 34, 35,
 }
 

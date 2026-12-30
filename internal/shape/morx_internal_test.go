@@ -104,13 +104,91 @@ func madeMorx(kinds ...int) (data, data) {
 	return joined(shorts(2, 0), longs(1), chain), feat
 }
 
+// contextTable has an f before an i swapped for glyphOne, and that i for glyphOld.
+func contextTable() data {
+	const header = 20
+	class := shorts(trimmedArray, glyphF, 2, classF, classI)
+	// the states: the start of the text, of a line, and after an f
+	states := shorts(
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 2,
+	)
+	entries := shorts(
+		0, 0, noIndex, noIndex,
+		2, setMark, noIndex, noIndex,
+		0, 0, 0, 1,
+	)
+	first, second := shorts(trimmedArray, glyphF, 1, glyphOne), shorts(trimmedArray, glyphI, 1, glyphOld)
+	lookups := joined(longs(8, 8+len(first)), first, second)
+
+	at := header
+	offsets := []int{classes}
+	for _, t := range []data{class, states, entries} {
+		offsets = append(offsets, at)
+		at += len(t)
+	}
+	offsets = append(offsets, at)
+
+	return joined(longs(offsets...), class, states, entries, lookups)
+}
+
+// morxOf is a morx of one subtable, on by itself.
+func morxOf(kind int, body data) data {
+	subtable := joined(longs(12+len(body), morxAllLines|kind, 1), body)
+	chain := joined(longs(1, 16+len(subtable), 0, 1), subtable)
+
+	return joined(shorts(2, 0), longs(1), chain)
+}
+
+func TestAContextualSubtableSwapsTheMarkedGlyphAndTheOneItIsAt(t *testing.T) {
+	got, taken := shapedByMorx(t, morxOf(morxContext, contextTable()), nil, "")
+
+	assert.True(t, taken)
+	assert.Equal(t, []uint16{glyphOne, glyphOld, glyphOne, glyphF, glyphOne, glyphOld}, got, "f i 1 f f i")
+}
+
+func TestASpaceStandsApartFromAWordWhereTheMachineTakesItForTheEnd(t *testing.T) {
+	const space = 3
+	table, feat := madeMorx()
+	for name, c := range map[string]struct {
+		table data
+		ties  bool
+	}{
+		"both are nothing to it": {table: table},
+		"it is in the middle of something at a space": {
+			table: morxOf(morxContext, waitingTable()),
+			ties:  true,
+		},
+	} {
+		m := readMorx(c.table, feat, 100)
+		subtables, whole := m.plan(nil)
+		require.True(t, whole)
+
+		for _, s := range subtables {
+			s.read(m.glyphs)
+			assert.Equal(t, c.ties, s.ties(space), name)
+		}
+	}
+}
+
+// waitingTable is contextTable that stays after an f through what has no class.
+func waitingTable() data {
+	const header, after, outside = 20, 2, 1
+	table := append(data(nil), contextTable()...)
+	classTable := len(shorts(trimmedArray, glyphF, 2, classF, classI))
+	table[header+classTable+2*(after*classes+outside)+1] = 1
+
+	return table
+}
+
 func shapedByMorx(t *testing.T, table, feat data, features string) ([]uint16, bool) {
 	t.Helper()
 	f := &Font{plans: map[planKey]*Plan{}, morx: readMorx(table, feat, 100)}
 	require.NotNil(t, f.morx)
 
-	p := &Plan{font: f, masks: map[Tag]uint32{}}
-	p.takeMorx(ParseFeatures(features))
+	p := &Plan{font: f}
+	p.morx, p.apple = f.takesMorx(ParseFeatures(features))
 	for _, s := range p.morx {
 		s.read(f.morx.glyphs)
 		p.first.union(s.starts)
@@ -147,13 +225,13 @@ func TestMorxJoinsAndSwapsGlyphsByItsFeatures(t *testing.T) {
 }
 
 func TestAMorxThatTurnsOnAKindNotReadIsLeftOut(t *testing.T) {
-	const contextual = 1
-	table, feat := madeMorx(contextual)
+	const insertion = 5
+	table, feat := madeMorx(insertion)
 
 	_, taken := shapedByMorx(t, table, feat, "")
 	_, without := shapedByMorx(t, table, feat, "-liga")
 
-	assert.False(t, taken, "the contextual subtable is on")
+	assert.False(t, taken, "the insertion is on")
 	assert.True(t, without, "it is turned off")
 }
 
@@ -176,7 +254,14 @@ func TestAMorxPlanStartsWhereItsSubtablesDo(t *testing.T) {
 
 // TestADamagedMorxNeitherPanicsNorHangs shapes by tables cut short and with bytes changed.
 func TestADamagedMorxNeitherPanicsNorHangs(t *testing.T) {
-	whole, feat := madeMorx()
+	made, feat := madeMorx()
+	for name, whole := range map[string]data{"ligatures": made, "context": morxOf(morxContext, contextTable())} {
+		t.Run(name, func(t *testing.T) { shapeDamaged(t, whole, feat) })
+	}
+}
+
+func shapeDamaged(t *testing.T, whole, feat data) {
+	t.Helper()
 	r := rand.New(rand.NewPCG(1876, 1))
 	read := 0
 	for range 20_000 {
