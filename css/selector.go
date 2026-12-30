@@ -133,7 +133,7 @@ func takeLooks(s *selectors.Complex, cs []Component) []Component {
 func (ns *namespaces) parseComplex(cs []Component) (Selector, *SelectorError) {
 	var s selectors.Complex
 	cs = takeLooks(&s, cs)
-	cs, s.PartTail = partTailOf(cs)
+	cs, s.Tail = tailOf(cs)
 	cs, s.Parts = partStatesOf(cs)
 	cs, s.Inactive = windowInactive(cs)
 	s.Inactive = s.Inactive || s.Parts&selectors.PartWindowInactive != 0
@@ -541,16 +541,26 @@ func (ns *namespaces) pseudoClass(t Component) (selectors.PseudoClass, int, *Sel
 		return selectors.Pseudo(selectors.KindListBox), 2, nil
 	case "heading":
 		return selectors.Pseudo(selectors.KindHeading), 2, nil
-	case "autofill", "-webkit-autofill", "window-inactive":
-		// matching nothing: no field is filled in, and an element is never
-		// inactive, only its ::selection
-		return selectors.Pseudo(selectors.KindVisited), 2, nil
+	case "defined":
+		return selectors.Pseudo(selectors.KindDefined), 2, nil
 	case hostClass, hasSlottedClass:
 		// matching nothing: ui has no shadow trees, so no host and no slot
 		return selectors.Pseudo(selectors.KindShadow), 2, nil
 	}
+	if slices.Contains(neverClasses, name) {
+		return selectors.Never(name), 2, nil
+	}
 	return selectors.PseudoClass{}, 0, selErr(t, "the :%s pseudo-class is not supported", name)
 }
+
+// neverClasses are the pseudo-classes Chrome reads that nothing in ui is ever in: ui shows no
+// element full screen or in a picture of its own, plays no media, fills in no field, and has no
+// view transition. An element is never inactive, only its ::selection.
+//
+//nolint:gochecknoglobals // lookup table
+var neverClasses = strings.Fields("active-view-transition autofill -webkit-autofill buffering current fullscreen " +
+	"future interest-source interest-target muted past paused picture-in-picture playing seeking stalled " +
+	"target-after target-before target-current volume-locked window-inactive xr-overlay")
 
 // The pseudo-classes of custom states and shadow trees.
 const (
@@ -558,6 +568,13 @@ const (
 	hostClass        = "host"
 	hostContextClass = "host-context"
 	hasSlottedClass  = "has-slotted"
+)
+
+// The pseudo-classes given selectors, but for :has().
+const (
+	isClass    = "is"
+	whereClass = "where"
+	notClass   = "not"
 )
 
 // shadowPseudo reads :state(), :host(), :host-context() and
@@ -619,10 +636,10 @@ func (ns *namespaces) pseudoFunction(t Component) (selectors.PseudoClass, int, *
 		return p, 2, err
 	}
 	switch name {
-	case "is":
+	case isClass:
 		sels, err := ns.inside().forgiving(t)
 		return selectors.Holding(selectors.KindIs, sels), 2, err
-	case "where":
+	case whereClass:
 		sels, err := ns.inside().forgiving(t)
 		return selectors.Holding(selectors.KindWhere, sels), 2, err
 	case "has":
@@ -646,7 +663,7 @@ func (ns *namespaces) pseudoFunction(t Component) (selectors.PseudoClass, int, *
 		return selectors.OfLevels(levels), 2, nil
 	case stateClass, hostClass, hostContextClass, hasSlottedClass:
 		return ns.shadowPseudo(t, name)
-	case "not":
+	case notClass:
 	default:
 		return selectors.PseudoClass{}, 0, selErr(t, "the :%s() pseudo-class is not supported", name)
 	}

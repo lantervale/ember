@@ -17,9 +17,6 @@ const (
 	// PseudoUnmatched is read and matches nothing: Chrome styles a part
 	// with it that no ui element has.
 	PseudoUnmatched
-	// PseudoRefused drops its rule with a warning: ui has the thing, or
-	// an author would look for it, and can't style it this way.
-	PseudoRefused
 )
 
 // PseudoForm says how a pseudo-element is written.
@@ -41,8 +38,6 @@ type PseudoElement struct {
 	// every one; any other declaration is left out of its cascade, as in
 	// Chrome.
 	Takes []string
-	// Why is the warning of a refused one.
-	Why string
 }
 
 //nolint:gochecknoglobals,goconst // the properties each pseudo-element takes
@@ -104,10 +99,6 @@ var PseudoElements = map[string]PseudoElement{
 	"placeholder":  {Takes: placeholderProps},
 	"selection":    {Takes: selectionProps},
 	"backdrop":     {},
-	"file-selector-button": {Status: PseudoRefused,
-		Why: "::file-selector-button is not supported: ui has no file input"},
-	"details-content": {Status: PseudoRefused,
-		Why: "::details-content is not supported: a details' content has no box of its own in ui"},
 
 	// A scroll container's bars, as Chrome draws them once its
 	// ::-webkit-scrollbar is styled (decision 0158).
@@ -154,6 +145,8 @@ var PseudoElements = map[string]PseudoElement{
 	"picker":                         {Status: PseudoUnmatched, Form: FormFunction},
 	"picker-icon":                    {Status: PseudoUnmatched},
 	"column":                         {Status: PseudoUnmatched},
+	"file-selector-button":           {Status: PseudoUnmatched},
+	"details-content":                {Status: PseudoUnmatched},
 	"permission-icon":                {Status: PseudoUnmatched},
 }
 

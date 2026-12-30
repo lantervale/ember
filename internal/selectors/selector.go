@@ -55,9 +55,9 @@ type Selector struct {
 	pseudoElement string
 	// pseudoArgs is what a functional pseudo-element was given, as written.
 	pseudoArgs string
-	// partTail is what follows a ::part(), as written: the pseudo-classes
-	// and the pseudo-element a part may have.
-	partTail string
+	// tail is what follows a ::part() or another that something may follow, as written: the
+	// pseudo-classes and the pseudo-element it may have.
+	tail string
 	// inactive is a ::selection's :window-inactive: it matches only while
 	// the Document's window is not the active one.
 	inactive bool
@@ -82,8 +82,8 @@ type Complex struct {
 	// PseudoElement is named without its colons, and PseudoArguments is what a
 	// functional one was given, as written.
 	PseudoElement, PseudoArguments string
-	// PartTail is what follows a ::part(), as written.
-	PartTail string
+	// Tail is what follows a ::part() or another that something may follow, as written.
+	Tail string
 	// Parts are the states a scrollbar's part is asked to be in.
 	Parts PartState
 	// Inactive is a ::selection's :window-inactive.
@@ -100,7 +100,7 @@ func NewSelector(c Complex) Selector {
 		combinators:   c.Combinators,
 		pseudoElement: c.PseudoElement,
 		pseudoArgs:    c.PseudoArguments,
-		partTail:      c.PartTail,
+		tail:          c.Tail,
 		inactive:      c.Inactive,
 		part:          c.Parts,
 		native:        c.Native,

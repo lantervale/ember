@@ -61,17 +61,13 @@ func TestPseudoElementSelectors(t *testing.T) {
 	}
 }
 
-func TestEveryPseudoElementOfTheTableParsesOrSaysWhy(t *testing.T) {
+func TestEveryPseudoElementOfTheTableParses(t *testing.T) {
 	for name, pe := range properties.PseudoElements {
 		src := "div::" + name
 		if pe.Form == properties.FormFunction {
 			src += "(x)"
 		}
-		_, err := ParseSelectors(src)
-		switch {
-		case pe.Status == properties.PseudoRefused && (err == nil || err.Error() != "1:6: "+pe.Why):
-			t.Errorf("%s: %v, want its reason", src, err)
-		case pe.Status != properties.PseudoRefused && err != nil:
+		if _, err := ParseSelectors(src); err != nil {
 			t.Errorf("%s: %v", src, err)
 		}
 	}

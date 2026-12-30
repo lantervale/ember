@@ -32,43 +32,128 @@ func partStatesOf(cs []Component) ([]Component, selectors.PartState) {
 	return cs[:n], want
 }
 
-// partElements are the pseudo-elements a ::part() may have.
-//
-//nolint:gochecknoglobals // lookup table
-var partElements = strings.Fields("before after placeholder first-line first-letter file-selector-button marker " +
-	"selection backdrop highlight spelling-error grammar-error target-text search-text")
+// The pseudo-elements that something may follow, all of which match nothing: pseudo-classes,
+// then for a part and a details' content another pseudo-element.
+const (
+	partElement    = "part"
+	fileButton     = "file-selector-button"
+	detailsContent = "details-content"
+)
 
-// partTailOf is cs without what follows its ::part(), and that as
-// written: the pseudo-classes a part may have, those of user action and
-// state but none that reads the tree, then one pseudo-element it may
-// have. cs is as it is, and "", when it holds no ::part() or anything
-// else follows it, which parseComplex refuses.
-func partTailOf(cs []Component) ([]Component, string) {
-	at := slices.IndexFunc(cs, func(c Component) bool { return c.Kind == Function && strings.EqualFold(c.Text, "part") })
-	if at < 2 || cs[at-1].Kind != Colon || cs[at-2].Kind != Colon || at == len(cs)-1 {
-		return cs, ""
-	}
-	tail := cs[at+1:]
-	i := 0
-	for i < len(tail) {
-		if i+1 >= len(tail) || tail[i].Kind != Colon {
+// tailOf is cs without what follows its ::part(), ::file-selector-button or ::details-content,
+// and that as CSSOM writes it. cs is as it is, and "", when it holds none of them, or when
+// something follows that may not, which parseComplex refuses.
+func tailOf(cs []Component) ([]Component, string) {
+	for i := 2; i < len(cs)-1; i++ {
+		name, tailed := tailedElement(cs[i])
+		if !tailed || cs[i-1].Kind != Colon || cs[i-2].Kind != Colon {
+			continue
+		}
+		tail := cs[i+1:]
+		if !mayFollow(name, tail) {
 			return cs, ""
 		}
-		if tail[i+1].Kind == Colon {
-			last := i+3 == len(tail)
-			named := strings.EqualFold(tail[i+2].Text, "highlight")
-			element := tail[i+2].Kind == Ident && !named || tail[i+2].Kind == Function && named
-			if !last || !element || !slices.Contains(partElements, asciiLower(tail[i+2].Text)) {
-				return cs, ""
+
+		return cs[:i+1], tailText(tail)
+	}
+
+	return cs, ""
+}
+
+// tailText is tail as CSSOM writes it, the names in lower case.
+func tailText(tail []Component) string {
+	written := slices.Clone(tail)
+	for i := range written {
+		written[i].Text = asciiLower(written[i].Text)
+	}
+
+	return selectorText(written)
+}
+
+// tailedElement is the name of the pseudo-element t names, and whether something may follow it.
+func tailedElement(t Component) (string, bool) {
+	name := asciiLower(t.Text)
+	if name == partElement {
+		return name, t.Kind == Function
+	}
+
+	return name, t.Kind == Ident && (name == fileButton || name == detailsContent)
+}
+
+// mayFollow reports whether tail may stand after the pseudo-element name: the pseudo-classes it
+// takes, then one pseudo-element, with what may follow that.
+func mayFollow(name string, tail []Component) bool {
+	for len(tail) > 0 {
+		if len(tail) < 2 || tail[0].Kind != Colon {
+			return false
+		}
+		if tail[1].Kind == Colon {
+			return name != fileButton && elementMayFollow(tail)
+		}
+		if !classMayFollow(name, tail[1]) {
+			return false
+		}
+		tail = tail[2:]
+	}
+
+	return true
+}
+
+// elementMayFollow reports whether tail, two colons and a name first, is a pseudo-element that a
+// part or a details' content may have, and what may follow that.
+func elementMayFollow(tail []Component) bool {
+	if len(tail) < 3 {
+		return false
+	}
+	name, tailed := tailedElement(tail[2])
+	if name == partElement || name == "slotted" {
+		return false
+	}
+	if tailed {
+		return mayFollow(name, tail[3:])
+	}
+
+	_, taken, err := pseudoElementAt(tail)
+
+	return err == nil && taken == len(tail)
+}
+
+// classMayFollow reports whether the pseudo-element name may have the pseudo-class t names: none
+// that reads the tree, and for a file field's button those of what the user does alone. A :not()
+// may hold only such, and what is wrong in an :is() or a :where() is forgiven.
+func classMayFollow(name string, t Component) bool {
+	if t.Kind == Function {
+		switch asciiLower(t.Text) {
+		case notClass:
+			return holdsOnlyClasses(name, t.Args)
+		case isClass, whereClass:
+			return partClass(t)
+		}
+	}
+	if name == fileButton {
+		return t.Kind == Ident && isWord(t, "hover", "active", "focus", "focus-visible", "focus-within")
+	}
+
+	return partClass(t)
+}
+
+// holdsOnlyClasses reports whether args are selectors made of pseudo-classes that the
+// pseudo-element name may have.
+func holdsOnlyClasses(name string, args []Component) bool {
+	for _, one := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
+		one = trim(one)
+		if len(one) == 0 {
+			return false
+		}
+		for len(one) > 0 {
+			if len(one) < 2 || one[0].Kind != Colon || one[1].Kind == Colon || !classMayFollow(name, one[1]) {
+				return false
 			}
-			break
+			one = one[2:]
 		}
-		if !partClass(tail[i+1]) {
-			return cs, ""
-		}
-		i += 2
 	}
-	return cs[:at+1], selectorText(tail)
+
+	return true
 }
 
 // partClass reports whether a ::part() may have the pseudo-class t names:
@@ -85,10 +170,10 @@ func partClass(t Component) bool {
 		return false
 	}
 
-	// A part has no host and no slot of its own: Chrome refuses them.
-	ofShadowTrees := p.Kind() == selectors.KindShadow
+	// A part has no host and no slot of its own, is no heading and no caption: Chrome refuses them.
+	refused := p.Kind() == selectors.KindShadow || p.Kind() == selectors.KindHeading || isWord(t, "current")
 
-	return !p.ReadsTree() && !ofShadowTrees
+	return !p.ReadsTree() && !refused
 }
 
 // nativeOf is cs without its :-ember-native, and whether it had one.
@@ -156,8 +241,6 @@ func pseudoElementAt(cs []Component) (string, int, *SelectorError) {
 		return "", 0, selErr(last, "the vendor-prefixed pseudo-element ::%s is not supported", name)
 	case !known:
 		return "", 0, selErr(last, "unknown pseudo-element ::%s", name)
-	case pe.Status == properties.PseudoRefused:
-		return "", 0, selErr(last, "%s", pe.Why)
 	case last.Kind == Function && pe.Form == properties.FormName:
 		return "", 0, selErr(last, "::%s takes no ( )", name)
 	case last.Kind == Ident && pe.Form == properties.FormFunction:

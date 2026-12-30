@@ -40,7 +40,7 @@ func Ending(s Selector) string {
 		if s.pseudoArgs != "" {
 			b.WriteString("(" + s.pseudoArgs + ")")
 		}
-		b.WriteString(s.partTail)
+		b.WriteString(s.tail)
 	}
 	if s.inactive {
 		b.WriteString(":window-inactive")
@@ -128,6 +128,8 @@ func (p *PseudoClass) text() string {
 		return ":dir(" + Identifier(p.dir) + ")"
 	case KindHeading:
 		return ":heading" + levelsText(p.levels)
+	case KindNever:
+		return ":" + p.name
 	case KindScope:
 		if !p.named {
 			return ""
@@ -174,7 +176,7 @@ func stateName(state dom.State) string {
 }
 
 // pseudoNames are the names of the pseudo-classes that have one alone: a
-// KindVisited or a KindShadow read under another name is written by the first.
+// KindShadow read under another name is written by the first.
 //
 //nolint:gochecknoglobals,exhaustive // lookup table; the others are not a name alone
 var pseudoNames = map[PseudoKind]string{
@@ -204,6 +206,7 @@ var pseudoNames = map[PseudoKind]string{
 	KindRequired:      "required",
 	KindOptional:      "optional",
 	KindListBox:       ListBoxClass,
+	KindDefined:       "defined",
 }
 
 // Identifier writes text as an identifier, escaping what would read as

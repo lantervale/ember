@@ -26,11 +26,3 @@ func TestAShorthandIsTakenWithOneOfItsLonghands(t *testing.T) {
 	assert.True(t, properties.TakesDeclared("first-letter", "margin"))
 	assert.False(t, properties.TakesDeclared("placeholder", "margin"))
 }
-
-func TestARefusedPseudoElementSaysWhy(t *testing.T) {
-	t.Parallel()
-
-	for name, pe := range properties.PseudoElements {
-		assert.Equal(t, pe.Status == properties.PseudoRefused, pe.Why != "", name)
-	}
-}

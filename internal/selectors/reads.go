@@ -68,7 +68,7 @@ func (p *PseudoClass) StatesRead() dom.State {
 		KindShadow, KindIs,
 		KindWhere, KindOnlyChild, KindNthLastChild, KindFirstOfType, KindLastOfType, KindOnlyOfType,
 		KindNthOfType, KindNthLastOfType, KindHas, KindScope, KindLang, KindRequired, KindOptional,
-		KindDir, KindListBox, KindHeading:
+		KindDir, KindListBox, KindHeading, KindNever, KindDefined:
 	}
 	return 0
 }
@@ -250,7 +250,7 @@ func (p *PseudoClass) place() Places {
 		return PlaceBefore
 	case KindState, KindRoot, KindNot, KindLink, KindVisited, KindShadow, KindIs, KindWhere,
 		KindEnabled, KindReadOnly, KindReadWrite, KindIndeterminate, KindHas, KindScope, KindLang,
-		KindRequired, KindOptional, KindDir, KindListBox, KindHeading:
+		KindRequired, KindOptional, KindDir, KindListBox, KindHeading, KindNever, KindDefined:
 	}
 	return 0
 }
@@ -332,7 +332,8 @@ func (p *PseudoClass) AttributesRead() []string {
 		return []string{HeadingOffsetChanged, HeadingResetChanged}
 	case KindState, KindFirstChild, KindLastChild, KindRoot, KindNot, KindNthChild, KindShadow,
 		KindVisited, KindIs, KindWhere, KindEnabled, KindOnlyChild, KindNthLastChild, KindFirstOfType,
-		KindLastOfType, KindOnlyOfType, KindNthOfType, KindNthLastOfType, KindHas, KindScope:
+		KindLastOfType, KindOnlyOfType, KindNthOfType, KindNthLastOfType, KindHas, KindScope,
+		KindNever, KindDefined:
 	}
 	return nil
 }
