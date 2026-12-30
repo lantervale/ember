@@ -209,7 +209,6 @@ func (d *Device) readBy(t *Texture, poll func() bool) (*image.RGBA, error) {
 		timeout: readTimeout(),
 		now:     time.Now,
 		pause:   func() { time.Sleep(readPollPause) },
-		push:    func(left time.Duration) bool { return within(left, d.Poll) },
 	}
 	if err := wait.await(); err != nil {
 		return nil, err

@@ -50,68 +50,26 @@ type readWait struct {
 	timeout time.Duration
 	now     func() time.Time
 	pause   func()
-	// push, where it is set, waits for the device in the library, for a callback that no poll
-	// brings though the queue is said to be empty: under WARP it is said so, and the library
-	// still waits for longer than ten seconds (#1337). It may take what is left of the wait, and
-	// reports whether the library came back.
-	push func(left time.Duration) bool
 }
 
 func (w readWait) await() error {
 	start := w.now()
-	pushed, back := false, false
 	for {
 		queueEmpty := w.poll()
 		if w.done() {
 			return nil
 		}
-		spent := w.now().Sub(start)
-		if w.timeout > 0 && spent >= w.timeout {
-			return w.gaveNoAnswer(queueEmpty, pushed, back)
-		}
-		if queueEmpty && !pushed && w.push != nil {
-			pushed = true
-			back = w.push(w.timeout - spent)
-
-			continue
+		if w.timeout > 0 && w.now().Sub(start) >= w.timeout {
+			return w.gaveNoAnswer(queueEmpty)
 		}
 		w.pause()
 	}
 }
 
-// within runs work on a goroutine of its own and waits for it, for as long as limit (0: without
-// end): the library's own wait has none, and stood once for half an hour. It reports whether
-// work ended.
-func within(limit time.Duration, work func()) bool {
-	finished := make(chan struct{})
-	go func() {
-		defer close(finished)
-		work()
-	}()
-
-	if limit <= 0 {
-		<-finished
-
-		return true
-	}
-	select {
-	case <-finished:
-		return true
-	case <-time.After(limit):
-		return false
-	}
-}
-
-func (w readWait) gaveNoAnswer(queueEmpty, pushed, back bool) error {
+func (w readWait) gaveNoAnswer(queueEmpty bool) error {
 	queue := "the queue still had work"
 	if queueEmpty {
 		queue = "the queue was empty"
-	}
-	switch {
-	case pushed && back:
-		queue += ", the library's own wait came back without it"
-	case pushed:
-		queue += ", the library's own wait did not come back"
 	}
 	reported := w.said()
 	if reported == "" {
