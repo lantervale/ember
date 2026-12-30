@@ -85,6 +85,8 @@ type animation struct {
 	// Seek moves and which tells of nothing, and off one with no effect.
 	effect        ease.Func
 	scripted, off bool
+	// atEnd is set for one of a shape, which stands where it ends (standAtEnd).
+	atEnd bool
 }
 
 type phase int8
@@ -138,6 +140,19 @@ func (c composite) replaces() bool {
 	return c[0] == end(computed.ComposeReplace) && c[1] == end(computed.ComposeReplace)
 }
 
+// share is how much of what is under the two c leaves at t.
+func (c composite) share(t float32) float32 {
+	of := func(e end) float32 {
+		if e == end(computed.ComposeReplace) {
+			return 0
+		}
+
+		return 1
+	}
+
+	return lerpf(of(c[0]), of(c[1]), t)
+}
+
 // composed writes into dst the longhand's value at t between a's and
 // b's, each combined as c says with under's, or with dst's own where that is nil.
 func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c composite) {
@@ -147,6 +162,9 @@ func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c 
 	}
 	if under == nil {
 		under = dst.Clone()
+	}
+	if p.anim.layer != nil && p.anim.layer(dst, under, a, b, t, c) {
+		return
 	}
 	ends := [2]*computed.Computed{a, b}
 	var sums [2]*computed.Computed
@@ -236,6 +254,11 @@ type override struct {
 	// yields is set for what an animation gives a custom property, which an
 	// !important declaration of it wins over.
 	yields bool
+	// refused is set for a custom property that stands at a value it refused.
+	refused bool
+	// flips is set for what an animation gives a custom property that does not move between
+	// its keyframes.
+	flips bool
 	// does is what it has the element do besides, as will-change, instead of a longhand (holds).
 	does computed.WillChangeEffects
 }
@@ -346,6 +369,7 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	}
 	var next []*animation
 	old := a.list
+	still := dom.IsShape(n)
 	for _, spec := range list {
 		frames := t.keyframes(spec.Name)
 		if frames == nil {
@@ -359,6 +383,9 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 			an, old[i] = old[i], nil
 		}
 		an.Animation, an.frames = spec, frames
+		if still && !an.Paused {
+			an.standAtEnd()
+		}
 		next = append(next, an)
 	}
 	t.cancel(n, old)
@@ -745,8 +772,8 @@ func (e customEnd) on(under customEnd, how computed.Composite) customEnd {
 
 // customOverride is the value of the custom property name e of the way
 // from one end to the other: interpolated as its registration's type,
-// flipping halfway otherwise.
-func (t *Transitions) customOverride(name string, from, to customEnd, e float32) override {
+// flipping halfway otherwise, false then.
+func (t *Transitions) customOverride(name string, from, to customEnd, e float32) (override, bool) {
 	nearer := from
 	if e >= 0.5 {
 		nearer = to
@@ -756,13 +783,16 @@ func (t *Transitions) customOverride(name string, from, to customEnd, e float32)
 		custom:  name,
 		value:   nearer.Value,
 		unset:   !nearer.set,
+		refused: nearer.Refused,
 		tainted: from.tainted || to.tainted,
 	}
-	if from.set && to.set {
-		given.value, _ = t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	if !from.set || !to.set {
+		return given, false
 	}
+	value, moves := t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	given.value = value
 
-	return given
+	return given, moves
 }
 
 // stack puts v, a value of an animation later in the list than those of
@@ -801,10 +831,25 @@ func (an *animation) activeDuration() float64 {
 	return float64(an.Duration) * float64(an.Iterations)
 }
 
+func (an *animation) endless() bool { return math.IsInf(an.activeDuration(), 1) }
+
+// standAtEnd has an stand where it ends, an endless one where its first round does: a picture of
+// shapes does not move.
+func (an *animation) standAtEnd() {
+	an.atEnd = true
+	if !an.endless() {
+		an.elapsed = an.Delay + float32(an.activeDuration())
+	}
+}
+
 // phaseNow is an's phase at its time now, from its delay.
 func (an *animation) phaseNow() phase {
 	local := float64(an.elapsed - an.Delay)
 	switch {
+	case an.atEnd && an.endless():
+		return active
+	case an.atEnd:
+		return after
 	case local < 0:
 		return before
 	case local >= an.activeDuration():
@@ -834,10 +879,13 @@ func (an *animation) progress() (float32, bool) {
 		overall = float64(an.Iterations)
 	case active:
 		overall = local / float64(an.Duration)
+		if an.atEnd {
+			overall = 1
+		}
 	case idle:
 	}
 	iteration, simple := math.Floor(overall), overall-math.Floor(overall)
-	if simple == 0 && overall != 0 && an.phaseNow() == after {
+	if simple == 0 && overall != 0 && (an.atEnd || an.phaseNow() == after) {
 		simple, iteration = 1, iteration-1
 	}
 	odd := math.Mod(iteration, 2) == 1
@@ -892,7 +940,7 @@ func (an *animation) advance(n *dom.Node, events []AnimationEvent) []AnimationEv
 // running reports whether an still moves: before its end and not
 // paused.
 func (an *animation) running() bool {
-	return !an.Paused && an.phaseNow() != after
+	return !an.Paused && !an.atEnd && an.phaseNow() != after
 }
 
 // restyle flags n DirtyStyle, and its ancestors DirtyDescendant; a
