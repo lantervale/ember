@@ -288,7 +288,10 @@ func TestChromeSupportsWhatUISupportsWhereBothKnowIt(t *testing.T) {
 		"not (display: grid)", "not (foo: bar)", "(display: flex) and (foo: bar)", "(display: flex) or (foo: bar)",
 		"not ((foo: bar) or (display: flex))", "(display: grid) and (not (display: inline-grid))",
 		"selector(a > b)", "selector(::-moz-x)", "selector(::-webkit-foo)", "(display: flex) and (foo)",
-		"(position: -webkit-sticky)", "(-webkit-touch-callout: none)", "(display: -ms-grid)", "unknown(x)"}
+		"(position: -webkit-sticky)", "(-webkit-touch-callout: none)", "(display: -ms-grid)", "unknown(x)",
+		"selector(a, b)", "selector(a,)", "selector(, a)", "selector()", "selector(:is(a, b))", "selector(:not(a, b) c)",
+		"selector(:nth-child(2 of a, b))", `selector([title=","])`, "selector(a, ::-moz-x)", "not selector(a, b)",
+		"selector(a, b) or (color: red)", "selector(&)", "selector(&, a)", "selector(> a)", "selector( a )"}
 	list, _ := json.Marshal(conds)
 	var got []bool
 	ask(t, geom.V2(800, 600), `return `+string(list)+`.map(c => CSS.supports(c));`, &got)
