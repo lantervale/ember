@@ -29,6 +29,12 @@ func New(pixels *image.RGBA, draw func() (*image.RGBA, error)) *Image {
 	return &Image{size: pixels.Rect, draw: draw, pixels: pixels}
 }
 
+// Later is a picture of size, from 0, 0, that nobody has drawn yet: draw does as it is first asked for, on
+// the GPU as soon as it is in view.
+func Later(size image.Point, draw func() (*image.RGBA, error)) *Image {
+	return &Image{size: image.Rectangle{Max: size}, draw: draw}
+}
+
 // RGBA are the pixels of m, drawn again when they were let go of. Where that fails they are clear.
 func (m *Image) RGBA() *image.RGBA {
 	m.mu.Lock()

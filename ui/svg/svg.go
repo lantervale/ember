@@ -126,6 +126,14 @@ func (p picture) Rasterise(w, h int, scale float64) (*image.RGBA, error) {
 	return p.RasteriseScaled(w, h, scale)
 }
 
+// RasterisePart draws part of the picture as Rasterise would w×h pixels large, however large that is.
+func (p picture) RasterisePart(w, h int, scale float64, part image.Rectangle) (*image.RGBA, error) {
+	img := image.NewRGBA(image.Rect(0, 0, part.Dx(), part.Dy()))
+	p.DrawScaled(img, image.Rect(0, 0, w, h).Sub(part.Min), scale)
+
+	return img, nil
+}
+
 // PlaceAt is the place, among the elements of the file, of the one a pointer finds at at in the
 // picture shown size points large.
 func (p picture) PlaceAt(at, size geom.Vec2) (int, bool) {

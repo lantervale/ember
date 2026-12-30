@@ -49,6 +49,23 @@ func TestAPictureIsDrawnAgainOnceItsPixelsAreLetGoOf(t *testing.T) {
 	runtime.KeepAlive(pixels)
 }
 
+func TestAPictureForLaterIsDrawnAsItIsAskedFor(t *testing.T) {
+	red := color.RGBA{R: 255, A: 255}
+	times := 0
+	m := redrawn.Later(image.Pt(4, 3), func() (*image.RGBA, error) {
+		times++
+
+		return filled(red), nil
+	})
+
+	assert.Equal(t, image.Rect(0, 0, 4, 3), m.Bounds())
+	assert.Zero(t, m.Held())
+	assert.Zero(t, times)
+
+	assert.Equal(t, filled(red), m.RGBA())
+	assert.Equal(t, 1, times)
+}
+
 func TestAPictureThatCannotBeDrawnAgainIsClear(t *testing.T) {
 	m := redrawn.New(filled(color.RGBA{R: 255, A: 255}), func() (*image.RGBA, error) { return nil, errors.New("gone") })
 

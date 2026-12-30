@@ -23,8 +23,8 @@ import (
 // shapesFile is a picture in the tests' own vector format: "SHAPES",
 // then w=, h= and r= for what it asks for, no= for what it doesn't draw,
 // most= for the longest side it draws, gated for one whose drawing waits
-// to be let go, blank for one that can't be drawn; anything else can't be
-// read.
+// to be let go, blank for one that can't be drawn, parts for one that is
+// drawn in tiles too; anything else can't be read.
 func shapesFile(fields string) []byte { return []byte("SHAPES " + fields) }
 
 // shapesPicture is a parsed shapesFile that notes the sizes it was drawn
@@ -62,6 +62,13 @@ func (p *shapesPicture) Rasterise(w, h int, scale float64) (*image.RGBA, error) 
 	return image.NewRGBA(image.Rect(0, 0, w, h)), nil
 }
 
+// partedPicture is a shapesPicture that is drawn in tiles too, noted by their sizes.
+type partedPicture struct{ *shapesPicture }
+
+func (p partedPicture) RasterisePart(_, _ int, scale float64, part image.Rectangle) (*image.RGBA, error) {
+	return p.Rasterise(part.Dx(), part.Dy(), scale)
+}
+
 func (p *shapesPicture) sizes() [][2]int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -89,7 +96,7 @@ func init() {
 			return strings.HasSuffix(name, ".shapes") || strings.HasPrefix(string(data), "SHAPES")
 		},
 		func(data []byte) (VectorImage, error) {
-			p := &shapesPicture{}
+			p, parts := &shapesPicture{}, false
 			for _, f := range strings.Fields(strings.TrimPrefix(string(data), "SHAPES")) {
 				k, v, _ := strings.Cut(f, "=")
 				switch k {
@@ -105,6 +112,8 @@ func init() {
 					p.no = strings.Split(v, ",")
 				case "blank":
 					p.blank = true
+				case "parts":
+					parts = true
 				case "gated":
 					p.gate = make(chan struct{})
 				default:
@@ -114,6 +123,9 @@ func init() {
 			shapesMu.Lock()
 			defer shapesMu.Unlock()
 			shapesRead[string(data)] = p
+			if parts {
+				return partedPicture{p}, nil
+			}
 			return p, nil
 		})
 }
@@ -279,12 +291,12 @@ func TestAVectorPictureKeepsAFewSizesAndStretchesTheNearestPastThem(t *testing.T
 
 func TestAVectorPicturePastTheLargestTextureIsDrawnSmallerAndStretched(t *testing.T) {
 	at := vectorFit(40000, 100, 2)
-	assert.Equal(t, drawnAt{vectorSide, 20, 2 * vectorSide / 40000.0}, at,
+	assert.Equal(t, drawnAt{w: vectorSide, h: 20, scale: 2 * vectorSide / 40000.0}, at,
 		"the longest side a texture takes, its shape kept, its scale as much smaller")
 	at = vectorFit(8000, 8000, 1)
 	assert.LessOrEqual(t, at.w*at.h, vectorPixels)
 	assert.Equal(t, at.w, at.h)
-	assert.Equal(t, drawnAt{1, 5, 1}, vectorFit(0, 5, 0), "never under a pixel")
+	assert.Equal(t, drawnAt{w: 1, h: 5, scale: 1}, vectorFit(0, 5, 0), "never under a pixel")
 
 	small := shapesFile("w=10 h=10 r=1 most=64")
 	d := shapesDoc("", map[string][]byte{"small.shapes": small})

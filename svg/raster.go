@@ -35,9 +35,21 @@ func (p *Picture) RasteriseScaled(w, h int, scale float64) (*image.RGBA, error) 
 // fits it into its image, and nothing outside r.
 func (p *Picture) Draw(dst *image.RGBA, r image.Rectangle) { p.draw(dst, r, 1) }
 
+// DrawScaled is Draw for a screen of scale pixels a CSS pixel, as RasteriseScaled is Rasterise. Where r
+// reaches past dst, dst has the part of the picture that lies in it, as it is in the whole.
+func (p *Picture) DrawScaled(dst *image.RGBA, r image.Rectangle, scale float64) {
+	if !(scale > 0) || math.IsInf(scale, 0) {
+		scale = 1
+	}
+	p.draw(dst, r, scale)
+}
+
+// maxFitted is the longest side of what a picture is fitted into, of which dst has a part.
+const maxFitted = 1 << 24
+
 func (p *Picture) draw(dst *image.RGBA, r image.Rectangle, unit float64) {
 	clip := r.Intersect(dst.Bounds())
-	if clip.Empty() || r.Dx() > MaxSide || r.Dy() > MaxSide {
+	if clip.Empty() || clip.Dx() > MaxSide || clip.Dy() > MaxSide || r.Dx() > maxFitted || r.Dy() > maxFitted {
 		return
 	}
 	if p.hasWidth && p.width == 0 || p.hasHeight && p.height == 0 {

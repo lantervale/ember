@@ -108,10 +108,19 @@ const (
 )
 
 // drawnAt is a size a vector picture is drawn at: pixels, and how many
-// of them a CSS pixel takes.
+// of them a CSS pixel takes. part, when set, is the tile of it.
 type drawnAt struct {
 	w, h  int
 	scale float32
+	part  image.Rectangle
+}
+
+// from is how far at is from another size, by how much it would be stretched.
+func (at drawnAt) from(size drawnAt) float64 {
+	across := math.Log(float64(size.w) / float64(at.w))
+	down := math.Log(float64(size.h) / float64(at.h))
+
+	return math.Abs(across) + math.Abs(down)
 }
 
 // raster is a vector picture drawn at one size, and the paint it was
@@ -130,6 +139,8 @@ type vector struct {
 	// async draws off the frame, as a picture that was fetched was read.
 	async   bool
 	rasters []*raster
+	// tiles are its parts where it is larger than the window.
+	tiles   map[drawnAt]*vectorTile
 	drawing map[drawnAt]bool
 	failed  bool
 	// asked are the sizes the last two paints asked for, each with the
@@ -171,7 +182,7 @@ func vectorFit(w, h int, scale float32) drawnAt {
 	if k < 1 {
 		w, h, scale = max(int(float64(w)*k), 1), max(int(float64(h)*k), 1), scale*float32(k)
 	}
-	return drawnAt{w, h, scale}
+	return drawnAt{w: w, h: h, scale: scale}
 }
 
 // Texture is the picture drawn w×h pixels large for a screen of scale
@@ -186,6 +197,32 @@ func (v *vector) Texture(w, h int, scale float32) *twod.Texture {
 		return nil
 	}
 	size, now := vectorFit(w, h, scale), v.d.painted
+	settled := v.settled(size)
+	for _, r := range v.rasters {
+		if r.drawnAt == size {
+			r.used = now
+			return r.tex
+		}
+	}
+	switch {
+	case !settled && len(v.rasters) > 0:
+		v.d.unsettled = true
+	case v.drawing[size] || !v.room(size):
+	case v.async:
+		v.drawOffTheFrame(size)
+	default:
+		img, err := v.rasterise(size)
+		if r := v.land(size, img, err); r != nil {
+			return r.tex
+		}
+	}
+	return v.nearest(size)
+}
+
+// settled notes that the current paint asks for size, and reports whether the picture may be drawn at it:
+// the last paint asked for it too, or did not show the picture.
+func (v *vector) settled(size drawnAt) bool {
+	now := v.d.painted
 	if v.shown != now {
 		v.before, v.shown = v.shown, now
 	}
@@ -203,35 +240,26 @@ func (v *vector) Texture(w, h int, scale float32) *twod.Texture {
 		v.asked = map[drawnAt]asks{}
 	}
 	v.asked[size] = a
-	for _, r := range v.rasters {
-		if r.drawnAt == size {
-			r.used = now
-			return r.tex
-		}
-	}
 	showing := v.before > 0 && v.before+1 == now
-	settled := a.first < now || !showing || len(v.rasters) == 0
-	switch {
-	case !settled:
-		v.d.unsettled = true
-	case v.drawing[size] || !v.room(size):
-	case v.async:
-		v.drawOffTheFrame(size)
-	default:
-		img, err := v.rasterise(size)
-		if r := v.land(size, img, err); r != nil {
-			return r.tex
-		}
-	}
-	return v.nearest(size)
+
+	return a.first < now || !showing
 }
 
 func (v *vector) rasterise(at drawnAt) (*image.RGBA, error) {
-	img, err := v.pic.Rasterise(at.w, at.h, float64(at.scale))
+	img, err := v.draw(at)
 	if err == nil && (img == nil || img.Rect.Empty()) {
 		err = fmt.Errorf("nothing drawn at %d×%d", at.w, at.h)
 	}
 	return img, err
+}
+
+// draw has the picture's format draw it at a size, or the tile of it.
+func (v *vector) draw(at drawnAt) (*image.RGBA, error) {
+	if parts, can := v.pic.(partDrawer); can && !at.part.Empty() {
+		return parts.RasterisePart(at.w, at.h, float64(at.scale), at.part)
+	}
+
+	return v.pic.Rasterise(at.w, at.h, float64(at.scale))
 }
 
 // drawOffTheFrame draws the picture at a size in one of the fetches'
@@ -273,15 +301,18 @@ type drawnVector struct {
 func (v *vector) land(at drawnAt, img *image.RGBA, err error) *raster {
 	delete(v.drawing, at)
 	if err != nil {
-		v.failed, v.rasters = true, nil
+		v.failed, v.rasters, v.tiles = true, nil, nil
 		v.d.warn(imageError(v.url, err))
+		return nil
+	}
+	again := func() (*image.RGBA, error) { return v.rasterise(at) }
+	if !at.part.Empty() {
+		v.keepTile(at, redrawn.New(img, again))
 		return nil
 	}
 	if !v.room(at) {
 		return nil
 	}
-	pic := v.pic
-	again := func() (*image.RGBA, error) { return pic.Rasterise(at.w, at.h, float64(at.scale)) }
 	tex := twod.NewTexture(redrawn.New(img, again), twod.Encoded())
 	r := &raster{drawnAt: at, tex: tex, used: v.d.painted}
 	v.rasters = append(v.rasters, r)
@@ -317,8 +348,7 @@ func (v *vector) nearest(at drawnAt) *twod.Texture {
 	var best *raster
 	far := math.Inf(1)
 	for _, r := range v.rasters {
-		d := math.Abs(math.Log(float64(r.w)/float64(at.w))) + math.Abs(math.Log(float64(r.h)/float64(at.h)))
-		if d < far {
+		if d := at.from(r.drawnAt); d < far {
 			best, far = r, d
 		}
 	}

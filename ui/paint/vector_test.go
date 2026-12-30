@@ -20,6 +20,8 @@ type icon struct {
 	asks   box.Intrinsic
 	drawn  [][2]int
 	scales []float32
+	tiled  bool
+	tiles  []image.Rectangle
 	none   bool
 }
 
@@ -32,6 +34,16 @@ func (i *icon) Texture(w, h int, scale float32) *twod.Texture {
 		return nil
 	}
 	return twod.NewTexture(image.NewRGBA(image.Rect(0, 0, w, h)))
+}
+
+func (i *icon) TileSize(w, h int, scale float32) (int, int, float32, bool) {
+	return w, h, scale, i.tiled
+}
+
+func (i *icon) Tile(_, _ int, _ float32, part image.Rectangle) *twod.Texture {
+	i.tiles = append(i.tiles, part)
+
+	return twod.NewTexture(image.NewRGBA(image.Rectangle{Max: part.Size()}))
 }
 
 // shapesOf paints b once, i its picture of shapes: not also the two times

@@ -806,7 +806,10 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 	}
 	first = p.snapped(first, area, rep)
 	alone := rep == computed.NoRepeat
+	inTiles := false
 	switch {
+	case vec != nil && alone && !shape && p.large(first):
+		inTiles = true
 	case vec != nil:
 		if tex = p.drawn(vec, geom.V2(first.W, first.H)); tex == nil {
 			return
@@ -820,6 +823,14 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 		p.s.PushClipRounded(view, radius)
 	}
 	defer p.s.PopClip()
+	if inTiles && p.shapesInTiles(vec, first, view, tint) {
+		return
+	}
+	if inTiles {
+		if tex = p.drawn(vec, geom.V2(first.W, first.H)); tex == nil {
+			return
+		}
+	}
 	if shape {
 		tex = silhouette(tex)
 	}
