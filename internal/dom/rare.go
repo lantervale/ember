@@ -82,6 +82,8 @@ type picturePart struct {
 	// the changes of it.
 	drawing *drawing
 	version uint64
+	// shape is what the rules of the page say of an element that is drawn in a picture.
+	shape string
 
 	// chosen is the picture an img shows in place of its src while
 	// choosing, of density device pixels a point, and source the source

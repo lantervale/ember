@@ -1,0 +1,121 @@
+package cascade
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
+)
+
+// The shapes of an svg are styled where a rule of the page may reach one of them, and what the
+// rules say is written in its picture (dom.SetShape). An svg that no rule reaches stays closed: its
+// shapes have no style, and cost a look at their names alone.
+
+// shapePlaces are the places of computed.ShapeProperties in properties.Order.
+//
+//nolint:gochecknoglobals // a table, never written
+var shapePlaces = func() []int {
+	places := make([]int, len(computed.ShapeProperties))
+	for i, name := range computed.ShapeProperties {
+		places[i] = properties.Index[name]
+	}
+
+	return places
+}()
+
+// saysOfShapes reports whether r declares something that a picture reads of its shapes.
+func saysOfShapes(r *rules.Rule) bool {
+	reads := func(name string) bool { return slices.Contains(computed.ShapeProperties[:], name) }
+
+	return slices.ContainsFunc(r.Declarations(), func(d rules.Declaration) bool {
+		if strings.HasPrefix(d.Name(), "--") {
+			return false
+		}
+		if long, several := properties.SetAtOnce(d.Name()); several {
+			return slices.ContainsFunc(long, reads)
+		}
+
+		return reads(d.Name())
+	})
+}
+
+// hides reports whether n shows nothing of what it holds, not even in its picture. asks is set where
+// what the rules reach in it may have changed.
+func (r *restyler) hides(n *dom.Node, st *computed.Computed, asks bool) bool {
+	if !hidesBelow(n, st) {
+		return false
+	}
+	if st.Display == computed.DisplayNone || dom.TagOf(n) != dom.Svg {
+		return true
+	}
+	if !asks {
+		return !isOpen(n)
+	}
+
+	return !r.reachesShapes(n)
+}
+
+// isOpen reports whether the shapes of the svg n have styles.
+func isOpen(n *dom.Node) bool {
+	if dom.TagOf(n) != dom.Svg {
+		return false
+	}
+	for c := range dom.ChildrenOf(n) {
+		if dom.DrawnElement(c) {
+			return dom.Data(c).Style != nil
+		}
+	}
+
+	return false
+}
+
+// reachesShapes reports whether a rule of the page that says something of shapes can match an
+// element under n.
+func (r *restyler) reachesShapes(n *dom.Node) bool {
+	var reaching []*subjects
+	for _, s := range r.sheets[min(r.m.defaults, len(r.sheets)):] {
+		if shapes := &indexed(s).shapes; shapes.some() {
+			reaching = append(reaching, shapes)
+		}
+	}
+	if len(reaching) == 0 {
+		return false
+	}
+
+	return r.reachesUnder(n, reaching)
+}
+
+func (r *restyler) reachesUnder(n *dom.Node, reaching []*subjects) bool {
+	above := r.m.anc
+	if above != nil {
+		above.push(n)
+		defer above.pop()
+	}
+	for c := range dom.ChildrenOf(n) {
+		if !dom.DrawnElement(c) {
+			continue
+		}
+		reached := slices.ContainsFunc(reaching, func(s *subjects) bool { return s.holds(c, above) })
+		if reached || r.reachesUnder(c, reaching) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// shapeSet is what of casc a picture reads and its shape does not say by its own attributes, whose
+// declarations are hints.
+func shapeSet(casc cascaded, hints []*rules.Declaration) computed.ShapeSet {
+	var set computed.ShapeSet
+	for i, place := range shapePlaces {
+		if d := casc.longhands[place]; d != nil && !slices.Contains(hints, d) {
+			set |= 1 << i
+		}
+	}
+
+	return set
+}

@@ -96,20 +96,36 @@ func SameInk(a, b *SvgInk) bool {
 func (k *SvgInk) Declarations(every bool) string {
 	initial := initialInk()
 	var said []string
-	say := func(name, value string, changed bool) {
-		if changed || every {
+	for _, name := range [...]string{
+		PropFill, PropStroke, PropFillOpacity, PropStrokeOpacity, PropStrokeWidth, PropTextAnchor,
+	} {
+		value := k.value(name)
+		if every || value != initial.value(name) {
 			said = append(said, name+": "+value)
 		}
 	}
 
-	say(PropFill, k.Fill.text(), k.Fill != initial.Fill)
-	say(PropStroke, k.Stroke.text(), k.Stroke != initial.Stroke)
-	say(PropFillOpacity, decimalText(k.FillOpacity), k.FillOpacity != initial.FillOpacity)
-	say(PropStrokeOpacity, decimalText(k.StrokeOpacity), k.StrokeOpacity != initial.StrokeOpacity)
-	say(PropStrokeWidth, k.StrokeWidth.inkText(), k.StrokeWidth != initial.StrokeWidth)
-	say(PropTextAnchor, k.Anchor.String(), k.Anchor != initial.Anchor)
-
 	return strings.Join(said, "; ")
+}
+
+// value is what k says of one of its properties, as a picture reads it.
+func (k *SvgInk) value(name string) string {
+	switch name {
+	case PropFill:
+		return k.Fill.text()
+	case PropStroke:
+		return k.Stroke.text()
+	case PropFillOpacity:
+		return decimalText(k.FillOpacity)
+	case PropStrokeOpacity:
+		return decimalText(k.StrokeOpacity)
+	case PropStrokeWidth:
+		return k.StrokeWidth.inkText()
+	case PropTextAnchor:
+		return k.Anchor.String()
+	}
+
+	return ""
 }
 
 // InkNamed reports a property of SvgInk.
@@ -122,29 +138,42 @@ func InkNamed(name string) bool {
 	return false
 }
 
-// Declarations is f as the style of a picture's root element, for the texts in it. A family whose
-// name would need quotes to stand for itself alone is left out: a picture has no such face.
+// Declarations is f as the style of a picture's root element, for the texts in it.
 func (f Font) Declarations() string {
-	var families []string
-	for _, entry := range f.Family {
-		if name, _ := FamilyName(entry); plainFamily(name) {
-			families = append(families, name)
+	var said []string
+	for _, name := range [...]string{PropFontSize, PropFontWeight, PropFontStyle, PropFontFamily} {
+		if value := f.declared(name); value != "" {
+			said = append(said, name+": "+value)
 		}
 	}
-	style := "normal"
-	if f.Italic {
-		style = "italic"
-	}
-	parts := []string{
-		"font-size: " + decimalText(f.Size) + "px",
-		"font-weight: " + decimalText(f.Weight),
-		"font-style: " + style,
-	}
-	if len(families) > 0 {
-		parts = append(parts, "font-family: "+strings.Join(families, ", "))
+
+	return strings.Join(said, "; ")
+}
+
+// declared is what f says of one of its properties, as a picture reads it. A family whose name would
+// need quotes to stand for itself alone is left out: a picture has no such face.
+func (f Font) declared(name string) string {
+	switch name {
+	case PropFontSize:
+		return decimalText(f.Size) + "px"
+	case PropFontWeight:
+		return decimalText(f.Weight)
+	case PropFontStyle:
+		if f.Italic {
+			return "italic"
+		}
+
+		return "normal"
 	}
 
-	return strings.Join(parts, "; ")
+	var families []string
+	for _, entry := range f.Family {
+		if family, _ := FamilyName(entry); plainFamily(family) {
+			families = append(families, family)
+		}
+	}
+
+	return strings.Join(families, ", ")
 }
 
 func plainFamily(name string) bool {

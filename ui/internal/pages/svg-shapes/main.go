@@ -1,0 +1,55 @@
+// Shapes that the rules of the page reach inside svg elements: painted, faded, moved, hidden, by a
+// class, a place among others, a variable, what stands above, over their attributes and under their
+// styles.
+package main
+
+import (
+	"embed"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/dom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/pages"
+	_ "github.com/lantervale/ember/ui/svg"
+)
+
+//go:embed page.css
+var files embed.FS
+
+func shape(name string, attributes ...string) *ui.Node {
+	n := dom.NewElementNS("http://www.w3.org/2000/svg", name)
+	for i := 0; i < len(attributes); i += 2 {
+		n.SetAttr(attributes[i], attributes[i+1])
+	}
+
+	return n
+}
+
+// bars is a chart of three bars in a group, the second with attributes and the third with a style.
+func bars(class string) *ui.Node {
+	group := shape("g", "class", "bars", "fill", "#0a7")
+	group.Append(
+		shape("rect", "class", "low", "x", "1", "y", "9", "width", "4", "height", "6"),
+		shape("rect", "class", "mid", "x", "6", "y", "5", "width", "4", "height", "10", "fill", "#08f", "stroke", "#024"),
+		shape("rect", "class", "high", "x", "11", "y", "1", "width", "4", "height", "14", "style", "fill: #e80"),
+	)
+	picture := shape("svg", "class", "chart "+class, "viewBox", "0 0 16 16")
+	picture.Append(group)
+
+	return picture
+}
+
+func main() {
+	d := usual.Document(css.Stylesheet(files, "page.css"))
+	d.Body().Append(
+		html.Div(ui.Class("row"),
+			bars("plain"), bars("painted"), bars("faded"), bars("moved"), bars("hidden"), bars("counted"), bars("gone"),
+		),
+		html.Div(ui.Class("row", "below"),
+			bars("plain"), bars("inheriting"), bars("current"), bars("variable"), bars("outlined"), bars("first"), bars("turned"),
+		),
+	)
+	pages.Run(d, 420, 130)
+}
