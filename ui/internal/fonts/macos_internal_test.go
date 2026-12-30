@@ -230,6 +230,7 @@ func TestTheMacNamesAFamilyBesideEachClassOfFont(t *testing.T) {
 		{"khmr", "Khmer Sangam MN", "Khmer MN", "Khmer Sangam MN"},
 		{"mymr", "Noto Sans Myanmar", "Noto Serif Myanmar", "Noto Sans Myanmar"},
 		{"taml", "Tamil Sangam MN", "Tamil Sangam MN", "Tamil Sangam MN"},
+		{"tibt", "Kailasa", "Kokonor", "Kailasa"},
 		{"thai", "Thonburi", "Thonburi", "Ayuthaya"},
 		{"hebr", "Lucida Grande", "Times New Roman", "Courier New"},
 		{"deva", "Kohinoor Devanagari", "ITF Devanagari", "Kohinoor Devanagari"},
