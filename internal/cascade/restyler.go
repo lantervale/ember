@@ -366,9 +366,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	}
 	data.StyledState = dom.StateOf(n)
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
-	if parent == nil {
-		rem = data.Style.Font.Size
-	}
+	rem = remUnder(parent, data.Style, rem)
 	tree := dirty&dom.DirtyTree != 0
 	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
@@ -406,6 +404,15 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	r.named = r.named[:named]
 
 	return laysOut(n, data, below)
+}
+
+// remUnder is the rem of what an element of style st holds: the root, which has no parent, sets it.
+func remUnder(parent, st *computed.Computed, rem float32) float32 {
+	if parent == nil {
+		return st.Font.Size
+	}
+
+	return rem
 }
 
 // visitOther visits a text or an element that is never drawn, neither of which has a style of
