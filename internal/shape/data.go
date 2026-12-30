@@ -117,13 +117,6 @@ func (s glyphSet) has(g uint16) bool {
 	return i < len(s) && s[i]&(1<<(g&63)) != 0
 }
 
-// addAll adds the glyphs of a font of so many.
-func (s *glyphSet) addAll(glyphs int) {
-	for g := range glyphs {
-		s.add(uint16(g)) //nolint:gosec // a font has at most 65,535 glyphs
-	}
-}
-
 func (s *glyphSet) add(g uint16) {
 	i := int(g >> 6)
 	if i >= len(*s) {
