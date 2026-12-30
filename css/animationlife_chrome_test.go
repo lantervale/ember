@@ -56,6 +56,7 @@ func TestAnAnimationsChangesStartNoTransitionAsInChrome(t *testing.T) {
 		"taken away with its class":                  "+on +long, 2 -on -long, 1 2",
 		"taken away as a class comes":                "+long 2 -long +on, 1 2",
 		"a class after the end":                      "+short 5 1 +on 1 2",
+		"a class long after it was taken away":       "+long 2 -long 1 1 1 +on 1 2",
 		"filled, then taken away":                    "+filled 5 -filled 1 2",
 		"a class while both run":                     "+on 2 +long 1 +off 1 -long 1 2",
 		"joins a transition and leaves it":           "+on 2 +long 1 -long 1 2",

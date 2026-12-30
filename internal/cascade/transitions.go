@@ -467,7 +467,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	}
 	t.SetSheets(sheets)
 	t.pass++
-	defer clear(t.stopped)
+	defer func() { clear(t.stopped) }() // the map may be made meanwhile
 	t.restyles = Restyles{}
 	t.m.defaults, t.pm.defaults = t.defaultCount, t.defaultCount
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
