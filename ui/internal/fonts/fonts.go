@@ -58,6 +58,8 @@ type Face struct {
 	// ascii is 1 once the face is known to draw every printable ASCII
 	// character, -1 once known not to.
 	ascii int8
+	// colour is 1 once the face is known to have glyphs in colour, -1 once known not to.
+	colour int8
 	// shaper is the face's layout tables, read when it is first shaped;
 	// han what text-spacing-trim reads of its glyphs, by character, and
 	// pairs what its chws does to two side by side.

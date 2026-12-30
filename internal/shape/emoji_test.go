@@ -23,7 +23,7 @@ func TestWhatFollowsACharacterMayMakeAnEmojiOfIt(t *testing.T) {
 		"👩\u200d🔥":       false,
 		"ｱﾞ":             false,
 	} {
-		_, size := utf8.DecodeRuneInString(text)
-		assert.Equal(t, want, shape.AskedAsEmoji(text[size:]), "%q", text)
+		r, size := utf8.DecodeRuneInString(text)
+		assert.Equal(t, want, shape.AskedAsEmoji(r, text[size:]), "%q", text)
 	}
 }

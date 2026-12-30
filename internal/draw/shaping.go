@@ -172,8 +172,8 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 		spaced := shape.SpacedIn(spacing, first)
 		g := f.glyph(first)
 		picture := false
-		if shape.AskedAsEmoji(c[utf8.RuneLen(first):]) {
-			if asked, ok := f.emojiGlyph(first); ok {
+		if shape.AskedAsEmoji(first, c[utf8.RuneLen(first):]) {
+			if asked, ok := f.emojiGlyph(c, first); ok {
 				g, picture = asked, true
 			}
 		}
@@ -200,28 +200,56 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 	f.pending = run
 }
 
-// emojiGlyph is r's glyph in the face that draws what a selector makes an emoji: the one whose ranges name the
-// selector, as layout gives them.
-func (f *Font) emojiGlyph(r rune) (glyph, bool) {
-	for face, src := range f.sources {
-		if len(f.only[face]) == 0 || !Covers(f.only[face], shape.EmojiSelector) {
+// emojiGlyph is the glyph of first in the face that draws cluster, which a selector or a tone makes an emoji:
+// the first of colour that has the whole of it, else the one layout gives such clusters to.
+func (f *Font) emojiGlyph(cluster string, first rune) (glyph, bool) {
+	machines := -1
+	for face, only := range f.only {
+		if machines < 0 && len(only) > 0 && Covers(only, shape.TheMachinesEmoji) {
+			machines = face
+		}
+		if f.colours[face] == nil || !Covers(only, first) {
 			continue
 		}
-		idx, err := src.GlyphIndex(&f.buf, r)
-		if err != nil || idx == 0 {
-			continue
+		if f.hasWhole(face, cluster) {
+			return f.glyphIn(face, first)
 		}
-		key := indexKey{face, idx, 0}
-		g, ok := f.indexed[key]
-		if !ok {
-			g = f.rasterIndex(face, idx, -1, 0)
-			f.indexed[key] = g
-		}
+	}
+	if machines < 0 {
+		return glyph{}, false
+	}
 
+	return f.glyphIn(machines, first)
+}
+
+func (f *Font) hasWhole(face int, cluster string) bool {
+	for _, r := range cluster {
+		if !shape.InCluster(r) {
+			continue
+		}
+		if idx, err := f.sources[face].GlyphIndex(&f.buf, r); err != nil || idx == 0 {
+			return false
+		}
+	}
+
+	return true
+}
+
+// glyphIn is r's glyph in face, whatever face stands before it, false where it has none.
+func (f *Font) glyphIn(face int, r rune) (glyph, bool) {
+	idx, err := f.sources[face].GlyphIndex(&f.buf, r)
+	if err != nil || idx == 0 {
+		return glyph{}, false
+	}
+	key := indexKey{face, idx, 0}
+	if g, ok := f.indexed[key]; ok {
 		return g, true
 	}
 
-	return glyph{}, false
+	g := f.rasterIndex(face, idx, -1, 0)
+	f.indexed[key] = g
+
+	return g, true
 }
 
 // amid is items for s shaped as one with ctx's lead and trail: the items

@@ -771,8 +771,11 @@ func (s *Set) chainFallbackMetrics(ch *Chain, size float32, text string) (box.Me
 	var out box.Metrics
 	var seen *Face
 	found := false
-	for _, r := range text {
-		c, _, _ := ch.glyph(s, r)
+	for i, r := range text {
+		c, _ := s.asked(ch.font, text, i, r)
+		if c == nil {
+			c, _, _ = ch.glyph(s, r)
+		}
 		if c == nil || c == first || c == seen {
 			continue
 		}
