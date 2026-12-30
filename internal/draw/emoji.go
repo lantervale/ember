@@ -40,33 +40,39 @@ func (f *Font) roundEmoji(s string, cuts []emojiCut, features string, ctx round,
 	from := 0
 	for _, cut := range append(cuts, emojiCut{start: len(s), end: len(s)}) {
 		if from < cut.start {
-			between := round{before: ctx.before + s[:from], after: s[cut.start:] + ctx.after}
-			f.items(s[from:cut.start], features, false, between, func(it item) {
-				it.at += from
-				fn(it)
-			})
+			f.between(s, from, cut.start, features, ctx, fn)
 		}
 		if cut.start < cut.end {
-			f.emojiItems(s[cut.start:cut.end], cut.g, features, func(it item) {
-				it.at = cut.start
-				fn(it)
-			})
+			f.emojiItems(s[cut.start:cut.end], cut.start, cut.g, features, fn)
 		}
 		from = cut.end
 	}
 }
 
-// emojiItems are the items of cluster in the face of g, the glyph of the character that starts it.
-func (f *Font) emojiItems(cluster string, g glyph, features string, fn func(item)) {
+// between is items for the text of s from start to end, with the rest of s round it. It is apart from the loop
+// over the cuts, in which its func would be made anew on the heap, and that of every text with it.
+func (f *Font) between(s string, start, end int, features string, ctx round, fn func(item)) {
+	amid := round{before: ctx.before + s[:start], after: s[end:] + ctx.after}
+	f.items(s[start:end], features, false, amid, func(it item) {
+		it.at += start
+		fn(it)
+	})
+}
+
+// emojiItems are the items of cluster, at byte at of its text, in the face of g, the glyph of the character that
+// starts it.
+func (f *Font) emojiItems(cluster string, at int, g glyph, features string, fn func(item)) {
 	first, size := utf8.DecodeRuneInString(cluster)
 	script := shape.Script(cluster)
 	spaced := shape.SpacedIn(script, first)
 	if f.plan(g.face, script, features).Inert() {
-		fn(item{r: first, g: g, shaped: true, idx: g.idx, advance: g.advance, spaced: count(spaced)})
+		fn(item{
+			r: first, g: g, shaped: true, idx: g.idx, advance: g.advance, spaced: count(spaced), at: at,
+		})
 		return
 	}
 
-	run := []pending{{r: first, g: g, idx: g.idx, first: true, spaced: spaced}}
+	run := []pending{{r: first, g: g, idx: g.idx, first: true, spaced: spaced, at: at}}
 	run = f.cluster(run, g.face, cluster[size:], 0)
 	f.shapeRun(g.face, run, 1, script, features, around{}, func(it item) {
 		if !it.shaped {
