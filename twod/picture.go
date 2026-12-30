@@ -183,11 +183,16 @@ func (u *Canvas) CropPicture(pic *Picture, r geom.Rect) *Picture {
 const worthCutting = 0.5
 
 // showing is the pass that shows pic through effects: its own the first
-// time, another drawing its list after. Through effects, it is named as
+// time, and again while neither time has any effect; else another drawing
+// its list. Through effects, it is named as
 // the pictures are now (NamePictures): what asked for the effects pays
 // for them, as a backdrop filter for the picture under it.
 func (u *Canvas) showing(pic *Picture, effects []*render.Effect) *draw.Pass {
 	p := pic.pass
+	if pic.shown > 0 && len(effects) == 0 && len(p.Effects) == 0 {
+		pic.shown++
+		return p
+	}
 	if pic.shown > 0 {
 		k := u.keep()
 		k.pass.List, k.pass.Width, k.pass.Height, k.pass.Screen = p.List, p.Width, p.Height, p.Screen
