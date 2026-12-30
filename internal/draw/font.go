@@ -516,6 +516,10 @@ func (f *Face) Stats() caches.Stats {
 	return out
 }
 
+// Held is about the bytes in memory of what was read of the face's file, not of the file nor of the
+// letters drawn (Stats).
+func (f *Face) Held() int { return f.font.Held() + f.layout.Held() }
+
 // Empty drops the face's fonts: the next text drawn in a size makes its font and atlas
 // anew, rasterizing the same glyphs; whoever holds a font dropped draws on with it.
 func (f *Face) Empty() {
