@@ -250,11 +250,12 @@ func (d *Document) popoverPressAt(hovered []*Node) popoverPress {
 }
 
 // dismissOnRelease hides what the press was outside of where it comes up in the popover it went
-// down in, or outside of all as it was. One that the page showed since, or showed again, stays.
+// down in, or outside of all as it was. One that the page showed since, or showed again, stays, and so
+// do all where the program prevented the click: it heard of the release first, and answers for it.
 func (d *Document) dismissOnRelease(hovered []*Node) {
 	press := d.popoverPress
 	d.popoverPress = popoverPress{}
-	if d.popoverPressedAt(hovered) != press.in {
+	if d.clickPrevented || d.popoverPressedAt(hovered) != press.in {
 		return
 	}
 

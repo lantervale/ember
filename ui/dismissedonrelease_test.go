@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"iter"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,6 +10,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/world"
 )
 
 // menusPage is a menu in a menu, both shown, and a button outside of them.
@@ -89,6 +91,18 @@ func TestAPagesPopoverShownInTheClickStays(t *testing.T) {
 	assert.True(t, l.doc.PopoverOpen(inner), "it was not open yet")
 }
 
+// TestAPreventedClickDismissesNoPopover has the program answer for the release itself, as light does
+// for a button that a script gave its popover.
+func TestAPreventedClickDismissesNoPopover(t *testing.T) {
+	l, menu, inner := menusPage(t, ui.BrowserSheets(), ui.ScrollingViewport())
+
+	l.press(geom.V2(50, 10))
+	l.doc.PreventClick()
+	l.up()
+
+	assert.True(t, l.doc.PopoverOpen(menu) && l.doc.PopoverOpen(inner))
+}
+
 func TestAPressTheSystemTakesDismissesNoPopover(t *testing.T) {
 	l, menu, inner := menusPage(t, ui.BrowserSheets(), ui.ScrollingViewport())
 
@@ -115,7 +129,8 @@ func TestAPressOnWhatShowedAPagesPopoverDismissesIt(t *testing.T) {
 }
 
 // TestAButtonThatNamesAPopoverDoesNotDismissIt has the popover shown by the program, so that the
-// button has not shown it. The answers are Chrome 158's to a press of the mouse.
+// button has not shown it. The answers are Chrome 158's to a press of the mouse. One that is
+// dismissed may be shown again by the click, so what counts is that nothing was shown or hidden.
 func TestAButtonThatNamesAPopoverDoesNotDismissIt(t *testing.T) {
 	type attrs map[string]string
 	type tag func(...ui.Arg) *ui.Node
@@ -128,7 +143,6 @@ func TestAButtonThatNamesAPopoverDoesNotDismissIt(t *testing.T) {
 		stays  bool
 	}{
 		{html.Button, attrs{target: "menu"}, false, true},
-		{html.Button, attrs{target: "menu", "popovertargetaction": "hide"}, false, true},
 		{html.Button, attrs{target: "menu", "disabled": ""}, false, false},
 		{html.Button, attrs{target: "other"}, false, false},
 		{html.Button, attrs{target: "menu"}, true, false},
@@ -154,6 +168,7 @@ func TestAButtonThatNamesAPopoverDoesNotDismissIt(t *testing.T) {
 		{html.Div, attrs{command: "menu"}, false, false},
 	} {
 		pressed := c.tag(css.Style("position: absolute; top: 0; left: 0; width: 100px; height: 30px"))
+		pressed.SetAttr("popovertargetaction", "show")
 		for name, value := range c.attrs {
 			pressed.SetAttr(name, value)
 		}
@@ -167,10 +182,22 @@ func TestAButtonThatNamesAPopoverDoesNotDismissIt(t *testing.T) {
 		l.doc.ShowPopover(menu, nil)
 		l.frames(2)
 
+		var toggles world.Reader[ui.Toggled]
+		drain(toggles.Read(l.w))
+
 		l.press(geom.V2(50, 10))
-		l.doc.PreventClick()
 		l.up()
 
-		assert.Equal(t, c.stays, l.doc.PopoverOpen(menu), "%s %v, in a form %v", pressed.TagName(), c.attrs, c.inForm)
+		assert.Equal(t, c.stays, drain(toggles.Read(l.w)) == 0, "%s %v, in a form %v", pressed.TagName(), c.attrs, c.inForm)
 	}
+}
+
+// drain counts what is left of events.
+func drain[E any](events iter.Seq[E]) int {
+	n := 0
+	for range events {
+		n++
+	}
+
+	return n
 }
