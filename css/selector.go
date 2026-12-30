@@ -383,6 +383,8 @@ func (ns *namespaces) pseudoWritten(after Component, p selectors.PseudoClass) Co
 		return nthWritten(after, p)
 	case after.Kind == Function && listsSelectors(p.Kind()):
 		return ns.listWritten(after, p)
+	case after.Kind == Function && p.Kind() == selectors.KindNever:
+		return Component{Token: Token{Kind: Delim, Text: p.Name()}}
 	}
 	return after
 }
@@ -558,7 +560,8 @@ func (ns *namespaces) pseudoClass(t Component) (selectors.PseudoClass, int, *Sel
 // view transition. An element is never inactive, only its ::selection.
 //
 //nolint:gochecknoglobals // lookup table
-var neverClasses = strings.Fields("active-view-transition autofill -webkit-autofill buffering current fullscreen " +
+var neverClasses = strings.Fields("active-view-transition autofill -webkit-autofill -webkit-drag " +
+	"-webkit-full-page-media -webkit-full-screen -webkit-full-screen-ancestor buffering current fullscreen " +
 	"future interest-source interest-target muted past paused picture-in-picture playing seeking stalled " +
 	"target-after target-before target-current volume-locked window-inactive xr-overlay")
 
@@ -663,6 +666,9 @@ func (ns *namespaces) pseudoFunction(t Component) (selectors.PseudoClass, int, *
 		return selectors.OfLevels(levels), 2, nil
 	case stateClass, hostClass, hostContextClass, hasSlottedClass:
 		return ns.shadowPseudo(t, name)
+	case "active-view-transition-type":
+		p, err := viewTransitionType(t)
+		return p, 2, err
 	case notClass:
 	default:
 		return selectors.PseudoClass{}, 0, selErr(t, "the :%s() pseudo-class is not supported", name)
@@ -680,6 +686,21 @@ func (ns *namespaces) pseudoFunction(t Component) (selectors.PseudoClass, int, *
 		}
 	}
 	return selectors.Holding(selectors.KindNot, sels), 2, nil
+}
+
+// viewTransitionType reads :active-view-transition-type(), given names. Nothing is ever in it.
+func viewTransitionType(t Component) (selectors.PseudoClass, *SelectorError) {
+	name := asciiLower(t.Text)
+	var types []string
+	for _, one := range splitOn(t.Args, func(c Component) bool { return c.Kind == Comma }) {
+		one = trim(one)
+		if len(one) != 1 || one[0].Kind != Ident {
+			return selectors.PseudoClass{}, selErr(t, ":%s() takes names, separated by commas", name)
+		}
+		types = append(types, selectors.Identifier(one[0].Text))
+	}
+
+	return selectors.Never(name + "(" + strings.Join(types, ", ") + ")"), nil
 }
 
 // nthFunction reads :nth-child(), or the one of its kin that kind is: An+B, and for the two that
