@@ -9,16 +9,22 @@ import (
 // features of its chain. A face of the machine alone has it read (ParseInstalled): Chrome
 // lets none of a page's own fonts through with it.
 //
-// Two of its five kinds are read, the ligatures and the swaps of one glyph. A run that
-// turns on a subtable of another kind is shaped without the table: half of it would show
-// less than none.
+// Three of its five kinds are read: the ligatures, and the swaps of one glyph, by itself and by
+// those round it. A run that turns on a subtable of another kind is shaped without the table: half
+// of it would show less than none.
 
 // The kinds of a subtable.
 const (
+	morxContext  = 1
 	morxLigature = 2
 	morxSwap     = 4
 	morxKind     = 0xFF
 )
+
+// isRead reports whether the subtables of kind are read here.
+func isRead(kind uint32) bool {
+	return kind == morxContext || kind == morxLigature || kind == morxSwap
+}
 
 // What a subtable's coverage says besides its kind: the lines it is for, and the order it
 // takes the glyphs in.
@@ -61,8 +67,8 @@ type morxSubtable struct {
 	coverage uint32
 	flags    uint32
 	body     data
-	// starts are the glyphs it may do something at, and machine what a ligature one is,
-	// both read when a plan first takes the subtable (read).
+	// starts are the glyphs it may do something at, and machine what one that swaps no glyph
+	// by itself is, both read when a plan first takes the subtable (read).
 	starts  glyphSet
 	machine morxMachine
 	ready   bool
@@ -103,15 +109,20 @@ func readMorx(table, feat data, glyphs int) *morxTable {
 		}
 
 		from := chainHeader + featureSize*features
-		for range subtables {
+		for i := range subtables {
 			n := int(t.u32(from))
 			if n < subtableHeader || from+n > length {
 				return nil
 			}
+			body := t[from+subtableHeader : from+n]
+			if i == subtables-1 {
+				// the last of a chain may read on, as in HarfBuzz: Zapfino's does
+				body = table[at-length+from+subtableHeader:]
+			}
 			c.subtables = append(c.subtables, &morxSubtable{
 				coverage: t.u32(from + 4),
 				flags:    t.u32(from + 8),
-				body:     t[from+subtableHeader : from+n],
+				body:     body,
 			})
 			from += n
 		}
@@ -221,7 +232,7 @@ func (m *morxTable) plan(features []Feature) ([]*morxSubtable, bool) {
 			if s.flags&flags == 0 || s.coverage&morxAllLines == 0 && s.coverage&morxVertical != 0 {
 				continue
 			}
-			if kind := s.coverage & morxKind; kind != morxLigature && kind != morxSwap {
+			if !isRead(s.coverage & morxKind) {
 				return nil, false
 			}
 			out = append(out, s)
@@ -239,34 +250,21 @@ func (s *morxSubtable) read(glyphs int) {
 	}
 	s.ready = true
 
-	if s.coverage&morxKind == morxSwap {
-		appleLookup(s.body).each(glyphs, func(g, _ uint16) { s.starts.add(g) })
+	switch s.coverage & morxKind {
+	case morxSwap:
+		appleLookup(s.body).each(deletedGlyph, func(g, _ uint16) { s.starts.add(g) })
 		return
+	case morxContext:
+		s.machine = newContextMachine(s.body)
+	case morxLigature:
+		s.machine = newLigatureMachine(s.body)
 	}
+	s.machine.read(glyphs, &s.starts)
+}
 
-	s.machine = newMorxMachine(s.body)
-	m := &s.machine
-	if !m.whole() {
-		return
-	}
-	begins := make([]bool, m.classes)
-	for class := range begins {
-		e := m.entry(startOfText, class)
-		begins[class] = e.state != startOfText || e.flags&(setComponent|performAction) != 0
-	}
-	m.known = make([]uint16, glyphs)
-	for g := range m.known {
-		m.known[g] = outOfBounds
-	}
-	appleLookup(m.classOf).each(glyphs, func(g, class uint16) {
-		if int(class) >= m.classes {
-			return
-		}
-		m.known[g] = class
-		if begins[class] {
-			s.starts.add(g)
-		}
-	})
+// ties reports whether s reads the glyph g, a space, as a part of the words beside it.
+func (s *morxSubtable) ties(g uint16) bool {
+	return s.starts.has(g) || s.machine.ties || int(g) < len(s.machine.known) && s.machine.known[g] != outOfBounds
 }
 
 // substituteApple applies the subtables of the run's plan, each where the run has a glyph it
@@ -291,11 +289,14 @@ func (b *buffer) substituteApple() {
 			turned = backwards
 		}
 
-		if s.coverage&morxKind == morxSwap {
+		switch s.coverage & morxKind {
+		case morxSwap:
 			b.swapApple(s)
-			continue
+		case morxContext:
+			b.swapInContext(s)
+		case morxLigature:
+			b.ligateApple(s)
 		}
-		b.ligateApple(s)
 	}
 	if turned {
 		slices.Reverse(b.glyphs)
@@ -335,27 +336,17 @@ func (b *buffer) dropDeleted() {
 	b.drop(func(g *Glyph) bool { return g.ID == deletedGlyph })
 }
 
-// takeMorx has p substitute by the font's morx table where HarfBuzz does, and this package
-// can. HarfBuzz takes it for every horizontal run, and leaves the shaper of the script aside:
-// the table does what that would. Here a run that turns on a kind of subtable not read stays
+// takesMorx are the subtables a run with features is substituted by, and whether it is by them, in
+// place of GSUB. HarfBuzz takes them for every horizontal run, and leaves the shaper of the script
+// aside: the table does what that would. Here a run that turns on a kind of subtable not read stays
 // with GSUB.
-func (p *Plan) takeMorx(features []Feature) {
-	m := p.font.morx
-	upright := p.masks[MakeTag("vert")] != 0
-	if m == nil || upright {
-		return
+func (f *Font) takesMorx(features []Feature) ([]*morxSubtable, bool) {
+	upright := slices.ContainsFunc(features, func(f Feature) bool { return f.Tag == MakeTag("vert") && f.Value != 0 })
+	if f.morx == nil || upright {
+		return nil, false
 	}
 
-	subtables, whole := m.plan(features)
-	if !whole {
-		return
-	}
-	p.morx, p.apple = subtables, true
-	p.gsub, p.arabic, p.pauses = nil, nil, nil
-	if p.shaper != defaultShaper {
-		p.shaper, p.joins = plainShaper, false
-		p.indic, p.khmer, p.use = nil, nil, nil
-	}
+	return f.morx.plan(features)
 }
 
 // HasMorx reports whether f has a morx table that is read, and TakesMorx whether p

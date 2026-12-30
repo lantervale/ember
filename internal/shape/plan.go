@@ -79,6 +79,9 @@ type Plan struct {
 	// apple whether it is the table's turn, also where none of them is on.
 	morx  []*morxSubtable
 	apple bool
+	// placesMarks is whether the shaper of the script places marks by their combining classes when
+	// the font cannot, and kerns by the old kern table: also where morx leaves that shaper aside.
+	placesMarks bool
 	// first are the glyphs one of its lookups may start at.
 	first glyphSet
 	// kerns is whether the run is kerned.
@@ -148,6 +151,11 @@ func (f *Font) PlanAt(script Tag, features string, vf *varfont.Font, at varfont.
 	chosen, gsubLS := f.gsub.langSys(script)
 	gposChosen, gposLS := f.gpos.langSys(script)
 	sh := shaperFor(script, chosen)
+	placesMarks := sh.fallbackPosition()
+	subtables, apple := f.takesMorx(ParseFeatures(features))
+	if apple && sh != defaultShaper {
+		sh = plainShaper
+	}
 	asked, pauses := requests(script, sh, ParseFeatures(features))
 	m := masks(asked)
 	marks := f.gsub.inLangSys(gsubLS, mark) || f.gpos.inLangSys(gposLS, mark)
@@ -160,7 +168,11 @@ func (f *Font) PlanAt(script Tag, features string, vf *varfont.Font, at varfont.
 		gpos: f.gpos.plan(gposLS, f.gpos.substitution(at), asked, m),
 		rtl:  RightToLeft(script), kerns: m[kern] != 0, script: script, shaper: sh, chosen: chosen,
 		requests: asked, masks: m, pauses: pauses, positions: positions, marks: marks,
-		found: slices.Contains(candidates(script), chosen), vf: vf, coords: at}
+		found: slices.Contains(candidates(script), chosen), vf: vf, coords: at,
+		morx: subtables, apple: apple, placesMarks: placesMarks}
+	if apple {
+		p.gsub, p.pauses = nil, nil
+	}
 	if s := scriptByTag(script); sh == arabicShaper || sh == useShaper && s != nil && s.joins {
 		p.joins = true
 		for i, t := range formTags {
@@ -178,7 +190,6 @@ func (f *Font) PlanAt(script Tag, features string, vf *varfont.Font, at varfont.
 	case useShaper:
 		p.use = &usePlan{rphf: m[MakeTag("rphf")]}
 	}
-	p.takeMorx(ParseFeatures(features))
 	for _, l := range p.lookups() {
 		p.first.union(l.lk.first)
 	}
@@ -249,7 +260,7 @@ func (p *Plan) stageLookups(t Tag) []*lookup {
 // ligature or read it round the glyph it starts at in a context: whether
 // g, a space, ties the words on either side of it.
 func (p *Plan) Mentions(g uint16) bool {
-	if p.first.has(g) || p.KernTable() {
+	if p.first.has(g) || p.KernTable() || slices.ContainsFunc(p.morx, func(s *morxSubtable) bool { return s.ties(g) }) {
 		return true
 	}
 	p.font.mu.Lock()

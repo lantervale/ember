@@ -46,7 +46,7 @@ func TestTheMachinesMorxShapesAsHarfBuzzShapesIt(t *testing.T) {
 			}
 			faces++
 			c := morxFace{hbShape: hbShape, path: path, index: index, texts: texts, script: "latn"}
-			c.kerx = slices.Contains(tagsOf(file, index), "kerx")
+			c.unplaced = kernsOtherwise(file, index)
 			for _, feature := range features {
 				all, byMorx := c.compare(t, f, src, feature)
 				shaped, taken = shaped+all, taken+byMorx
@@ -68,7 +68,7 @@ var scriptsShaped = map[string][]string{
 	"lao":  {"ພາສາລາວ", "ກໍ່", "ນ້ຳ", "ຫຼວງ", "ທີ່", "ຂຽນ", "ປີ້ ຝຸ່ນ"},
 	"hebr": {"שָׁלוֹם", "עברית", "בּ"},
 	"hang": {"한국어", "각"},
-	"arab": {"سلام", "لا"},
+	"arab": {"سلام", "لا", "اللغة العربية", "محمد", "بِسْمِ ٱللَّٰهِ", "هههه", "مستشفى", "كتاب جميل"},
 	// the last two hold a letter that comes ready made, and is taken apart
 	"tibt": {"བོད་སྐད", "ཀྲ", "\u0f64\u0f81", "\u0f40\u0f73"},
 	"khmr": {"ខ្មែរ"},
@@ -100,7 +100,7 @@ func TestTheMachinesMorxShapesTheScriptsOfAShaperAsHarfBuzzShapesThem(t *testing
 			}
 			for script, texts := range scriptsShaped {
 				c := morxFace{hbShape: hbShape, path: path, index: index, texts: texts, script: script}
-				c.kerx = slices.Contains(tagsOf(file, index), "kerx")
+				c.unplaced = kernsOtherwise(file, index)
 				_, byMorx := c.compare(t, f, src, "")
 				taken[script] += byMorx
 			}
@@ -174,9 +174,9 @@ type morxFace struct {
 	texts         []string
 	// script is that of the texts.
 	script string
-	// kerx is whether the face has a kerx table, which is not read: its glyphs alone are
-	// compared, not their places.
-	kerx bool
+	// unplaced is whether the face is kerned by what is not read (kernsOtherwise): its glyphs alone
+	// are compared, not their places.
+	unplaced bool
 }
 
 // compare holds the shaping of the texts the face has the glyphs of to hb-shape's, and
@@ -204,16 +204,17 @@ func (c *morxFace) compare(t *testing.T, f *shape.Font, src *fontfile.Font, feat
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 	require.Len(t, lines, len(asked))
 
-	// Didot's figures are looked up in the Mac's own cmap, not Unicode's
+	// two that are looked up in the Mac's own cmap, not Unicode's
 	oldFigures := filepath.Base(c.path) == "Didot.ttc" && feature == "onum"
+	accents := filepath.Base(c.path) == "Zapfino.ttf"
 	for i, line := range lines {
 		where := []any{"%q with %q in %s, %d", asked[i], feature, filepath.Base(c.path), c.index}
 		want := strings.ReplaceAll(strings.ReplaceAll(line, "|", "|gid"), "[", "[gid")
 		got := p.Shape(glyphs[i])
 		shaped := hb(got, p.RightToLeft())
 		switch {
-		case oldFigures && strings.Contains(asked[i], "2024"):
-		case c.kerx:
+		case oldFigures && strings.Contains(asked[i], "2024"), accents && strings.Contains(asked[i], "é"):
+		case c.unplaced:
 			assert.Equal(t, glyphsOf(want), glyphsOf(shaped), where...)
 		default:
 			assert.Equal(t, want, shaped, where...)
@@ -237,17 +238,41 @@ func glyphsOf(shaped string) []string {
 	return parts
 }
 
-// tagsOf are the names of the tables of the index-th font of file.
-func tagsOf(file []byte, index int) []string {
+// kernsOtherwise reports whether the index-th font of file is kerned by a table that is not read: a
+// kerx, or a subtable of Apple's kern that is no list of pairs.
+func kernsOtherwise(file []byte, index int) bool {
+	kern, has := tablesOf(file, index)["kern"]
+	if _, extended := tablesOf(file, index)["kerx"]; extended || !has {
+		return extended
+	}
+	const appleVersion, header = 0x00010000, 8
+	if binary.BigEndian.Uint32(kern) != appleVersion {
+		return false
+	}
+
+	at := header
+	for range binary.BigEndian.Uint32(kern[4:]) {
+		if format := kern[at+5]; format != 0 {
+			return true
+		}
+		at += int(binary.BigEndian.Uint32(kern[at:]))
+	}
+
+	return false
+}
+
+// tablesOf are the tables of the index-th font of file, by their names.
+func tablesOf(file []byte, index int) map[string][]byte {
 	at := 0
 	if collectionSize(file) > 0 {
 		at = int(binary.BigEndian.Uint32(file[12+4*index:]))
 	}
-	tags := make([]string, binary.BigEndian.Uint16(file[at+4:]))
-	for i := range tags {
-		record := at + 12 + 16*i
-		tags[i] = string(file[record : record+4])
+	tables := map[string][]byte{}
+	for i := range int(binary.BigEndian.Uint16(file[at+4:])) {
+		record := file[at+12+16*i:]
+		from, size := binary.BigEndian.Uint32(record[8:]), binary.BigEndian.Uint32(record[12:])
+		tables[string(record[:4])] = file[from : from+size]
 	}
 
-	return tags
+	return tables
 }
