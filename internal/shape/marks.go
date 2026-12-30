@@ -540,7 +540,8 @@ func (b *buffer) hideIgnorables() {
 	}
 
 	for i := range b.glyphs {
-		if g := &b.glyphs[i]; b.ignorable(g) {
+		// a joiner that a ligature took in is gone, not hidden
+		if g := &b.glyphs[i]; b.ignorable(g) && g.ID != deletedGlyph {
 			g.ID = space
 		}
 	}

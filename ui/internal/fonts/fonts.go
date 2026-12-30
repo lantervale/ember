@@ -614,7 +614,7 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 		if err != nil {
 			continue
 		}
-		if g == 0 && sys != nil && joins(r) {
+		if sys != nil && joins(r) {
 			g, _ = sys.font.GlyphIndex(&s.buf, r)
 			//nolint:gosec // a glyph index and a text offset
 			run = append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})

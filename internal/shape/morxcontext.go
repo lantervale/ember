@@ -9,9 +9,10 @@ const setMark = 0x8000
 func newContextMachine(t data) morxMachine {
 	const extra = 4
 
-	return newMorxMachine(t, extra, func(e morxEntry) bool {
-		return e.flags&setMark != 0 || e.first != noIndex || e.second != noIndex
-	})
+	acts := func(e morxEntry) bool { return e.flags&setMark != 0 || e.first != noIndex || e.second != noIndex }
+	actsHere := func(e morxEntry) bool { return e.second != noIndex }
+
+	return newMorxMachine(t, extra, acts, actsHere)
 }
 
 // swapInContext runs the machine of s over the run.

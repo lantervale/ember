@@ -3,6 +3,7 @@ package shape
 import (
 	"encoding/binary"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -133,6 +134,54 @@ func contextTable() data {
 	return joined(longs(offsets...), class, states, entries, lookups)
 }
 
+// insertionTable puts glyphOne before an f that an i follows, and glyphOld and glyphOne after the i.
+func insertionTable() data {
+	const header = 20
+	class := shorts(trimmedArray, glyphF, 2, classF, classI)
+	// the states: the start of the text, of a line, and after an f
+	states := shorts(
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 2,
+	)
+	entries := shorts(
+		0, 0, noIndex, noIndex,
+		2, setMark, noIndex, noIndex,
+		0, 2<<hereShift|markedBefore|1, 1, 0,
+	)
+	glyphs := shorts(glyphOne, glyphOld, glyphOne)
+
+	at := header
+	offsets := []int{classes}
+	for _, t := range []data{class, states, entries} {
+		offsets = append(offsets, at)
+		at += len(t)
+	}
+	offsets = append(offsets, at)
+
+	return joined(longs(offsets...), class, states, entries, glyphs)
+}
+
+// reorderTable moves an f behind the i that follows it.
+func reorderTable() data {
+	const header, endsWithFirst = 16, 1
+	class := shorts(trimmedArray, glyphF, 2, classF, classI)
+	// the states: the start of the text, of a line, and after an f
+	states := shorts(
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 2,
+	)
+	entries := shorts(
+		0, 0,
+		2, markFirst,
+		0, markLast|endsWithFirst,
+	)
+	from := header + len(class)
+
+	return joined(longs(classes, header, from, from+len(states)), class, states, entries)
+}
+
 // morxOf is a morx of one subtable, on by itself.
 func morxOf(kind int, body data) data {
 	subtable := joined(longs(12+len(body), morxAllLines|kind, 1), body)
@@ -148,6 +197,42 @@ func TestAContextualSubtableSwapsTheMarkedGlyphAndTheOneItIsAt(t *testing.T) {
 	assert.Equal(t, []uint16{glyphOne, glyphOld, glyphOne, glyphF, glyphOne, glyphOld}, got, "f i 1 f f i")
 }
 
+func TestAnInsertionSubtablePutsGlyphsBesideTheMarkedOneAndTheOneItIsAt(t *testing.T) {
+	got, taken := shapedByMorx(t, morxOf(morxInsert, insertionTable()), nil, "")
+
+	put := []uint16{glyphOne, glyphF, glyphI, glyphOld, glyphOne}
+	assert.True(t, taken)
+	assert.Equal(t, slices.Concat(put, []uint16{glyphOne, glyphF}, put), got, "f i 1 f f i")
+}
+
+func TestARearrangementSubtableMovesTheEndsOfAStretch(t *testing.T) {
+	got, taken := shapedByMorx(t, morxOf(morxReorder, reorderTable()), nil, "")
+
+	assert.True(t, taken)
+	assert.Equal(t, []uint16{glyphI, glyphF, glyphOne, glyphF, glyphI, glyphF}, got, "f i 1 f f i")
+}
+
+// TestEachVerbMovesTheEndsAsItSays has A and B first, C and D last, and x between.
+func TestEachVerbMovesTheEndsAsItSays(t *testing.T) {
+	for verb, want := range []string{
+		"ABxCD", "BxCDA", "DABxC", "DBxCA", "xCDAB", "xCDBA", "CDABx", "DCABx", "CDBxA", "DCBxA", "DxCAB", "DxCBA",
+		"CDxAB", "CDxBA", "DCxAB", "DCxBA",
+	} {
+		var stretch []Glyph
+		for _, r := range "ABxCD" {
+			stretch = append(stretch, Glyph{Char: r})
+		}
+
+		moves[verb].apply(stretch)
+
+		got := ""
+		for _, g := range stretch {
+			got += string(g.Char)
+		}
+		assert.Equal(t, want, got, "verb %d", verb)
+	}
+}
+
 func TestASpaceStandsApartFromAWordWhereTheMachineTakesItForTheEnd(t *testing.T) {
 	const space = 3
 	table, feat := madeMorx()
@@ -160,6 +245,10 @@ func TestASpaceStandsApartFromAWordWhereTheMachineTakesItForTheEnd(t *testing.T)
 			table: morxOf(morxContext, waitingTable()),
 			ties:  true,
 		},
+		"it swaps the space itself, and at the end the last glyph": {
+			table: morxOf(morxContext, swappingHereTable()),
+			ties:  true,
+		},
 	} {
 		m := readMorx(c.table, feat, 100)
 		subtables, whole := m.plan(nil)
@@ -170,6 +259,18 @@ func TestASpaceStandsApartFromAWordWhereTheMachineTakesItForTheEnd(t *testing.T)
 			assert.Equal(t, c.ties, s.ties(space), name)
 		}
 	}
+}
+
+// swappingHereTable is contextTable that swaps the glyph it is at after an f, whatever that is.
+func swappingHereTable() data {
+	const header, after, swaps = 20, 2, 2
+	table := append(data(nil), contextTable()...)
+	classTable := len(shorts(trimmedArray, glyphF, 2, classF, classI))
+	for class := range classes {
+		table[header+classTable+2*(after*classes+class)+1] = swaps
+	}
+
+	return table
 }
 
 // waitingTable is contextTable that stays after an f through what has no class.
@@ -225,13 +326,13 @@ func TestMorxJoinsAndSwapsGlyphsByItsFeatures(t *testing.T) {
 }
 
 func TestAMorxThatTurnsOnAKindNotReadIsLeftOut(t *testing.T) {
-	const insertion = 5
-	table, feat := madeMorx(insertion)
+	const unknown = 3
+	table, feat := madeMorx(unknown)
 
 	_, taken := shapedByMorx(t, table, feat, "")
 	_, without := shapedByMorx(t, table, feat, "-liga")
 
-	assert.False(t, taken, "the insertion is on")
+	assert.False(t, taken, "the one of no kind is on")
 	assert.True(t, without, "it is turned off")
 }
 
@@ -255,7 +356,12 @@ func TestAMorxPlanStartsWhereItsSubtablesDo(t *testing.T) {
 // TestADamagedMorxNeitherPanicsNorHangs shapes by tables cut short and with bytes changed.
 func TestADamagedMorxNeitherPanicsNorHangs(t *testing.T) {
 	made, feat := madeMorx()
-	for name, whole := range map[string]data{"ligatures": made, "context": morxOf(morxContext, contextTable())} {
+	for name, whole := range map[string]data{
+		"ligatures": made,
+		"context":   morxOf(morxContext, contextTable()),
+		"insertion": morxOf(morxInsert, insertionTable()),
+		"order":     morxOf(morxReorder, reorderTable()),
+	} {
 		t.Run(name, func(t *testing.T) { shapeDamaged(t, whole, feat) })
 	}
 }
@@ -277,7 +383,7 @@ func shapeDamaged(t *testing.T, whole, feat data) {
 		}
 		read++
 		ids, _ := shapedByMorx(t, table, feat, "onum")
-		require.LessOrEqual(t, len(ids), 6)
+		require.LessOrEqual(t, len(ids), 64, "the most a run may have here")
 	}
 	assert.Greater(t, read, 5_000, "most are read")
 }
