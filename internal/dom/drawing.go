@@ -17,8 +17,8 @@ type drawing struct {
 	text string
 	// refs are the ids it refers to.
 	refs []string
-	// used are those of refs that a use shows as they stand, without a copy.
-	used map[string]bool
+	// had has each of refs, true for what a use shows as it stands, without a copy.
+	had map[string]bool
 	// borrowed is what it was last drawn with of the rest of the page.
 	borrowed []borrowed
 	// listedBy is the root of a tree that lists the svg as one that borrows, nil for none.
@@ -69,7 +69,7 @@ func (n *Node) drawing() *drawing {
 		c.writeInto(&b, n, refs)
 	}
 	n.writeCopies(&b, refs)
-	drawn.text, drawn.refs, drawn.used, drawn.stale = b.String(), refs.ids, refs.used, false
+	drawn.text, drawn.refs, drawn.had, drawn.stale = b.String(), refs.ids, refs.had, false
 
 	return drawn
 }
@@ -201,9 +201,8 @@ type refList struct {
 	copies
 
 	ids []string
+	// had has each of ids, true for what a use shows as it stands.
 	had map[string]bool
-	// used are the ids of what a use shows as it stands.
-	used map[string]bool
 	// plain is set while what the rules say is left out.
 	plain bool
 }
@@ -220,16 +219,20 @@ func (l *refList) saidOf(n *Node) string {
 	return n.shape()
 }
 
-func (l *refList) add(id string) {
-	if id == "" || l.had[id] {
+// add adds id, which a use that shows it as it stands names where used is set.
+func (l *refList) add(id string, used bool) {
+	if id == "" {
 		return
 	}
+	was, had := l.had[id]
 	if l.had == nil {
 		l.had = map[string]bool{}
 	}
 
-	l.had[id] = true
-	l.ids = append(l.ids, id)
+	l.had[id] = was || used
+	if !had {
+		l.ids = append(l.ids, id)
+	}
 }
 
 // addNamed adds id, which the address of n names: not a link's, nor that of a use that shows a copy.
@@ -237,20 +240,10 @@ func (l *refList) addNamed(n *Node, id string) {
 	if n.TagName() == "a" {
 		return
 	}
-	if IsUse(n) {
-		if _, copied := l.shownBy(n); copied {
-			return
-		}
-		l.addUsed(id)
+	_, copied := l.shownBy(n)
+	if used := IsUse(n); !used || !copied {
+		l.add(id, used)
 	}
-	l.add(id)
-}
-
-func (l *refList) addUsed(id string) {
-	if l.used == nil {
-		l.used = map[string]bool{}
-	}
-	l.used[id] = true
 }
 
 // addOf adds what the attributes of n refer to: its href, but for a link's, and every
@@ -282,7 +275,7 @@ func (l *refList) addURLs(text string) {
 
 		address = strings.Trim(address, " \t\n\r\f\"'")
 		if id, inPage := strings.CutPrefix(address, "#"); inPage {
-			l.add(id)
+			l.add(id, false)
 		}
 		text = rest
 	}

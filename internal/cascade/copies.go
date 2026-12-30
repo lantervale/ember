@@ -115,7 +115,10 @@ func (l lender) isOutdated() bool {
 
 // note keeps what the uses of svg name now, and the uses in that, to the end.
 func (c *copying) note(svg *dom.Node) {
-	lent := lendersIn(nil, svg, map[*dom.Node]bool{})
+	lent, more := lendersOf(svg)
+	if more {
+		lent = lendersIn(nil, svg, map[*dom.Node]bool{})
+	}
 	if len(lent) == 0 {
 		delete(c.known, svg)
 
@@ -127,6 +130,28 @@ func (c *copying) note(svg *dom.Node) {
 	c.known[svg] = lent
 }
 
+// lendersOf is what the uses in svg name, and whether that holds uses too.
+func lendersOf(svg *dom.Node) ([]lender, bool) {
+	var lent []lender
+	more := false
+	for use := range dom.Uses(svg) {
+		l := lenderOf(use)
+		lent = append(lent, l)
+		more = more || l.from != nil && dom.ShowsMore(l.from)
+	}
+
+	return lent, more
+}
+
+func lenderOf(use *dom.Node) lender {
+	l := lender{use: use, from: dom.UsedBy(use)}
+	if l.from != nil {
+		l.version = dom.VersionOf(l.from)
+	}
+
+	return l
+}
+
 // lendersIn adds to lent what the uses that n is or holds name, but for those in seen.
 func lendersIn(lent []lender, n *dom.Node, seen map[*dom.Node]bool) []lender {
 	for use := range dom.Uses(n) {
@@ -134,14 +159,10 @@ func lendersIn(lent []lender, n *dom.Node, seen map[*dom.Node]bool) []lender {
 			continue
 		}
 		seen[use] = true
-		from := dom.UsedBy(use)
-		l := lender{use: use, from: from}
-		if from != nil {
-			l.version = dom.VersionOf(from)
-		}
+		l := lenderOf(use)
 		lent = append(lent, l)
-		if from != nil {
-			lent = lendersIn(lent, from, seen)
+		if l.from != nil {
+			lent = lendersIn(lent, l.from, seen)
 		}
 	}
 

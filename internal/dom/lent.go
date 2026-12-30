@@ -84,10 +84,7 @@ func (n *Node) lent() string {
 	own := &refList{copies: copies{none: true}}
 	own.addOf(n)
 	for _, id := range drawn.refs {
-		own.add(id)
-		if drawn.used[id] {
-			own.addUsed(id)
-		}
+		own.add(id, drawn.had[id])
 	}
 	drawn.borrowed = nil
 	if len(own.ids) == 0 {
@@ -126,7 +123,7 @@ func (n *Node) borrow(l *lending, refs *refList) string {
 		}
 
 		var b strings.Builder
-		refs.plain = refs.used[id]
+		refs.plain = refs.had[id]
 		from.writeInto(&b, n, refs)
 		refs.plain = false
 		texts[from] = b.String()
