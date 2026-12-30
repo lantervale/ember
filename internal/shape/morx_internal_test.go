@@ -245,6 +245,10 @@ func TestASpaceStandsApartFromAWordWhereTheMachineTakesItForTheEnd(t *testing.T)
 			table: morxOf(morxContext, waitingTable()),
 			ties:  true,
 		},
+		"it swaps the space itself, and at the end the last glyph": {
+			table: morxOf(morxContext, swappingHereTable()),
+			ties:  true,
+		},
 	} {
 		m := readMorx(c.table, feat, 100)
 		subtables, whole := m.plan(nil)
@@ -255,6 +259,18 @@ func TestASpaceStandsApartFromAWordWhereTheMachineTakesItForTheEnd(t *testing.T)
 			assert.Equal(t, c.ties, s.ties(space), name)
 		}
 	}
+}
+
+// swappingHereTable is contextTable that swaps the glyph it is at after an f, whatever that is.
+func swappingHereTable() data {
+	const header, after, swaps = 20, 2, 2
+	table := append(data(nil), contextTable()...)
+	classTable := len(shorts(trimmedArray, glyphF, 2, classF, classI))
+	for class := range classes {
+		table[header+classTable+2*(after*classes+class)+1] = swaps
+	}
+
+	return table
 }
 
 // waitingTable is contextTable that stays after an f through what has no class.

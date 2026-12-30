@@ -46,7 +46,10 @@ var moves = [verbs + 1]move{
 const maxStretch = 64
 
 func newReorderMachine(t data) morxMachine {
-	return newMorxMachine(t, 0, func(e morxEntry) bool { return e.flags&(markFirst|markLast|verbs) != 0 })
+	acts := func(e morxEntry) bool { return e.flags&(markFirst|markLast|verbs) != 0 }
+	actsHere := func(e morxEntry) bool { return e.flags&markLast != 0 }
+
+	return newMorxMachine(t, 0, acts, actsHere)
 }
 
 // reorderApple runs the machine of s over the run.
