@@ -48,6 +48,24 @@ func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
 			},
 			scroll: 46,
 		},
+		"a text field with round corners in a larger box": {
+			page: []*Node{
+				box("transform: scale(1.25)", Input(Type("text"), Attr("style", "border-radius: 14px"))),
+			},
+			scroll: 1,
+		},
+		"dashes round the corners of a box in a smaller one": {
+			page: []*Node{
+				box("transform: scale(0.7)", box("height: 20px; border: 3px dashed red; border-radius: 9px")),
+			},
+			scroll: 13,
+		},
+		"a round border in a turned box": {
+			page: []*Node{
+				box("transform: rotate(9deg)", box("height: 20px; border: 4px ridge red; border-radius: 40%")),
+			},
+			scroll: 1,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Cleanup(kept.Set(kept.Check, func(what string) {

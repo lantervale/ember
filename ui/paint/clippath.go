@@ -203,7 +203,7 @@ const keepMasks = 256
 // mask is s's mask at k pixels a point: white, opaque inside the outline,
 // covering s.bounds.
 func (m *maskCache) mask(s *clipShape, k float32) *twod.Texture {
-	w, h := max(int(math.Ceil(float64(s.bounds.W*k))), 1), max(int(math.Ceil(float64(s.bounds.H*k))), 1)
+	w, h := max(int(ceilPixel(s.bounds.W*k)), 1), max(int(ceilPixel(s.bounds.H*k)), 1)
 	if side := max(w, h); side > maxMaskSide {
 		w, h = max(w*maxMaskSide/side, 1), max(h*maxMaskSide/side, 1)
 	}

@@ -361,3 +361,27 @@ func TestMasksAreTheSameByTheirPixels(t *testing.T) {
 	assert.False(t, sameMask(mask(200), nil))
 	assert.True(t, sameMask(nil, nil))
 }
+
+func TestACutIsTheSameWhereItsMaskStandsInOnePlace(t *testing.T) {
+	mask := &render.Texture{Image: image.NewRGBA(image.Rect(0, 0, 2, 2))}
+	over := func(r geom.Rect) Cut {
+		toMask := geom.Transform2D{
+			X:      geom.V2(1/r.W, 0),
+			Y:      geom.V2(0, 1/r.H),
+			Origin: geom.V2(-r.X/r.W, -r.Y/r.H),
+		}
+
+		return Cut{Mask: mask, ToMask: toMask}
+	}
+	const tol = 0.01
+	cut := over(geom.Rect{X: 5, Y: 200, W: 150, H: 30})
+	inverted := cut
+	inverted.Inverted = true
+
+	assert.True(t, sameCut(cut, over(geom.Rect{X: 5, Y: 200, W: 150, H: 30.00001}), tol), "the noise of floats")
+	assert.False(t, sameCut(cut, over(geom.Rect{X: 5, Y: 200.1, W: 150, H: 30}), tol))
+	assert.False(t, sameCut(cut, over(geom.Rect{X: 5, Y: 200, W: 150.1, H: 30}), tol))
+	assert.False(t, sameCut(cut, inverted, tol))
+	assert.False(t, sameCut(cut, Cut{}, tol))
+	assert.True(t, sameCut(Cut{}, Cut{}, tol))
+}

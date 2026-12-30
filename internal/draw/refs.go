@@ -402,19 +402,37 @@ func measured(v Vertex) bool {
 func (b Batch) within(o Batch, tol float32) bool {
 	near := closeRect(b.Clip, o.Clip, tol) &&
 		sameRound(b.Round, o.Round, tol) &&
-		closeTo(b.Cut.ToMask.Origin, o.Cut.ToMask.Origin, tol) &&
-		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol) &&
-		sameMask(b.Cut.Mask, o.Cut.Mask)
+		sameCut(b.Cut, o.Cut, tol) &&
+		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol)
 	if !near {
 		return false
 	}
 	b.Clip = o.Clip
 	b.Round = o.Round
-	b.Cut.ToMask.Origin = o.Cut.ToMask.Origin
-	b.Cut.Mask = o.Cut.Mask
+	b.Cut = o.Cut
 	b.ToBackdrop.Origin = o.ToBackdrop.Origin
 
 	return b == o
+}
+
+// sameCut reports whether a and b cut the same, the corners of their masks at most tol apart on
+// the surface.
+func sameCut(a, b Cut, tol float32) bool {
+	if a.Mask == nil || b.Mask == nil {
+		return a == b
+	}
+	if a.Inverted != b.Inverted || !sameMask(a.Mask, b.Mask) {
+		return false
+	}
+
+	fromA, fromB := a.ToMask.Inverse(), b.ToMask.Inverse()
+	for _, corner := range cornersOf(geom.Rect{W: 1, H: 1}) {
+		if !closeTo(fromA.Xform(corner), fromB.Xform(corner), tol) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // sameMask reports whether a and b cut the same: one mask, or two of the same pixels, each a
