@@ -20,13 +20,25 @@ func withEmoji(t *testing.T) *Font {
 	return mustFace("letters", goregular.TTF).With([]*Face{listed}, nil).Size(20)
 }
 
+// wide are the items of text that take room: a selector may leave one of none behind its character.
+func wide(f *Font, text string, rtl bool) []item {
+	var items []item
+	f.items(text, "", rtl, round{}, func(it item) {
+		if it.advance > 0 {
+			items = append(items, it)
+		}
+	})
+
+	return items
+}
+
 func TestATextIsCutRoundItsEmojiAndEachItemKeepsItsPlace(t *testing.T) {
 	f := withEmoji(t)
 	text := "xA\ufe0fAB\ufe0fy"
 	var places, faces []int
-	f.items(text, "", false, round{}, func(it item) {
+	for _, it := range wide(f, text, false) {
 		places, faces = append(places, it.at), append(faces, it.g.face)
-	})
+	}
 
 	assert.Equal(t, []int{0, 1, 5, 6, 10}, places)
 	assert.Equal(t, []int{0, 1, 0, 1, 0}, faces, "A by itself stays in the font of the text")
@@ -35,7 +47,9 @@ func TestATextIsCutRoundItsEmojiAndEachItemKeepsItsPlace(t *testing.T) {
 func TestATextFromRightToLeftKeepsItsEmojiInItsOrder(t *testing.T) {
 	f := withEmoji(t)
 	var faces []int
-	f.items("xA\ufe0fy", "", true, round{}, func(it item) { faces = append(faces, it.g.face) })
+	for _, it := range wide(f, "xA\ufe0fy", true) {
+		faces = append(faces, it.g.face)
+	}
 
 	assert.Equal(t, []int{0, 1, 0}, faces)
 }
