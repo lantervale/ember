@@ -36,6 +36,21 @@ func SaidOfShape(n *Node) computed.ShapeSet {
 	return 0
 }
 
+// IsSaidOf reports whether the rules of the page say something of n or of what it holds, where that
+// stands.
+func IsSaidOf(n *Node) bool {
+	if n.shape() != "" {
+		return true
+	}
+	for c := range ChildrenOf(n) {
+		if IsSaidOf(c) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // IsShape reports whether n is an element of SVG that an svg above it draws.
 func IsShape(n *Node) bool { return OfSVG(n) && n.drawnBy() != nil }
 

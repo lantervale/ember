@@ -42,8 +42,9 @@ func bars(class string) *ui.Node {
 	return picture
 }
 
-// borrowing is an icon that shows a symbol of the sheet, one of its own, and a bar that it shows
-// itself too: the rules reach the bar, and none of what the uses show.
+// borrowing is an icon that shows two symbols of the sheet, one of its own, and a bar that it shows
+// itself too: the rules of the icon reach the bar and none of what the uses show, and those of a
+// symbol's own shapes reach them there, with a variable of the icon.
 func borrowing() *ui.Node {
 	symbol := shape("symbol", "id", "own", "viewBox", "0 0 4 4")
 	symbol.Append(shape("rect", "width", "4", "height", "4"))
@@ -53,17 +54,20 @@ func borrowing() *ui.Node {
 		shape("rect", "id", "bar", "x", "1", "y", "1", "width", "6", "height", "6"),
 		shape("use", "href", "#bar", "x", "8", "fill", "#08f"),
 		shape("use", "href", "#own", "x", "1", "y", "9", "width", "6", "height", "6", "fill", "#0a7"),
-		shape("use", "href", "#lent", "x", "9", "y", "9", "width", "6", "height", "6"),
+		shape("use", "href", "#lent", "x", "9", "y", "9", "width", "6", "height", "3"),
+		shape("use", "href", "#ringed", "x", "9", "y", "12", "width", "6", "height", "4"),
 	)
 
 	return picture
 }
 
 func sheet() *ui.Node {
-	symbol := shape("symbol", "id", "lent", "viewBox", "0 0 4 4")
-	symbol.Append(shape("rect", "width", "4", "height", "4", "fill", "currentcolor"))
+	lent := shape("symbol", "id", "lent", "viewBox", "0 0 4 4")
+	lent.Append(shape("rect", "width", "4", "height", "4", "fill", "currentcolor"))
+	ringed := shape("symbol", "id", "ringed", "viewBox", "0 0 4 4")
+	ringed.Append(shape("circle", "class", "ring", "cx", "2", "cy", "2", "r", "1.5"))
 	symbols := shape("svg", "class", "sheet", "width", "0", "height", "0")
-	symbols.Append(symbol)
+	symbols.Append(lent, ringed)
 
 	return symbols
 }

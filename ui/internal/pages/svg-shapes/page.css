@@ -83,3 +83,8 @@ body {
 .borrowing rect {
   fill: #e80;
 }
+
+.ring {
+  fill: var(--ink);
+  stroke: currentcolor;
+}

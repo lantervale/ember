@@ -68,6 +68,15 @@ func (r *restyler) mayReach(force, deep bool) bool {
 	return force || deep || len(r.reach) > 0 || len(r.named) > 0
 }
 
+// tellDrawing tells drew of n, where that is an svg that no other holds and is dirty or styled again,
+// for one of anew.
+func (r *restyler) tellDrawing(n *dom.Node, dirty dom.Dirty, anew ...bool) {
+	changed := dirty != 0 || slices.Contains(anew, true)
+	if changed && r.drawing == 0 && r.drew != nil && dom.TagOf(n) == dom.Svg {
+		r.drew(n)
+	}
+}
+
 // entering notes that what n holds is visited, until what it returns is called.
 func (r *restyler) entering(n *dom.Node) func() {
 	if dom.TagOf(n) != dom.Svg {
@@ -95,18 +104,25 @@ func isOpen(n *dom.Node) bool {
 // reachesShapes reports whether a rule of the page that says something of shapes can match an
 // element under n.
 func (r *restyler) reachesShapes(n *dom.Node) bool {
-	var reaching []*subjects
-	for _, s := range r.sheets[min(r.m.defaults, len(r.sheets)):] {
-		if shapes := &indexed(s).shapes; shapes.some() {
-			reaching = append(reaching, shapes)
-		}
-	}
+	reaching := r.sayingOfShapes()
 	if len(reaching) == 0 {
 		return false
 	}
 
 	// Most shapes are named by no rule, which is seen without what stands above them.
 	return reachesUnder(n, reaching, nil) && (r.m.anc == nil || reachesUnder(n, reaching, r.m.anc))
+}
+
+// sayingOfShapes are what the rules of the page that say something of shapes can match, by sheet.
+func (r *restyler) sayingOfShapes() []*subjects {
+	var saying []*subjects
+	for _, s := range r.sheets[min(r.m.defaults, len(r.sheets)):] {
+		if shapes := &indexed(s).shapes; shapes.some() {
+			saying = append(saying, shapes)
+		}
+	}
+
+	return saying
 }
 
 // reachesUnder reports whether an element under n can be one of reaching, under the ancestors above,

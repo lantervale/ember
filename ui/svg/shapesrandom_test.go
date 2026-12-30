@@ -26,6 +26,7 @@ var shapesSheets = []string{
 	`rect:nth-child(2 of .c) { transform: translate(2px, 1px) } .a .b { fill: inherit; stroke: red }`,
 	`* { visibility: visible } .c { visibility: hidden }`,
 	`.e:not(.a) path { fill: var(--ink, gold) } .d { --ink: navy }`,
+	`#group0 > .c { fill: tan } symbol .e, #symbol1 rect { fill: var(--dye, pink) } svg.a { --dye: plum }`,
 	`@keyframes come { from { opacity: 0 } to { opacity: .7; fill: olive } } .b { animation: come 1s forwards }
 	 .a .c { animation: come 1s infinite reverse; transition: all 1s }`,
 }
@@ -65,7 +66,11 @@ func newShapesPage() *shapesPage {
 			ofSVG("rect", "class", "first", "fill", "green"), // a class ahead, for attributes in one order
 			ofSVG("path"),
 		)
-		svg.Append(group, ofSVG("rect"))
+		id := fmt.Sprint("group", len(page.svgs))
+		group.SetAttr("id", id)
+		symbol := ofSVG("symbol", "id", fmt.Sprint("symbol", len(page.svgs)))
+		symbol.Append(ofSVG("rect"), ofSVG("path"), ofSVG("use", "href", "#group0"))
+		svg.Append(group, ofSVG("rect"), symbol, ofSVG("use", "href", "#symbol1"), ofSVG("use", "href", "#"+id))
 		page.svgs = append(page.svgs, svg)
 		page.body.Append(html.Div(svg))
 	}
@@ -115,6 +120,13 @@ func (p *shapesPage) change(random *rand.Rand) string {
 
 			return "a shape in"
 		}
+	case 3:
+		if n.TagName() == "use" {
+			shown := fmt.Sprint([]string{"#group", "#symbol"}[random.IntN(2)], random.IntN(4))
+			n.SetAttr("href", shown)
+
+			return "a use shows " + shown
+		}
 	}
 
 	class := string(rune('a' + random.IntN(5)))
@@ -140,7 +152,7 @@ func (p *shapesPage) copied() *shapesPage {
 		if n.TagName() != "div" {
 			out = ofSVG(n.TagName())
 		}
-		for _, name := range []string{"class", "fill", "viewBox"} {
+		for _, name := range []string{"href", "id", "class", "fill", "viewBox"} {
 			if value, has := n.Attr(name); has {
 				out.SetAttr(name, value)
 			}

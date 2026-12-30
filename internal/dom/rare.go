@@ -86,6 +86,8 @@ type picturePart struct {
 	// shapeSet of which properties.
 	shape    string
 	shapeSet computed.ShapeSet
+	// copied is what a use shows, nil for what it names as that stands.
+	copied *Copy
 
 	// chosen is the picture an img shows in place of its src while
 	// choosing, of density device pixels a point, and source the source

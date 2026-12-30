@@ -30,7 +30,9 @@ A rule naming `svg`, its classes or its attributes sizes, places and colours it 
 
 ## Shapes
 
-A rule reaches a shape that is in the tree, as in Chrome: `.chart .bar { fill: teal }`, `g > :first-child { opacity: .5 }`. One written as `markup` is text, which no rule reaches. Nor does one reach what a `use` shows: that takes what it inherits from the `use`, and `currentcolor` from there.
+A rule reaches a shape that is in the tree, as in Chrome: `.chart .bar { fill: teal }`, `g > :first-child { opacity: .5 }`. One written as `markup` is text, which no rule reaches.
+
+What a `use` shows is a copy that stands alone, as in Chrome: it inherits from the `use`, variables too, and a rule reaches it where all it names is in the copy. `.ring { fill: teal }` and `#bell path { … }` colour the symbol `bell` wherever it is shown; `.sheet path { … }` and `.icon path { … }` do not.
 
 | A rule on a shape gives it | |
 |---|---|

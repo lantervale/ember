@@ -17,7 +17,7 @@ type drawing struct {
 	text string
 	// refs are the ids it refers to.
 	refs []string
-	// used are those of refs that a use shows.
+	// used are those of refs that a use shows as they stand, without a copy.
 	used map[string]bool
 	// borrowed is what it was last drawn with of the rest of the page.
 	borrowed []borrowed
@@ -44,7 +44,7 @@ func SourceOf(n *Node) string {
 	}
 
 	var b strings.Builder
-	refs := &refList{isAlone: true}
+	refs := &refList{copies: copies{none: true}, plain: true}
 	for c := range ChildrenOf(n) {
 		c.writeInto(&b, n, refs)
 	}
@@ -63,8 +63,13 @@ func (n *Node) drawing() *drawing {
 		return drawn
 	}
 
-	text, refs := n.content()
-	drawn.text, drawn.refs, drawn.used, drawn.stale = text, refs.ids, refs.used, false
+	var b strings.Builder
+	refs := &refList{}
+	for c := range ChildrenOf(n) {
+		c.writeInto(&b, n, refs)
+	}
+	n.writeCopies(&b, refs)
+	drawn.text, drawn.refs, drawn.used, drawn.stale = b.String(), refs.ids, refs.used, false
 
 	return drawn
 }
@@ -122,11 +127,6 @@ func (n *Node) writeInto(b *strings.Builder, parent *Node, refs *refList) {
 	if !isXMLName(name) {
 		return
 	}
-	if refs.alone[n] && !refs.isAlone {
-		n.writeAlone(b, parent, refs)
-
-		return
-	}
 
 	b.WriteString("<" + name)
 	if space := NamespaceOf(n); space != NamespaceOf(parent) {
@@ -148,7 +148,9 @@ func (n *Node) writeAttributes(b *strings.Builder, refs *refList) {
 		if declaresNamespace(a.Name) || !isXMLName(a.Name) || said != "" && a.Name == styleAttr {
 			continue
 		}
-		b.WriteString(" " + a.Name + `="` + html.EscapeString(readable(refs.written(n, a))) + `"`)
+		if value, has := refs.written(n, a); has {
+			b.WriteString(" " + a.Name + `="` + html.EscapeString(readable(value)) + `"`)
+		}
 	}
 	if said == "" {
 		return
@@ -190,25 +192,26 @@ func readable(text string) string {
 
 // refList gathers the ids that elements refer to, each once, in their order.
 type refList struct {
-	uses
+	copies
 
 	ids []string
 	had map[string]bool
-	// used are the ids of what a use shows.
+	// used are the ids of what a use shows as it stands.
 	used map[string]bool
-	// ruled is set once something the rules say was written, and isAlone while it is left out.
-	ruled, isAlone bool
+	// plain is set while what the rules say is left out.
+	plain bool
 }
 
 // saidOf is what the rules say of n, as the picture is to have it.
 func (l *refList) saidOf(n *Node) string {
-	if l.isAlone {
+	switch {
+	case l.plain:
 		return ""
+	case l.in != nil:
+		return l.in.Said[n]
 	}
-	said := n.shape()
-	l.ruled = l.ruled || said != ""
 
-	return said
+	return n.shape()
 }
 
 func (l *refList) add(id string) {
@@ -221,6 +224,20 @@ func (l *refList) add(id string) {
 
 	l.had[id] = true
 	l.ids = append(l.ids, id)
+}
+
+// addNamed adds id, which the address of n names: not a link's, nor that of a use that shows a copy.
+func (l *refList) addNamed(n *Node, id string) {
+	if n.TagName() == "a" {
+		return
+	}
+	if IsUse(n) {
+		if _, copied := l.shownBy(n); copied {
+			return
+		}
+		l.addUsed(id)
+	}
+	l.add(id)
 }
 
 func (l *refList) addUsed(id string) {
@@ -236,11 +253,8 @@ func (l *refList) addOf(n *Node) {
 	for _, a := range n.attrs {
 		if a.Name == hrefAttr || a.Name == xlinkHrefAttr {
 			id, inPage := idIn(a.Value)
-			if inPage && n.TagName() != "a" {
-				l.add(id)
-			}
-			if inPage && n.TagName() == useElement {
-				l.addUsed(id)
+			if inPage {
+				l.addNamed(n, id)
 			}
 			continue
 		}
