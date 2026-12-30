@@ -23,7 +23,10 @@ const maxComponents = 64
 func newLigatureMachine(t data) morxMachine {
 	const extra = 2
 
-	return newMorxMachine(t, extra, func(e morxEntry) bool { return e.flags&(setComponent|performAction) != 0 })
+	acts := func(e morxEntry) bool { return e.flags&(setComponent|performAction) != 0 }
+	actsHere := func(e morxEntry) bool { return e.flags&performAction != 0 }
+
+	return newMorxMachine(t, extra, acts, actsHere)
 }
 
 // ligatures are the tables beside the machine: the actions, the part of each glyph in the sum, and the

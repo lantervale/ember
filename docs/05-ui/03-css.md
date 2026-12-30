@@ -758,7 +758,7 @@ Text is shaped by its face's OpenType tables as Chrome shapes it with HarfBuzz (
 - A caret inside a ligature stands where Chrome's does, the ligature's advance shared evenly among its characters, and a kerned pair's kerning is its first character's.
 - A character followed by a variation selector takes the glyph the face's cmap gives the pair.
 - A face without GPOS has its marks placed by their combining classes, and a character a face lacks is drawn from those it decomposes to.
-- Left out: Apple's `morx` and `kerx` tables, which only the machine's faces have ([what's missing](10-missing.md)).
+- Left out: Apple's `kerx` table, which only the machine's faces have ([what's missing](10-missing.md)).
 
 ### Logical properties
 

@@ -31,8 +31,9 @@ type morxMachine struct {
 	states, entries data
 	// size is that of an entry, by what the kind puts after its state and its flags.
 	size int
-	// acts reports whether an entry does more than go to its state.
-	acts func(e morxEntry) bool
+	// acts reports whether an entry does more than go to its state, and actsHere whether it does
+	// something to the glyph it is at, or beside it.
+	acts, actsHere func(e morxEntry) bool
 	// ties is whether the end of the text and a glyph the machine has no class for are not the same to
 	// it: a word is then not shaped apart from the space beside it.
 	ties bool
@@ -49,7 +50,7 @@ type morxEntry struct {
 }
 
 // newMorxMachine is the machine of the subtable t, whose entries have extra bytes of the kind's own.
-func newMorxMachine(t data, extra int, acts func(e morxEntry) bool) morxMachine {
+func newMorxMachine(t data, extra int, acts, actsHere func(e morxEntry) bool) morxMachine {
 	const entryHeader = 4
 	table := func(at int) data { return t.at(int(t.u32(at))) }
 
@@ -59,7 +60,9 @@ func newMorxMachine(t data, extra int, acts func(e morxEntry) bool) morxMachine 
 		states:  table(8),
 		entries: table(12),
 		size:    entryHeader + extra,
-		acts:    acts,
+
+		acts:     acts,
+		actsHere: actsHere,
 	}
 }
 
@@ -155,7 +158,8 @@ func (m *morxMachine) tellsEndFromOthers() bool {
 
 		end, other := m.entry(state, endOfText), m.entry(state, outOfBounds)
 		same := end.first == other.first && end.second == other.second && m.acts(end) == m.acts(other)
-		if !same || other.state != startOfText {
+		// at the end of the text there is no glyph for it: it does nothing, or something to the last one
+		if !same || other.state != startOfText || m.actsHere(other) {
 			return true
 		}
 		for class := range m.classes {
