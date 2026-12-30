@@ -176,11 +176,22 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 // and waits for its load event.
 func (s *Session) Navigate(url string) {
 	s.t.Helper()
-	s.call("Page.navigate", map[string]any{"url": url}, nil)
+	s.Eval(`void (window.emberLeft = true)`, nil)
+
+	var opened struct {
+		LoaderID string `json:"loaderId"`
+	}
+	s.call("Page.navigate", map[string]any{"url": url}, &opened)
+
+	// the page being left is complete too, and may answer for a while yet
+	loaded := `document.readyState === "complete" && !window.emberLeft`
+	if opened.LoaderID == "" { // a place in the same page
+		loaded = `document.readyState === "complete"`
+	}
 	for range 500 {
-		var ready string
-		s.Eval(`document.readyState`, &ready)
-		if ready == "complete" {
+		var ready bool
+		s.Eval(loaded, &ready)
+		if ready {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
