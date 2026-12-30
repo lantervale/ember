@@ -172,18 +172,19 @@ func (r *restyler) passingDown(passed *customsChange, deep, kidsChanged, slotted
 // recustomed is the style of n, of style old under a parent of style
 // parent, when the parent passed its children a change of custom
 // properties alone (recustom) that old can take as it stands: the
-// element set none of its own, as its map is its parent's old one, and
-// its values read none of the names changed. nil where it must be worked
-// out again. The custom properties taken are what the element would
-// start from (inheritedOf): its parent's, but for a registered property
-// that does not inherit, reset. The elements alike, of one old style
-// under one parent, take one style.
+// element set none of its own (SetsCustoms), its map is its parent's old
+// one, and its values read none of the names changed. nil where it must
+// be worked out again. The custom properties taken are what the element
+// would start from (inheritedOf): its parent's, but for a registered
+// property that does not inherit, reset. The elements alike, of one old
+// style under one parent, take one style.
 func (r *restyler) recustomed(old, parent *computed.Computed) *computed.Computed {
 	change := r.recustom
 	if change == nil || old == nil {
 		return nil
 	}
-	if id := old.Customs.Identity(); id != change.was.Identity() && id != change.from {
+	id := old.Customs.Identity()
+	if old.SetsCustoms || id != change.was.Identity() && id != change.from {
 		r.restyles.Missed.Map++
 		return nil
 	}

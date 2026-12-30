@@ -293,6 +293,11 @@ func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
 		} else {
 			t.b.Clip, t.b.Clipped = r, true
 		}
+		if t.hidden(tol) {
+			// asked before its corners are brought into r, which leaves one that touches r a
+			// hairline
+			continue
+		}
 		for i := range t.v {
 			t.v[i].Pos.X = min(max(t.v[i].Pos.X, r.X), r.X+r.W)
 			t.v[i].Pos.Y = min(max(t.v[i].Pos.Y, r.Y), r.Y+r.H)
@@ -319,20 +324,23 @@ func (t triangle) bounds() geom.Rect {
 	return geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}
 }
 
-// showing keeps the triangles of ts but those that their clips leave no more than tol of: one that
-// shows nothing, as a line of text that ends at the edge of its clip, a paint may draw or not. A
-// hairline that no clip cuts is thin by itself, and shows.
+// showing keeps the triangles of ts that are not hidden.
 func showing(ts []triangle, tol float32) []triangle {
-	return slices.DeleteFunc(ts, func(t triangle) bool {
-		if !t.b.Clipped {
-			return false
-		}
-		own := t.bounds()
-		seen := intersect(own, t.b.Clip)
-		lost := func(seen, own float32) bool { return seen <= tol && (seen < own || own == 0) }
+	return slices.DeleteFunc(ts, func(t triangle) bool { return t.hidden(tol) })
+}
 
-		return lost(seen.W, own.W) || lost(seen.H, own.H)
-	})
+// hidden reports whether t's clip leaves no more than tol of it: it shows nothing, as a line of text
+// that ends at the edge of its clip, and a paint may draw it or not. A hairline that no clip cuts is
+// thin by itself, and shows.
+func (t triangle) hidden(tol float32) bool {
+	if !t.b.Clipped {
+		return false
+	}
+	own := t.bounds()
+	seen := intersect(own, t.b.Clip)
+	lost := func(seen, own float32) bool { return seen <= tol && (seen < own || own == 0) }
+
+	return lost(seen.W, own.W) || lost(seen.H, own.H)
 }
 
 // sameTriangles holds got to want, each within points of the other, as far as they show.

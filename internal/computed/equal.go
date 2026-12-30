@@ -24,6 +24,7 @@ func (s *Computed) Equal(o *Computed) bool {
 		(s.Text == o.Text || s.Text.equal(o.Text)) &&
 		(s.Look == o.Look || s.Look.equal(o.Look)) &&
 		s.ColorInherited == o.ColorInherited &&
+		s.SetsCustoms == o.SetsCustoms &&
 		s.PaintInherited == o.PaintInherited &&
 		s.MixesCurrent == o.MixesCurrent &&
 		s.CurrentColor == o.CurrentColor &&

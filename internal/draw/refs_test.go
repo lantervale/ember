@@ -437,3 +437,14 @@ func TestAHairlineThatNoClipCutsShows(t *testing.T) {
 	_, same := sameTriangles([]triangle{line}, nil, tol)
 	assert.False(t, same, "thinner than the tolerance, and there")
 }
+
+func TestWhatOnlyTouchesTheWindowIsNoDifference(t *testing.T) {
+	const tol = 1.0 / 256
+	window := geom.Rect{W: 100, H: 100}
+	touching := triangle{b: Batch{Clipped: true, Clip: geom.Rect{W: 100, H: 300}}}
+	for i, at := range []geom.Vec2{geom.V2(10, 99.999), geom.V2(30, 99.999), geom.V2(30, 120)} {
+		touching.v[i].Pos = at
+	}
+
+	assert.Empty(t, cutTo([]triangle{touching}, window, tol))
+}
