@@ -44,6 +44,9 @@ type restyler struct {
 	// element that its picture reads (shapes.go).
 	drawing int
 	shape   computed.ShapeSet
+	// drew, when set, is told of every svg that is styled again, that holds what changed or something a
+	// change above may reach, and that no other holds.
+	drew func(n *dom.Node)
 	// hintings are what attributes say by the hints of sheets.
 	hintings []*hinting
 	// env is what lengths are measured against besides font sizes.
@@ -372,6 +375,7 @@ func (r *restyler) visitElement(n *dom.Node, data *dom.Pipeline, parent *compute
 	inherits, recontained := false, false
 	var passed *customsChange
 	anew, own := data.Style == nil, r.unstyled(n, data, moved)
+	r.tellDrawing(n, dirty, own, r.mayReach(force, deep))
 	if force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
@@ -382,9 +386,7 @@ func (r *restyler) visitElement(n *dom.Node, data *dom.Pipeline, parent *compute
 	}
 	data.StyledState = dom.StateOf(n)
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
-	if parent == nil {
-		rem = data.Style.Font.Size
-	}
+	rem = remUnder(parent, data.Style, rem)
 	tree := dirty&dom.DirtyTree != 0
 	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
@@ -435,6 +437,15 @@ func (r *restyler) visitBack(n *dom.Node, parent *computed.Computed, rem float32
 	defer func() { *r.back = false }()
 
 	return r.visit(n, parent, rem, force, deep)
+}
+
+// remUnder is the rem of what an element of style st holds: the root, which has no parent, sets it.
+func remUnder(parent, st *computed.Computed, rem float32) float32 {
+	if parent == nil {
+		return st.Font.Size
+	}
+
+	return rem
 }
 
 // visitOther visits a text or an element that is never drawn, neither of which has a style of
@@ -660,7 +671,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	s := r.compute(n, parent, rem)
 	*r.computed++
 	if r.drawing > 0 {
-		dom.SetShape(n, r.shape, computed.ShapeText(s, r.shape))
+		r.sayOf(n, r.shape, computed.ShapeText(s, r.shape))
 	}
 	if r.again != nil {
 		r.again(n)

@@ -176,6 +176,7 @@ type interaction struct {
 	// openPopovers each open popover's state.
 	popovers     []*Node
 	openPopovers map[*Node]*popover
+	popoverPress popoverPress
 	// leavingTop are the popovers hidden while an overlay transition may
 	// still hold them in the top layer, until their style says otherwise.
 	leavingTop map[*Node]bool
@@ -1116,6 +1117,7 @@ func (d *Document) leftHolds(in *input.State) bool {
 func (d *Document) forgetPress() {
 	d.rightPressed = nil
 	d.pressOpened = nil
+	d.popoverPress = popoverPress{}
 	d.endDrag(false)
 	d.endTextDrag()
 }
@@ -1161,16 +1163,15 @@ func (d *Document) leftHeld(at geom.Vec2) {
 }
 
 // hitAt is the box under at and the innermost element holding it, the
-// element of a generated box under it, the replay's own while the frame
-// replays quietly.
+// element of a generated box under it or the shape an svg shows there, the
+// replay's own while the frame replays quietly.
 func (d *Document) hitAt(at geom.Vec2) (*box.Box, *Node) {
-	hit := d.replay.hit
 	if !d.replay.quiet {
-		hit = d.boxAt(at)
-		d.replay.hit = hit
+		hit := d.boxAt(at)
+		d.replay.hit, d.replay.hitOn = hit, d.shapeAt(hit, hitNode(hit))
 	}
 
-	return hit, hitNode(hit)
+	return d.replay.hit, d.replay.hitOn
 }
 
 // boxAt is the innermost box at at, in the Document's points, nil for none.
@@ -1179,13 +1180,15 @@ func (d *Document) boxAt(at geom.Vec2) *box.Box {
 		return nil
 	}
 
-	return paint.HitTest(
-		d.inked(),
-		at,
+	return paint.HitTest(d.inked(), at, d.pointerOptions()...)
+}
+
+func (d *Document) pointerOptions() []paint.Option {
+	return []paint.Option{
 		paint.Controls(d.machine),
 		paint.Viewport(d.viewport),
 		paint.Scale(d.fonts.Scale()),
-	)
+	}
 }
 
 // hitNode is the element hit is of, a ::before or ::after box its element's to the pointer.
@@ -1225,7 +1228,11 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 		open.ClickOutside()
 	}
 	d.menuPressOutside(d.hovered)
-	d.lightDismiss(d.hovered)
+	if d.browserPage() {
+		d.popoverPress = d.popoverPressAt(d.hovered)
+	} else {
+		d.lightDismiss(d.hovered)
+	}
 	d.pressed, d.pressedParts, d.grab = d.hovered, dom.PartsPressed(d.overParts), 0
 	if src := draggableIn(d.hovered); src != nil {
 		d.drag = &dragState{source: src, from: at}
@@ -1280,6 +1287,7 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 // system did not take the press.
 func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint.Pick) {
 	d.endDragScroll()
+	d.dismissOnRelease(d.hovered)
 	if held, r := d.dragged(); r != nil {
 		d.fire(held, r.Release())
 	}

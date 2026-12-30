@@ -7,6 +7,8 @@ import (
 	"github.com/lantervale/ember/geom"
 )
 
+const propPointerEvents = "pointer-events"
+
 // ShapeProperties are the longhands that a rule may give a shape of an svg, as its picture reads them.
 //
 //nolint:gochecknoglobals // a table, never written
@@ -14,6 +16,7 @@ var ShapeProperties = [...]string{
 	PropDisplay, PropVisibility, PropOpacity, PropTransform, PropColor,
 	PropFill, PropStroke, PropFillOpacity, PropStrokeOpacity, PropStrokeWidth,
 	PropTextAnchor, PropFontSize, PropFontWeight, PropFontStyle, PropFontFamily,
+	propPointerEvents,
 }
 
 // ShapeSet is some of ShapeProperties, a bit for each by its place.
@@ -54,6 +57,12 @@ func (c *Computed) shapeValue(name string) string {
 		return decimalText(c.Opacity)
 	case PropTransform:
 		return matrixOf(c.Transform)
+	case propPointerEvents:
+		if c.PointerNone {
+			return SvgPaint{Kind: PaintNone}.text()
+		}
+
+		return WordAuto
 	case PropColor:
 		return RGBAText(c.Color)
 	case PropFontSize, PropFontWeight, PropFontStyle, PropFontFamily:

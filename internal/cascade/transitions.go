@@ -65,6 +65,7 @@ type Transitions struct {
 	setUps   map[*dom.Node]*InspectedElement
 	setUpAt  [2]uint64
 	changes  uint64
+	copying  copying
 	overlay  bool
 	viewport bool
 	browser  bool
@@ -494,6 +495,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		inPage:        t.inPage,
 		back:          &t.back,
 		starts:        t.starts,
+		drew:          t.copying.visit,
 		redrawn:       t.watcher,
 		m:             &t.m,
 		pm:            &t.pm,
@@ -542,6 +544,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	}
 	t.visited += r.visited
 	t.refresh()
+	t.copyUses()
 
 	unframed := t.unframed
 	t.unframed = nil

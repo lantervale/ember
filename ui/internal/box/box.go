@@ -383,6 +383,9 @@ func (b *Box) ContentRect() geom.Rect {
 // Tree is a laid-out tree and each element's principal box. Root is the
 // root element's box, or the Viewport box holding it.
 type Tree struct {
+	// Within is where the point of the last hit test falls in the border box it found, from its
+	// corner, as that box is before any transform.
+	Within geom.Vec2
 	// Anchored are the elements anchors place, whose places a scroll
 	// moving their anchors changes: only a layout brings them up to date.
 	Anchored []*dom.Node
@@ -427,6 +430,19 @@ type Tree struct {
 	// Grouped is set with Inked when the page itself is such a group: an
 	// element mixes with, or filters, what the page drew under it.
 	Grouped bool
+	// Kept tells what the layout that made the tree keeps for the next one, nil for one that
+	// keeps nothing.
+	Kept Kept
+}
+
+// Kept is what a layout keeps for the next one, beside the boxes.
+type Kept interface {
+	Held() Held
+}
+
+// Held is how much of it there is: the elements it is of, and its bytes.
+type Held struct {
+	Elements, Bytes int
 }
 
 // Metrics are a font's vertical metrics at a size, in points: CSS's
