@@ -22,7 +22,8 @@ html.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("follow"), ui.C
 | `email`, `url`, `tel` | text; `email` and `url` checked by constraint validation ([`:invalid`](../03-css.md#selectors)) |
 | `hidden` | a value a form carries: no box, no focus |
 | `button`, `submit`, `reset` | a button saying its value, as wide as it; without a value a submit says Submit, a reset Reset |
-| `color`, whose value is a colour, `#000000` where it has none, `date`, `datetime-local`, `month`, `time`, `week`, `file`, `image`, or an unknown type | a plain text field: no picker and no file chooser ([What is missing](../10-missing.md)) |
+| `image` | a submit button that is a picture, its `src`, sized as an [`img`](35-img.md) is, by its `width` and `height` too; where the picture does not show, the icon of a broken one and its `alt`, else its `title`, its value or Submit |
+| `color`, whose value is a colour, `#000000` where it has none, `date`, `datetime-local`, `month`, `time`, `week`, `file`, or an unknown type | a plain text field: no picker and no file chooser ([What is missing](../10-missing.md)) |
 
 No spin buttons on `number`, no clear button on `search`: `kit.NumberField` and `kit.SearchField` add them as real elements.
 
@@ -46,6 +47,7 @@ No spin buttons on `number`, no clear button on `search`: `kit.NumberField` and 
 | `input, select` | `white-space: nowrap; overflow: hidden` |
 | `input[type="hidden"]` | `display: none` |
 | `input[type="button"], input[type="submit"], input[type="reset"]` | a button's: `padding: 1px 6px; border-radius: 3px; background-color: #efefef; text-align: center; cursor: default`, its `:hover`, `:active` and `:disabled` |
+| `input[type="image"]` | `padding: 0; border: 0; border-radius: 0; background-color: transparent; cursor: pointer`; `cursor: default` when disabled |
 | `::placeholder` | `color: #757575` |
 | `input[type="checkbox"]` | `width: 13px; height: 13px; padding: 0; border-radius: 2px` |
 | `input[type="checkbox"]:checked` | `background-color: #0075ff; border-color: #0075ff; color: #fff` |

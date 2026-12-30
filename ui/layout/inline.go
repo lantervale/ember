@@ -536,7 +536,7 @@ func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
 func isField(e *dom.Node) bool {
 	does := dom.BehaviourOf(e)
 
-	return does.EditsText() || does == dom.Choice || does == dom.ShowsPicture
+	return does.EditsText() || does == dom.Choice || dom.ShowsItsPicture(e)
 }
 
 func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {

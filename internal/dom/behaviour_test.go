@@ -37,7 +37,7 @@ func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
 		"unheard":  dom.EditLine,
 		"radio":    dom.NoBehaviour,
 		"date":     dom.NoBehaviour,
-		"image":    dom.NoBehaviour,
+		"image":    dom.Press,
 	}
 	for typ, want := range types {
 		n := dom.NewElement(dom.Input)

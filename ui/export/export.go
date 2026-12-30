@@ -327,7 +327,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 		if live[a.Name] {
 			continue
 		}
-		if tag == dom.Img && a.Name == "src" {
+		if (tag == dom.Img || dom.ImageButton(n)) && a.Name == "src" {
 			write("src", dataURL(d, a.Value))
 			continue
 		}

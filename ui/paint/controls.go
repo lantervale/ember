@@ -70,7 +70,7 @@ func marked(b *box.Box) bool {
 		return false
 	}
 	does := dom.BehaviourOf(b.Node)
-	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
+	if does.EditsText() || does == dom.Choice || dom.ShowsItsPicture(b.Node) {
 		return true
 	}
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
@@ -171,7 +171,7 @@ func (p *painter) marks(e entry, alpha float32) {
 	}
 	ink := fade(st.Color, alpha)
 	c := content(e)
-	if dom.BehaviourOf(n) == dom.ShowsPicture {
+	if dom.ShowsItsPicture(n) {
 		p.elementPicture(e, alpha)
 		return
 	}
