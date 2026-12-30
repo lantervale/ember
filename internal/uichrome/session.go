@@ -179,9 +179,21 @@ func (s *Session) Navigate(url string) {
 	s.Eval(`void (window.emberLeft = true)`, nil)
 
 	var opened struct {
-		LoaderID string `json:"loaderId"`
+		LoaderID  string `json:"loaderId"`
+		ErrorText string `json:"errorText"`
 	}
-	s.call("Page.navigate", map[string]any{"url": url}, &opened)
+	for range 100 {
+		opened.ErrorText = ""
+		s.call("Page.navigate", map[string]any{"url": url}, &opened)
+		if opened.ErrorText != "net::ERR_ABORTED" {
+			break
+		}
+		// Chrome on Windows may still be opening its own first page, which takes the place of this one
+		time.Sleep(50 * time.Millisecond)
+	}
+	if opened.ErrorText != "" {
+		s.t.Fatalf("chrome: %s: %s", url, opened.ErrorText)
+	}
 
 	// the page being left is complete too, and may answer for a while yet
 	loaded := `document.readyState === "complete" && !window.emberLeft`
