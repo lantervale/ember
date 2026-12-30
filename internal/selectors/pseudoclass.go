@@ -78,7 +78,7 @@ type PseudoClass struct {
 	lang, dir string
 	// levels are the heading levels :heading() was given.
 	levels []int
-	// name is that of a KindNever.
+	// name is that of a KindNever, with what it was given.
 	name string
 	// named is a :scope as written, which weighs as a class; the one
 	// leading :has()'s selectors weighs nothing.
@@ -88,7 +88,7 @@ type PseudoClass struct {
 // Pseudo is the pseudo-class of the kind, given nothing.
 func Pseudo(kind PseudoKind) PseudoClass { return PseudoClass{kind: kind} }
 
-// Never is the pseudo-class name, that nothing is ever in.
+// Never is the pseudo-class name, with what it is given, that nothing is ever in.
 func Never(name string) PseudoClass { return PseudoClass{kind: KindNever, name: name} }
 
 // InState is the pseudo-class of the elements in the state.
@@ -126,6 +126,9 @@ func ScopeElement() PseudoClass { return PseudoClass{kind: KindScope, named: tru
 
 // Kind says which pseudo-class p is.
 func (p *PseudoClass) Kind() PseudoKind { return p.kind }
+
+// Name is the name of p, a KindNever, with what it was given.
+func (p *PseudoClass) Name() string { return p.name }
 
 // State is the state p asks for, a KindState.
 func (p *PseudoClass) State() dom.State { return p.state }

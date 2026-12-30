@@ -70,7 +70,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `:autofill`, `:-webkit-autofill` | nothing: ui fills no field itself |
 | `:fullscreen`, `:picture-in-picture`, `:xr-overlay` | nothing: ui shows no element that way (a window that fills the screen is no element, in Chrome either) |
 | `:playing`, `:paused`, `:muted`, `:volume-locked`, `:seeking`, `:buffering`, `:stalled`, `:current`, `:past`, `:future` | nothing: ui plays no media |
-| `:active-view-transition`, `:target-current`, `:target-before`, `:target-after`, `:interest-source`, `:interest-target` | nothing: ui has no view transitions, scroll markers or interest |
+| `:active-view-transition`, `:active-view-transition-type()`, `:target-current`, `:target-before`, `:target-after`, `:interest-source`, `:interest-target` | nothing: ui has no view transitions, scroll markers or interest |
 | `:defined` | every element: ui waits for no definition, so nothing stays hidden by `:not(:defined)` |
 | `:focus-within` | the focused element and its ancestors; an iframe holding its Document's focus holds the page's, so the elements round it match too |
 | `:target` | the element `doc.SetTarget(n)` made the Document's target, as a browser does the one a fragment names; `ScrollToStart` scrolls to it |
@@ -1073,7 +1073,7 @@ Every pseudo-element Chrome reads is here (`TestChromeReadsThePseudoElementsOfTh
 | any other vendor's (`::-webkit-inner-spin-button`, `::-moz-focus-inner`…) | refused; under `ui.BrowserSheets()` as the [vendor tables](#vendor-prefixes) say |
 | any other name | refused: unknown, as Chrome drops the rule |
 
-A pseudo-element's rule that sets a property it does not take keeps its other declarations and warns of that one. Nothing may follow a pseudo-element that styles something: `::before:hover` and `li::marker::before` are refused as Chrome refuses them; `::before::marker` and `::after::marker` are read as Chrome reads them, and so is `::selection:window-inactive`, the one pseudo-class after a pseudo-element; `:window-inactive` elsewhere matches nothing, as in Chrome. What Chrome lets follow `::part()`, `::file-selector-button` and `::details-content` (`::file-selector-button:hover`) is read, and matches nothing as they do.
+A pseudo-element's rule that sets a property it does not take keeps its other declarations and warns of that one. Nothing may follow a pseudo-element that styles something: `::before:hover` and `li::marker::before` are refused as Chrome refuses them; `::before::marker` and `::after::marker` are read as Chrome reads them, and so is `::selection:window-inactive`, the one pseudo-class after a pseudo-element; `:window-inactive` elsewhere matches nothing, as in Chrome. What Chrome lets follow `::part()`, `::slotted()`, `::file-selector-button` and `::details-content` (`::file-selector-button:hover`) is read, and matches nothing as they do.
 
 ## Selecting text
 
@@ -1385,7 +1385,7 @@ One table for each vendor, as `css/vendors.go` has them. `-webkit-`'s lists are 
 | pseudo-elements read as the plain one | `::-webkit-input-placeholder` as `::placeholder` |
 | any other pseudo-element | matches nothing: its selector alone goes, without a word |
 | pseudo-classes read as the plain one | `:-webkit-any-link` as `:any-link` |
-| pseudo-classes nothing in ui is ever in | `:-webkit-autofill` `:-webkit-drag` `:-webkit-full-page-media` `:-webkit-full-screen` `:-webkit-full-screen-ancestor`: the selector alone goes, without a word |
+| pseudo-classes nothing in ui is ever in | `:-webkit-autofill` `:-webkit-drag` `:-webkit-full-page-media` `:-webkit-full-screen` `:-webkit-full-screen-ancestor`: read, and match nothing |
 | pseudo-classes Chrome reads and ui can't | `:-webkit-any`: the rule keeps its warning |
 | any other pseudo-class | its whole rule goes without a word, as Chrome drops it |
 | at-rules read as the plain one | `@-webkit-keyframes` as `@keyframes` |
