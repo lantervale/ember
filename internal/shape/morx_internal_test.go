@@ -225,13 +225,13 @@ func TestMorxJoinsAndSwapsGlyphsByItsFeatures(t *testing.T) {
 }
 
 func TestAMorxThatTurnsOnAKindNotReadIsLeftOut(t *testing.T) {
-	const insertion = 5
-	table, feat := madeMorx(insertion)
+	const rearrangement = 0
+	table, feat := madeMorx(rearrangement)
 
 	_, taken := shapedByMorx(t, table, feat, "")
 	_, without := shapedByMorx(t, table, feat, "-liga")
 
-	assert.False(t, taken, "the insertion is on")
+	assert.False(t, taken, "the rearrangement is on")
 	assert.True(t, without, "it is turned off")
 }
 

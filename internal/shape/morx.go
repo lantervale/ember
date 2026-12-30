@@ -9,8 +9,8 @@ import (
 // features of its chain. A face of the machine alone has it read (ParseInstalled): Chrome
 // lets none of a page's own fonts through with it.
 //
-// Three of its five kinds are read: the ligatures, and the swaps of one glyph, by itself and by
-// those round it. A run that turns on a subtable of another kind is shaped without the table: half
+// Four of its five kinds are read: the ligatures, the swaps of one glyph, by itself and by those
+// round it, and the glyphs put in. A run that turns on a subtable of another kind is shaped without the table: half
 // of it would show less than none.
 
 // The kinds of a subtable.
@@ -18,12 +18,13 @@ const (
 	morxContext  = 1
 	morxLigature = 2
 	morxSwap     = 4
+	morxInsert   = 5
 	morxKind     = 0xFF
 )
 
 // isRead reports whether the subtables of kind are read here.
 func isRead(kind uint32) bool {
-	return kind == morxContext || kind == morxLigature || kind == morxSwap
+	return kind == morxContext || kind == morxLigature || kind == morxSwap || kind == morxInsert
 }
 
 // What a subtable's coverage says besides its kind: the lines it is for, and the order it
@@ -258,6 +259,8 @@ func (s *morxSubtable) read(glyphs int) {
 		s.machine = newContextMachine(s.body)
 	case morxLigature:
 		s.machine = newLigatureMachine(s.body)
+	case morxInsert:
+		s.machine = newInsertionMachine(s.body)
 	}
 	s.machine.read(glyphs, &s.starts)
 }
@@ -296,6 +299,8 @@ func (b *buffer) substituteApple() {
 			b.swapInContext(s)
 		case morxLigature:
 			b.ligateApple(s)
+		case morxInsert:
+			b.insertApple(s)
 		}
 	}
 	if turned {
