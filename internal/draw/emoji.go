@@ -6,24 +6,19 @@ import (
 	"github.com/lantervale/ember/internal/shape"
 )
 
-// roundEmoji is items for a text with clusters that a selector or a tone makes emoji, which a font of emoji
-// draws whole: the text is cut round them, so that no other text asks for them letter by letter. It reports
-// false, and gives nothing, where s has none.
-func (f *Font) roundEmoji(s, features string, ctx round, fn func(item)) bool {
-	at, start := 0, 0
-	plain := func(end int) {
-		if start == end {
-			return
-		}
-		from := start
-		between := round{before: ctx.before + s[:start], after: s[end:] + ctx.after}
-		f.items(s[start:end], features, false, between, func(it item) {
-			it.at += from
-			fn(it)
-		})
-	}
+// emojiCut is a cluster of a text that a font of emoji draws whole, from start to end, and the glyph there of the
+// character that starts it.
+type emojiCut struct {
+	start, end int
+	g          glyph
+}
+
+// emojiCuts are the clusters of s that a selector or a tone makes emoji and that a font of the text has.
+func (f *Font) emojiCuts(s string) []emojiCut {
+	var cuts []emojiCut
+	at := 0
 	eachCluster(s, func(c string, first rune) {
-		from := at
+		start := at
 		at += len(c)
 		if !shape.AskedAsEmoji(first, c[utf8.RuneLen(first):]) {
 			return
@@ -31,23 +26,34 @@ func (f *Font) roundEmoji(s, features string, ctx round, fn func(item)) bool {
 		if _, own := f.picture(c); own {
 			return
 		}
-		g, ok := f.emojiGlyph(c, first)
-		if !ok {
-			return
+		if g, ok := f.emojiGlyph(c, first); ok {
+			cuts = append(cuts, emojiCut{start, at, g})
 		}
-		plain(from)
-		f.emojiItems(c, g, features, func(it item) {
-			it.at = from
-			fn(it)
-		})
-		start = at
 	})
-	if start == 0 {
-		return false
-	}
-	plain(len(s))
 
-	return true
+	return cuts
+}
+
+// roundEmoji is items for a text with the clusters of cuts: what stands between them is drawn as any text, so
+// that no other text asks for emoji letter by letter.
+func (f *Font) roundEmoji(s string, cuts []emojiCut, features string, ctx round, fn func(item)) {
+	from := 0
+	for _, cut := range append(cuts, emojiCut{start: len(s), end: len(s)}) {
+		if from < cut.start {
+			between := round{before: ctx.before + s[:from], after: s[cut.start:] + ctx.after}
+			f.items(s[from:cut.start], features, false, between, func(it item) {
+				it.at += from
+				fn(it)
+			})
+		}
+		if cut.start < cut.end {
+			f.emojiItems(s[cut.start:cut.end], cut.g, features, func(it item) {
+				it.at = cut.start
+				fn(it)
+			})
+		}
+		from = cut.end
+	}
 }
 
 // emojiItems are the items of cluster in the face of g, the glyph of the character that starts it.
