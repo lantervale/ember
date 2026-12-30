@@ -17,8 +17,7 @@ const (
 	KindNot
 	KindNthChild
 	// KindLink is :link and :any-link, an a or an area with an href, and
-	// KindVisited :visited, which nothing is: ui keeps no history, nor
-	// fills fields itself (:autofill).
+	// KindVisited :visited, which nothing is: ui keeps no history.
 	KindLink
 	KindVisited
 	// KindShadow is :host, :host(), :host-context() and :has-slotted(),
@@ -57,6 +56,11 @@ const (
 	// KindHeading is :heading, an h1 to h6, and :heading() one of the
 	// levels it was given.
 	KindHeading
+	// KindNever is a pseudo-class a browser has and nothing in ui is ever in, as
+	// :fullscreen.
+	KindNever
+	// KindDefined is :defined, which every element is: ui waits for no definition.
+	KindDefined
 )
 
 // PseudoClass is a pseudo-class of a compound, with what it was given.
@@ -74,6 +78,8 @@ type PseudoClass struct {
 	lang, dir string
 	// levels are the heading levels :heading() was given.
 	levels []int
+	// name is that of a KindNever.
+	name string
 	// named is a :scope as written, which weighs as a class; the one
 	// leading :has()'s selectors weighs nothing.
 	named bool
@@ -81,6 +87,9 @@ type PseudoClass struct {
 
 // Pseudo is the pseudo-class of the kind, given nothing.
 func Pseudo(kind PseudoKind) PseudoClass { return PseudoClass{kind: kind} }
+
+// Never is the pseudo-class name, that nothing is ever in.
+func Never(name string) PseudoClass { return PseudoClass{kind: KindNever, name: name} }
 
 // InState is the pseudo-class of the elements in the state.
 func InState(state dom.State) PseudoClass { return PseudoClass{kind: KindState, state: state} }
@@ -137,7 +146,8 @@ func (p *PseudoClass) ReadsTree() bool {
 	case KindState:
 		return p.state == dom.Empty
 	case KindNot, KindLink, KindVisited, KindShadow, KindIs, KindWhere, KindEnabled, KindLang, KindReadOnly,
-		KindReadWrite, KindIndeterminate, KindRequired, KindOptional, KindDir, KindListBox, KindHeading:
+		KindReadWrite, KindIndeterminate, KindRequired, KindOptional, KindDir, KindListBox, KindHeading,
+		KindNever, KindDefined:
 	}
 
 	return false
@@ -171,7 +181,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 		return dom.IsPageRoot(e)
 	case KindLink:
 		return dom.IsLink(e)
-	case KindVisited, KindShadow:
+	case KindVisited, KindShadow, KindNever:
 		return false
 	case KindNthChild:
 		if p.counts() {
@@ -230,6 +240,8 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 			return dom.ParentOf(e) == nil
 		}
 		return e == scope
+	case KindDefined:
+		return true
 	}
 	return true
 }

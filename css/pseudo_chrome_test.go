@@ -5,6 +5,7 @@ package css_test
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/lantervale/ember/css"
@@ -19,23 +20,19 @@ import (
 
 func TestChromeReadsThePseudoElementsOfTheTable(t *testing.T) {
 	table := css.PseudoElements()
-	var sels []string
-	for _, pe := range table {
-		sels = append(sels, pe.Selector)
-	}
+	sels := slices.Clone(table)
 	// Names beside the table's, to see Chrome refuse what the table leaves out.
 	sels = append(sels, "::cue-region", "::nope", "::interest-hint", "::-moz-selection")
 	names, _ := json.Marshal(sels)
 	var got map[string]bool
 	ask(t, geom.V2(400, 300), fmt.Sprintf(
 		`return Object.fromEntries(%s.map(s => [s, CSS.supports("selector(" + s + ")")]));`, names), &got)
-	for _, pe := range table {
-		if !got[pe.Selector] {
-			t.Errorf("Chrome doesn't read %s, which the table lists", pe.Selector)
+	for _, selector := range table {
+		if !got[selector] {
+			t.Errorf("Chrome doesn't read %s, which the table lists", selector)
 		}
-		_, err := css.ParseSelectors("div" + pe.Selector)
-		if (err != nil) != pe.Refused {
-			t.Errorf("div%s: %v, refused in the table: %v", pe.Selector, err, pe.Refused)
+		if _, err := css.ParseSelectors("div" + selector); err != nil {
+			t.Errorf("div%s: %v", selector, err)
 		}
 	}
 	for _, s := range sels[len(table):] {

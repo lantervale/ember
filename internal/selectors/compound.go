@@ -191,7 +191,7 @@ func (c *Compound) weight() Specificity {
 		case KindState, KindFirstChild, KindLastChild, KindRoot, KindLink, KindVisited, KindShadow,
 			KindEnabled, KindOnlyChild, KindFirstOfType, KindLastOfType, KindOnlyOfType,
 			KindNthOfType, KindNthLastOfType, KindLang, KindReadOnly, KindReadWrite, KindIndeterminate,
-			KindRequired, KindOptional, KindDir, KindListBox, KindHeading:
+			KindRequired, KindOptional, KindDir, KindListBox, KindHeading, KindNever, KindDefined:
 			sp[1]++
 		}
 	}

@@ -68,6 +68,10 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `:indeterminate`, `:default` | a checkbox `doc.SetIndeterminate(n, true)` set so until it is clicked or checked (`:checked` leaves it out meanwhile, ticked or not), a radio of a group none of which is checked, a `progress` (or an element given `ui.ShowProgress()`) without a value; `:default` a checkbox or radio with the `checked` attribute, an `option` with `selected`, its form's first submit button |
 | `:dir(ltr)`, `:dir(rtl)` | the `dir` attribute of the element or of the nearest one above it with `ltr`, `rtl` or `auto`; `auto` (and a `bdi` without one) takes the direction of the first letter of its text that has one, an input's of its value (or of an element given text to edit), leaving out a `bdi` and the elements with their own `dir`; ltr without one |
 | `:autofill`, `:-webkit-autofill` | nothing: ui fills no field itself |
+| `:fullscreen`, `:picture-in-picture`, `:xr-overlay` | nothing: ui shows no element that way (a window that fills the screen is no element, in Chrome either) |
+| `:playing`, `:paused`, `:muted`, `:volume-locked`, `:seeking`, `:buffering`, `:stalled`, `:current`, `:past`, `:future` | nothing: ui plays no media |
+| `:active-view-transition`, `:target-current`, `:target-before`, `:target-after`, `:interest-source`, `:interest-target` | nothing: ui has no view transitions, scroll markers or interest |
+| `:defined` | every element: ui waits for no definition, so nothing stays hidden by `:not(:defined)` |
 | `:focus-within` | the focused element and its ancestors; an iframe holding its Document's focus holds the page's, so the elements round it match too |
 | `:target` | the element `doc.SetTarget(n)` made the Document's target, as a browser does the one a fragment names; `ScrollToStart` scrolls to it |
 | `:read-write`, `:read-only` | a text field (an `input` typed in, a `textarea`, an element given `ui.EditLine()` or `ui.EditText()`) neither `readonly` nor disabled, or an element a `contenteditable` on it or above it makes editable; `:read-only` is every other element |
@@ -1045,7 +1049,7 @@ article p:first-of-type::first-line { font-weight: 700; letter-spacing: 1px; }
 
 ### Every pseudo-element
 
-Every pseudo-element Chrome reads is here (`TestChromeReadsThePseudoElementsOfTheTable` asks Chrome). A refused one drops its rule with a warning in `doc.Warnings()`. One that matches nothing is read, so its rule is valid and says nothing, and styles nothing: ui has no such part.
+Every pseudo-element Chrome reads is here (`TestChromeReadsThePseudoElementsOfTheTable` asks Chrome). One that matches nothing is read, so its rule is valid and says nothing, and styles nothing: ui has no such part.
 
 | Pseudo-element | In ui |
 |---|---|
@@ -1055,8 +1059,8 @@ Every pseudo-element Chrome reads is here (`TestChromeReadsThePseudoElementsOfTh
 | `::placeholder` | an empty field's placeholder: `color`, `opacity` |
 | `::selection` | selected text, in a page and in a field: `background-color`, `color`, `text-shadow`, `text-decoration` and `-webkit-text-stroke` (the selected glyphs filled in its `color`: its `-webkit-text-fill-color` is read and, as in Chrome, unused); `::selection:window-inactive` while the window is inactive ([Selecting text](#selecting-text)) |
 | `::backdrop` | behind a modal dialog or a popover shown: `background-color`, `opacity`; a popover's is clear by default and takes no pointer |
-| `::file-selector-button` | refused: ui has no file input |
-| `::details-content` | refused: a details' content has no box of its own |
+| `::file-selector-button` | matches nothing: ui has no file input |
+| `::details-content` | matches nothing: a details' content has no box of its own |
 | `::part()`, `::slotted()` | matches nothing: no shadow trees |
 | `::highlight()`, `::spelling-error`, `::grammar-error`, `::target-text`, `::search-text` | matches nothing: no highlights, no spelling, no find in page |
 | `::cue`, `::cue()` | matches nothing: no video captions |
@@ -1069,7 +1073,7 @@ Every pseudo-element Chrome reads is here (`TestChromeReadsThePseudoElementsOfTh
 | any other vendor's (`::-webkit-inner-spin-button`, `::-moz-focus-inner`…) | refused; under `ui.BrowserSheets()` as the [vendor tables](#vendor-prefixes) say |
 | any other name | refused: unknown, as Chrome drops the rule |
 
-A pseudo-element's rule that sets a property it does not take keeps its other declarations and warns of that one. Nothing may follow a pseudo-element in a selector: `::before:hover` and `li::marker::before` are refused as Chrome refuses them; `::before::marker` and `::after::marker` are read as Chrome reads them, and so is `::selection:window-inactive`, the one pseudo-class after a pseudo-element; `:window-inactive` elsewhere matches nothing, as in Chrome.
+A pseudo-element's rule that sets a property it does not take keeps its other declarations and warns of that one. Nothing may follow a pseudo-element that styles something: `::before:hover` and `li::marker::before` are refused as Chrome refuses them; `::before::marker` and `::after::marker` are read as Chrome reads them, and so is `::selection:window-inactive`, the one pseudo-class after a pseudo-element; `:window-inactive` elsewhere matches nothing, as in Chrome. What Chrome lets follow `::part()`, `::file-selector-button` and `::details-content` (`::file-selector-button:hover`) is read, and matches nothing as they do.
 
 ## Selecting text
 
