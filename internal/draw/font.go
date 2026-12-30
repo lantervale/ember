@@ -501,13 +501,13 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 }
 
 // Stats is what the face's fonts hold as a cache (caches.Cache): one entry a size drawn
-// at, the bytes of their atlases, the glyphs asked for in them and not, and those an
-// atlas full refused.
+// at, the bytes of their atlases and of what goes with those, the glyphs asked for in them
+// and not, and those an atlas full refused.
 func (f *Face) Stats() caches.Stats {
 	out := caches.Stats{Name: "glyph atlas", Owner: f.name}
 	for _, fnt := range f.fonts() {
 		out.Entries++
-		out.Bytes += len(fnt.Atlas.Pix)
+		out.Bytes += fnt.held()
 		out.Hits += fnt.hits
 		out.Misses += fnt.misses
 		out.Drops += fnt.refused
@@ -515,10 +515,6 @@ func (f *Face) Stats() caches.Stats {
 
 	return out
 }
-
-// Held is about the bytes in memory of what was read of the face's file, not of the file nor of the
-// letters drawn (Stats).
-func (f *Face) Held() int { return f.font.Held() + f.layout.Held() }
 
 // Empty drops the face's fonts: the next text drawn in a size makes its font and atlas
 // anew, rasterizing the same glyphs; whoever holds a font dropped draws on with it.
