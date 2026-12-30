@@ -33,15 +33,24 @@ func partStatesOf(cs []Component) ([]Component, selectors.PartState) {
 }
 
 // The pseudo-elements that something may follow, all of which match nothing: pseudo-classes,
-// then for a part and a details' content another pseudo-element.
+// then another pseudo-element, a button having none and what a slot shows no pseudo-class.
 const (
 	partElement    = "part"
+	slottedElement = "slotted"
 	fileButton     = "file-selector-button"
 	detailsContent = "details-content"
 )
 
-// tailOf is cs without what follows its ::part(), ::file-selector-button or ::details-content,
-// and that as CSSOM writes it. cs is as it is, and "", when it holds none of them, or when
+// afterSlotted are the pseudo-elements that ::slotted() may have.
+//
+//nolint:gochecknoglobals // lookup table
+var afterSlotted = strings.Fields("before after marker placeholder backdrop file-selector-button details-content " +
+	"view-transition view-transition-group view-transition-image-pair view-transition-old view-transition-new " +
+	"view-transition-group-children scroll-marker scroll-marker-group scroll-button checkmark picker picker-icon " +
+	"permission-icon")
+
+// tailOf is cs without what follows its ::part(), ::slotted(), ::file-selector-button or
+// ::details-content, and that as CSSOM writes it. cs is as it is, and "", when it holds none of them, or when
 // something follows that may not, which parseComplex refuses.
 func tailOf(cs []Component) ([]Component, string) {
 	for i := 2; i < len(cs)-1; i++ {
@@ -49,7 +58,7 @@ func tailOf(cs []Component) ([]Component, string) {
 		if !tailed || cs[i-1].Kind != Colon || cs[i-2].Kind != Colon {
 			continue
 		}
-		tail := cs[i+1:]
+		tail := withBothColons(cs[i+1:])
 		if !mayFollow(name, tail) {
 			return cs, ""
 		}
@@ -58,6 +67,21 @@ func tailOf(cs []Component) ([]Component, string) {
 	}
 
 	return cs, ""
+}
+
+// withBothColons is tail with two colons before a pseudo-element that may be written with one, as
+// :before.
+func withBothColons(tail []Component) []Component {
+	var out []Component
+	for i, c := range tail {
+		single := i > 0 && tail[i-1].Kind == Colon && (i < 2 || tail[i-2].Kind != Colon)
+		if single && c.Kind == Ident && properties.PseudoElements[asciiLower(c.Text)].Legacy {
+			out = append(out, tail[i-1])
+		}
+		out = append(out, c)
+	}
+
+	return out
 }
 
 // tailText is tail as CSSOM writes it, the names in lower case.
@@ -73,7 +97,7 @@ func tailText(tail []Component) string {
 // tailedElement is the name of the pseudo-element t names, and whether something may follow it.
 func tailedElement(t Component) (string, bool) {
 	name := asciiLower(t.Text)
-	if name == partElement {
+	if name == partElement || name == slottedElement {
 		return name, t.Kind == Function
 	}
 
@@ -88,7 +112,7 @@ func mayFollow(name string, tail []Component) bool {
 			return false
 		}
 		if tail[1].Kind == Colon {
-			return name != fileButton && elementMayFollow(tail)
+			return elementMayFollow(name, tail)
 		}
 		if !classMayFollow(name, tail[1]) {
 			return false
@@ -99,18 +123,21 @@ func mayFollow(name string, tail []Component) bool {
 	return true
 }
 
-// elementMayFollow reports whether tail, two colons and a name first, is a pseudo-element that a
-// part or a details' content may have, and what may follow that.
-func elementMayFollow(tail []Component) bool {
-	if len(tail) < 3 {
+// elementMayFollow reports whether tail, two colons and a name first, is a pseudo-element that may
+// stand after the pseudo-element name, and what may follow that.
+func elementMayFollow(name string, tail []Component) bool {
+	if len(tail) < 3 || name == fileButton {
 		return false
 	}
-	name, tailed := tailedElement(tail[2])
-	if name == partElement || name == "slotted" {
+	next, tailed := tailedElement(tail[2])
+	if next == partElement || next == slottedElement {
+		return false
+	}
+	if name == slottedElement && !slices.Contains(afterSlotted, next) {
 		return false
 	}
 	if tailed {
-		return mayFollow(name, tail[3:])
+		return mayFollow(next, tail[3:])
 	}
 
 	_, taken, err := pseudoElementAt(tail)
@@ -122,6 +149,9 @@ func elementMayFollow(tail []Component) bool {
 // that reads the tree, and for a file field's button those of what the user does alone. A :not()
 // may hold only such, and what is wrong in an :is() or a :where() is forgiven.
 func classMayFollow(name string, t Component) bool {
+	if name == slottedElement {
+		return false
+	}
 	if t.Kind == Function {
 		switch asciiLower(t.Text) {
 		case notClass:
