@@ -140,6 +140,19 @@ func (c composite) replaces() bool {
 	return c[0] == end(computed.ComposeReplace) && c[1] == end(computed.ComposeReplace)
 }
 
+// share is how much of what is under the two c leaves at t.
+func (c composite) share(t float32) float32 {
+	of := func(e end) float32 {
+		if e == end(computed.ComposeReplace) {
+			return 0
+		}
+
+		return 1
+	}
+
+	return lerpf(of(c[0]), of(c[1]), t)
+}
+
 // composed writes into dst the longhand's value at t between a's and
 // b's, each combined as c says with under's, or with dst's own where that is nil.
 func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c composite) {
@@ -149,6 +162,9 @@ func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c 
 	}
 	if under == nil {
 		under = dst.Clone()
+	}
+	if p.anim.layer != nil && p.anim.layer(dst, under, a, b, t, c) {
+		return
 	}
 	ends := [2]*computed.Computed{a, b}
 	var sums [2]*computed.Computed
@@ -238,6 +254,11 @@ type override struct {
 	// yields is set for what an animation gives a custom property, which an
 	// !important declaration of it wins over.
 	yields bool
+	// refused is set for a custom property that stands at a value it refused.
+	refused bool
+	// flips is set for what an animation gives a custom property that does not move between
+	// its keyframes.
+	flips bool
 	// does is what it has the element do besides, as will-change, instead of a longhand (holds).
 	does computed.WillChangeEffects
 }
@@ -751,8 +772,8 @@ func (e customEnd) on(under customEnd, how computed.Composite) customEnd {
 
 // customOverride is the value of the custom property name e of the way
 // from one end to the other: interpolated as its registration's type,
-// flipping halfway otherwise.
-func (t *Transitions) customOverride(name string, from, to customEnd, e float32) override {
+// flipping halfway otherwise, false then.
+func (t *Transitions) customOverride(name string, from, to customEnd, e float32) (override, bool) {
 	nearer := from
 	if e >= 0.5 {
 		nearer = to
@@ -762,13 +783,16 @@ func (t *Transitions) customOverride(name string, from, to customEnd, e float32)
 		custom:  name,
 		value:   nearer.Value,
 		unset:   !nearer.set,
+		refused: nearer.Refused,
 		tainted: from.tainted || to.tainted,
 	}
-	if from.set && to.set {
-		given.value, _ = t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	if !from.set || !to.set {
+		return given, false
 	}
+	value, moves := t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	given.value = value
 
-	return given
+	return given, moves
 }
 
 // stack puts v, a value of an animation later in the list than those of

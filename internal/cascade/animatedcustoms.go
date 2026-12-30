@@ -159,9 +159,7 @@ func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) (*computed
 // stackCustom puts on over what an animation gives the custom property name, at e
 // between two of its keyframes, in place of what those before it gave, which a registered
 // one may add to; base is the element without its animations. An implicit keyframe gives
-// what is under it. With looped, a registered one has its initial value. One that reads
-// itself at either end has what stands in for it all the way, unless the other end is
-// implicit, as in Chrome.
+// what is under it. With looped, a registered one has its initial value.
 func (t *Transitions) stackCustom(
 	over []override,
 	base *computed.Computed,
@@ -170,58 +168,86 @@ func (t *Transitions) stackCustom(
 	e float32,
 	looped bool,
 ) []override {
-	under := customUnder(over, base, name)
-	over = slices.DeleteFunc(over, func(o override) bool { return o.custom == name })
-	if t.registered(name) {
-		a, b := from.custom(name, under), to.custom(name, under)
-		given := from.op != implicit && to.op != implicit
-		switch {
-		case given && from.refused == computed.ReadsItself:
-			a = customOf(name, from.s)
-			b = a
-		case given && to.refused == computed.ReadsItself:
-			a = customOf(name, to.s)
-			b = a
-		}
-		value := t.customOverride(name, a, b, e)
-		if looped {
-			value = t.initialOverride(name)
-		}
-		value.yields = true
+	kept := slices.DeleteFunc(slices.Clone(over), func(o override) bool { return o.custom == name })
+	if looped && t.registered(name) {
+		initial := t.initialOverride(name)
+		initial.yields = true
 
-		return append(over, value)
+		return append(kept, initial)
 	}
 
+	under, flips := customUnder(over, base, name)
+	value, moves := override{}, false
+	if t.registered(name) {
+		a, b := registeredEnds(name, from, to, under)
+		value, moves = t.customOverride(name, a, b, e)
+	}
 	nearer := from
 	if e >= 0.5 {
 		nearer = to
 	}
-	if nearer.decl == nil {
-		return over
+	switch {
+	case !moves && nearer.op == implicit:
+		value = flips
+	case !t.registered(name):
+		value = override{index: -1, custom: name, decl: nearer.decl}
 	}
+	if value.custom == "" {
+		return kept
+	}
+	value.comp = composite{from.op, to.op}
+	value.flips = !moves
+	value.yields = true
 
-	return append(over, override{index: -1, custom: name, decl: nearer.decl, yields: true})
+	return append(kept, value)
 }
 
-// customUnder is the custom property name as the animations of over leave it, or else as base
-// has it.
-func customUnder(over []override, base *computed.Computed, name string) customEnd {
-	for _, o := range over {
-		if o.custom == name {
-			return customEnd{
-				CustomEnd: computed.CustomEnd{Value: o.value, On: base},
-				set:       !o.unset,
-				tainted:   o.tainted,
+// registeredEnds are what two keyframes give the registered custom property name over under.
+// One that reads itself has what stands in for it all the way, unless the other is implicit,
+// as in Chrome.
+func registeredEnds(name string, from, to key, under customEnd) (customEnd, customEnd) {
+	if from.op != implicit && to.op != implicit {
+		for _, k := range []key{from, to} {
+			if k.refused == computed.ReadsItself {
+				alone := customOf(name, k.s)
+				alone.Refused = true
+
+				return alone, alone
 			}
 		}
 	}
 
-	return customOf(name, base)
+	return from.custom(name, under), to.custom(name, under)
+}
+
+// customUnder is the custom property name as the animations of over leave it, or else as base
+// has it, and what an animation over them flips to where it has no keyframe: that too, but the
+// element's own, none, over an animation that replaces and flips itself, as in Chrome.
+func customUnder(over []override, base *computed.Computed, name string) (customEnd, override) {
+	for _, o := range over {
+		if o.custom != name {
+			continue
+		}
+		under := customEnd{
+			CustomEnd: computed.CustomEnd{Value: o.value, On: base, Refused: o.refused},
+			set:       !o.unset,
+			tainted:   o.tainted,
+		}
+		if o.flips && o.comp.replaces() {
+			return under, override{}
+		}
+
+		return under, o
+	}
+
+	return customOf(name, base), override{}
 }
 
 // custom is what the keyframe k gives the registered custom property name over under.
 func (k key) custom(name string, under customEnd) customEnd {
 	if k.op == implicit {
+		under.Implicit = true
+
 		return under
 	}
 
