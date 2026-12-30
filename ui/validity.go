@@ -411,7 +411,7 @@ func firstLegend(f *Node) *Node {
 }
 
 // submits reports whether n is a submit button: one that presses, of type
-// submit, which a button is unless its type says otherwise.
+// submit, which a button is unless its type says otherwise or it is for a command.
 func submits(n *Node) bool {
 	if dom.TagOf(n) == dom.Input {
 		t := inputType(n)
@@ -424,10 +424,26 @@ func submits(n *Node) bool {
 	t, _ := n.Attr("type")
 	t = strings.ToLower(t)
 	if dom.TagOf(n) == dom.Button {
-		return t != typeButton && t != typeReset
+		return t != typeButton && t != typeReset && !onlyCommands(n)
 	}
 
 	return t == typeSubmit
+}
+
+// onlyCommands reports whether n is a button for a command, whose type says nothing else: in a form
+// its command is all that it does.
+func onlyCommands(n *Node) bool {
+	if dom.TagOf(n) != dom.Button || !has(n, "command") && !has(n, "commandfor") {
+		return false
+	}
+
+	t, _ := n.Attr("type")
+	switch strings.ToLower(t) {
+	case typeButton, typeReset, typeSubmit:
+		return false
+	}
+
+	return true
 }
 
 // inputType is an input's type in lower case, text for one HTML does not
