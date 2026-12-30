@@ -36,8 +36,9 @@ type morxMachine struct {
 	// ties is whether the end of the text and a glyph the machine has no class for are not the same to
 	// it: a word is then not shaped apart from the space beside it.
 	ties bool
-	// atEnd is whether it does something to a run by its end alone.
-	atEnd bool
+	// anywhere is whether it may begin at a glyph of no class, or at the end of the text. A run without
+	// a glyph of its starts is passed over all the same, as in HarfBuzz.
+	anywhere bool
 }
 
 // morxEntry is what a machine does at a glyph. first and second are what the kind has there: an
@@ -136,10 +137,7 @@ func (m *morxMachine) read(glyphs int, starts *glyphSet) {
 		starts.add(deletedGlyph)
 	}
 
-	m.atEnd = begins[endOfText]
-	if begins[outOfBounds] || m.atEnd {
-		starts.addAll(glyphs)
-	}
+	m.anywhere = begins[outOfBounds] || begins[endOfText]
 	m.ties = m.tellsEndFromOthers()
 }
 
@@ -183,11 +181,11 @@ func (b *buffer) follow(s *morxSubtable, turn func(e morxEntry, i int) int) {
 	// a machine that never moves on is moved on
 	patience := b.limit
 	for i := 0; ; {
-		if state == startOfText {
+		if state == startOfText && !m.anywhere {
 			for i < len(b.glyphs) && !s.starts.has(b.glyphs[i].ID) {
 				i++
 			}
-			if i == len(b.glyphs) && !m.atEnd {
+			if i == len(b.glyphs) {
 				return
 			}
 		}
