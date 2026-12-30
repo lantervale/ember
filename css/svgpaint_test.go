@@ -18,8 +18,13 @@ func TestAnAttributeOfAnSvgSaysItsOwnPropertyAlone(t *testing.T) {
 	attributes := []string{
 		"fill", "stroke", "stroke-width", "fill-opacity", "stroke-opacity", "text-anchor",
 		"font-size", "font-family", "font-weight", "font-style",
+		"stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset",
+		"fill-rule", "clip-rule", "paint-order",
 	}
-	valid := []string{"red", "blue", "2px", "0.5", "0.5", "end", "30px", "serif", "bold", "italic"}
+	valid := []string{
+		"red", "blue", "2px", "0.5", "0.5", "end", "30px", "serif", "bold", "italic",
+		"round", "bevel", "9", "5 2", "3", "evenodd", "evenodd", "stroke",
+	}
 
 	for i, name := range attributes {
 		for _, more := range []string{"; position: fixed", ";", " !important", "; " + name + ": inherit"} {

@@ -23,6 +23,17 @@ var svgHints = []*rules.Hint{
 		Declares:   svgDeclared,
 	},
 	{
+		Attributes: []string{
+			computed.PropStrokeLinecap, computed.PropStrokeLinejoin, computed.PropStrokeMiterlimit,
+			computed.PropStrokeDasharray, computed.PropStrokeDashoffset,
+		},
+		Declares: svgDeclared,
+	},
+	{
+		Attributes: []string{computed.PropFillRule, computed.PropClipRule, computed.PropPaintOrder},
+		Declares:   svgDeclared,
+	},
+	{
 		Attributes: []string{computed.PropFontSize, "font-family", "font-weight", "font-style"},
 		Declares:   svgDeclared,
 	},

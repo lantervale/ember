@@ -30,6 +30,18 @@ func describedInk[Specified, Computed any](
 	}
 }
 
+// asGiven is the value of a longhand that nothing of the element is read for.
+func asGiven[T any](_ *ctx, value T) T { return value }
+
+func (x *ctx) resolveDashes(given []values.Size) []computed.Length {
+	var dashes []computed.Length
+	for _, dash := range given {
+		dashes = append(dashes, x.resolveLength(dash))
+	}
+
+	return dashes
+}
+
 // resolvePaint is a paint on the element. currentcolor stays the word, which each shape of the
 // picture reads by its own colour.
 func (x *ctx) resolvePaint(s values.SvgPaint) computed.SvgPaint {
