@@ -171,7 +171,7 @@ func ruleLists[T comparable](each interp[T]) interp[computed.RuleList[T]] {
 	lists := interp[computed.RuleList[T]]{
 		lerp: func(a, b computed.RuleList[T], t float32) (computed.RuleList[T], bool) {
 			return pairRuleLists(a, b, func(p, q T) (T, bool) {
-				return each.lerp(p, q, t)
+				return each.kept(p, q, t)
 			})
 		},
 		equal: computed.RuleList[T].Equal,

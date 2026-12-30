@@ -118,7 +118,7 @@ func TestRepeatableListsRepeatToTheirLeastCommonMultiple(t *testing.T) {
 }
 
 func TestNumbersAndIntegers(t *testing.T) {
-	if v, _ := numbers(0, 1).lerp(0.2, 1, 1.5); v != 1 {
+	if v, _ := numbers(0, 1).kept(0.2, 1, 1.5); v != 1 {
 		t.Errorf("opacity past its end: %v", v)
 	}
 	for _, c := range []struct {
@@ -136,7 +136,7 @@ func TestNumbersAndIntegers(t *testing.T) {
 	if v, _ := ratios.lerp(computed.Ratio{W: 1, H: 1}, computed.Ratio{W: 4, H: 1}, 0.35); !nearf(v.Value(), 1.6245) {
 		t.Errorf("aspect-ratio by its logarithm: %v", v)
 	}
-	if v, _ := widths.lerp(10, 0, 1.5); v != 0 {
+	if v, _ := widths.kept(10, 0, 1.5); v != 0 {
 		t.Errorf("a width under none: %v", v)
 	}
 }
