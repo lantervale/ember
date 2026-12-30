@@ -89,32 +89,88 @@ func TestAPagesPopoverShownInTheClickStays(t *testing.T) {
 	assert.True(t, l.doc.PopoverOpen(inner), "it was not open yet")
 }
 
+func TestAPressTheSystemTakesDismissesNoPopover(t *testing.T) {
+	l, menu, inner := menusPage(t, ui.BrowserSheets(), ui.ScrollingViewport())
+
+	l.press(geom.V2(50, 10))
+	l.cancel()
+	l.frames(1)
+
+	assert.True(t, l.doc.PopoverOpen(menu) && l.doc.PopoverOpen(inner))
+}
+
+// TestAPressOnWhatShowedAPagesPopoverDismissesIt has a button that shows it by a script, and names
+// nothing.
+func TestAPressOnWhatShowedAPagesPopoverDismissesIt(t *testing.T) {
+	menu := html.Div(ui.ID("menu"), ui.Attr("popover", ""), ui.Text("menu"))
+	button := html.Button(ui.Text("show"), css.Style("position: absolute; top: 0; left: 0; width: 100px; height: 30px"))
+	l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(), ui.ScrollingViewport()}, button, menu)
+	l.doc.ShowPopover(menu, button)
+	l.frames(2)
+
+	l.press(geom.V2(50, 10))
+	l.up()
+
+	assert.False(t, l.doc.PopoverOpen(menu))
+}
+
 // TestAButtonThatNamesAPopoverDoesNotDismissIt has the popover shown by the program, so that the
-// button has not shown it.
+// button has not shown it. The answers are Chrome 158's to a press of the mouse.
 func TestAButtonThatNamesAPopoverDoesNotDismissIt(t *testing.T) {
-	names := map[string][]ui.Arg{
-		"popovertarget": {ui.Attr("popovertarget", "menu"), ui.Attr("popovertargetaction", "show")},
-		"commandfor":    {ui.Attr("commandfor", "menu"), ui.Attr("command", "Show-Popover")},
-	}
-	for name, args := range names {
-		for _, disabled := range []bool{false, true} {
-			menu := html.Div(ui.ID("menu"), ui.Attr("popover", ""), ui.Text("menu"))
-			given := append([]ui.Arg{ui.Text("show")}, args...)
-			if disabled {
-				given = append(given, ui.Attr("disabled", ""))
-			}
-			button := html.Button(given...)
-			sheet := css.CSS(`body { margin: 0 } button { position: absolute; top: 0; left: 0; width: 100px; height: 30px }`)
-			l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(), ui.ScrollingViewport(), sheet}, button, menu)
-			l.doc.ShowPopover(menu, nil)
-			l.frames(2)
+	type attrs map[string]string
+	type tag func(...ui.Arg) *ui.Node
+	const target, command = "popovertarget", "commandfor"
 
-			l.down(geom.V2(50, 10))
-			l.frames(1)
-			l.up()
-			l.frames(1)
+	for _, c := range []struct {
+		tag    tag
+		attrs  attrs
+		inForm bool
+		stays  bool
+	}{
+		{html.Button, attrs{target: "menu"}, false, true},
+		{html.Button, attrs{target: "menu", "popovertargetaction": "hide"}, false, true},
+		{html.Button, attrs{target: "menu", "disabled": ""}, false, false},
+		{html.Button, attrs{target: "other"}, false, false},
+		{html.Button, attrs{target: "menu"}, true, false},
+		{html.Button, attrs{target: "menu", "type": "button"}, true, true},
+		{html.Button, attrs{target: "menu", "type": "reset"}, true, true},
+		{html.Input, attrs{target: "menu", "type": "button"}, false, true},
+		{html.Input, attrs{target: "menu", "type": "submit"}, false, true},
+		{html.Input, attrs{target: "menu", "type": "submit"}, true, false},
+		{html.Input, attrs{target: "menu", "type": "image"}, true, false},
+		{html.Input, attrs{target: "menu", "type": "checkbox"}, false, false},
+		{html.Input, attrs{target: "menu"}, false, false},
+		{html.Div, attrs{target: "menu"}, false, false},
+		{html.A, attrs{target: "menu"}, false, false},
 
-			assert.Equal(t, !disabled, l.doc.PopoverOpen(menu), "%s, disabled %v", name, disabled)
+		{html.Button, attrs{command: "menu"}, false, true},
+		{html.Button, attrs{command: "menu", "command": "--mine"}, false, true},
+		{html.Button, attrs{command: "menu", "disabled": ""}, false, false},
+		{html.Button, attrs{command: "menu"}, true, true},
+		{html.Button, attrs{command: "menu", "type": "submit"}, true, false},
+		{html.Button, attrs{command: "nobody", target: "menu"}, false, true},
+		{html.Button, attrs{command: "other", target: "menu"}, false, false},
+		{html.Input, attrs{command: "menu", "type": "button"}, false, false},
+		{html.Div, attrs{command: "menu"}, false, false},
+	} {
+		pressed := c.tag(css.Style("position: absolute; top: 0; left: 0; width: 100px; height: 30px"))
+		for name, value := range c.attrs {
+			pressed.SetAttr(name, value)
 		}
+		around := html.Div(pressed)
+		if c.inForm {
+			around = html.Form(pressed)
+		}
+		menu := html.Div(ui.ID("menu"), ui.Attr("popover", ""), ui.Text("menu"))
+		other := html.Div(ui.ID("other"), ui.Attr("popover", ""), ui.Text("other"))
+		l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(), ui.ScrollingViewport()}, around, menu, other)
+		l.doc.ShowPopover(menu, nil)
+		l.frames(2)
+
+		l.press(geom.V2(50, 10))
+		l.doc.PreventClick()
+		l.up()
+
+		assert.Equal(t, c.stays, l.doc.PopoverOpen(menu), "%s %v, in a form %v", pressed.TagName(), c.attrs, c.inForm)
 	}
 }

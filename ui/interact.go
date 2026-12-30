@@ -1117,6 +1117,7 @@ func (d *Document) leftHolds(in *input.State) bool {
 func (d *Document) forgetPress() {
 	d.rightPressed = nil
 	d.pressOpened = nil
+	d.popoverPress = popoverPress{}
 	d.endDrag(false)
 	d.endTextDrag()
 }

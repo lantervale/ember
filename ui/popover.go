@@ -158,24 +158,30 @@ func (d *Document) popoverClick(n *Node) {
 // above it), the auto and hint popovers it is outside of: those after
 // the newest one holding it or shown by it.
 func (d *Document) lightDismiss(hovered []*Node) {
-	kept := slices.Index(d.popovers, d.popoverAt(hovered))
-	for len(d.popovers) > kept+1 {
-		d.HidePopover(d.popovers[kept+1])
+	if len(d.popovers) == 0 {
+		return
+	}
+	var at *Node
+	if len(hovered) > 0 {
+		at = hovered[0]
+	}
+	keep := -1
+	for i, p := range d.popovers {
+		if at != nil && (holds(p, at) || d.openPopovers[p].source != nil && holds(d.openPopovers[p].source, at)) {
+			keep = i
+		}
+	}
+	for len(d.popovers) > keep+1 {
+		d.HidePopover(d.popovers[keep+1])
 	}
 }
 
-// popoverAt is the newest auto or hint popover open that holds hovered, was shown by it, or is
-// named by the button it is in, nil for none.
-func (d *Document) popoverAt(hovered []*Node) *Node {
-	if len(hovered) == 0 {
-		return nil
-	}
-
-	at := hovered[0]
-	named := d.popoverNamedAt(hovered)
+// popoverPressedAt is the newest auto or hint popover open that a press at hovered in a page for
+// browsers belongs to: one that it is in, or that a button there names. It is nil for none.
+func (d *Document) popoverPressedAt(hovered []*Node) *Node {
 	for _, p := range slices.Backward(d.popovers) {
-		source := d.openPopovers[p].source
-		if p == named || holds(p, at) || source != nil && holds(source, at) {
+		belongs := func(n *Node) bool { return n == p || d.popoverNamedBy(n) == p }
+		if slices.ContainsFunc(hovered, belongs) {
 			return p
 		}
 	}
@@ -183,20 +189,46 @@ func (d *Document) popoverAt(hovered []*Node) *Node {
 	return nil
 }
 
-// popoverNamedAt is what the innermost button of hovered that is not disabled shows or hides, by
-// its popovertarget or by its commandfor, nil for none.
-func (d *Document) popoverNamedAt(hovered []*Node) *Node {
-	for _, n := range hovered {
-		id, names := n.Attr("popovertarget")
-		if command, _ := n.Attr("command"); strings.HasSuffix(strings.ToLower(command), "-popover") {
-			id, names = n.Attr("commandfor")
-		}
-		if names && !disabledField(n) {
-			return d.ByID(id)
-		}
+// popoverNamedBy is the element that the button n names by its commandfor, whatever its command, or
+// else by its popovertarget, nil for none. A button that sends a form names none, as in Chrome.
+func (d *Document) popoverNamedBy(n *Node) *Node {
+	target, targets := n.Attr("popovertarget")
+	command, commands := n.Attr("commandfor")
+	commands = commands && dom.TagOf(n) == dom.Button
+	if !targets && !commands || !isButton(n) || disabledField(n) {
+		return nil
 	}
 
-	return nil
+	kind, _ := n.Attr("type")
+	saysSubmit := strings.EqualFold(kind, typeSubmit)
+	if dom.FormOf(n) != nil && submits(n) && (saysSubmit || !commands) {
+		return nil
+	}
+
+	if commands {
+		if commanded := d.ByID(command); commanded != nil {
+			return commanded
+		}
+	}
+	if !targets {
+		return nil
+	}
+
+	return d.ByID(target)
+}
+
+// isButton reports whether n is one of HTML's buttons, whatever else may be pressed.
+func isButton(n *Node) bool {
+	if dom.TagOf(n) != dom.Input {
+		return dom.TagOf(n) == dom.Button
+	}
+
+	switch inputType(n) {
+	case typeButton, typeSubmit, typeReset, typeImage:
+		return true
+	}
+
+	return false
 }
 
 // popoverPress is a press in a page for browsers, which dismisses as it comes up: its scripts hear
@@ -208,7 +240,7 @@ type popoverPress struct {
 }
 
 func (d *Document) popoverPressAt(hovered []*Node) popoverPress {
-	in := d.popoverAt(hovered)
+	in := d.popoverPressedAt(hovered)
 	outside := map[*Node]*popover{}
 	for _, p := range d.popovers[slices.Index(d.popovers, in)+1:] {
 		outside[p] = d.openPopovers[p]
@@ -222,7 +254,7 @@ func (d *Document) popoverPressAt(hovered []*Node) popoverPress {
 func (d *Document) dismissOnRelease(hovered []*Node) {
 	press := d.popoverPress
 	d.popoverPress = popoverPress{}
-	if d.popoverAt(hovered) != press.in {
+	if d.popoverPressedAt(hovered) != press.in {
 		return
 	}
 
