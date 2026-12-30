@@ -70,7 +70,8 @@ func newShapesPage() *shapesPage {
 		group.SetAttr("id", id)
 		symbol := ofSVG("symbol", "id", fmt.Sprint("symbol", len(page.svgs)))
 		symbol.Append(ofSVG("rect"), ofSVG("path"), ofSVG("use", "href", "#group0"))
-		svg.Append(group, ofSVG("rect"), symbol, ofSVG("use", "href", "#symbol1"), ofSVG("use", "href", "#"+id))
+		again := ofSVG("use", "href", "#symbol1", "id", fmt.Sprint("again", len(page.svgs)))
+		svg.Append(group, ofSVG("rect"), symbol, again, ofSVG("use", "href", "#symbol1"), ofSVG("use", "href", "#"+id))
 		page.svgs = append(page.svgs, svg)
 		page.body.Append(html.Div(svg))
 	}
@@ -122,7 +123,7 @@ func (p *shapesPage) change(random *rand.Rand) string {
 		}
 	case 3:
 		if n.TagName() == "use" {
-			shown := fmt.Sprint([]string{"#group", "#symbol"}[random.IntN(2)], random.IntN(4))
+			shown := fmt.Sprint([]string{"#group", "#symbol", "#again"}[random.IntN(3)], random.IntN(4))
 			n.SetAttr("href", shown)
 
 			return "a use shows " + shown

@@ -40,21 +40,31 @@ type original struct {
 	version uint64
 	apart   *dom.Node
 	of      map[*dom.Node]*dom.Node
-	// reached is whether a rule may say something of it, as asked in the pass numbered askedIn.
+	// pass is the number of the pass that the rest is of.
+	pass uint64
+	// reached is whether a rule may say something of it.
 	reached bool
-	askedIn uint64
-	// made are the last copies of it, of the pass numbered madeIn, which uses of one look share.
-	made   []*dom.Copy
-	madeIn uint64
-	// last is the last of them that another svg shows, under the style lastUnder, nil for none.
-	last      *dom.Copy
-	lastUnder *computed.Computed
-	// lastReads is whether it reads a unit of the viewport.
-	lastReads bool
+	// made are the last copies of it, for the uses under the same style to share.
+	made []look
 }
 
-// fewLooks is how many copies of an element are looked at for one that another use can share.
-const fewLooks = 8
+// look is a copy of an element, as it is under a style.
+type look struct {
+	under *computed.Computed
+	copy  *dom.Copy
+	// viewport is whether it reads a unit of the viewport.
+	viewport bool
+}
+
+const (
+	// fewLooks is how many copies of an element are kept for other uses.
+	fewLooks = 8
+	// manyCopied is how many elements a pass copies. Uses of uses may ask for more than there is time
+	// for: those past it show what they name as that stands.
+	manyCopied = 50_000
+	// deepUses is how deep a use may stand in what others show, to be shown a copy.
+	deepUses = 1_000
+)
 
 func (c *copying) visit(svg *dom.Node) { c.visited = append(c.visited, svg) }
 
@@ -105,7 +115,7 @@ func (l lender) isOutdated() bool {
 
 // note keeps what the uses of svg name now, and the uses in that, to the end.
 func (c *copying) note(svg *dom.Node) {
-	lent := lendersIn(nil, svg)
+	lent := lendersIn(nil, svg, map[*dom.Node]bool{})
 	if len(lent) == 0 {
 		delete(c.known, svg)
 
@@ -117,11 +127,13 @@ func (c *copying) note(svg *dom.Node) {
 	c.known[svg] = lent
 }
 
-func lendersIn(lent []lender, n *dom.Node) []lender {
+// lendersIn adds to lent what the uses that n is or holds name, but for those in seen.
+func lendersIn(lent []lender, n *dom.Node, seen map[*dom.Node]bool) []lender {
 	for use := range dom.Uses(n) {
-		if slices.ContainsFunc(lent, func(l lender) bool { return l.use == use }) {
+		if seen[use] {
 			continue
 		}
+		seen[use] = true
 		from := dom.UsedBy(use)
 		l := lender{use: use, from: from}
 		if from != nil {
@@ -129,7 +141,7 @@ func lendersIn(lent []lender, n *dom.Node) []lender {
 		}
 		lent = append(lent, l)
 		if from != nil {
-			lent = lendersIn(lent, from)
+			lent = lendersIn(lent, from, seen)
 		}
 	}
 
@@ -141,12 +153,18 @@ type copier struct {
 	t        *Transitions
 	r        *restyler
 	reaching []*subjects
-	above    *ancestors
+	// above are those of the element being styled, and around those of the one asked for a rule.
+	above, around *ancestors
 	// styles are those of the uses in svgs whose shapes have none, and of what stands round them.
 	styles map[*dom.Node]*computed.Computed
 	// viewport is set once a style read a unit of the viewport.
 	viewport bool
-	end      func()
+	// copied counts the elements copied, and spent is set once a use asked for more than there may be.
+	copied int
+	spent  bool
+	// round is set once a use came round to what it stands in, whose copy is not another use's.
+	round bool
+	end   func()
 }
 
 func (w *copier) open() {
@@ -155,7 +173,7 @@ func (w *copier) open() {
 	}
 	w.r = w.t.apart(probing{off: w.t.off, env: &w.t.env, vars: &w.t.vars})
 	w.r.drawing = 1
-	w.above = &ancestors{}
+	w.above, w.around = &ancestors{}, &ancestors{}
 	w.reaching = w.r.sayingOfShapes()
 	w.end = selectors.BeginRestyle()
 	w.t.copying.passes++
@@ -167,6 +185,9 @@ func (w *copier) close() {
 	}
 	w.r.dropAncestors()
 	w.end()
+	for _, o := range w.t.copying.originals {
+		o.made = nil
+	}
 }
 
 // copyIn gives the uses in svg their copies.
@@ -179,10 +200,11 @@ func (w *copier) copyIn(svg *dom.Node) {
 	}
 
 	moved := false
+	asked := &ruling{svg: svg}
 	for use := range dom.Uses(svg) {
 		w.open()
 		from := dom.UsedBy(use)
-		if from == nil || !w.isRuled(from, svg, nil) {
+		if from == nil || !w.isRuled(from, asked) {
 			moved = dom.SetCopy(use, nil) || moved
 			continue
 		}
@@ -205,24 +227,57 @@ func forgetCopies(svg *dom.Node) {
 	}
 }
 
+// ruling is what isRuled was asked for the uses of svg, with its answers.
+type ruling struct {
+	svg  *dom.Node
+	told map[*dom.Node]bool
+}
+
 // isRuled reports whether a rule may say something of from as a copy, or of what the uses in it show;
-// or says something of one of them where it stands in svg, which is not to be said of the copy. asked
-// are the elements this was asked of on the way there.
-func (w *copier) isRuled(from, svg *dom.Node, asked []*dom.Node) bool {
-	if slices.Contains(asked, from) {
-		return false
+// or says something of one of them where it stands in the svg, which is not to be said of the copy.
+func (w *copier) isRuled(from *dom.Node, asked *ruling) bool {
+	if ruled, told := asked.told[from]; told {
+		return ruled
 	}
-	o := w.original(from)
-	if o.askedIn != w.t.copying.passes {
-		o.askedIn, o.reached = w.t.copying.passes, w.reachesApart(o.apart)
-	}
-	if o.reached || dom.IsIn(from, svg) && dom.IsSaidOf(from) {
-		return true
+	if !dom.ShowsMore(from) {
+		return w.hasRule(from, asked.svg)
 	}
 
-	asked = append(asked, from)
+	seen := map[*dom.Node]bool{}
+	ruled := w.findsRule(from, asked, seen)
+	if asked.told == nil {
+		asked.told = map[*dom.Node]bool{}
+	}
+	if !ruled {
+		// None of those gone through on the way has one either.
+		for n := range seen {
+			asked.told[n] = false
+		}
+	}
+	asked.told[from] = ruled
+
+	return ruled
+}
+
+// hasRule is isRuled for from alone.
+func (w *copier) hasRule(from, svg *dom.Node) bool {
+	return w.original(from).reached || dom.IsWithin(from, svg) && dom.IsSaidOf(from)
+}
+
+// findsRule looks for a rule in from and in what the uses in it show, but for what is in seen.
+func (w *copier) findsRule(from *dom.Node, asked *ruling, seen map[*dom.Node]bool) bool {
+	if ruled, told := asked.told[from]; told {
+		return ruled
+	}
+	if seen[from] {
+		return false
+	}
+	seen[from] = true
+	if w.hasRule(from, asked.svg) {
+		return true
+	}
 	for use := range dom.Uses(from) {
-		if shown := dom.UsedBy(use); shown != nil && w.isRuled(shown, svg, asked) {
+		if shown := dom.UsedBy(use); shown != nil && w.findsRule(shown, asked, seen) {
 			return true
 		}
 	}
@@ -231,50 +286,47 @@ func (w *copier) isRuled(from, svg *dom.Node, asked []*dom.Node) bool {
 }
 
 func (w *copier) reachesApart(alone *dom.Node) bool {
-	reached := slices.ContainsFunc(w.reaching, func(s *subjects) bool { return s.holds(alone, w.above) })
+	reached := slices.ContainsFunc(w.reaching, func(s *subjects) bool { return s.holds(alone, w.around) })
 
-	return reached || reachesUnder(alone, w.reaching, w.above)
+	return reached || reachesUnder(alone, w.reaching, w.around)
 }
 
+// original is from set apart, as it is in this pass.
 func (w *copier) original(from *dom.Node) *original {
 	c := &w.t.copying
-	version := dom.VersionOf(from)
-	if o := c.originals[from]; o != nil && o.version == version {
-		return o
+	o := c.originals[from]
+	if version := dom.EditionOf(from); o == nil || o.version != version {
+		if c.originals == nil {
+			c.originals = map[*dom.Node]*original{}
+		}
+		o = &original{version: version}
+		o.apart, o.of = dom.Apart(from)
+		c.originals[from] = o
 	}
-	if c.originals == nil {
-		c.originals = map[*dom.Node]*original{}
+	if o.pass != c.passes {
+		o.pass, o.made = c.passes, nil
+		o.reached = w.reachesApart(o.apart)
 	}
-
-	o := &original{version: version}
-	o.apart, o.of = dom.Apart(from)
-	c.originals[from] = o
 
 	return o
 }
 
-// copyFor is the copy of from that use shows. Most icons of a page are under the same style as the one
-// before, and take its copy.
+// copyFor is the copy of from that use shows, nil where the pass has copied enough.
 func (w *copier) copyFor(use, from *dom.Node) *dom.Copy {
+	if w.spent {
+		return nil
+	}
 	st, own := dom.Data(use).Style, true
 	if st == nil {
 		st, own = w.compute(use, w.styleOf(dom.ParentOf(use))), false
 	}
 
-	o := w.original(from)
-	alike := !dom.SameDrawing(use, from) && !dom.ShowsMore(from)
-	if alike && o.last != nil && o.madeIn == w.t.copying.passes && o.lastUnder.Equal(st) {
-		if !own {
-			w.r.spare = st
-		}
-		w.viewport = o.lastReads
-
-		return o.last
+	made, kept := w.copyOf(use, from, st, nil)
+	if !own && !kept {
+		w.r.spare = st
 	}
-
-	made := w.copyOf(use, from, st, nil)
-	if alike {
-		o.last, o.lastUnder, o.lastReads = made, st, w.viewport
+	if w.spent {
+		return nil
 	}
 
 	return made
@@ -302,75 +354,98 @@ func (w *copier) compute(n *dom.Node, parent *computed.Computed) *computed.Compu
 	return w.r.compute(n, parent, w.t.rem())
 }
 
-// copyOf is the copy of from that use shows, styled st. in are the uses it stands in, each in what the
-// one before it shows.
-func (w *copier) copyOf(use, from *dom.Node, st *computed.Computed, in []*dom.Node) *dom.Copy {
+// copyOf is the copy of from that use shows, styled st, and whether st is kept with it. in are the uses
+// it stands in, each in what the one before it shows.
+func (w *copier) copyOf(use, from *dom.Node, st *computed.Computed, in []*dom.Node) (*dom.Copy, bool) {
 	in = append(in, use)
-	round := slices.ContainsFunc(in, func(u *dom.Node) bool { return dom.IsIn(u, from) })
-	if round || len(in) > maxUses {
-		return &dom.Copy{}
+	if slices.ContainsFunc(in, func(u *dom.Node) bool { return dom.IsWithin(u, from) }) {
+		w.round = true
+
+		return &dom.Copy{}, false
 	}
 
 	o := w.original(from)
-	made := &dom.Copy{From: from, Said: map[*dom.Node]string{}, Held: map[*dom.Node]*dom.Copy{}}
-	if !dom.SameDrawing(in[0], from) {
-		made.Version = o.version
-	}
-	w.style(o.apart, st, func(n *dom.Node, st *computed.Computed, said string) {
-		n = o.of[n]
-		if said != "" {
-			made.Said[n] = said
-		}
-		if !dom.IsUse(n) {
-			return
-		}
-		if shown := dom.UsedBy(n); shown != nil {
-			made.Held[n] = w.copyOf(n, shown, st, in)
-		}
-	})
+	// Most uses are under the same style as one before, and take its copy.
+	for _, had := range o.made {
+		if had.under.Equal(st) {
+			w.viewport = w.viewport || had.viewport
 
-	return o.shared(made, w.t.copying.passes)
+			return had.copy, false
+		}
+	}
+	w.spent = w.spent || w.copied > manyCopied || len(in) > deepUses
+	if w.spent {
+		return &dom.Copy{}, false
+	}
+
+	round, viewport := w.round, w.viewport
+	w.round, w.viewport = false, false
+	made := w.newCopy(o, st, in)
+	keeps := !w.round && !w.spent
+	if keeps {
+		o.keep(look{under: st, copy: made, viewport: w.viewport})
+	}
+	w.round, w.viewport = w.round || round, w.viewport || viewport
+
+	return made, keeps
 }
 
-// shared is made, or one like it that another use of the pass has.
-func (o *original) shared(made *dom.Copy, pass uint64) *dom.Copy {
-	if o.madeIn != pass {
-		o.made, o.madeIn = nil, pass
-		o.last, o.lastUnder = nil, nil
-	}
+func (w *copier) newCopy(o *original, st *computed.Computed, in []*dom.Node) *dom.Copy {
+	made := dom.NewCopy(o.of[o.apart], o.version)
+	w.style(o.apart, st, func(n *dom.Node, st *computed.Computed, said string) bool {
+		n = o.of[n]
+		if said != "" {
+			made.Say(n, said)
+		}
+		if !dom.IsUse(n) {
+			return false
+		}
+		shown := dom.UsedBy(n)
+		if shown == nil {
+			return false
+		}
+		held, kept := w.copyOf(n, shown, st, in)
+		made.Hold(n, held)
+
+		return kept
+	})
+
+	return made
+}
+
+// keep has l among the last looks of o, with the copy of one that is the same.
+func (o *original) keep(l look) {
 	for _, had := range o.made {
-		if had.Same(made) {
-			return had
+		if had.copy.Same(l.copy) {
+			l.copy = had.copy
 		}
 	}
 	if len(o.made) == fewLooks {
 		o.made = slices.Delete(o.made, 0, 1)
 	}
-	o.made = append(o.made, made)
-
-	return made
+	o.made = append(o.made, l)
 }
 
-// maxUses is how deep a use may stand in what others show.
-const maxUses = 32
-
 // style works out the styles of n and of what it holds, under parent, and has each told with what the
-// rules say of it.
+// rules say of it. tell reports whether it keeps the style.
 func (w *copier) style(n *dom.Node, parent *computed.Computed,
-	tell func(n *dom.Node, st *computed.Computed, said string)) {
+	tell func(n *dom.Node, st *computed.Computed, said string) bool) {
+	w.copied++
 	w.r.m.anc = w.above
 	st := w.r.compute(n, parent, w.t.rem())
 	said := computed.ShapeText(st, w.r.shape&^w.moving(st))
 	w.viewport = w.viewport || w.t.env.viewportReaders[n]
 	w.t.env.forget(n)
-	tell(n, st, said)
+	kept := tell(n, st, said)
 
 	w.above.push(n)
 	for c := range dom.ChildrenOf(n) {
 		w.style(c, st, tell)
 	}
 	w.above.pop()
-	w.r.spare = st
+	if !kept {
+		w.r.spare = st
+	}
 }
 
 // moving are the properties that the animations of st leave set at their end: a copy does not run them,

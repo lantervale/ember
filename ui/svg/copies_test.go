@@ -1,8 +1,10 @@
 package svg_test
 
 import (
+	"fmt"
 	"regexp"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -243,4 +245,55 @@ func TestIconsOfOneLookShareACopy(t *testing.T) {
 	}
 	assert.Len(t, copies, 1)
 	assert.NotContains(t, copies, nil)
+}
+
+// TestUsesThatDoubleAreNoneTooMany has a page whose every group shows the one before it twice be laid
+// out at once: 2^40 copies are none a page may ask for.
+func TestUsesThatDoubleAreNoneTooMany(t *testing.T) {
+	for name, group := range map[string]func(n int) []string{
+		"round":  func(int) []string { return nil },
+		"alike":  func(int) []string { return nil },
+		"unlike": func(n int) []string { return []string{"style", fmt.Sprintf("--step: %d; font-size: %dpx", n, n+1)} },
+	} {
+		for _, sheet := range []string{"", ".ring { fill: red }", ".ring { fill: red; stroke-width: 1em }"} {
+			t.Run(name+" "+sheet, func(t *testing.T) {
+				first := holding(ofSVG("g", "id", "g0"), ofSVG("path", "class", "ring"))
+				if name == "round" {
+					first.Append(ofSVG("use", "href", "#g40"))
+				}
+				svg := holding(ofSVG("svg"), first)
+				for n := range 40 {
+					shows := fmt.Sprint("#g", n)
+					svg.Append(holding(ofSVG("g", "id", fmt.Sprint("g", n+1)),
+						ofSVG("use", "href", shows),
+						holding(ofSVG("g", group(n)...), ofSVG("use", "href", shows)),
+					))
+				}
+				d := usual.Document(css.CSS(sheet))
+				d.Body().Append(svg)
+				start := time.Now()
+
+				d.Layout(geom.V2(200, 200))
+				svg.AddClass("other")
+				d.Layout(geom.V2(200, 200))
+
+				assert.Less(t, time.Since(start), 5*time.Second)
+			})
+		}
+	}
+}
+
+func TestAUseThatShowsAUseIsReached(t *testing.T) {
+	symbol := holding(ofSVG("symbol", "id", "bell"), ofSVG("path", "class", "ring", "d", "M0 0h8v8z"))
+	sheet := holding(ofSVG("svg", "style", "display: none"), symbol, ofSVG("use", "id", "again", "href", "#bell"))
+	icon := holding(ofSVG("svg"), ofSVG("use", "href", "#again"))
+	d := usual.Document(css.CSS(".ring { fill: red } .blue { fill: blue }"))
+	d.Body().Append(sheet, icon)
+	d.Layout(geom.V2(200, 200))
+	require.Equal(t, []string{"fill: rgba(255,0,0,1)"}, shownByUses(t, icon), drawnFrom(t, icon))
+
+	symbol.Children()[0].AddClass("blue")
+	d.Layout(geom.V2(200, 200))
+
+	assert.Equal(t, []string{"fill: rgba(0,0,255,1)"}, shownByUses(t, icon))
 }

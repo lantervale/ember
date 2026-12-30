@@ -82,6 +82,8 @@ type picturePart struct {
 	// the changes of it.
 	drawing *drawing
 	version uint64
+	// edited is version without what the rules of the page came to: the changes of what it holds.
+	edited uint64
 	// shape is what the rules of the page say of an element that is drawn in a picture, and
 	// shapeSet of which properties.
 	shape    string

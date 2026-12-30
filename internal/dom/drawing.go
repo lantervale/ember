@@ -76,6 +76,12 @@ func (n *Node) drawing() *drawing {
 
 // redrawn notes that what the svg n holds changed: it is written and laid out again.
 func (n *Node) redrawn() {
+	n.ruled()
+	n.pipe.rare.picture.edited++
+}
+
+// ruled is redrawn for what the rules of the page say of what n holds.
+func (n *Node) ruled() {
 	n.pipe.Dirty |= DirtyLayout
 	n.versioned()
 	n.unpictured()
@@ -208,7 +214,7 @@ func (l *refList) saidOf(n *Node) string {
 	case l.plain:
 		return ""
 	case l.in != nil:
-		return l.in.Said[n]
+		return l.in.said[n]
 	}
 
 	return n.shape()

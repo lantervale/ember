@@ -21,7 +21,7 @@ func SetShape(n *Node, set computed.ShapeSet, text string) bool {
 	}
 	kept.shape = text
 	if drawn := n.drawnBy(); drawn != nil {
-		drawn.redrawn()
+		drawn.ruled()
 	}
 
 	return true
