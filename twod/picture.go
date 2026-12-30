@@ -137,6 +137,9 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 		return pic
 	}
 	if r, ok := cropRect(pic.pass, margin); ok {
+		if whole := (geom.Rect{W: pic.pass.Screen.X, H: pic.pass.Screen.Y}); nearlyAll(r, whole) {
+			r = whole
+		}
 		crop(pic.pass, r)
 		pic.rect = r
 	}
