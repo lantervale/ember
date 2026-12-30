@@ -1325,7 +1325,7 @@ A sheet written for browsers holds what a game's sheet never does: prefixes of f
 
 | With `ui.BrowserSheets()` | |
 |---|---|
-| `@supports` | answered: a declaration is supported when ui reads it without a warning, `selector()` when ui reads the selector; `not`, `and`, `or` as in CSS. The rules of a condition that fails go without a word |
+| `@supports` | answered: a declaration is supported when ui reads it without a warning, `selector()` when ui reads the selector, one and not a list; `not`, `and`, `or` as in CSS. The rules of a condition that fails go without a word |
 | `@layer` | real cascade layers: statements, blocks, nested and dotted names, anonymous layers; a later layer wins, unlayered rules win over every layer, and `!important` turns the order round. `@property` and `@function` rules of one name follow the same order. Layers are the Document's, shared by its sheets in order |
 | `user-select` | `auto` on the root, so the page's text is selected and copied as in a browser ([Selecting text](#selecting-text)) |
 | `box-sizing` | `content-box` unless the sheet says otherwise, as in a browser's own sheet. Sized by their border as in Chrome: `button`, `select`, `table`, `progress`, `meter`, and `input` of type checkbox, radio, button, submit, reset, search and color (`TestChromeSizesTheSameBoxesByTheirBorder`) |

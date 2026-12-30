@@ -863,6 +863,11 @@ func supportedIn(c Component) bool {
 	asked := parser{browser: true}
 	switch {
 	case c.Kind == Function && strings.EqualFold(c.Text, "selector"):
+		isList := slices.ContainsFunc(c.Args, func(a Component) bool { return a.Kind == Comma })
+		if isList {
+			return false
+		}
+
 		var outside *nesting
 		sels, kept := vendorSelectors(outside.resolve(slices.Clone(c.Args)))
 		if kept != warned {
