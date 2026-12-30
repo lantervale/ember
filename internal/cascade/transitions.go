@@ -179,6 +179,9 @@ type run struct {
 	easing                 ease.Func
 	// started and ended are set once its events told of them.
 	started, ended bool
+	// passed is the last style that came while an animation moved the same, nil for none. The
+	// run goes on to where it went until another comes, as in Chrome.
+	passed *computed.Computed
 }
 
 func NewTransitions() *Transitions {
@@ -850,12 +853,13 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 func (t *Transitions) longhandTransitions(n *dom.Node, a *nodeAnim, shown, next *computed.Computed) *nodeAnim {
 	var to *computed.Computed
 	for _, i := range moving {
-		if t.changesOf(n, moved{index: i}) {
-			continue
-		}
 		var r *run
 		if a != nil {
 			r = a.runs[i]
+		}
+		sameAs := func(s *computed.Computed) bool { return t.same(i, s, next) }
+		if t.leaves(n, moved{index: i}, r, next, sameAs) {
+			continue
 		}
 		nr, keep := t.retarget(i, r, shown, next, &to)
 		if !keep {
@@ -913,9 +917,6 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed
 // transition starts.
 func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *computed.Computed) *nodeAnim {
 	for _, name := range a.customsNamed(next) {
-		if t.changesOf(n, moved{index: -1, custom: name}) {
-			continue
-		}
 		var r *run
 		if a != nil {
 			r = a.customs[name]
@@ -923,7 +924,10 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 		tr, ok := transitionFor(next.Transitions, name, properties.Flow{})
 		toCustom, toOK := next.Customs.Get(name)
 		to, toTainted := toCustom.Value, toCustom.Tainted
+		sameAs := func(s *computed.Computed) bool { return sameVar(s, name, to, toOK, toTainted) }
 		switch {
+		case t.leaves(n, moved{index: -1, custom: name}, r, next, sameAs):
+			continue
 		case r != nil && sameVar(r.to, name, to, toOK, toTainted):
 			continue
 		case r == nil && sameVar(old, name, to, toOK, toTainted):

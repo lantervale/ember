@@ -3,6 +3,7 @@ package cascade
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -22,6 +23,27 @@ func (t *Transitions) changesOf(n *dom.Node, m moved) bool {
 	}
 
 	return slices.Contains(t.stopped[n], m)
+}
+
+// leaves reports whether next leaves the transition r of m as it is, nil for none: where the
+// change is an animation's, and after that for as long as next has the value that came under it,
+// which same asks of a style. r goes on to where it went then, as in Chrome.
+func (t *Transitions) leaves(
+	n *dom.Node,
+	m moved,
+	r *run,
+	next *computed.Computed,
+	same func(*computed.Computed) bool,
+) bool {
+	passed := r != nil && r.passed != nil && same(r.passed)
+	if !t.changesOf(n, m) {
+		return passed
+	}
+	if r != nil && !passed {
+		r.passed = next.Clone()
+	}
+
+	return true
 }
 
 // noteMoves notes what the animations a of n move now, by over and a's paints: what they moved

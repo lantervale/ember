@@ -51,3 +51,52 @@ func TestATransitionStartedDuringAnotherKeepsItsStart(t *testing.T) {
 		assert.InDelta(t, want, moved(1), 0.01)
 	}
 }
+
+// TestAChangeLongAfterAnAnimationIsTakenAwayIsATransition takes the animation away that an
+// element has from the document's first style. Its own next change, some frames later, moves.
+func TestAChangeLongAfterAnAnimationIsTakenAwayIsATransition(t *testing.T) {
+	d := usual.Document()
+	css.AddSheet(d, `
+		@keyframes away {
+			from {
+				width: 200px;
+			}
+
+			to {
+				width: 300px;
+			}
+		}
+
+		.changes {
+			width: 100px;
+			transition: width 10s linear;
+		}
+
+		.animated {
+			animation: away 10s linear;
+		}
+
+		.wide {
+			width: 500px;
+		}
+	`)
+	n := html.Div(ui.Class("changes", "animated"))
+	d.Body().Append(n)
+	tr := css.NewTransitions()
+	width := func() float32 {
+		tr.Compute(d.HTML(), d.Sheets())
+
+		return dom.Data(n).Shown.Size.Width.Px
+	}
+	assert.InDelta(t, 200, width(), 0.01)
+
+	n.RemoveClass("animated")
+	assert.InDelta(t, 100, width(), 0.01)
+	for range 3 {
+		tr.Step(1) // a frame in which nothing changes asks for no style
+	}
+	n.AddClass("wide")
+	assert.InDelta(t, 100, width(), 0.01)
+	tr.Step(1)
+	assert.InDelta(t, 140, width(), 0.01)
+}
