@@ -1166,7 +1166,7 @@ func (d *Document) leftHeld(at geom.Vec2) {
 func (d *Document) hitAt(at geom.Vec2) (*box.Box, *Node) {
 	if !d.replay.quiet {
 		hit := d.boxAt(at)
-		d.replay.hit, d.replay.hitOn = hit, d.shapeAt(hit, hitNode(hit), at, d.pointerOptions()...)
+		d.replay.hit, d.replay.hitOn = hit, d.shapeAt(hit, hitNode(hit))
 	}
 
 	return d.replay.hit, d.replay.hitOn

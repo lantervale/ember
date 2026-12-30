@@ -75,10 +75,9 @@ func (d *Document) ElementAt(at geom.Vec2) *Node {
 		return nil
 	}
 
-	in, opts := d.inTree(at), d.hitOptions()
-	hit := paint.HitTest(d.inked(), in, opts...)
+	hit := paint.HitTest(d.inked(), d.inTree(at), d.hitOptions()...)
 
-	return d.shapeAt(hit, elementOf(hit), in, opts...)
+	return d.shapeAt(hit, elementOf(hit))
 }
 
 // ElementsAt are the elements under at, as the DOM's elementsFromPoint: the one ElementAt

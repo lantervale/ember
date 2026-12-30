@@ -17,7 +17,7 @@ import (
 // clips and through its transforms. Hidden boxes and text runs never are,
 // but transparent ones are, as in CSS.
 // Controls, if given, finds modal dialogs, whose backdrop takes the page's
-// pointer.
+// pointer. Where in the box p falls is left in t (box.Tree.Within).
 func HitTest(t *box.Tree, p geom.Vec2, opts ...Option) *box.Box {
 	mode := cull.Now()
 	hit, _ := hitTest(t, p, opts, mode == cull.Off)
@@ -29,23 +29,6 @@ func HitTest(t *box.Tree, p geom.Vec2, opts ...Option) *box.Box {
 	return hit
 }
 
-// HitWithin is where p falls in the element box HitTest finds there, from the corner of its content
-// box, as that box is before any transform. It is false where HitTest finds none.
-func HitWithin(t *box.Tree, p geom.Vec2, opts ...Option) (geom.Vec2, bool) {
-	pt := scan(t, opts, p, true, cull.Now() == cull.Off)
-	if pt == nil {
-		return geom.Vec2{}, false
-	}
-	defer pt.free(&scanners)
-
-	b := pt.found
-	if b == nil {
-		return geom.Vec2{}, false
-	}
-
-	return pt.foundAt.Sub(geom.V2(b.Border.Left+b.Padding.Left, b.Border.Top+b.Padding.Top)), true
-}
-
 // hitTest is HitTest walking every box when whole, else only those whose
 // ink holds p, and how many boxes under the root the walk reached.
 func hitTest(t *box.Tree, p geom.Vec2, opts []Option, whole bool) (*box.Box, int) {
@@ -55,6 +38,7 @@ func hitTest(t *box.Tree, p geom.Vec2, opts []Option, whole bool) (*box.Box, int
 	}
 	defer pt.free(&scanners)
 	hit := pt.found
+	t.Within = pt.foundAt
 	for _, pp := range pt.popups {
 		if pt.place(pp).rect.Contains(p) {
 			hit = pp.b

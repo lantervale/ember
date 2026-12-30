@@ -267,7 +267,9 @@ func readDocument(data []byte) (*document, error) {
 	data, wide := utf16(data)
 	// The decoder is given no entity and follows no reference: it reads
 	// these bytes and nothing else.
-	d := xml.NewDecoder(bytes.NewReader(data)) //nolint:gosec // untrusted on purpose: bounded by the limits of svg.go
+	//
+	//nolint:gosec,nolintlint // untrusted on purpose, bounded by the limits of svg.go; gosec sees it or not by chance
+	d := xml.NewDecoder(bytes.NewReader(data))
 	d.Strict = false
 	d.CharsetReader = func(charset string, in io.Reader) (io.Reader, error) {
 		switch strings.ToLower(charset) {

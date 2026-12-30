@@ -1,6 +1,7 @@
 package svg
 
 import (
+	"image"
 	"math"
 	"strings"
 
@@ -54,6 +55,8 @@ type found struct {
 	shape        *Shape
 	fill, stroke bool
 	clips        []*Clip
+	// bounds are the pixels it may touch, where the picture is shown.
+	bounds image.Rectangle
 }
 
 func (p *Picture) pointedAt(w, h float64) *pointed {
@@ -69,6 +72,11 @@ func (p *Picture) pointedAt(w, h float64) *pointed {
 		return &pointed{w: w, h: h}
 	}
 	out.view = built.viewTransform(w, h, 1)
+	reach := drawer{unit: 1}
+	for i := range out.found {
+		f := &out.found[i]
+		f.bounds = reach.shapeBounds(f.shape, out.view.Mul(f.shape.Transform)).Inset(-1)
+	}
 
 	return out
 }
@@ -235,6 +243,11 @@ func (p *pointed) characters(chars []textChar, buf *sfnt.Buffer, m Matrix) {
 
 // holds reports whether f takes a pointer at at, in the viewport that view takes user space to.
 func (f *found) holds(at Point, view Matrix) bool {
+	far := at.X < float64(f.bounds.Min.X) || at.X > float64(f.bounds.Max.X) ||
+		at.Y < float64(f.bounds.Min.Y) || at.Y > float64(f.bounds.Max.Y)
+	if far {
+		return false
+	}
 	for _, clip := range f.clips {
 		if !clip.holds(at, view) {
 			return false
