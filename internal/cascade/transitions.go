@@ -952,7 +952,15 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			start.Customs = computed.NewCustoms(map[string]any{name: from}, taintedName(name, fromTainted))
 		}
 		end := next.Clone()
-		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: tr.Easing.Func(), pass: t.pass}
+		nr := &run{
+			from:   start,
+			to:     end,
+			factor: 1,
+			delay:  tr.Delay,
+			length: tr.Duration,
+			easing: tr.Easing.Func(),
+			pass:   t.pass,
+		}
 		if a == nil {
 			a = &nodeAnim{runs: map[int]*run{}}
 			t.nodes[n] = a

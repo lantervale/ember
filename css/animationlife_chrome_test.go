@@ -8,10 +8,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -43,7 +47,7 @@ func TestAnAnimationsChangesStartNoTransitionAsInChrome(t *testing.T) {
 		.long { animation: all 40s linear; }
 		.filled { animation: all 4s linear both; }
 	`
-	for name, steps := range map[string]string{
+	lives := map[string]string{
 		"a class under an animation that ends":       "+short 1 +on 1 1 1 1 1",
 		"a class with its animation":                 "1 +on +short, 1 2 2 2",
 		"an animation joins a transition":            "+on 2 +short 1 2 2 2",
@@ -56,76 +60,118 @@ func TestAnAnimationsChangesStartNoTransitionAsInChrome(t *testing.T) {
 		"a class while both run":                     "+on 2 +long 1 +off 1 -long 1 2",
 		"joins a transition and leaves it":           "+on 2 +long 1 -long 1 2",
 		"after a transition that was sent elsewhere": "+on 1 +off 1 +short 1 5",
-	} {
+	}
+	var played []string
+	for _, steps := range lives {
 		words := strings.Fields(steps)
 		for upto := range words {
-			done := words[:upto+1]
-			t.Run(name+": "+strings.Join(done, " "), func(t *testing.T) {
-				playsAsInChrome(t, page, done)
-			})
+			played = append(played, strings.Join(words[:upto+1], " "))
+		}
+	}
+
+	element := func() *ui.Node { return html.Div(ui.Class("changes")) }
+	d := usual.Document()
+	css.AddSheet(d, page)
+	var script strings.Builder
+	script.WriteString(`
+		const look = e => getComputedStyle(e).width + getComputedStyle(e).opacity;
+		const pass = (e, seconds) => {
+			for (const a of e.getAnimations()) {
+				a.pause();
+				a.currentTime = (a.currentTime || 0) + seconds * 1000;
+			}
+			look(e);
+		};
+		const all = document.querySelectorAll(".changes");
+		all.forEach(look);
+	`)
+	for i, steps := range played {
+		d.Body().Append(element())
+		fmt.Fprintf(&script, "{ const e = all[%d]; %s }\n", i, inChrome(steps))
+	}
+	names := []string{"--c", "color", "opacity", "width"}
+	want, err := uichrome.StylesAfter(d, geom.V2(800, 600), names, script.String())
+	require.NoError(t, err)
+
+	props := varsCompared([]string{"--c"})
+	for _, name := range names[1:] {
+		props[name] = everything[name]
+	}
+	for i, steps := range played {
+		// time passes for one element alone, so each has a page of its own here
+		alone := usual.Document()
+		css.AddSheet(alone, page)
+		n := element()
+		alone.Body().Append(n)
+		play(alone, n, steps)
+
+		for _, name := range names {
+			ours := props[name](dom.Data(n).Shown)
+			assert.True(t, same(name, ours, want[2+i][name]), "%s: %s is %s, in Chrome %s", steps, name, ours, want[2+i][name])
 		}
 	}
 }
 
-// playsAsInChrome does steps to an element, in Chrome and in ember, and compares what it shows:
-// a class that comes or goes, with the one after it unless a comma or nothing follows, or
-// seconds that pass.
-func playsAsInChrome(t *testing.T, page string, steps []string) {
-	t.Helper()
-	d := usual.Document()
-	css.AddSheet(d, page)
-	n := html.Div(ui.Class("changes"))
-	d.Body().Append(n)
-	tr := css.NewTransitions()
-	tr.Compute(d.HTML(), d.Sheets())
+// step is one of the steps of a life: seconds that pass, or a class that comes or goes, and
+// whether the style is asked for after it.
+type step struct {
+	seconds float32
+	class   string
+	comes   bool
+	looks   bool
+}
 
-	var script strings.Builder
-	script.WriteString(`
-		const changes = document.querySelector(".changes");
-		const look = () => getComputedStyle(changes).width + getComputedStyle(changes).opacity;
-		const pass = seconds => {
-			for (const a of document.getAnimations()) {
-				a.pause();
-				a.currentTime = (a.currentTime || 0) + seconds * 1000;
-			}
-			look();
-		};
-		look();
-	`)
-	var play []func()
-	look := func() { tr.Compute(d.HTML(), d.Sheets()) }
-	for i, step := range steps {
-		seconds, notTime := strconv.ParseFloat(step, 32)
+// stepsOf reads the steps of a life: seconds, or a class after + or -, which changes together
+// with the class after it, unless a comma stands between them.
+func stepsOf(life string) []step {
+	words := strings.Fields(life)
+	steps := make([]step, len(words))
+	for i, word := range words {
+		seconds, notTime := strconv.ParseFloat(word, 32)
 		if notTime == nil {
-			fmt.Fprintf(&script, "pass(%v);\n", seconds)
-			play = append(play, func() { tr.Step(float32(seconds)) }, look)
+			steps[i] = step{seconds: float32(seconds), looks: true}
 			continue
 		}
+		together := i+1 < len(words) && strings.ContainsAny(words[i+1], "+-") && !strings.HasSuffix(word, ",")
+		steps[i] = step{class: strings.Trim(word, "+-,"), comes: word[0] == '+', looks: !together}
+	}
 
-		class := strings.Trim(step, "+-,")
-		if step[0] == '+' {
-			fmt.Fprintf(&script, "changes.classList.add(%q);\n", class)
-			play = append(play, func() { n.AddClass(class) })
-		} else {
-			fmt.Fprintf(&script, "changes.classList.remove(%q);\n", class)
-			play = append(play, func() { n.RemoveClass(class) })
-		}
-		together := i+1 < len(steps) && strings.ContainsAny(steps[i+1], "+-") && !strings.HasSuffix(step, ",")
-		if !together {
-			script.WriteString("look();\n")
-			play = append(play, look)
-		}
-	}
-	then := func() {
-		for _, step := range play {
-			step()
-		}
-	}
-	props := varsCompared([]string{"--c"})
-	for _, name := range []string{"width", "color", "opacity"} {
-		props[name] = everything[name]
-	}
-	shown := func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown }
+	return steps
+}
 
-	matchChromeShown(t, d, props, 2, script.String(), then, shown)
+func inChrome(life string) string {
+	var script strings.Builder
+	for _, s := range stepsOf(life) {
+		switch {
+		case s.class == "":
+			fmt.Fprintf(&script, "pass(e, %v); ", s.seconds)
+		case s.comes:
+			fmt.Fprintf(&script, "e.classList.add(%q); ", s.class)
+		default:
+			fmt.Fprintf(&script, "e.classList.remove(%q); ", s.class)
+		}
+		if s.looks {
+			script.WriteString("look(e); ")
+		}
+	}
+
+	return script.String()
+}
+
+func play(d *ui.Document, n *ui.Node, life string) {
+	tr := css.NewTransitions()
+	tr.Compute(d.HTML(), d.Sheets())
+	for _, s := range stepsOf(life) {
+		switch {
+		case s.class == "":
+			tr.Step(s.seconds)
+		case s.comes:
+			n.AddClass(s.class)
+		default:
+			n.RemoveClass(s.class)
+		}
+		if s.looks {
+			tr.Compute(d.HTML(), d.Sheets())
+		}
+	}
 }
