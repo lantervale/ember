@@ -377,7 +377,7 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	if !ok && !cjk {
 		if d := s.fallback.drawn[cx]; d != nil {
 			for _, c := range d.faces {
-				if s.hasGlyph(c, r) {
+				if !c.file.coverage().pictures && s.hasGlyph(c, r) {
 					return c, true
 				}
 			}

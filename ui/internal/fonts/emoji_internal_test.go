@@ -81,6 +81,16 @@ func TestAnEmojiIsInTheMachinesFontOfThem(t *testing.T) {
 	assert.Equal(t, "Ar", drawnBy(s, inList("Ko"), 'B'), "B is no emoji")
 }
 
+func TestASignIsNotInTheFontOfTheEmojiBesideIt(t *testing.T) {
+	emoji, families := drawnAsEmoji, emojiFamilies
+	t.Cleanup(func() { drawnAsEmoji, emojiFamilies = emoji, families })
+	drawnAsEmoji, emojiFamilies = ranges('A', 'A'), []string{"Struck"}
+	s := withPictures(t)
+
+	assert.Equal(t, "Struck", drawnBy(s, inList("Ko"), 'A'))
+	assert.Equal(t, "Ar", drawnBy(s, inList("Ko"), '+'), "a sign of no script, which Struck has too")
+}
+
 func TestTheEmojiThatNoSelectorAsksFor(t *testing.T) {
 	t.Parallel()
 	for _, r := range "🌐😀✨⌛👍🏽👨🏴🇪🀄" {
