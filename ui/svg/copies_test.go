@@ -297,3 +297,35 @@ func TestAUseThatShowsAUseIsReached(t *testing.T) {
 
 	assert.Equal(t, []string{"fill: rgba(0,0,255,1)"}, shownByUses(t, icon))
 }
+
+// TestACopyFollowsASymbolThatMoves has a symbol change while it goes from one svg to another, each
+// changed so often before that a count of their own could be the same.
+func TestACopyFollowsASymbolThatMoves(t *testing.T) {
+	size := geom.V2(200, 200)
+	for before := range 5 {
+		for after := range 5 {
+			path := ofSVG("path", "d", "M0 0h8v8z", "class", "red")
+			symbol := holding(ofSVG("symbol", "id", "bell"), path)
+			from := holding(ofSVG("svg", "width", "0", "height", "0"), symbol)
+			to := holding(ofSVG("svg", "width", "0", "height", "0"), ofSVG("g"))
+			icon := holding(ofSVG("svg"), ofSVG("use", "href", "#bell"))
+			d := usual.Document(css.CSS(".red { fill: red } .blue { fill: blue }"))
+			d.Body().Append(html.Div(from), html.Div(to), html.Div(icon))
+			d.Layout(size)
+			for i := range before {
+				path.SetAttr("data-n", fmt.Sprint(i))
+				d.Layout(size)
+			}
+
+			symbol.Remove()
+			path.SetAttr("class", "blue")
+			for range after {
+				to.Append(ofSVG("g"))
+			}
+			to.Append(symbol)
+			d.Layout(size)
+
+			assert.Equal(t, []string{"fill: rgba(0,0,255,1)"}, shownByUses(t, icon), "%d before, %d after", before, after)
+		}
+	}
+}

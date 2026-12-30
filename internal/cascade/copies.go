@@ -243,18 +243,17 @@ func (w *copier) isRuled(from *dom.Node, asked *ruling) bool {
 		return w.hasRule(from, asked.svg)
 	}
 
-	seen := map[*dom.Node]bool{}
-	ruled := w.findsRule(from, asked, seen)
 	if asked.told == nil {
 		asked.told = map[*dom.Node]bool{}
 	}
+	seen := map[*dom.Node]bool{}
+	ruled := w.findsRule(from, asked, seen)
 	if !ruled {
 		// None of those gone through on the way has one either.
 		for n := range seen {
 			asked.told[n] = false
 		}
 	}
-	asked.told[from] = ruled
 
 	return ruled
 }
@@ -264,7 +263,8 @@ func (w *copier) hasRule(from, svg *dom.Node) bool {
 	return w.original(from).reached || dom.IsWithin(from, svg) && dom.IsSaidOf(from)
 }
 
-// findsRule looks for a rule in from and in what the uses in it show, but for what is in seen.
+// findsRule looks for a rule in from and in what the uses in it show, but for what is in seen. It tells
+// asked of each element on the way to one.
 func (w *copier) findsRule(from *dom.Node, asked *ruling, seen map[*dom.Node]bool) bool {
 	if ruled, told := asked.told[from]; told {
 		return ruled
@@ -278,6 +278,8 @@ func (w *copier) findsRule(from *dom.Node, asked *ruling, seen map[*dom.Node]boo
 	}
 	for use := range dom.Uses(from) {
 		if shown := dom.UsedBy(use); shown != nil && w.findsRule(shown, asked, seen) {
+			asked.told[from] = true
+
 			return true
 		}
 	}

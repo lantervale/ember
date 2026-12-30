@@ -77,7 +77,7 @@ func (n *Node) drawing() *drawing {
 // redrawn notes that what the svg n holds changed: it is written and laid out again.
 func (n *Node) redrawn() {
 	n.ruled()
-	n.pipe.rare.picture.edited++
+	n.pipe.rare.picture.edited = n.pipe.rare.picture.version
 }
 
 // ruled is redrawn for what the rules of the page say of what n holds.
@@ -93,11 +93,11 @@ func (n *Node) ruled() {
 	kept.drawing = &drawing{stale: true, listedBy: kept.drawing.listedBy}
 }
 
-// versioned notes that the svg n is another drawing now, for those that borrow from it.
+// versioned notes that the svg n is another drawing now, for those that borrow from it. No two drawings
+// have one number: what is lent may move from an svg to another.
 func (n *Node) versioned() {
 	n.pipe.keepsPicture(true)
-	n.pipe.rare.picture.version++
-	drawings.Add(1)
+	n.pipe.rare.picture.version = drawings.Add(1)
 }
 
 // unpictured drops the address of the picture n shows.
