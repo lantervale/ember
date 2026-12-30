@@ -17,6 +17,8 @@ type drawing struct {
 	text string
 	// refs are the ids it refers to.
 	refs []string
+	// lentElements is how many elements stood ahead of it when it was last drawn.
+	lentElements int
 	// borrowed is what it was last drawn with of the rest of the page.
 	borrowed []borrowed
 	// listedBy is the root of a tree that lists the svg as one that borrows, nil for none.

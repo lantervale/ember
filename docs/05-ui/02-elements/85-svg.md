@@ -38,11 +38,15 @@ A rule reaches a shape that is in the tree, as in Chrome: `.chart .bar { fill: t
 | `opacity`, `transform`, `display: none`, `visibility` | for the shape or its whole group |
 | `color`, `font-size`, `font-weight`, `font-style`, `font-family` | what `currentcolor` is, and how a `text` is written |
 
-A change of any of them shows at once: a transition or an animation of a shape stands where it ends, an endless one where its first round does, as the picture does not move. The shapes of an `svg` are styled only where a rule of the page may match one of them: an icon that none can match costs no style.
+A change of any of them shows at once: a transition or an animation of a shape stands where it ends, an endless one where its first round does, as the picture does not move. An endless one that fades out, or comes back to an `opacity: 0` of its own, as the dots of a loader do, is out of sight.
+
+**The pointer finds a shape,** as in Chrome: `:hover` holds on it and on what holds it, an event reaches it first, and `ElementAt` answers it. It is found on its fill unless that is `none`, and on its stroke, whatever its opacity; not where a `clip-path` cuts it, nor where it is hidden or has `pointer-events: none`. A `use` is found in place of what it draws. In Go, `svg.Picture.ElementAt` tells the same of a file.
+
+The shapes of an `svg` are styled only where a rule of the page may match one of them: an icon that none can match costs no style.
 
 Automation: not recorded.
 
-Sized as Chrome sizes it in `TestSvgElementsAreSizedAsChromeSizesThem`, coloured as Chrome colours it in `TestTheInkOfAnSvgIsAsInChrome`; its shapes under rules are compared with Chrome's in `TestPagesLookLikeChrome/./internal/pages/svg-shapes`.
+Sized as Chrome sizes it in `TestSvgElementsAreSizedAsChromeSizesThem`, coloured as Chrome colours it in `TestTheInkOfAnSvgIsAsInChrome`; its shapes under rules are compared with Chrome's in `TestPagesLookLikeChrome/./internal/pages/svg-shapes`, and those under the pointer in `TestThePointerFindsTheShapesChromeFinds`.
 
 ```
 go run ./examples/93-html-elements -element svg

@@ -383,6 +383,9 @@ func (b *Box) ContentRect() geom.Rect {
 // Tree is a laid-out tree and each element's principal box. Root is the
 // root element's box, or the Viewport box holding it.
 type Tree struct {
+	// Within is where the point of the last hit test falls in the border box it found, from its
+	// corner, as that box is before any transform.
+	Within geom.Vec2
 	// Anchored are the elements anchors place, whose places a scroll
 	// moving their anchors changes: only a layout brings them up to date.
 	Anchored []*dom.Node
