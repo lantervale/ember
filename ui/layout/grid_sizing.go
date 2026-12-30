@@ -162,7 +162,9 @@ func (t *tree) trackSizing(a axis, axisMin, axisMax float32,
 		expansion = minContentSpace
 	}
 	t.expandFlexibleTracks(a, tracks, other, items, axisMin, axisMax, expansion, inner, estimate)
-	if axisAlign.keyword == computed.AlignStretch && !axisAlign.safe && !axisAlign.unsafe {
+	// a min-height is the flexible rows' to fill, once the height is held to it (shareAnew)
+	unsettled := a == vertical && !some(inner.h) && slices.ContainsFunc(tracks, isFlexibleTrack)
+	if axisAlign.keyword == computed.AlignStretch && !axisAlign.safe && !axisAlign.unsafe && !unsettled {
 		stretchAutoTracks(tracks, axisMin, expansion)
 	}
 }
@@ -374,12 +376,7 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 				planned := none
 				switch {
 				case tr.max.Kind == computed.FitContent:
-					maxContent := fmin(s.maxContent(it, tracks), tr.fitContentLimit)
-					if some(minContent) && !scrollable(it) {
-						planned = fmax(minContent, maxContent)
-					} else {
-						planned = maxContent
-					}
+					planned = fmin(s.maxContent(it, tracks), tr.fitContentLimit)
 				case isMaxContentAlike(tr.max) || (usesPercentage(tr.max) && !some(innerA)):
 					planned = s.maxContent(it, tracks)
 				case isIntrinsic(tr.max):
@@ -442,7 +439,8 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 		}
 		flushBaseIncreases(tracks)
 		maxContentMin := func(tr *gridTrack) bool { return tr.min.Kind == computed.MaxContent }
-		if availGrid.kind == maxContent {
+		// rows have no max-content room, only a height that is not known yet
+		if availGrid.kind == maxContent && a == horizontal {
 			autoMin := func(tr *gridTrack) bool { return tr.min.Kind == computed.Auto && tr.max.Kind != computed.MinContent }
 			for _, it := range batch {
 				if !it.spansTrack(a, tracks, func(tr *gridTrack) bool { return autoMin(tr) || maxContentMin(tr) }) {
@@ -689,6 +687,9 @@ func (t *tree) expandFlexibleTracks(a axis, tracks, other []gridTrack, items []*
 			fromItems = fmax(fromItems, findSizeOfFr(tracks[from:to], contribution))
 		}
 		fraction = fmax(fromTracks, fromItems)
+		if a == vertical {
+			break // the height is held to its limits, and shared out anew after that (shareAnew)
+		}
 		hypothetical := float32(0)
 		for i := range tracks {
 			if tracks[i].max.Kind == computed.Fr {
@@ -712,6 +713,7 @@ func (t *tree) expandFlexibleTracks(a axis, tracks, other []gridTrack, items []*
 	}
 }
 
+// findSizeOfFr is what one fr is worth where tracks fill fill, CSS Grid §12.7.1.
 func findSizeOfFr(tracks []gridTrack, fill float32) float32 {
 	if fill == 0 {
 		return 0
@@ -726,6 +728,9 @@ func findSizeOfFr(tracks []gridTrack, fill float32) float32 {
 			} else {
 				used += tr.baseSize
 			}
+		}
+		if sum == 0 {
+			return 0 // each of them holds more than its share
 		}
 		previous := hypothetical
 		hypothetical = (fill - used) / fmax(sum, 1)

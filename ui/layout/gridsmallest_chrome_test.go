@@ -3,7 +3,6 @@
 package layout_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -28,36 +27,28 @@ func TestAGridIsAsSmallAsItsItemsMayBeAsInChrome(t *testing.T) {
 		"", "min-SIZE: 1px", "min-SIZE: 0", "overflow: hidden", "min-SIZE: 150px", "SIZE: 400px",
 		"SIZE: 400px; min-SIZE: 1px", "max-SIZE: 100px", "min-SIZE: 1px; SPAN", "SPAN", "overflow: hidden; SPAN",
 		"min-SIZE: min-content", "padding: 7px; min-SIZE: 1px", "margin: 9px; min-SIZE: 0",
-	}
-	// what ember still has otherwise, whatever the item (#1986)
-	otherwise := map[string][]string{
-		"columns, SIZE: max-content": {"fit-content(300px)"},
-		"columns, float: left":       {"1fr", "4fr 1fr", "0.5fr", "minmax(0, 1fr)", "1fr auto", "50px 1fr"},
-		"rows, SIZE: min-content":    {"0.5fr", "fit-content(300px)", "minmax(auto, 300px)"},
-		"rows, SIZE: max-content":    {"0.5fr", "fit-content(300px)", "minmax(auto, 300px)"},
-		"rows, float: left":          {"0.5fr", "fit-content(300px)", "minmax(auto, 300px)"},
-		"rows, grid":                 {"0.5fr", "fit-content(300px)", "minmax(auto, 300px)"},
+		"min-SIZE: max-content", "min-SIZE: fit-content", "min-SIZE: min-content; SPAN",
 	}
 	for _, axis := range []struct{ name, size, tracks, span string }{
 		{"columns", "width", "grid-template-columns", "grid-column: span 2"},
 		{"rows", "height", "grid-template-rows", "grid-row: span 2"},
 	} {
 		words := strings.NewReplacer("SIZE", axis.size, "SPAN", axis.span)
-		for _, way := range []string{"SIZE: min-content", "SIZE: max-content", "float: left", "grid"} {
+		for _, way := range []string{
+			"SIZE: min-content", "SIZE: max-content", "SIZE: fit-content", "float: left", "position: absolute",
+			"display: inline-grid", "grid",
+		} {
 			name := axis.name + ", " + way
 			t.Run(name, func(t *testing.T) {
 				d := usual.Document(css.CSS(`
 					body { margin: 0; }
-					.room { width: 1000px; height: 1000px; overflow: hidden; }
+					.room { position: relative; width: 1000px; height: 1000px; overflow: hidden; }
 					.outer { display: grid; ` + axis.tracks + `: 1fr 5fr; }
 					.outer > .grid { ` + strings.TrimSuffix(axis.span, "span 2") + `2; }
 					.grid { display: grid; }
 					.wide { width: 20px; height: 20px; ` + axis.size + `: 2000px; }
 				`))
 				for _, track := range tracks {
-					if slices.Contains(otherwise[name], track) {
-						continue
-					}
 					for _, item := range items {
 						how := axis.tracks + ": " + track
 						room := html.Div(ui.Class("room"))
@@ -118,6 +109,57 @@ func TestAGridInAGridShrinksWithItsItemsAsInChrome(t *testing.T) {
 					html.Div(html.Div(ui.Class("short"))),
 				),
 			))
+		}
+	}
+
+	uichrome.Match(t, d, geom.V2(1200, 800))
+}
+
+// TestRowsShareOutTheHeightOfTheirGridAsInChrome has rows in fr in a grid with no height of its own: they
+// are sized for their content, and then for the height that gives, which a share under one leaves some of,
+// and a max-height is less than.
+func TestRowsShareOutTheHeightOfTheirGridAsInChrome(t *testing.T) {
+	d := usual.Document(css.CSS(`
+		body {
+			margin: 0;
+		}
+
+		.room {
+			height: 300px;
+			overflow: hidden;
+		}
+
+		.grid {
+			display: grid;
+			float: left;
+			grid-template-columns: 80px 80px;
+		}
+
+		.high {
+			width: 20px;
+			height: 80px;
+		}
+	`))
+	rows := []string{
+		"0.3fr", "0.3fr 0.5fr", "0.3fr min-content", "0.3fr auto", "0.3fr 50px", "1fr", "1fr auto", "2fr 1fr",
+		"1fr min-content", "minmax(0, 1fr) 40px",
+	}
+	heights := []string{
+		"", "min-height: 120px", "min-height: 70px", "max-height: 60px", "height: 120px", "max-height: 60px; padding: 5px",
+	}
+	items := []string{
+		"", "min-height: 0", "overflow: hidden", "height: 50%", "grid-row: span 2", "min-height: min-content",
+		"min-height: 0; grid-row: span 2",
+	}
+	for _, row := range rows {
+		for _, height := range heights {
+			for _, item := range items {
+				grid := html.Div(ui.Class("grid"), css.Style("grid-template-rows: "+row+"; "+height),
+					html.Div(css.Style(item), html.Div(ui.Class("high"))),
+					html.Div(html.Div(css.Style("width: 20px; height: 30px"))),
+				)
+				d.Body().Append(html.Div(ui.Class("room"), grid))
+			}
 		}
 	}
 

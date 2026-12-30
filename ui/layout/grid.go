@@ -67,6 +67,10 @@ func (t *tree) grid(n *node, in input) output {
 		h: constrained.h.mapDefinite(func(v float32) float32 { return v - inset.vertical() }),
 	}
 	outer := known.mClamp(minSize, maxSize).mMax(floor)
+	if !some(outer.h) {
+		// a grid is as high as its rows ask, whatever the room under it
+		availGrid.h = maxContentSpace
+	}
 	innerMin := minSize.mSub(inset.sum())
 	innerMax := maxSize.mSub(inset.sum())
 	inner := size{mSub(outer.w, inset.horizontal()), mSub(outer.h, inset.vertical())}
@@ -210,6 +214,16 @@ func (t *tree) grid(n *node, in input) output {
 	if rowChanged && !hasPercentRow {
 		borderBox.h = fmax(mClamp(or(known.h, sumBaseSizes(rows)+inset.vertical()), minSize.h, maxSize.h), floor.h)
 		contentBox.h = fmax(0, borderBox.h-inset.vertical())
+	}
+	if !some(outer.h) && shareAnew(rows, contentBox.h) {
+		inner.h, availGrid.h = contentBox.h, def(contentBox.h)
+		for _, it := range rowItems {
+			it.areaCache = nil
+			it.minContentCache.h, it.maxContentCache.h, it.minimumCache.h = none, none, none
+		}
+		t.trackSizing(vertical, innerMin.h, innerMax.h, alignContent,
+			justifyContent, availGrid, inner, rows, columns, rowItems, byBase, rowBaseline)
+		handTracks(items, vertical, rows, gaps[vertical], false)
 	}
 
 	inlineWithoutScrollbar := fmax(borderBox.w-pbSize.w, 0)
@@ -813,6 +827,21 @@ func (t *tree) sizedGridItem(n *node, s, inner, cb, adj size, heightMeasured boo
 }
 
 func isFlexibleTrack(tr gridTrack) bool { return tr.isFlexible() }
+
+// shareAnew reports whether flexible rows, sized for their content, share out the height of their grid once it
+// is known: where their fr come to less than one, and leave some of it to none, or where its limits hold the
+// grid lower or higher than they are.
+func shareAnew(rows []gridTrack, height float32) bool {
+	const near = 0.01
+	fr := float32(0)
+	for i := range rows {
+		if rows[i].isFlexible() {
+			fr += rows[i].flexFactor()
+		}
+	}
+
+	return fr > 0 && (fr < 1 || abs(sumBaseSizes(rows)-height) > near)
+}
 
 // gridInRoom lays out n, a grid with flexible columns and no width of its own, in the room it is
 // given: held between its narrowest and its widest, as any box that shrinks to fit. Its columns
