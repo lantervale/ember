@@ -381,6 +381,10 @@ func (c *textChar) outline(buf *sfnt.Buffer, p *Path) {
 // glyphs appends the outlines of chars, a shape for each run of one
 // style, painted with the text's bounding box for its units.
 func (b *builder) glyphs(chars []textChar, buf *sfnt.Buffer, m Matrix, out *[]Item) error {
+	if b.pointed != nil && !b.clipping {
+		b.pointed.characters(chars, buf, m)
+		return nil
+	}
 	var paths []Path
 	var styles []*style
 	for i := range chars {

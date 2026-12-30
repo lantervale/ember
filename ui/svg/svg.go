@@ -20,6 +20,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/colourfont/svgglyph"
 	"github.com/lantervale/ember/svg"
@@ -123,6 +124,12 @@ type picture struct{ *svg.Picture }
 func (p picture) Rasterise(w, h int, scale float64) (*image.RGBA, error) {
 	w, h, scale = fit(w, h, scale)
 	return p.RasteriseScaled(w, h, scale)
+}
+
+// PlaceAt is the place, among the elements of the file, of the one a pointer finds at at in the
+// picture shown size points large.
+func (p picture) PlaceAt(at, size geom.Vec2) (int, bool) {
+	return p.ElementAt(svg.Point{X: float64(at.X), Y: float64(at.Y)}, float64(size.X), float64(size.Y))
 }
 
 func fit(w, h int, scale float64) (int, int, float64) {

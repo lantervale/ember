@@ -75,7 +75,10 @@ func (d *Document) ElementAt(at geom.Vec2) *Node {
 		return nil
 	}
 
-	return elementOf(paint.HitTest(d.inked(), d.inTree(at), d.hitOptions()...))
+	in, opts := d.inTree(at), d.hitOptions()
+	hit := paint.HitTest(d.inked(), in, opts...)
+
+	return d.shapeAt(hit, elementOf(hit), in, opts...)
 }
 
 // ElementsAt are the elements under at, as the DOM's elementsFromPoint: the one ElementAt
@@ -88,6 +91,9 @@ func (d *Document) ElementsAt(at geom.Vec2) []*Node {
 	}
 
 	var elements []*Node
+	if shape := d.ElementAt(at); shape != nil && d.tree.Of[shape] == nil {
+		elements = append(elements, shape)
+	}
 	for _, b := range paint.HitAll(d.inked(), d.inTree(at), d.hitOptions()...) {
 		n := elementOf(b)
 		again := len(elements) > 0 && elements[len(elements)-1] == n

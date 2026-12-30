@@ -313,7 +313,9 @@ type painter struct {
 	// found is the last element box a hit test's walk met holding point,
 	// and probe its surface.
 	found *box.Box
-	probe *probe
+	// foundAt is the point asked for in the border box found, from its corner.
+	foundAt geom.Vec2
+	probe   *probe
 	// every has a hit test keep in all each box it met holding point, in paint order.
 	every bool
 	all   []*box.Box

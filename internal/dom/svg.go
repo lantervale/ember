@@ -38,7 +38,11 @@ func Picture(n *Node) (string, bool) {
 	kept := n.pipe.rare.picture
 	look := n.svgLook(kept.look.writes)
 	if kept.url == "" || !kept.look.same(look) || n.borrowsElsewhere() {
-		markup := n.lent() + MarkupOf(n)
+		lent := n.lent()
+		if n.count > 0 {
+			n.drawing().lentElements = elementsIn(lent)
+		}
+		markup := lent + MarkupOf(n)
 		look = n.svgLook(strings.Contains(markup, "<text"))
 		kept.url = "data:image/svg+xml," + url.PathEscape(n.svg(look, markup))
 		kept.look = look
