@@ -2,7 +2,6 @@ package fonts
 
 import (
 	"slices"
-	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -57,7 +56,8 @@ type emojiCluster struct {
 	end  int
 }
 
-// holds reports whether the character r of text at i is of such a cluster: the last one, or one it starts.
+// holds reports whether the character r of text at i is of such a cluster: the last one, or one it starts. It is
+// for a text that shape.MayAskForEmoji alone, as f is copied for each character.
 func (e *emojiCluster) holds(s *Set, f computed.Font, text string, i int, r rune) bool {
 	if i < e.end {
 		return true
@@ -158,7 +158,7 @@ func (s *Set) machinesEmoji(r rune, cx fallbackContext) *Face {
 	}
 
 	var pictured []string
-	for name := range strings.SplitSeq(cx.behind, "\n") {
+	for _, name := range cx.behind.all() {
 		family := s.installed.family(name)
 		if family != nil && len(family.faces) > 0 && family.faces[0].coverage().pictures {
 			pictured = append(pictured, name)
@@ -193,4 +193,14 @@ func (s *Set) inCluster(run []shape.Glyph, face *Face, i int, r rune) []shape.Gl
 
 	//nolint:gosec // a glyph index and a text offset
 	return append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
+}
+
+// clusterGlyphs are the glyphs of face for the cluster of text from start to end.
+func (s *Set) clusterGlyphs(face *Face, text string, start, end int) []shape.Glyph {
+	var glyphs []shape.Glyph
+	for i, r := range text[start:end] {
+		glyphs = s.inCluster(glyphs, face, start+i, r)
+	}
+
+	return glyphs
 }

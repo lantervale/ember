@@ -615,8 +615,9 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 		run, sys = run[:0], nil
 	}
 	var emoji emojiCluster
+	asks := shape.MayAskForEmoji(text)
 	for i, r := range text {
-		if emoji.holds(s, f, text, i, r) {
+		if asks && emoji.holds(s, f, text, i, r) {
 			if emoji.face != sys {
 				flush()
 				sys = emoji.face
@@ -636,7 +637,15 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 			run = s.inCluster(run, sys, i, r)
 			continue
 		}
-		fc, g, a, apart := s.elsewhere(f, c, r, g)
+		if g != 0 {
+			if sys != nil {
+				flush()
+			}
+			//nolint:gosec // a glyph index and a text offset
+			run = append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
+			continue
+		}
+		fc, g, a, apart := s.missing(f, c, r)
 		if fc != nil {
 			if fc != sys {
 				flush()
@@ -663,15 +672,6 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	flush()
 	s.run = run
 	return w*f.Size/c.upem + other
-}
-
-// elsewhere is missing where g, r's glyph in c, is none.
-func (s *Set) elsewhere(f computed.Font, c *Face, r rune, g sfnt.GlyphIndex) (*Face, sfnt.GlyphIndex, float32, bool) {
-	if g != 0 {
-		return nil, g, 0, false
-	}
-
-	return s.missing(f, c, r)
 }
 
 // missing is how r, which c, f's face, lacks, is measured: its advance in
@@ -764,11 +764,14 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 		out.Ascent, out.Descent = max(out.Ascent, m.Ascent), max(out.Descent, m.Descent)
 		out.LineGap = max(out.LineGap, m.LineGap)
 	}
+	asks := shape.MayAskForEmoji(text)
 	for i, r := range text {
-		if emoji, _ := s.asked(f, text, i, r); emoji != nil && emoji != seen {
-			add(s.metricsOf(emoji, f.Size))
-			seen = emoji
-			continue
+		if asks {
+			if emoji, _ := s.asked(f, text, i, r); emoji != nil && emoji != seen {
+				add(s.metricsOf(emoji, f.Size))
+				seen = emoji
+				continue
+			}
 		}
 		if g, _ := c.font.GlyphIndex(&s.buf, r); g != 0 {
 			continue

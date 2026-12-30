@@ -55,6 +55,15 @@ type fallbackContext struct {
 // familyList is a list of the machine's families, held once by a Set (listOf).
 type familyList struct{ names []string }
 
+// all are its names, none for nil.
+func (l *familyList) all() []string {
+	if l == nil {
+		return nil
+	}
+
+	return l.names
+}
+
 // weight is the weight a face of a family the platform names for no
 // weight of its own is picked closest to.
 func (cx fallbackContext) weight() int {
@@ -275,7 +284,6 @@ func (s *Set) listOf(names []string) *familyList {
 // familiesBehind are the machine's families that listed names behind the first that the set or the machine
 // has.
 func (s *Set) familiesBehind(listed []string) []string {
-
 	var names []string
 	first := true
 	for _, entry := range listed {
@@ -456,11 +464,7 @@ func (s *Set) pictureOf(r rune, cx fallbackContext) *Face {
 // inNamedBehind is the first of the families cx's font list names, behind the one text is drawn with, that
 // has r: a font of pictures too, as the list asks for it.
 func (s *Set) inNamedBehind(r rune, cx fallbackContext) *Face {
-	if cx.behind == nil {
-		return nil
-	}
-
-	return s.firstWith(r, cx, slices.Values(cx.behind.names))
+	return s.firstWith(r, cx, slices.Values(cx.behind.all()))
 }
 
 // firstWith is the face of the first of families that has r.

@@ -25,5 +25,13 @@ func TestWhatFollowsACharacterMayMakeAnEmojiOfIt(t *testing.T) {
 	} {
 		r, size := utf8.DecodeRuneInString(text)
 		assert.Equal(t, want, shape.AskedAsEmoji(r, text[size:]), "%q", text)
+		assert.True(t, !want || shape.MayAskForEmoji(text), "%q", text)
+	}
+}
+
+func TestATextOfLettersAsksForNoEmoji(t *testing.T) {
+	t.Parallel()
+	for _, text := range []string{"", "plain", "naïve", "漢字", "한국어", "שלום", "❤ and ☎"} {
+		assert.False(t, shape.MayAskForEmoji(text), "%q", text)
 	}
 }
