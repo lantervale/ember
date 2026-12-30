@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
@@ -156,18 +157,85 @@ func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) (*computed
 	return c, x.refused
 }
 
-// stackCustom puts on over what an animation gives the custom property name, at e
-// between two of its keyframes, in place of what those before it gave, which a registered
-// one may add to; base is the element without its animations. An implicit keyframe gives
-// what is under it. With looped, a registered one has its initial value.
+// customMove is what an animation gives the custom property name now, at e between two of its
+// keyframes, over base, the element without its animations.
+type customMove struct {
+	name     string
+	base     *computed.Computed
+	from, to key
+	e        float32
+}
+
+// colourShown is the colour n shows now, whose style without its animations is own: by them,
+// by its transition moving, nil for none, or by those of an element it inherits its colour from.
+func (t *Transitions) colourShown(n *dom.Node, own *computed.Computed, moving *run) color.Color {
+	paints := t.colourPaints(n)
+	if len(paints) == 0 && moving == nil {
+		if n == t.root || !own.ColorInherited {
+			return own.Color
+		}
+		above := dom.ParentOf(n)
+
+		return t.colourShown(above, dom.Data(above).Style, t.colourRun(above))
+	}
+
+	shown := own.Clone()
+	for _, p := range paints {
+		p.on(shown, nil)
+	}
+	longhands[colorIndex].prop.held(shown)
+	if moving != nil {
+		moving.on(shown, colorIndex)
+	}
+
+	return shown.Color
+}
+
+// colourPaints is what the animations of n give its colour now, the earlier first.
+func (t *Transitions) colourPaints(n *dom.Node) []paintValue {
+	a := t.anims[n]
+	if a == nil {
+		return nil
+	}
+
+	var paints []paintValue
+	for _, list := range [][]*animation{a.list, a.scripted} {
+		for _, an := range list {
+			p, ok := an.progress()
+			if !ok {
+				continue
+			}
+			for i := range an.tracks {
+				if tr := &an.tracks[i]; tr.custom == "" && tr.index == colorIndex {
+					paints = stackPaint(paints, tr.paint(p))
+				}
+			}
+		}
+	}
+
+	return paints
+}
+
+// colourRun is the transition of the colour of n, nil for none.
+func (t *Transitions) colourRun(n *dom.Node) *run {
+	a := t.nodes[n]
+	if a == nil {
+		return nil
+	}
+
+	return a.runs[colorIndex]
+}
+
+// stackCustom puts on over what m gives its custom property, in place of what the animations
+// before it gave, which a registered one may add to. An implicit keyframe gives what is under
+// it, and currentcolor is colour. With looped, a registered one has its initial value.
 func (t *Transitions) stackCustom(
 	over []override,
-	base *computed.Computed,
-	name string,
-	from, to key,
-	e float32,
+	m customMove,
+	colour func() color.Color,
 	looped bool,
 ) []override {
+	name, from, to := m.name, m.from, m.to
 	kept := slices.DeleteFunc(slices.Clone(over), func(o override) bool { return o.custom == name })
 	if looped && t.registered(name) {
 		initial := t.initialOverride(name)
@@ -176,14 +244,14 @@ func (t *Transitions) stackCustom(
 		return append(kept, initial)
 	}
 
-	under, flips := customUnder(over, base, name)
+	under, flips := customUnder(over, m.base, name)
 	value, moves := override{}, false
 	if t.registered(name) {
 		a, b := registeredEnds(name, from, to, under)
-		value, moves = t.customOverride(name, a, b, e)
+		value, moves = t.customOverride(name, a.showing(colour), b.showing(colour), m.e)
 	}
 	nearer := from
-	if e >= 0.5 {
+	if m.e >= 0.5 {
 		nearer = to
 	}
 	switch {
@@ -200,6 +268,18 @@ func (t *Transitions) stackCustom(
 	value.yields = true
 
 	return append(kept, value)
+}
+
+// showing is e with colour for its currentcolor, and for that of what is under it.
+func (e customEnd) showing(colour func() color.Color) customEnd {
+	e.Colour = colour
+	if e.Under != nil {
+		under := *e.Under
+		under.Colour = colour
+		e.Under = &under
+	}
+
+	return e
 }
 
 // registeredEnds are what two keyframes give the registered custom property name over under.
