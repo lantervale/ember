@@ -1,0 +1,230 @@
+//go:build chrome
+
+package ui_test
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
+)
+
+// TestARegisteredCustomPropertyAddsAsInChrome lays keyframes on the element's own value, for
+// each type a property is registered with.
+func TestARegisteredCustomPropertyAddsAsInChrome(t *testing.T) {
+	// the first of each is its initial value
+	kinds := map[string][]string{
+		"<length>":              {"0px", "20px", "2em", "-5px"},
+		"<percentage>":          {"0%", "20%", "-5%"},
+		"<length-percentage>":   {"0px", "20px", "10%", "calc(10% + 5px)", "calc(10% - 50px)"},
+		"<number>":              {"0", "2.5", "-4"},
+		"<integer>":             {"0", "3", "-4"},
+		"<angle>":               {"0deg", "30deg", "0.25turn"},
+		"<time>":                {"0s", "2s", "500ms"},
+		"<resolution>":          {"1dppx", "2dppx", "96dpi"},
+		"<length>#":             {"1px", "10px", "10px, 20px", "1px, 2px, 3px"},
+		"<length>+":             {"1px", "10px 20px", "1px 2px 3px"},
+		"<color>#":              {"rgb(0, 0, 0)", "rgb(1, 2, 3), rgb(4, 5, 6)", "rgb(7, 8, 9), rgb(1, 1, 1)"},
+		"<length> | <number>":   {"1px", "5px", "3"},
+		"auto | <length>":       {"auto", "5px"},
+		"<custom-ident>":        {"a", "b"},
+		"<string>":              {`"x"`, `"y"`},
+		"*":                     {"1px", "2px"},
+		"<transform-function>":  {"scale(1)", "translateX(10px)", "translateX(20%)", "rotate(30deg)", "scale(2)", "scale(3)"},
+		"<transform-function>#": {"scale(1)", "rotate(10deg), scale(2)", "rotate(20deg), scale(3)"},
+		"<color>": {
+			"rgb(0, 0, 0)",
+			"rgb(10, 200, 30)",
+			"rgb(90 60 0 / 0.5)",
+			"rgb(9 80 70 / 0.2)",
+			"currentcolor",
+		},
+		"<transform-list>": {
+			"scale(1)",
+			"translateX(10px) rotate(10deg)",
+			"translateX(5px) rotate(20deg)",
+			"rotate(40deg)",
+			"scale(2)",
+		},
+	}
+	page := &addingPage{}
+	for syntax, values := range kinds {
+		property := page.registers(syntax, values[0], false)
+		for _, own := range append([]string{""}, values[1:]...) {
+			for _, from := range values {
+				for _, to := range values {
+					for _, composition := range []string{"add", "accumulate"} {
+						page.lays(property, own, composition, [2]string{from, to})
+					}
+				}
+			}
+		}
+	}
+
+	page.matchesChrome(t)
+}
+
+// TestARegisteredCustomPropertyAddsOverAnAnimation lays an animation over another of the same
+// property, one that inherits or not: with a keyframe left out, an end that replaces, and a
+// value that is a keyword, that is refused or that reads itself.
+func TestARegisteredCustomPropertyAddsOverAnAnimation(t *testing.T) {
+	page := &addingPage{}
+	for _, inherits := range []bool{false, true} {
+		property := page.registers("<length>", "1px", inherits)
+		laid := [][2]string{
+			{"1000px", "2000px"},
+			{"", "1000px"},
+			{"1000px", ""},
+			{"1000px; animation-composition: add", "2000px; animation-composition: replace"},
+			{"1em", "2em"},
+			{"initial", "initial"},
+			{"inherit", "inherit"},
+			{"unset", "revert"},
+			{"var(--missing)", "var(--missing)"},
+			{"red", "red"},
+			{"calc(var(" + property + ") + 1px)", "calc(var(" + property + ") + 1px)"},
+		}
+		for _, own := range []string{"", "20px", "2em", "20px !important"} {
+			for _, composition := range []string{"replace", "add", "accumulate", "replace, add", "add, replace"} {
+				for _, over := range laid {
+					page.lays(property, own, composition, over)
+					page.lays(property, own, composition, [2]string{"100px", "200px"}, over)
+				}
+			}
+		}
+	}
+
+	page.matchesChrome(t)
+}
+
+// addingPage is a page of elements whose registered custom properties are animated.
+type addingPage struct {
+	sheet      strings.Builder
+	properties []string
+	cases      []addingCase
+}
+
+type addingCase struct{ property, name string }
+
+// registers gives the page a property of its own.
+func (a *addingPage) registers(syntax, initial string, inherits bool) string {
+	property := fmt.Sprintf("--p%d", len(a.properties))
+	a.properties = append(a.properties, property)
+	fmt.Fprintf(
+		&a.sheet,
+		"@property %s { syntax: %q; inherits: %v; initial-value: %s; }\n",
+		property,
+		syntax,
+		inherits,
+		initial,
+	)
+
+	return property
+}
+
+// lays adds an element that has property as own, unless empty, and an animation of each of
+// frames, its two ends, at 3 tenths; an empty end is left out.
+func (a *addingPage) lays(property, own, composition string, frames ...[2]string) {
+	at := len(a.cases)
+	running := make([]string, 0, len(frames))
+	for i, ends := range frames {
+		name := fmt.Sprintf("a%d-%d", at, i)
+		running = append(running, name+" 10s -3s linear paused")
+		fmt.Fprintf(&a.sheet, "@keyframes %s {", name)
+		for end, value := range ends {
+			if value != "" {
+				fmt.Fprintf(&a.sheet, " %d%% { %s: %s }", end*100, property, value)
+			}
+		}
+		a.sheet.WriteString(" }\n")
+	}
+	declared := ""
+	if own != "" {
+		declared = property + ": " + own + ";"
+	}
+	fmt.Fprintf(
+		&a.sheet,
+		".t%d { %s animation: %s; animation-composition: %s; }\n",
+		at,
+		declared,
+		strings.Join(running, ", "),
+		composition,
+	)
+	a.cases = append(a.cases, addingCase{
+		property: property,
+		name:     fmt.Sprintf("%s, %q under %q", composition, own, frames),
+	})
+}
+
+// matchesChrome compares the property of each element. Two answers of Chrome's are left out:
+// functions of transforms that do not match, which it mixes as matrices, and colours that all
+// have one opacity below 1, which it adds without it (#2114).
+func (a *addingPage) matchesChrome(t *testing.T) {
+	t.Helper()
+	d := usual.Document()
+	css.AddSheet(d, "body { margin: 0; font: 10px monospace; color: rgb(1, 2, 3); }\n"+a.sheet.String())
+	for i := range a.cases {
+		d.Body().Append(html.Div(ui.Class(fmt.Sprint("t", i))))
+	}
+	win := platform.NewWindow(platform.Size(800, 600))
+	win.Add(d)
+	ember.New().AddEntities(win).RunFrames(2)
+	styles, err := uichrome.Styles(d, geom.V2(800, 600), a.properties)
+	require.NoError(t, err)
+
+	spelled := strings.NewReplacer("rotateZ(", "rotate(", "scaleX(1)", "scale(1)")
+	compared := 0
+	for i, n := range d.Body().Children() {
+		c := a.cases[i]
+		want := spelled.Replace(styles[i+2][c.property])
+		if strings.Contains(want, "matrix3d(") || strings.Count(c.name, "/ 0.5") == 3 || strings.Count(c.name, "/ 0.2") == 3 {
+			continue
+		}
+		got, _ := css.ComputedValue(d, n, c.property)
+		assert.True(t, sameText(want, got), "%s: Chrome has %s, ember %s", c.name, want, got)
+		compared++
+	}
+	assert.Greater(t, compared, len(a.cases)/2)
+}
+
+// sameText reports whether two values are one but for a channel of a colour rounded the other
+// way, and an opacity as near.
+func sameText(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if !strings.HasPrefix(a, "rgb") {
+		return false
+	}
+	apart := func(r rune) bool { return strings.ContainsRune("rgba(), ", r) }
+	as, bs := strings.FieldsFunc(a, apart), strings.FieldsFunc(b, apart)
+	if len(as) != len(bs) {
+		return false
+	}
+	for i := range as {
+		x, _ := strconv.ParseFloat(as[i], 64)
+		y, _ := strconv.ParseFloat(bs[i], 64)
+		near := 1.0
+		if i == 3 {
+			near = 1.0 / 255
+		}
+		if math.Abs(x-y) > near {
+			return false
+		}
+	}
+
+	return true
+}

@@ -89,12 +89,12 @@ func (t *Transitions) customMotion(name string) computed.CustomMove {
 
 // flipCustom is the motion of an unregistered custom property: the end
 // nearer t, never moving.
-func flipCustom(a, b any, t float32, _, _ *computed.Computed) (any, bool) {
+func flipCustom(from, to computed.CustomEnd, t float32) (any, bool) {
 	if t < 0.5 {
-		return a, false
+		return from.Value, false
 	}
 
-	return b, false
+	return to.Value, false
 }
 
 // Redefine changes what the page's scripts registered, the language's list:

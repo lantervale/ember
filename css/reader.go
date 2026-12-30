@@ -27,6 +27,9 @@ type reading struct {
 	// gave, keyed ua-early-<property>-<n>.
 	randomProp string
 	earlyAt    int
+	// refused is set once a registered custom property refused its value, or was
+	// found to read itself.
+	refused bool
 	// calls counts the custom functions the declaration calls, and
 	// invocation names the one being called, which an element-scoped
 	// random() in it is keyed to besides the element.

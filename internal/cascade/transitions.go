@@ -916,7 +916,8 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 		}
 		moves := false
 		if fromOK && toOK {
-			_, moves = t.customMotion(name)(from, to, 0.5, old, next)
+			start, end := computed.CustomEnd{Value: from, On: old}, computed.CustomEnd{Value: to, On: next}
+			_, moves = t.customMotion(name)(start, end, 0.5)
 		}
 		if !ok || !moves && !tr.Discrete {
 			if a != nil {
@@ -957,7 +958,7 @@ func (r *run) customOverride(t *Transitions, name string) override {
 	if r.elapsed >= r.delay {
 		e = r.easing(r.progress())
 	}
-	return t.customOverride(name, r.from, r.to, e)
+	return t.customOverride(name, customOf(name, r.from), customOf(name, r.to), e)
 }
 
 // after is the style n's transitions on Style run to, nil while none

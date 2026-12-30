@@ -516,7 +516,12 @@ func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool, font show
 		for _, d := range customs {
 			k := key{at: f.At(), easing: fe, op: op, decl: d}
 			if t.registered(d.Name()) {
-				k.s = t.registeredOn(n, d)
+				shown, refused := t.registeredOn(n, d)
+				k.s = shown
+				if refused {
+					// what stands in for the value adds to nothing, as in Chrome
+					k.op = end(computed.ComposeReplace)
+				}
 			}
 			an.add(d.Name(), k)
 		}
@@ -669,7 +674,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			tr := &an.tracks[i]
 			from, to, e := tr.at(p)
 			if tr.custom != "" {
-				over = t.stackCustom(over, tr.custom, from, to, e, a.looped)
+				over = t.stackCustom(over, an.base, tr.custom, from, to, e, a.looped)
 				continue
 			}
 			comp := composite{from.op, to.op}
@@ -713,20 +718,54 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	return true
 }
 
-// customOverride is the value of the custom property name t of the way
-// from its value in a to its value in b: interpolated as its
-// registration's type, flipping halfway otherwise.
-func (t *Transitions) customOverride(name string, a, b *computed.Computed, e float32) override {
-	customA, okA := a.Customs.Get(name)
-	customB, okB := b.Customs.Get(name)
-	from, fromOK := customA.Value, okA
+// customEnd is a custom property's value at one end of a move: none where it is unset.
+type customEnd struct {
+	computed.CustomEnd
+	set, tainted bool
+}
+
+// customOf is the custom property name as s has it.
+func customOf(name string, s *computed.Computed) customEnd {
+	custom, set := s.Customs.Get(name)
+
+	return customEnd{
+		CustomEnd: computed.CustomEnd{Value: custom.Value, On: s},
+		set:       set,
+		tainted:   custom.Tainted,
+	}
+}
+
+// on is e laid on under as how says, e itself where either is unset.
+func (e customEnd) on(under customEnd, how computed.Composite) customEnd {
+	if how == computed.ComposeReplace || !e.set || !under.set {
+		return e
+	}
+	e.Under, e.How = &under.CustomEnd, how
+	e.tainted = e.tainted || under.tainted
+
+	return e
+}
+
+// customOverride is the value of the custom property name e of the way
+// from one end to the other: interpolated as its registration's type,
+// flipping halfway otherwise.
+func (t *Transitions) customOverride(name string, from, to customEnd, e float32) override {
+	nearer := from
 	if e >= 0.5 {
-		from, fromOK = customB.Value, okB
+		nearer = to
 	}
-	if okA && okB {
-		from, _ = t.customMotion(name)(customA.Value, customB.Value, e, a, b)
+	given := override{
+		index:   -1,
+		custom:  name,
+		value:   nearer.Value,
+		unset:   !nearer.set,
+		tainted: from.tainted || to.tainted,
 	}
-	return override{index: -1, custom: name, value: from, unset: !fromOK, tainted: customA.Tainted || customB.Tainted}
+	if from.set && to.set {
+		given.value, _ = t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	}
+
+	return given
 }
 
 // stack puts v, a value of an animation later in the list than those of

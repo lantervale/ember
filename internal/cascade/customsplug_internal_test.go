@@ -14,7 +14,7 @@ func TestWithoutTheLanguageAnElementOnlyInheritsCustomProperties(t *testing.T) {
 	own := rules.NewDeclaration(rules.Parts{Name: "--own"})
 	inherited := computed.Customs{}.With("--kept", computed.Custom{Value: "2px"})
 
-	customs, font := noCustomsWorker{}.Declared(
+	customs, font, refused := noCustomsWorker{}.Declared(
 		&ctx{},
 		[]*rules.Declaration{&own},
 		FontDeclarations{},
@@ -23,4 +23,5 @@ func TestWithoutTheLanguageAnElementOnlyInheritsCustomProperties(t *testing.T) {
 
 	assert.Equal(t, inherited, customs)
 	assert.Equal(t, FontReads{}, font)
+	assert.False(t, refused)
 }

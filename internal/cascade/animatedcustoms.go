@@ -125,8 +125,8 @@ func (t *Transitions) registered(name string) bool {
 }
 
 // registeredOn is the style of n with the registered custom property d declares
-// worked out on it, the others as n shows them.
-func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) *computed.Computed {
+// worked out on it, the others as n shows them, and whether the property refused its value.
+func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) (*computed.Computed, bool) {
 	on, parent := n, t.env.initialStyle()
 	pseudo := dom.PseudoOf(n) != dom.NoPseudo
 	if n != t.root {
@@ -153,17 +153,25 @@ func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) *computed.
 	alone := cascaded{longhands: make([]*rules.Declaration, len(properties.Order))}
 	x.ownVars(alone, []*rules.Declaration{d})
 
-	return c
+	return c, x.refused
 }
 
 // stackCustom puts on over what an animation gives the custom property name, at e
-// between two of its keyframes, in place of what those before it gave. An implicit
-// keyframe gives the element's own. With looped, a registered one has its initial
-// value.
-func (t *Transitions) stackCustom(over []override, name string, from, to key, e float32, looped bool) []override {
+// between two of its keyframes, in place of what those before it gave, which a registered
+// one may add to; base is the element without its animations. An implicit keyframe gives
+// what is under it. With looped, a registered one has its initial value.
+func (t *Transitions) stackCustom(
+	over []override,
+	base *computed.Computed,
+	name string,
+	from, to key,
+	e float32,
+	looped bool,
+) []override {
+	under := customUnder(over, base, name)
 	over = slices.DeleteFunc(over, func(o override) bool { return o.custom == name })
 	if t.registered(name) {
-		given := t.customOverride(name, from.s, to.s, e)
+		given := t.customOverride(name, from.custom(name, under), to.custom(name, under), e)
 		if looped {
 			given = t.initialOverride(name)
 		}
@@ -181,6 +189,31 @@ func (t *Transitions) stackCustom(over []override, name string, from, to key, e 
 	}
 
 	return append(over, override{index: -1, custom: name, decl: nearer.decl, yields: true})
+}
+
+// customUnder is the custom property name as the animations of over leave it, or else as base
+// has it.
+func customUnder(over []override, base *computed.Computed, name string) customEnd {
+	for _, o := range over {
+		if o.custom == name {
+			return customEnd{
+				CustomEnd: computed.CustomEnd{Value: o.value, On: base},
+				set:       !o.unset,
+				tainted:   o.tainted,
+			}
+		}
+	}
+
+	return customOf(name, base)
+}
+
+// custom is what the keyframe k gives the registered custom property name over under.
+func (k key) custom(name string, under customEnd) customEnd {
+	if k.op == implicit {
+		return under
+	}
+
+	return customOf(name, k.s).on(under, computed.Composite(k.op))
 }
 
 // initialOverride gives the registered custom property name its initial value.

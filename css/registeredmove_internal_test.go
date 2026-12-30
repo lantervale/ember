@@ -26,8 +26,16 @@ func TestAFlipGivesTheNearerEndWithItsCurrentColour(t *testing.T) {
 	from, to := computed.Initial().Clone(), computed.Initial().Clone()
 	to.Color = hex("#00f")
 
-	early, movesEarly := g.Motion("--c")("auto", "currentcolor", 0.25, from, to)
-	late, movesLate := g.Motion("--c")("auto", "currentcolor", 0.75, from, to)
+	early, movesEarly := g.Motion("--c")(
+		computed.CustomEnd{Value: "auto", On: from},
+		computed.CustomEnd{Value: "currentcolor", On: to},
+		0.25,
+	)
+	late, movesLate := g.Motion("--c")(
+		computed.CustomEnd{Value: "auto", On: from},
+		computed.CustomEnd{Value: "currentcolor", On: to},
+		0.75,
+	)
 
 	assert.False(t, movesEarly)
 	assert.Equal(t, "auto", early)
@@ -39,7 +47,11 @@ func TestAnUnregisteredPropertyFlipsHalfway(t *testing.T) {
 	g := registryOf(t)
 	s := computed.Initial()
 
-	v, moves := g.Motion("--x")("1px", "3px", 0.5, s, s)
+	v, moves := g.Motion("--x")(
+		computed.CustomEnd{Value: "1px", On: s},
+		computed.CustomEnd{Value: "3px", On: s},
+		0.5,
+	)
 
 	assert.False(t, moves)
 	assert.Equal(t, "3px", v)
@@ -49,7 +61,11 @@ func TestARegisteredLengthMovesBetweenItsEnds(t *testing.T) {
 	g := registryOf(t, PropertyDefinition{Name: "--l", Syntax: "<length>", Initial: "0px"})
 	s := computed.Initial()
 
-	v, moves := g.Motion("--l")("10px", "20px", 0.5, s, s)
+	v, moves := g.Motion("--l")(
+		computed.CustomEnd{Value: "10px", On: s},
+		computed.CustomEnd{Value: "20px", On: s},
+		0.5,
+	)
 
 	assert.True(t, moves)
 	assert.Equal(t, "15px", v)
@@ -72,4 +88,38 @@ func TestAStyleQueryComparesTheStoredValue(t *testing.T) {
 	assert.True(t, holds("--theme", "dark"))
 	assert.False(t, holds("--theme", "light"))
 	assert.False(t, holds("--other", "dark"))
+}
+
+func TestAnEndIsLaidOnWhatIsUnderIt(t *testing.T) {
+	s := computed.Initial()
+	for name, c := range map[string]struct {
+		syntax, under, from, to string
+		how                     computed.Composite
+		want                    string
+	}{
+		"lengths":                 {"<length>", "20px", "100px", "200px", computed.ComposeAdd, "145px"},
+		"a list, item by item":    {"<number>+", "1 2", "3 4", "5 6", computed.ComposeAdd, "4.5 6.5"},
+		"another number of items": {"<length>#", "1px, 2px", "10px", "20px", computed.ComposeAdd, "12.5px"},
+		"a word":                  {"auto | <length>", "auto", "10px", "20px", computed.ComposeAdd, "12.5px"},
+		"colours past the range": {
+			"<color>", "rgb(10, 200, 30)", "rgb(0, 100, 0)", "rgb(0, 100, 0)", computed.ComposeAdd, "rgb(10, 255, 30)",
+		},
+		"transforms, one list after the other": {
+			"<transform-list>", "scale(2)", "scale(3)", "scale(3)", computed.ComposeAdd, "scale(2) scale(3)",
+		},
+		"transforms, one into the other": {
+			"<transform-list>", "scale(2)", "scale(3)", "scale(3)", computed.ComposeAccumulate, "scale(4)",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := registryOf(t, PropertyDefinition{Name: "--p", Syntax: c.syntax, Initial: c.under})
+			under := computed.CustomEnd{Value: c.under, On: s}
+			from := computed.CustomEnd{Value: c.from, On: s, Under: &under, How: c.how}
+			to := computed.CustomEnd{Value: c.to, On: s, Under: &under, How: c.how}
+
+			got, _ := g.Motion("--p")(from, to, 0.25)
+
+			assert.Equal(t, c.want, got)
+		})
+	}
 }

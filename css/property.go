@@ -708,6 +708,7 @@ func (r reader) registered(registered *registration, v []Component, ok bool) (st
 			return out, true, anyTainted(v)
 		}
 		kw = kwUnset
+		r.refused = true
 	}
 	if kw == kwUnset && registered.inherits || kw == kwInherit {
 		if r.on.IsRoot() {
@@ -729,6 +730,8 @@ type typedValue struct {
 	fn       string
 	args     []typedValue
 	text     string
+	// listed is set for a function of a <transform-list>.
+	listed bool
 }
 
 // readTyped reads text, a value computed for s, as the part of s it is
@@ -778,7 +781,7 @@ func readOne(kind syntaxKind, c Component) (typedValue, bool) {
 		tv.color = col
 		return tv, err == nil
 	case synTransformFunction, synTransformList:
-		tv.kind, tv.fn = synTransformFunction, c.Text
+		tv.kind, tv.fn, tv.listed = synTransformFunction, c.Text, kind == synTransformList
 		for _, a := range splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma }) {
 			at, ok := readOne(synLengthPercentage, a[0])
 			if !ok {
@@ -821,30 +824,6 @@ func (r *registration) current(v string, s *computed.Computed) string {
 	return rgbText(Color{R: float64(rgb[0]), G: float64(rgb[1]), B: float64(rgb[2]), A: float64(s.Color.A)})
 }
 
-// lerp is interpolate where a and b move, false where they flip.
-func (r *registration) lerp(a, b string, t float32) (string, bool) {
-	if r == nil {
-		return "", false
-	}
-	pa, va, okA := readTyped(r.syntax, a)
-	pb, vb, okB := readTyped(r.syntax, b)
-	if !okA || !okB || pa != pb || len(va) != len(vb) {
-		return "", false
-	}
-	out := make([]string, len(va))
-	for i := range va {
-		var ok bool
-		if out[i], ok = lerpTyped(va[i], vb[i], float64(t)); !ok {
-			return "", false
-		}
-	}
-	sep := " "
-	if r.syntax.parts[pa].mult == '#' {
-		sep = ", "
-	}
-	return strings.Join(out, sep), true
-}
-
 func lerpTyped(a, b typedValue, t float64) (string, bool) {
 	f := func(x, y float64) float64 { return x + (y-x)*t }
 	switch a.kind {
@@ -884,7 +863,8 @@ func lerpTyped(a, b typedValue, t float64) (string, bool) {
 	case synPercentage:
 		return cssNum(f(a.pct, b.pct)) + "%", true
 	case synLengthPercentage:
-		return writeLP(f(a.num, b.num), f(a.pct, b.pct), a.hasPx || b.hasPx, a.hasPct || b.hasPct), true
+		px, hasPct := f(a.num, b.num), a.hasPct || b.hasPct
+		return writeLP(px, f(a.pct, b.pct), px != 0, hasPct), true
 	case synLength, synAngle, synTime, synResolution:
 		return cssNum(f(a.num, b.num)) + a.text, true
 	case synKeyword, synImage, synURL, synCustomIdent, synTransformList, synString:
