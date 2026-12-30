@@ -78,14 +78,18 @@ type picturePart struct {
 	// url is the address of the picture the markup makes under look.
 	url  string
 	look svgLook
-	// drawing is what an svg holds, as text, nil until it is asked for, and version counts
-	// the changes of it.
+	// drawing is what an svg holds, as text, nil until it is asked for, and version tells one
+	// state of it from any other.
 	drawing *drawing
 	version uint64
+	// edited is what version was given by the last change but for what the rules of the page came to.
+	edited uint64
 	// shape is what the rules of the page say of an element that is drawn in a picture, and
 	// shapeSet of which properties.
 	shape    string
 	shapeSet computed.ShapeSet
+	// copied is what a use shows, nil for what it names as that stands.
+	copied *Copy
 
 	// chosen is the picture an img shows in place of its src while
 	// choosing, of density device pixels a point, and source the source

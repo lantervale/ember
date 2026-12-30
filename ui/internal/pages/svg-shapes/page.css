@@ -74,3 +74,17 @@ body {
 .turned .bars {
   transform: rotate(20deg);
 }
+
+.sheet {
+  position: absolute;
+}
+
+.sheet rect,
+.borrowing rect {
+  fill: #e80;
+}
+
+.ring {
+  fill: var(--ink);
+  stroke: currentcolor;
+}

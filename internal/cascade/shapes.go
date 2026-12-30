@@ -68,6 +68,15 @@ func (r *restyler) mayReach(force, deep bool) bool {
 	return force || deep || len(r.reach) > 0 || len(r.named) > 0
 }
 
+// tellDrawing tells drew of n, where that is an svg that no other holds: one that is dirty, or styled
+// again, or that a change above may reach into.
+func (r *restyler) tellDrawing(n *dom.Node, dirty dom.Dirty, styled, reached bool) {
+	changed := dirty != 0 || styled || reached
+	if changed && r.drawing == 0 && r.drew != nil && dom.TagOf(n) == dom.Svg {
+		r.drew(n)
+	}
+}
+
 // entering notes that what n holds is visited, until what it returns is called.
 func (r *restyler) entering(n *dom.Node) func() {
 	if dom.TagOf(n) != dom.Svg {
@@ -95,18 +104,25 @@ func isOpen(n *dom.Node) bool {
 // reachesShapes reports whether a rule of the page that says something of shapes can match an
 // element under n.
 func (r *restyler) reachesShapes(n *dom.Node) bool {
-	var reaching []*subjects
-	for _, s := range r.sheets[min(r.m.defaults, len(r.sheets)):] {
-		if shapes := &indexed(s).shapes; shapes.some() {
-			reaching = append(reaching, shapes)
-		}
-	}
+	reaching := r.sayingOfShapes()
 	if len(reaching) == 0 {
 		return false
 	}
 
 	// Most shapes are named by no rule, which is seen without what stands above them.
 	return reachesUnder(n, reaching, nil) && (r.m.anc == nil || reachesUnder(n, reaching, r.m.anc))
+}
+
+// sayingOfShapes are what the rules of the page that say something of shapes can match, by sheet.
+func (r *restyler) sayingOfShapes() []*subjects {
+	var saying []*subjects
+	for _, s := range r.sheets[min(r.m.defaults, len(r.sheets)):] {
+		if shapes := &indexed(s).shapes; shapes.some() {
+			saying = append(saying, shapes)
+		}
+	}
+
+	return saying
 }
 
 // reachesUnder reports whether an element under n can be one of reaching, under the ancestors above,
@@ -142,6 +158,17 @@ func shapeSet(casc cascaded, hints []*rules.Declaration) computed.ShapeSet {
 	return set
 }
 
+// sayOf has the picture that the shape n is in say text of it, for the properties of set, and has its
+// svg painted again where that is another than it was.
+func (r *restyler) sayOf(n *dom.Node, set computed.ShapeSet, text string) {
+	if !dom.SetShape(n, set, text) || r.redrawn == nil {
+		return
+	}
+	if svg := dom.DrawnBy(n); svg != nil {
+		r.redrawn(svg)
+	}
+}
+
 // drawShapes writes in their pictures the shapes whose animations set what only paint reads, which
 // their styles do not have.
 func (t *Transitions) drawShapes() {
@@ -159,7 +186,14 @@ func (t *Transitions) drawShapes() {
 			}
 		}
 		if dom.SetShape(n, said, computed.ShapeText(data.Shown, set)) {
-			dom.MarkAbove(n)
+			t.repaint(dom.DrawnBy(n))
 		}
+	}
+}
+
+// repaint tells the Document that n shows something else, of its style and size as they were.
+func (t *Transitions) repaint(n *dom.Node) {
+	if t.watcher != nil {
+		t.watcher(n)
 	}
 }

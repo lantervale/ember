@@ -31,6 +31,7 @@ var others = []string{
 	"internal/inputfeed",
 	"internal/keytrace",
 	"internal/lit",
+	"internal/memsize",
 	"internal/orient",
 	"internal/outline",
 	"internal/pointer",

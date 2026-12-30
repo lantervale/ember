@@ -72,3 +72,35 @@ func TestAShapeIsFoundPastWhatIsLent(t *testing.T) {
 	assert.Same(t, use, d.ElementAt(geom.V2(box.X+12, box.Y+12)))
 	assert.Same(t, rect, d.ElementAt(geom.V2(box.X+2, box.Y+14)))
 }
+
+// TestThePointerFindsTheUseThatShowsACopy has a rule reach what a use shows, which is then written
+// apart, after all that the svg holds: the use is what is pointed at, and what is under :hover.
+func TestThePointerFindsTheUseThatShowsACopy(t *testing.T) {
+	symbol := holding(ofSVG("symbol", "id", "mark"), ofSVG("path", "class", "ring", "d", "M0 0h4v4h-4z"))
+	sheet := holding(ofSVG("svg", "style", "display: none"), symbol)
+	d, picture, bars, rect := chart(`
+		body { margin: 0; }
+		.ring { fill: var(--ink, red); }
+		use:hover { --ink: blue; }
+	`)
+	use := ofSVG("use", "href", "#mark", "x", "4", "y", "4")
+	bars.Append(use)
+	d.Body().Append(sheet)
+	win := platform.NewWindow(platform.Size(200, 200))
+	win.Add(d)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+	over := func(x, y float32) *ui.Node {
+		box := d.BorderBox(picture)
+		at := geom.V2(box.X+x, box.Y+y)
+		win.Input().SetMouse(at)
+		w.RunFrames(2)
+
+		return d.ElementAt(at)
+	}
+
+	assert.Same(t, rect, over(2, 14))
+	assert.Equal(t, []string{"fill: rgba(255,0,0,1)"}, shownByUses(t, picture))
+	assert.Same(t, use, over(12, 12))
+	assert.Equal(t, []string{"fill: rgba(0,0,255,1)"}, shownByUses(t, picture))
+}
