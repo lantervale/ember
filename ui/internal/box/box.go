@@ -427,6 +427,19 @@ type Tree struct {
 	// Grouped is set with Inked when the page itself is such a group: an
 	// element mixes with, or filters, what the page drew under it.
 	Grouped bool
+	// Kept tells what the layout that made the tree keeps for the next one, nil for one that
+	// keeps nothing.
+	Kept Kept
+}
+
+// Kept is what a layout keeps for the next one, beside the boxes.
+type Kept interface {
+	Held() Held
+}
+
+// Held is how much of it there is: the elements it is of, and its bytes.
+type Held struct {
+	Elements, Bytes int
 }
 
 // Metrics are a font's vertical metrics at a size, in points: CSS's
