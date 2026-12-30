@@ -133,6 +133,8 @@ const (
 	// classSansBeforeSerif is a family that is no serif, the generic serif behind it: the
 	// faces a language names are serif ones, and the others not.
 	classSansBeforeSerif
+	// classNamedAlone is a family with no generic one behind it, which Windows alone tells apart.
+	classNamedAlone
 )
 
 // SetSystemFallback has the set draw a character that no face of a font
@@ -221,7 +223,12 @@ func (s *Set) contextOf(f computed.Font) fallbackContext {
 		case genericMono:
 			cx.class = classMono
 			return cx
-		case genericSans, "system-ui":
+		case genericSans:
+			return cx
+		case genericSystem:
+			if classesByGeneric {
+				cx.class = classOfGeneric(f.Family[i+1:])
+			}
 			return cx
 		}
 		if !computed.NamesFamily(entry) {
@@ -296,18 +303,12 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 
 // choose is the face drawing r in cx, settled false while the coverage
 // of the machine's fonts it needs is read: the first face of the
-// platform's families for r's script and cx that has r, or of those named
-// after the script; for a character
-// of no script, one already chosen in cx; then the first installed
+// platform's families for r and cx that has r; for a character of no script, one already chosen in cx; then the first installed
 // family, by name, that has it.
 func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
-	script, ok := scriptOf(r)
+	_, ok := scriptOf(r)
 	cjk := cjkCommon(r)
-	if !ok {
-		script = 0
-	}
-	named := slices.Concat(preferred(script, cjk, cx.locale, cx.class), familiesNamedAfter(r))
-	for _, p := range named {
+	for _, p := range preferred(r, cx.locale, cx.class) {
 		fam := s.installed.family(p.name)
 		if fam == nil {
 			continue

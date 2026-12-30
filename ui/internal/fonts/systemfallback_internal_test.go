@@ -10,7 +10,6 @@ import (
 	"golang.org/x/image/font/sfnt"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/shape"
 )
 
 const shapeTestdata = "../../../internal/shape/testdata/"
@@ -67,11 +66,12 @@ func machine(t *testing.T, faces map[string]string) *Installed {
 func onPlatform(t *testing.T) {
 	t.Helper()
 	was := preferred
-	preferred = func(script shape.Tag, cjk bool, loc locale, _ fallbackClass) []preferredFamily {
+	preferred = func(r rune, loc locale, _ fallbackClass) []preferredFamily {
+		script, _ := scriptOf(r)
 		switch {
 		case script == tagArab:
 			return families(w400700, "Ar")
-		case script == tagHani || script == tagKana || cjk:
+		case script == tagHani || script == tagKana || cjkCommon(r):
 			if loc == localeJa {
 				return families(w400700, "Ja")
 			}
