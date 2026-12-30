@@ -264,8 +264,7 @@ func mixedColor(a, b color.Color, ofA, ofB float32) color.Color {
 }
 
 // layeredColor is the colour at t between two keyframes' a and b laid on under as c says, as
-// Chrome has it: mixed first, then summed with the share of under the two leave. Two of one
-// alpha keep it, and their channels are summed as they are.
+// Chrome has it: mixed first, then laid on the share of under the two leave.
 func layeredColor(under, a, b color.Color, t float32, c composite) color.Color {
 	if c[0] == implicit {
 		a = color.Color{}
@@ -278,14 +277,19 @@ func layeredColor(under, a, b color.Color, t float32, c composite) color.Color {
 		mixed.A = a.A
 	}
 
-	share := c.share(t)
+	return laidColor(under, mixed, c.share(t))
+}
+
+// laidColor is c summed with share of under. Two of one alpha keep it, and their channels are
+// summed as they are.
+func laidColor(under, c color.Color, share float32) color.Color {
 	if share == 0 {
-		return mixed
+		return c
 	}
-	if mixed.A != under.A {
-		return mixedColor(under, mixed, share, 1)
+	if c.A != under.A {
+		return mixedColor(under, c, share, 1)
 	}
-	sum := wholeSRGB(mixed)
+	sum := wholeSRGB(c)
 	for i, v := range wholeSRGB(under) {
 		sum[i] += v * share
 	}

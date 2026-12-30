@@ -250,7 +250,7 @@ func (r *registration) addItems(under, given customEnd, how computed.Composite) 
 func addTyped(a, b typedValue) (typedValue, bool) {
 	switch a.kind {
 	case synColor:
-		b.color = mixColours(a.color, b.color, 1, 1)
+		b.color = layColour(a.color, b.color, 1)
 
 		return b, true
 	case synTransformFunction:

@@ -184,7 +184,7 @@ func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed)
 				return false
 			}
 			dc, da := get(dst)
-			*dc, *da = mixedColor(*ca, *cb, 1, 1), false
+			*dc, *da = laidColor(*ca, *cb, 1), false
 			dst.CurrentColor &^= f
 			return true
 		},

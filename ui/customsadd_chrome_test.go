@@ -52,6 +52,7 @@ func TestARegisteredCustomPropertyAddsAsInChrome(t *testing.T) {
 			"rgb(9 80 70 / 0.2)",
 			"currentcolor",
 		},
+		"<color> | none":        {"none", "rgb(0 100 0 / 0.5)", "rgb(90 60 0 / 0.5)", "rgb(9 80 70)"},
 		"<transform-function>+": {"scale(1)", "scale(3)", "scale(2) scale(5)", "rotate(10deg)", "scale(2) translateX(5px)"},
 		"<transform-list>": {
 			"scale(1)",
@@ -167,6 +168,14 @@ func TestColoursOfOneOpacityAddAsInChrome(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+
+	for _, own := range []string{half, quarter, opaque} {
+		for _, composition := range []string{"add", "accumulate"} {
+			page.at(0.7).lays("caret-color", own, composition, [2]string{"auto", half})
+			page.at(0.3).lays("caret-color", own, composition, [2]string{half, "auto"})
+			page.at(0.3).lays("caret-color", own, composition, [2]string{opaque, "auto"})
 		}
 	}
 
