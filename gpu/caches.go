@@ -2,44 +2,41 @@ package gpu
 
 import (
 	"runtime"
-	"weak"
+	"sync/atomic"
 
 	"github.com/lantervale/ember/caches"
-	"github.com/lantervale/ember/internal/draw"
 )
 
-// keptLetters is what a renderer holds on the GPU of the fonts' atlases as one cache
-// (caches.Cache): each is a copy of the atlas the font has in Go, whose own bytes the cache
-// of its face tells. The list of the program's caches holds the renderer weakly, so one whose
-// World is gone goes.
-type keptLetters struct {
-	r weak.Pointer[webgpu2D]
+// heldCache is a cache (caches.Cache) of what a renderer holds on the GPU, told by two numbers that
+// the renderer keeps up: the list it is in is the whole program's, and may be read while another World
+// draws.
+type heldCache struct {
+	name           string
+	entries, bytes atomic.Int64
 }
 
-func (k keptLetters) Stats() caches.Stats {
-	stats := caches.Stats{Name: "glyph atlases on the GPU"}
-	if r := k.r.Value(); r != nil && r.atlases != nil {
-		stats.Entries, stats.Bytes = r.atlases.len(), atlasBytes(r.atlases)
-	}
+// changed notes that so many more are held, and of so many more bytes.
+func (h *heldCache) changed(entries, bytes int) {
+	h.entries.Add(int64(entries))
+	h.bytes.Add(int64(bytes))
+}
 
-	return stats
+func (h *heldCache) Stats() caches.Stats {
+	return caches.Stats{
+		Name:    h.name,
+		Entries: int(h.entries.Load()),
+		Bytes:   int(h.bytes.Load()),
+	}
 }
 
 // Empty lets go of nothing yet: that comes with a limit (ember#2101).
-func (k keptLetters) Empty() {}
+func (h *heldCache) Empty() {}
 
-// atlasBytes is the bytes of atlases, whose texels are a byte each.
-func atlasBytes(atlases *kept[draw.Font, gpuTexture]) int {
-	bytes := 0
-	for _, held := range atlases.live {
-		bytes += held.gpu.Width * held.gpu.Height
-	}
+// listCaches has what r holds in registry for as long as r lives. The letters are copies of the fonts'
+// atlases, whose own bytes in Go the cache of their face tells.
+func (r *webgpu2D) listCaches(registry *caches.Registry) {
+	r.letters = &heldCache{name: "glyph atlases on the GPU"}
 
-	return bytes
-}
-
-// list has r's caches in registry for as long as r lives.
-func (r *webgpu2D) list(registry *caches.Registry) {
-	unlist := registry.Add(keptLetters{r: weak.Make(r)})
+	unlist := registry.Add(r.letters)
 	runtime.AddCleanup(r, func(unlist func()) { unlist() }, unlist)
 }

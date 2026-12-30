@@ -41,7 +41,7 @@ func (p Plugin) Build(a *world.World) {
 		AddView(&sc.gizmos).
 		AddView(&sc.billboards)
 	a.AddPresenter(ui)
-	ui.list(caches.Shared)
+	ui.listCaches(caches.Shared)
 	wm.OnGone(a, ui.forget)
 }
 
