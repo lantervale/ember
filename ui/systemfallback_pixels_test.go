@@ -32,3 +32,14 @@ func TestTheSystemFallbackLooksLikeChrome(t *testing.T) {
 	d := uichrome.Within(t, "./internal/pages/system-fallback", 360, 260, 0.012)
 	t.Logf("mean %.4f", d.Mean)
 }
+
+// TestThaiOnAMacLooksLikeChrome compares Thai in Thonburi, whose morx table joins each letter and its
+// marks: a mark that is not joined has a dotted circle under it. The difference is glyph edges (0.0084
+// measured with Chrome 158 and 159, 0.0322 with the marks apart).
+func TestThaiOnAMacLooksLikeChrome(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("Thonburi is the Mac's")
+	}
+
+	uichrome.Within(t, "./internal/pages/mac-thai", 440, 230, 0.012)
+}

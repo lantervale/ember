@@ -336,12 +336,13 @@ func (b *buffer) dropDeleted() {
 }
 
 // takeMorx has p substitute by the font's morx table where HarfBuzz does, and this package
-// can. HarfBuzz takes it for every horizontal run. Here one of a script that has a shaper
-// of its own, and one that turns on a kind of subtable not read, stay with GSUB.
+// can. HarfBuzz takes it for every horizontal run, and leaves the shaper of the script aside:
+// the table does what that would. Here a run that turns on a kind of subtable not read stays
+// with GSUB.
 func (p *Plan) takeMorx(features []Feature) {
 	m := p.font.morx
 	upright := p.masks[MakeTag("vert")] != 0
-	if m == nil || upright || p.shaper != defaultShaper {
+	if m == nil || upright {
 		return
 	}
 
@@ -350,7 +351,11 @@ func (p *Plan) takeMorx(features []Feature) {
 		return
 	}
 	p.morx, p.apple = subtables, true
-	p.gsub = nil
+	p.gsub, p.arabic, p.pauses = nil, nil, nil
+	if p.shaper != defaultShaper {
+		p.shaper, p.joins = plainShaper, false
+		p.indic, p.khmer, p.use = nil, nil, nil
+	}
 }
 
 // HasMorx reports whether f has a morx table that is read, and TakesMorx whether p
