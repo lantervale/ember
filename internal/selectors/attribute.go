@@ -19,8 +19,10 @@ type Attribute struct {
 	// caseless is set for the attributes whose values HTML compares whatever
 	// the case on its elements.
 	caseless bool
-	// everywhere asks for the attribute whatever its namespace, not for one of none.
+	// everywhere asks for the attribute whatever its namespace, not for one of none, and space, when
+	// set, for one of that namespace among them.
 	everywhere bool
+	space      *Space
 }
 
 // Comparison is how an attribute's value is compared with a selector's.
@@ -108,7 +110,7 @@ func Everywhere(a Attribute) Attribute {
 	return a
 }
 
-// IsEverywhere reports an attribute asked for whatever its namespace.
+// IsEverywhere reports an attribute asked for whatever its namespace, or in one (Within).
 func IsEverywhere(a Attribute) bool { return a.everywhere }
 
 // Name is the attribute's name, in lower case.
@@ -131,7 +133,7 @@ func (a Attribute) Matches(e *dom.Node) bool {
 			local := written.Local()
 			named := local == a.name || !dom.OfHTML(e) && strings.EqualFold(local, a.name)
 
-			return named && a.compares(e, written.Value)
+			return named && a.among(e, written) && a.compares(e, written.Value)
 		})
 	}
 	value, ok := dom.SheetAttr(e, a.name)

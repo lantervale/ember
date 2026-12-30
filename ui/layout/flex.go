@@ -330,6 +330,9 @@ func (t *tree) flexPreliminary(n *node, in input) output {
 	if len(items) == 0 && !hasOutOfFlowOrHidden(n) {
 		return t.flexEmpty(in, c)
 	}
+	if !some(in.known.w) && c.widthIsOfItsPictures(items) {
+		return t.flexInWidth(n, in, t.columnWidth(items, in.avail.w, c))
+	}
 	avail := flexAvailableSpace(in.known, in.avail, c)
 	t.flexBaseSizes(c, avail, items)
 	lines := collectFlexLines(c, avail, items)
@@ -840,6 +843,77 @@ func (t *tree) narrowestRow(avail spaces, lines []*flexLine, c *flexConstants) f
 	}
 
 	return total + sumAxisGaps(c.gap.w, items)
+}
+
+// flexInWidth lays out n, a column with no width of its own, in the width w found for it.
+func (t *tree) flexInWidth(n *node, in input, w float32) output {
+	if in.run == computeSize && in.axis == axisHorizontal {
+		return sizeOutput(size{w, 0})
+	}
+
+	in.known.w = w
+	in.knownIsDefinite.w = true
+
+	return t.flexPreliminary(n, in)
+}
+
+// widthIsOfItsPictures reports a column of one line that holds a picture or a compressible
+// control: what these ask of its width is not what they take of it.
+func (c *flexConstants) widthIsOfItsPictures(items []*flexItem) bool {
+	if !c.isColumn || c.isWrap {
+		return false
+	}
+
+	return slices.ContainsFunc(items, func(it *flexItem) bool {
+		return it.node.replaced || compressibleControl(it.node)
+	})
+}
+
+// columnWidth is the width of a column with none of its own in the room avail: the room, between
+// the most that an item asks for at its narrowest and the most that one asks for at its widest.
+func (t *tree) columnWidth(items []*flexItem, avail space, c *flexConstants) float32 {
+	inset := c.contentBoxInset.horizontal()
+	width := float32(0)
+
+	if avail.kind != minContent {
+		width = t.widestAsked(items, maxContentSpace)
+	}
+	if avail.definite() {
+		width = fmin(width, fmax(avail.v-inset, 0))
+	}
+	if avail.kind != maxContent {
+		width = fmax(width, t.widestAsked(items, minContentSpace))
+	}
+
+	return fmax(mClamp(width+inset, c.minSize.w, c.maxSize.w), inset)
+}
+
+// widestAsked is the most that an item of a column asks of its width in the room avail, its
+// margins included.
+func (t *tree) widestAsked(items []*flexItem, avail space) float32 {
+	widest := float32(0)
+	for _, it := range items {
+		widest = fmax(widest, t.askedOfColumn(it, avail)+it.margin.horizontal())
+	}
+
+	return widest
+}
+
+// askedOfColumn is the width that an item of a column asks for in the room avail.
+func (t *tree) askedOfColumn(it *flexItem, avail space) float32 {
+	edges := it.padding.add(it.border).horizontal()
+	if avail.kind == minContent && it.asksNoWidth() {
+		return fmax(or(it.minSize.w, 0), edges)
+	}
+
+	known := it.size.mClamp(it.minSize, it.maxSize)
+	asked := known.w
+	if !some(asked) {
+		room := spaces{avail, maxContentSpace}
+		asked = t.measureChildSize(it.node, known, noSize, room, inherentSize, horizontal, [2]bool{})
+	}
+
+	return fmax(mClamp(asked, it.minSize.w, it.maxSize.w), edges)
 }
 
 // widestBesideBasis is the most that an item with a flex-basis asks a wrapping row for at its

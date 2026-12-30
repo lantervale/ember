@@ -94,15 +94,14 @@ func TestUpAndDownMoveBetweenTheLinesOfAText(t *testing.T) {
 		l := liveDoc(t, n)
 		l.doc.Focus(n)
 		l.frames(1)
-		l.key(input.KeyPageUp)
-		l.key(input.KeyHome)
+		l.doc.SetSelectionRange(n, 0, 0)
 
 		l.key(input.KeyDown)
 		l.typed("x")
 		assert.Equal(t, "one\nx\ntwo", l.doc.Value(n), "the empty line holds the caret")
 
 		l.key(input.KeyUp)
-		l.key(input.KeyEnd)
+		l.toLineEnd()
 		l.typed("y")
 		assert.Equal(t, "oney\nx\ntwo", l.doc.Value(n))
 	})
@@ -255,8 +254,9 @@ func TestANeutralTextKeepsItsBreaksWhateverItsWhiteSpace(t *testing.T) {
 			l := liveDoc(t, n)
 			l.doc.Focus(n)
 			l.frames(1)
-			l.key(input.KeyPageDown)
-			l.key(input.KeyPageDown)
+			for range 6 {
+				l.key(input.KeyDown)
+			}
 			l.frames(1)
 
 			assert.Positive(t, l.doc.Scroll(n).Y, "six lines in the room of three")
@@ -271,7 +271,7 @@ func TestANeutralTextKeepsItsSpacesWhateverItsWhiteSpace(t *testing.T) {
 			l := liveDoc(t, n)
 
 			l.clickAt(n)
-			l.key(input.KeyHome)
+			l.toLineStart()
 			l.drag(alongOf(n, 0.2, 0.1), alongOf(n, 0.35, 0.1))
 			l.typed("-")
 

@@ -215,7 +215,7 @@ var intrinsicSizes = interp[computed.IntrinsicSize]{
 			return a, false
 		}
 		mixed := a
-		mixed.Px = max(lerpf(a.Px, b.Px, t), 0)
+		mixed.Px = lerpf(a.Px, b.Px, t)
 		return mixed, true
 	},
 	equal: same[computed.IntrinsicSize],

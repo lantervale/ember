@@ -26,6 +26,9 @@ type Computed struct {
 	// unset, currentcolor or no declaration), so a parent's colour
 	// transition carries on to it.
 	ColorInherited bool
+	// SetsCustoms is set when the element's rules or its animations set a custom property, be it
+	// to the value its parent has: Customs may then be the very ones its parent has.
+	SetsCustoms bool
 	// PaintInherited are the longhands that only paint and that come from the parent by
 	// inherit, a bit each as the cascade numbers them: what moves there carries on to them.
 	PaintInherited uint16
@@ -161,6 +164,7 @@ func (s *Computed) Assign(o *Computed) {
 		s.OwnRare()
 	}
 	s.ColorInherited = o.ColorInherited
+	s.SetsCustoms = o.SetsCustoms
 	s.PaintInherited = o.PaintInherited
 	s.MixesCurrent = o.MixesCurrent
 	s.CurrentColor = o.CurrentColor
@@ -209,6 +213,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.rare = nil
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
+	s.SetsCustoms = initial.SetsCustoms
 	s.PaintInherited = 0
 	s.MixesCurrent = 0
 	s.CurrentColor = initial.CurrentColor
@@ -1604,6 +1609,9 @@ type Text struct {
 	// TextStroke is -webkit-text-stroke: each glyph's outline drawn over
 	// its fill.
 	TextStroke TextStroke
+	// Svg is what an svg element hands to the shapes of its picture, nil for a style that none
+	// of it was given. It is never written: SetInk gives another.
+	Svg *SvgInk
 	// TextShadows is text-shadow: Spread and Inset are unused.
 	TextShadows []Shadow
 	// Decorations are the decorations drawn on the element's text, the

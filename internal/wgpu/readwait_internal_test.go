@@ -55,6 +55,7 @@ func TestAReadBackThatComesBackEndsTheWait(t *testing.T) {
 func TestAReadBackTheGPUNeverAnswersEndsWithTheDevicesState(t *testing.T) {
 	clock := &ticking{step: 10 * time.Second}
 	w := readWait{
+		what:    "read back",
 		done:    func() bool { return false },
 		poll:    func() bool { return false },
 		said:    func() string { return "Validation error: the buffer is too small" },
@@ -69,7 +70,7 @@ func TestAReadBackTheGPUNeverAnswersEndsWithTheDevicesState(t *testing.T) {
 	assert.Equal(t, 6, clock.pauses)
 	assert.Contains(t, err.Error(), "wgpu: read back: the GPU gave no answer in 1m0s")
 	assert.Contains(t, err.Error(), "the queue still had work")
-	assert.Contains(t, err.Error(), "the map was still pending")
+	assert.Contains(t, err.Error(), "its callback was still to come")
 	assert.Contains(t, err.Error(), "Validation error: the buffer is too small")
 }
 

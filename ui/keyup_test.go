@@ -127,3 +127,29 @@ func TestALetterPreventedFindsNoOption(t *testing.T) {
 		assert.Equal(t, want, l.doc.Value(choice))
 	}
 }
+
+// A slow frame sees several letters typed. Each is told with its key, and one that is prevented
+// takes nothing from the others.
+func TestEachLetterOfASlowFrameIsToldAndPreventedAlone(t *testing.T) {
+	field := html.Input()
+	l, _ := keysTold(t, field)
+	var told []string
+	ui.OnKey(func(e ui.Event) {
+		told = append(told, fmt.Sprint(e.Key)+" "+e.Text)
+		if e.Text == "b" || e.Text == "é" {
+			e.PreventDefault()
+		}
+	}).Apply(field)
+	l.doc.Focus(field)
+
+	for _, k := range []input.Key{input.Key3, input.KeyB, input.Key2, input.KeySemicolon} {
+		l.win.Input().SetKey(k, true)
+	}
+	for _, character := range "2b3é2" {
+		l.win.Input().AddText(character)
+	}
+	l.frames(1)
+
+	assert.Equal(t, []string{"2 2", "B b", "3 3", fmt.Sprint(input.KeySemicolon) + " é", "2 2"}, told)
+	assert.Equal(t, "232", l.doc.Value(field))
+}

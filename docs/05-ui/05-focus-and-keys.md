@@ -64,10 +64,12 @@ More keys do there what they do in a browser:
 
 A key nothing takes is a `KeyPressed` on the focused element. With nothing focused and no modal dialog, the keys are the game's.
 
+- **On macOS, Home, End, Page Up and Page Down in a text field scroll** the field, else what holds it, and leave the caret, as in Chrome there. With Shift they select: Home and End to the ends of the text, the page keys by a page; with Option the page keys move the caret. Command with an arrow goes to the end of a line or of the text. On Windows and Linux these keys move the caret.
 - In a focused text field, `OnKey` hears each key pressed or repeated before the field acts on it, as a page's keydown. `e.PreventDefault()` keeps the field from it: a console walks its history on Up, or takes Shift+Enter for a new line.
 - A Document made with `ui.KeysFirst()`, as a browser's page, has `OnKey` hear every key that way, on the focused element, else the open modal, else the body, before ui moves the focus, presses or goes Back. `e.PreventDefault()` keeps ui from it ([decision 0277](../99-decisions/0277-a-page-document-hears-its-keys-before-ui-acts.md)). It hears the modifiers as they go down too.
+- In a page written for browsers, Space clicks a button, a checkbox, a radio or a summary as it comes up, and the element matches `:active` until then. It clicks nothing when a callback prevented it, in `OnKey` or in `OnKeyUp`, or when the focus left the element. In a program it clicks as it goes down.
 - The event says which modifiers were held, `e.Shift`, `e.Alt`, `e.Control`, `e.Super`, and `e.Command` the shortcut one (Super on macOS, Control elsewhere), even while the field has the keyboard and `win.Input()` reads them up.
-- A callback of the field's own events sets its value with `doc.SetValue` at once, the caret at the end. The game's other `SetValue`s wait while the player types ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)).
+- A callback of the field's own events sets its value with `doc.SetValue` at once, the caret at the end. The game's other `SetValue`s wait while the player types. In a page for browsers (`ui.BrowserSheets()` with `ui.ScrollingViewport()`) they count at once, as a script's `field.value`: the caret goes to the end where the text changes, and the field has changed, as it is left, where its text is another than when it was entered ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)).
 
 ### Text an input method composes
 

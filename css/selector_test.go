@@ -1,7 +1,6 @@
 package css //nolint:testpackage // reads the package's selectors
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -71,7 +70,7 @@ func TestMatches(t *testing.T) {
 		with(el(dom.P, ""), a3),
 	)
 	nav := with(el(dom.Nav, "main"), ul)
-	body := with(el(dom.Body, ""), nav)
+	body := topOf(with(el(dom.Body, ""), nav))
 
 	cases := []struct {
 		src  string
@@ -321,14 +320,11 @@ func TestAnAttributeSelectorTakesANamespaceAndTheSFlag(t *testing.T) {
 			t.Errorf("%s: %v, want %v", c.sel, got, c.want)
 		}
 	}
-	for _, src := range []string{"[x|foo]", "[x|foo='bar' i]", "x|div", "|div", "x|*"} {
-		_, err := ParseSelectors(src)
-		var unread *SelectorError
-		if !errors.As(err, &unread) || !unread.unmatched {
-			t.Errorf("%s: %v, want it read as matching nothing", src, err)
-		}
+	if mustSelector(t, "|div").Matches(e) {
+		t.Error("|div matches an element of HTML")
 	}
-	for _, src := range []string{"[foo='bar' j]", "[foo='bar' i s]", "[*foo]", "[*|]", "[|]", "[foo|]"} {
+	for _, src := range []string{"[x|foo]", "[x|foo='bar' i]", "x|div", "x|*", "[foo='bar' j]",
+		"[foo='bar' i s]", "[*foo]", "[*|]", "[|]", "[foo|]"} {
 		if _, err := ParseSelectors(src); err == nil {
 			t.Errorf("%s is read, want it refused", src)
 		}

@@ -72,6 +72,9 @@ type interaction struct {
 	targets     [2][]control.Target[*Node]
 	flip        int
 	focus       control.Focus[*Node]
+	// spaced is what Space went down on and is held on, in a page for browsers, and the elements
+	// round it.
+	spaced []*Node
 	// hovered and pressed are the element chains under the pointer and
 	// held by its left button, innermost first.
 	hovered, pressed []*Node
@@ -1726,7 +1729,10 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	pressed = func(k input.Key) bool {
 		return !prevented.has(k) && (f.RawPressed(int(k)) || f.RawRepeated(int(k)))
 	}
-	n = d.focused()
+	if moved := d.focused(); moved != n {
+		n = moved
+		prevented.add(input.KeySpace) // it went down elsewhere
+	}
 	m = d.machine(n)
 	if d.selectionKeys(c, in, &taken) {
 		return
@@ -1908,6 +1914,9 @@ func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k
 		return true
 	}
 
+	if k == input.KeySpace && d.spaceDown(n) {
+		return true
+	}
 	if slides(n) {
 		i = d.rangeArrow(n, i)
 	}
@@ -2132,6 +2141,19 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 		}
 		return
 	}
+	d.editKeys(f, n, t, m, clip, prevented)
+}
+
+// editKeys has the focused text field n, whose text is t, act on the editing keys pressed with m
+// held, but for those prevented.
+func (d *Document) editKeys(
+	f inputfeed.Feed,
+	n *Node,
+	t *control.Text,
+	m textedit.Mods,
+	clip textedit.Clipboard,
+	prevented keySet,
+) {
 	for _, k := range textedit.Keys {
 		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) || prevented.has(k) {
 			continue
@@ -2144,8 +2166,12 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 			d.stepNumber(n, num, control.KeyIntent(k), m.Shift)
 			continue
 		}
+		if textedit.Scrolls(d.platform, k, m) {
+			d.scrollOrBack(f, n, control.KeyIntent(k), k, false)
+			continue
+		}
 		a, extend := textedit.Resolve(d.platform, k, m)
-		if a == textedit.None {
+		if a == textedit.None || d.pagesNoLine(a, t) {
 			continue
 		}
 		if a == textedit.Submit || a == textedit.Newline {
@@ -2155,11 +2181,18 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 	}
 }
 
+// pagesNoLine reports whether a goes by a page in a field of one line, which on macOS has none.
+func (d *Document) pagesNoLine(a textedit.Action, t *control.Text) bool {
+	paged := a == textedit.PageUp || a == textedit.PageDown
+
+	return paged && !t.Multiline() && d.platform == textedit.Mac
+}
+
 // fieldKeys tells the OnKey callbacks of the focused text field n and its
-// ancestors each key pressed or repeated this frame, the typed text with
-// the first, before n acts on them (decision 0142). It returns the keys a
-// callback prevented, the text left to type, nothing when the key that
-// typed it was prevented, and whether n still has the focus and t as its
+// ancestors each key pressed or repeated this frame, with the character it
+// typed, before n acts on them (decision 0142). It returns the keys a
+// callback prevented, the text left to type, without what those typed,
+// and whether n still has the focus and t as its
 // field: a callback may blur it or move the focus on.
 func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *control.Text) (keySet, []rune, bool) {
 	var prevented keySet
@@ -2171,30 +2204,16 @@ func (d *Document) fieldKeys(c *twod.Canvas, in *input.State, n *Node, t *contro
 	if w == nil || !d.heardKeys(n, EventKey) {
 		return prevented, typed, true
 	}
-	f := inputfeed.Of(in)
-	text := string(typed)
-	for k := input.Key(0); k <= input.KeyMenu; k++ {
-		if !f.RawPressed(int(k)) && !f.RawRepeated(int(k)) {
-			continue
-		}
-		if modifier(k) {
-			if d.keysFirst {
-				d.dispatch(w, d.keyPressed(f, n, k, ""))
-			}
-			continue
-		}
-		e := d.keyPressed(f, n, k, text)
-		if d.dispatch(w, e) {
-			prevented.add(k)
-			if text != "" {
-				typed = nil
-			}
-		}
-		text = ""
-		if d.focused() != n || textOf(d.machine(n)) != t {
-			return prevented, nil, false
-		}
+	stays := true
+	prevented, typed = d.tellStrokes(w, inputfeed.Of(in), n, typed, func(input.Key) bool {
+		stays = d.focused() == n && textOf(d.machine(n)) == t
+
+		return stays
+	})
+	if !stays {
+		return prevented, nil, false
 	}
+
 	return prevented, typed, true
 }
 
@@ -2230,6 +2249,7 @@ func heardUp(n *Node, t EventType) bool {
 // change, so it visits those rather than the tree.
 func (d *Document) states() {
 	focused, takes := d.focused(), d.takes()
+	d.forgetSpace()
 	d.within = d.within[:0]
 	for n, held := range d.pinned {
 		if held&dom.Focus != 0 {
@@ -2242,7 +2262,7 @@ func (d *Document) states() {
 	set := func(n *Node) {
 		held := d.pinned[n]
 		dom.SetState(n, dom.Hover, contains(d.hovered, n) || held&dom.Hover != 0)
-		dom.SetState(n, dom.Active, contains(d.pressed, n) || held&dom.Active != 0)
+		dom.SetState(n, dom.Active, contains(d.pressed, n) || contains(d.spaced, n) || held&dom.Active != 0)
 		parts := held & (dom.PartHover | dom.PartActive)
 		if len(d.hovered) > 0 && d.hovered[0] == n {
 			parts |= d.overParts
@@ -2270,6 +2290,9 @@ func (d *Document) states() {
 		add(n)
 	}
 	for _, n := range d.pressed {
+		add(n)
+	}
+	for _, n := range d.spaced {
 		add(n)
 	}
 	add(focused)

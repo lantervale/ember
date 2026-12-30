@@ -47,6 +47,8 @@ var mixing = strings.Fields(`
 	backdrop-filter
 	scrollbar-color
 	content
+	fill
+	stroke
 `)
 
 // mixBits are the bits of the longhands of mixing in Computed.MixesCurrent, by their place in

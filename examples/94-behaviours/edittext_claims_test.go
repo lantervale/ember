@@ -23,7 +23,7 @@ func TestAnEditTextHoldsItsTextAndEnterBreaksTheLine(t *testing.T) {
 	page := logPage(ui.Value("Find the well."))
 	s := stageOf(page)
 	s.click(page)
-	s.key(input.KeyEnd)
+	toLineEnd(s.win.Input(), s.key)
 
 	s.key(input.KeyEnter)
 	s.typed("Bring a rope.")

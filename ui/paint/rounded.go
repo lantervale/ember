@@ -400,7 +400,7 @@ type maskPart struct {
 
 // maskedRect fills with c what every one of parts covers, smoothed at
 // their edges, through a mask at k device pixels a point over whole
-// device pixels.
+// device pixels (overPixels).
 func (p *painter) maskedRect(parts []maskPart, c color.Color, k float32) {
 	var bounds geom.Rect
 	for i, m := range parts {
@@ -417,15 +417,43 @@ func (p *painter) maskedRect(parts []maskPart, c color.Color, k float32) {
 	if bounds.W <= 0 || bounds.H <= 0 {
 		return
 	}
-	x0, y0 := float32(math.Floor(float64(bounds.X*k)))/k, float32(math.Floor(float64(bounds.Y*k)))/k
-	x1 := float32(math.Ceil(float64((bounds.X+bounds.W)*k))) / k
-	y1 := float32(math.Ceil(float64((bounds.Y+bounds.H)*k))) / k
-	bounds = geom.Rect{X: x0, Y: y0, W: x1 - x0, H: y1 - y0}
+	bounds = p.overPixels(bounds, k)
 	shape := &clipShape{bounds: bounds, parts: parts}
 	p.s.PushClipMask(bounds, masks.mask(shape, k))
 	p.s.Rect(bounds, c)
 	p.s.PopClip()
 }
+
+// overPixels is r grown to whole pixels of the screen, wherever the transform puts it: a
+// mask over it has a pixel for each of them. Turned, r lies along none, and grows from its
+// own corner to whole ones of k a point, which a scroll moves with it.
+func (p *painter) overPixels(r geom.Rect, k float32) geom.Rect {
+	xf := p.s.Transform()
+	turned := xf.X.Y != 0 || xf.Y.X != 0
+	if turned || xf.X.X == 0 || xf.Y.Y == 0 {
+		return geom.Rect{X: r.X, Y: r.Y, W: ceilPixel(r.W*k) / k, H: ceilPixel(r.H*k) / k}
+	}
+
+	scale := p.screenPixels()
+	along := func(from, length, stretch, origin float32) (float32, float32) {
+		a := (from*stretch + origin) * scale
+		b := ((from+length)*stretch + origin) * scale
+		first, last := floorPixel(min(a, b)), ceilPixel(max(a, b))
+		start, end := (first/scale-origin)/stretch, (last/scale-origin)/stretch
+
+		return min(start, end), abs(end - start)
+	}
+	x, w := along(r.X, r.W, xf.X.X, xf.Origin.X)
+	y, h := along(r.Y, r.H, xf.Y.Y, xf.Origin.Y)
+
+	return geom.Rect{X: x, Y: y, W: w, H: h}
+}
+
+// floorPixel and ceilPixel are v, in device pixels, on the whole one before and after it: v
+// itself where it is a whole one but for the noise of floats (pixelNoise).
+func floorPixel(v float32) float32 { return float32(math.Floor(float64(v) + pixelNoise)) }
+
+func ceilPixel(v float32) float32 { return float32(math.Ceil(float64(v) - pixelNoise)) }
 
 // partsMask is the mask of what every one of parts covers over r, w×h.
 func partsMask(parts []maskPart, r geom.Rect, w, h int) *image.RGBA {

@@ -96,6 +96,7 @@ Most events stay on their element. These bubble: `OnBack`, `OnKey`, `OnContextMe
 - A pad button that focus navigation leaves (West, North, the shoulders, the triggers, Back, Start) is a `KeyPressed` too, as `Pad`, with `Key` `input.KeyUnknown`.
 - In a focused text field, `OnKey` hears every key before the field, as a keydown, and `e.PreventDefault()` keeps it from the field. Those keys emit no World event. [Focus and keys](05-focus-and-keys.md) has more.
 - `ui.OnKeyUp` hears each key as it is let go of, as a page's keyup: on the element that has the focus then, else the open modal dialog, else the body. It hears those that a field or a control took, and the modifiers. No World event tells of it.
+- A slow frame may see several letters typed: each is told with its own key and its own `Text`, and one that is prevented takes nothing from the others.
 - `e.Repeat` says that the system repeats a key held down.
 
 ### Forms
@@ -132,7 +133,7 @@ ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(
 | a press on a button, a link, a control, a `summary`, a `label` or an element given [`ui.Labels()`](12-behaviours.md#label), an element with a `tabindex` and an `OnClick`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
 | Cmd+C (Ctrl+C elsewhere) | copies it, while no field has the focus |
 | Cmd+A (Ctrl+A elsewhere) | selects all the Document's text that can be, while no field has the focus |
-| Shift and an arrow, Home or End (with the platform's word and line keys) | moves the end of a selection that exists, by a character, a word, a line, to the line's or the text's end |
+| Shift and an arrow, Home or End (with the platform's word and line keys) | moves the end of a selection that exists, by a character, a word, a line, to the line's or the text's end; on macOS Home and End go to the text's |
 | Escape | leaves it, as Chrome |
 
 Over text a press would select, the pointer is `platform.CursorText` while the element's `cursor` is `auto`; an author's `cursor` wins.

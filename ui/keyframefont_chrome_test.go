@@ -22,7 +22,8 @@ import (
 )
 
 // TestAKeyframesUnitsAreOfTheFontItsElementShows has keyframes move an element's font and
-// lengths in units of it: each is of the font as it stands, not of its keyframe's.
+// lengths in units of it: each is of the font as it stands, not of its keyframe's. A keyframe that
+// adds does so to the element's own length, which is of its font without the animation.
 func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 	fonts := map[string][2]string{
 		"both":         {"font-size: 10px;", "font-size: 20px;"},
@@ -56,7 +57,7 @@ func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 	`)
 	names := []string{}
 	d := usual.Document()
-	add := func(name, font, length string, apart bool) {
+	add := func(name, font, length, composition string, apart bool) {
 		n := len(names)
 		f, l := fonts[font], lengths[length]
 		frame := func(i int) string {
@@ -80,15 +81,17 @@ func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 		if name == "one" {
 			moves = fmt.Sprintf("b%d 10s -4s linear paused", n)
 		}
-		fmt.Fprintf(&sheet, ".t%d { animation: %s; }\n", n, moves)
-		names = append(names, strings.Join([]string{name, font, length}, " | "))
+		fmt.Fprintf(&sheet, ".t%d { animation: %s; animation-composition: %s; }\n", n, moves, composition)
+		names = append(names, strings.Join([]string{name, font, length, composition}, " | "))
 		d.Body().Append(html.Div(ui.Class("test", fmt.Sprint("t", n))))
 	}
 	for font := range fonts {
 		for length := range lengths {
-			add("one", font, length, false)
-			add("two", font, length, false)
-			add("two, the lengths first", font, length, true)
+			for _, composition := range []string{"replace", "add", "accumulate"} {
+				add("one", font, length, composition, false)
+				add("two", font, length, composition, false)
+				add("two, the lengths first", font, length, composition, true)
+			}
 		}
 	}
 	css.AddSheet(d, sheet.String())
@@ -109,6 +112,50 @@ func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 			got, _ := css.ComputedValue(d, n, p)
 			assert.InDelta(t, want, points(t, got), near, "%s: %s", names[i], p)
 		}
+	}
+}
+
+// TestALineHeightAndATabAdd lays keyframes of each kind on an element's own value. A line of 0 is
+// left out: ember keeps it as 0px, which adds to no number.
+func TestALineHeightAndATabAdd(t *testing.T) {
+	values := map[string][]string{
+		"line-height": {"normal", "2", "1.5", "30px", "0px", "2em"},
+		"tab-size":    {"4", "2.5", "0", "30px", "0px"},
+	}
+	var sheet strings.Builder
+	sheet.WriteString("body { margin: 0; font: 10px monospace; }\n")
+	names := []string{}
+	d := usual.Document()
+	for property, all := range values {
+		for _, own := range all {
+			for _, given := range all {
+				for _, composition := range []string{"add", "accumulate"} {
+					n := len(names)
+					fmt.Fprintf(&sheet, "@keyframes a%d { from, to { %s: %s } }\n", n, property, given)
+					fmt.Fprintf(&sheet, ".t%d { %s: %s; animation: a%d 1s paused; animation-composition: %s }\n",
+						n, property, own, n, composition)
+					names = append(names, strings.Join([]string{property, own, given, composition}, " | "))
+					d.Body().Append(html.Div(ui.Class(fmt.Sprint("t", n))))
+				}
+			}
+		}
+	}
+	css.AddSheet(d, sheet.String())
+	win := platform.NewWindow(platform.Size(800, 600))
+	win.Add(d)
+	ember.New().AddEntities(win).RunFrames(2)
+
+	styles, err := uichrome.Styles(d, geom.V2(800, 600), []string{"line-height", "tab-size"})
+	require.NoError(t, err)
+
+	for i, n := range d.Body().Children() {
+		property, _, _ := strings.Cut(names[i], " | ")
+		got, _ := css.ComputedValue(d, n, property)
+		times, notNumber := strconv.ParseFloat(got, 64)
+		if notNumber == nil && property == "line-height" {
+			got = fmt.Sprintf("%gpx", times*10) // Chrome answers in lengths, of a font of 10px
+		}
+		assert.Equal(t, styles[i+2][property], got, names[i])
 	}
 }
 

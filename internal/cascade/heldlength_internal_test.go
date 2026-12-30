@@ -10,7 +10,7 @@ func TestALengthMovingOrSummedIsHeldWhereNoNegativeIsTaken(t *testing.T) {
 	from := sizeLength.within(computed.Length{Kind: computed.Fixed, Px: -40, Percent: 10, IsPercent: true})
 	to := computed.Length{Kind: computed.Fixed, Px: -20, Percent: 10, IsPercent: true}
 
-	moving, _ := sizeLength.lerp(from, to, 0.5)
+	moving, _ := sizeLength.kept(from, to, 0.5)
 	if got := moving.At(100); got != 0 {
 		t.Errorf("moving, it is %v against 100, want 0", got)
 	}

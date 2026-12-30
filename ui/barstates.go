@@ -80,8 +80,11 @@ func (d *Document) setBarState(n *Node, state barState, part computed.BarPart) {
 	stale.Mark(part)
 	data.SetBarsStale(stale)
 	state.set(data, part)
-	dom.Invalidate(n, ":scrollbar")
+	dom.Invalidate(n, dom.BarsMoved)
+	if was.Part() == computed.BarThumb || part.Part() == computed.BarThumb {
+		dom.Invalidate(n, dom.ThumbMoved)
+	}
 	if n == d.top() && d.pageBody() != nil {
-		dom.Invalidate(d.pageBody(), ":scrollbar")
+		dom.Invalidate(d.pageBody(), dom.BarsMoved)
 	}
 }

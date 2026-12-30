@@ -1,10 +1,13 @@
 package ui
 
 import (
+	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
@@ -21,18 +24,16 @@ func (d *Document) retype(n *Node, was any) any {
 	return now
 }
 
-// retyped is the control of the input n, whose type changed since was was made. One of the same
-// kind stays, with its text, caret, selection and undo: a password that is shown is still the
+// retyped is the control of the input n, whose type changed since was was made. A line of text
+// stays one, with its text, caret, selection and undo: a password that is shown is still the
 // field it was. Another is made anew from n's attributes, and takes over what both kinds hold:
 // a tick, or a value, as HTML has it.
 func (d *Document) retyped(n *Node, was any) any {
 	now := newMachine(n)
 	line, wasLine := was.(*control.Text)
 	asked, isLine := now.(*control.Text)
-	if wasLine && isLine && line.Search() == asked.Search() {
-		line.Editor.Password = asked.Editor.Password
-
-		return line
+	if wasLine && isLine {
+		return d.retypedLine(n, line, asked)
 	}
 
 	d.leaveKind(n, was)
@@ -52,9 +53,25 @@ func (d *Document) retyped(n *Node, was any) any {
 		}
 	case *control.Text:
 		if editsValue(was) {
-			now.SetValue(valueLeftIn(was))
+			now.SetValue(d.heldValue(n, valueLeftIn(was)))
 		}
 	}
+
+	return now
+}
+
+// retypedLine is the line of text was, of the field n, as the kind of line that asked is. A search
+// is a control of its own, which takes over the editor.
+func (d *Document) retypedLine(n *Node, was, asked *control.Text) *control.Text {
+	was.Editor.Password = asked.Editor.Password
+	now := was
+	if was.Search() != asked.Search() {
+		d.dropComposed(was)
+		now = asked
+		now.Editor = was.Editor
+		now.Focus()
+	}
+	d.holdRead(n, now)
 
 	return now
 }
@@ -124,12 +141,20 @@ func holdsColour(n *Node) bool {
 
 var writtenColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-// colourIn is the colour that text says as HTML writes one, black where it says none.
+// colourIn is the colour that text says, as #rrggbb, black where it says none by itself. A program
+// that links css reads every colour it knows, another #rrggbb alone.
 func colourIn(text string) string {
-	text = strings.TrimSpace(text)
-	if !writtenColour.MatchString(text) {
+	if hex := strings.TrimSpace(text); writtenColour.MatchString(hex) {
+		return strings.ToLower(hex)
+	}
+
+	said, reads := cascade.StyleReaderPlug.FieldColour(text)
+	if !reads {
 		return "#000000"
 	}
 
-	return strings.ToLower(text)
+	return fmt.Sprintf("#%02x%02x%02x", byteOf(said.R), byteOf(said.G), byteOf(said.B))
 }
+
+// byteOf is a channel from 0 to 1 in 256 steps.
+func byteOf(channel float64) int { return int(math.Round(channel * 255)) }

@@ -59,6 +59,9 @@ func NewElement(tag Tag) *Node {
 // OfHTML reports an element of HTML. An svg is of SVG.
 func OfHTML(n *Node) bool { return IsElement(n) && n.is == inHTML }
 
+// OfSVG reports whether n is an element of SVG: an svg, or a shape in one.
+func OfSVG(n *Node) bool { return n.is == inSVG }
+
 // NewNamedElement is an element of a tag ui has none for, as a page's
 // unknown or custom element: of tag Unknown, carrying name in lower
 // case, matched by a type selector of that name.
@@ -113,6 +116,13 @@ func ParentOf(n *Node) *Node {
 	}
 
 	return p
+}
+
+// IsPageRoot reports whether n is the root element of a page: the one a document holds, or the
+// html that a Document made for an app. The top of a tree that stands in no page is none, nor is
+// what a fragment or a shadow root holds.
+func IsPageRoot(n *Node) bool {
+	return n.parent != nil && n.parent.is == aDocument || n.pipe.Root()
 }
 
 // BorderBoxOf is n's border box after the last layout, in its Document's space, the
@@ -207,7 +217,8 @@ func listSize(n *Node) int {
 
 // Options are the select n's options in tree order, as the DOM's options of a
 // customizable select: its option descendants, in optgroups and wrapper elements
-// at any depth, but not those of a select inside it.
+// at any depth, but not those of a select inside it, nor those where HTML counts none
+// (holdsNoOption).
 func Options(n *Node) []*Node {
 	var out []*Node
 	WalkOptions(n, func(o, _ *Node) {
@@ -226,10 +237,10 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 	visit = func(d *Node) {
 		for c := range ChildrenOf(d) {
 			switch {
-			case BehaviourOf(c) == Choice:
+			case BehaviourOf(c) == Choice || holdsNoOption(c, group):
 			case BehaviourOf(c) == Offered:
 				fn(c, group)
-			case c.tag == Optgroup && group == nil:
+			case c.tag == Optgroup:
 				group = c
 				fn(nil, c)
 				visit(c)
@@ -240,6 +251,12 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 		}
 	}
 	visit(n)
+}
+
+// holdsNoOption reports whether HTML counts no option in n, inside a select and its optgroup
+// group: in a separator, a datalist, or an optgroup within another.
+func holdsNoOption(n, group *Node) bool {
+	return n.tag == Hr || n.tag == Optgroup && group != nil || n.TagName() == "datalist"
 }
 
 // Walk visits n and its descendants depth first, in document order,

@@ -111,6 +111,15 @@ func movingRuleList[S any, T comparable](
 	}
 
 	moves := first.anim
+	if first.anim.layer != nil {
+		moves.layer = func(dst, under, a, b *computed.Computed, t float32, c composite) bool {
+			if !single(a, b) || !single(under, under) {
+				return false
+			}
+			*list(dst) = computed.RuleList[T]{}
+			return first.anim.layer(dst, under, a, b, t, c)
+		}
+	}
 	moves.lerp = func(dst, a, b *computed.Computed, t float32) bool {
 		if single(a, b) {
 			*list(dst) = computed.RuleList[T]{}
@@ -166,12 +175,12 @@ func appendRule[T comparable](l computed.RuleList[T], value T) computed.RuleList
 }
 
 // ruleLists interpolates and adds gap rule lists value by value, each
-// value by each.
+// value by each and kept to its range.
 func ruleLists[T comparable](each interp[T]) interp[computed.RuleList[T]] {
 	lists := interp[computed.RuleList[T]]{
 		lerp: func(a, b computed.RuleList[T], t float32) (computed.RuleList[T], bool) {
 			return pairRuleLists(a, b, func(p, q T) (T, bool) {
-				return each.lerp(p, q, t)
+				return each.kept(p, q, t)
 			})
 		},
 		equal: computed.RuleList[T].Equal,
@@ -179,7 +188,9 @@ func ruleLists[T comparable](each interp[T]) interp[computed.RuleList[T]] {
 	if each.add != nil {
 		lists.add = func(a, b computed.RuleList[T], accumulate bool) (computed.RuleList[T], bool) {
 			return pairRuleLists(a, b, func(p, q T) (T, bool) {
-				return each.add(p, q, accumulate)
+				sum, ok := each.add(p, q, accumulate)
+
+				return each.within(sum), ok
 			})
 		}
 	}

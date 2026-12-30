@@ -72,7 +72,7 @@ func TestALineIsTypedInOnceClicked(t *testing.T) {
 		l.key(input.KeyBackspace)
 		assert.Equal(t, "abc", l.doc.Value(n))
 
-		l.key(input.KeyHome)
+		l.toLineStart()
 		l.typed("_")
 		assert.Equal(t, "_abc", l.doc.Value(n))
 
@@ -216,7 +216,7 @@ func TestALineScrollsToItsCaret(t *testing.T) {
 		assert.Positive(t, l.doc.Scroll(n).X)
 		assert.InDelta(t, 100, l.doc.BorderBox(n).W, 0.01, "its text never widens it")
 
-		l.key(input.KeyHome)
+		l.toLineStart()
 		l.frames(1)
 		assert.Zero(t, l.doc.Scroll(n).X)
 	})

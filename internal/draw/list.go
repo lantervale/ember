@@ -503,8 +503,12 @@ func (c *List) Triangles(points []geom.Vec2, indices []int, col color.Color) {
 // the same version saw the same drawing.
 func (c *List) Version() uint64 { return c.version }
 
+// Reset empties c for a frame, keeping its room and nothing of what was drawn in it: a batch left
+// past the end would hold the letters and pictures of a page long gone.
 func (c *List) Reset(time float32) {
 	c.version++
+	clear(c.Batches)
+	clear(c.clips[:cap(c.clips)])
 	c.Vertices, c.Indices, c.Batches, c.clips = c.Vertices[:0], c.Indices[:0], c.Batches[:0], c.clips[:0]
 	clear(c.Refs)
 	c.Refs, c.sealed = c.Refs[:0], 0
@@ -576,12 +580,21 @@ func (c *List) PushClip(r geom.Rect) {
 		switch {
 		case s.round.IsZero():
 			s.round = own
-		case s.round.Radii == [4]float32{} && s.round.ToLocal == own.ToLocal && s.round.Scale == own.Scale:
+		case s.round.Radii == [4]float32{} && turnedAlike(s.round.ToLocal, own.ToLocal):
+			apart := s.round.ToLocal.Origin.Sub(own.ToLocal.Origin)
+			local.X, local.Y = local.X+apart.X, local.Y+apart.Y
 			s.round.Rect = Intersect(s.round.Rect, local)
+		}
+		if s.round.Rect.W <= 0 || s.round.Rect.H <= 0 {
+			// the shader takes a turned clip of no size for none
+			s.rect.W, s.rect.H = 0, 0
 		}
 	}
 	c.clips = append(c.clips, s)
 }
+
+// turnedAlike reports whether a and b differ at most in where they count from.
+func turnedAlike(a, b geom.Transform2D) bool { return a.X == b.X && a.Y == b.Y }
 
 // turned reports whether the transform rotates or skews.
 func (c *List) turned() bool {
@@ -1443,13 +1456,13 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 	if s.Baseline {
 		top -= f.ascent / k
 	}
-	baseline := float64((top + f.ascent/k) * px)
-	y := float32(roundGrid(baseline-on.across)+on.across) / px
+	baseline := float64((top + f.ascent/k) * on.down)
+	y := float32(roundGrid(baseline-on.across)+on.across) / on.down
 	across := 0
 	if on.turned {
 		var whole float64
 		whole, across = phased(baseline-on.across, step)
-		y = float32(whole+on.across) / px
+		y = float32(whole+on.across) / on.down
 	}
 	x := p.X
 	shape := geom.Vec4{X: KindText}
@@ -1560,25 +1573,37 @@ func phased(at float64, step int) (float64, int) {
 // a horizontal line's would. Any other frame, turned by less than a
 // quarter, meets no pixel grid: its glyphs are quantized from the line's
 // own start, so a line drawn again elsewhere is the same line, moved
-// (decision 0297).
+// (decision 0297). So are those of an upright line that is more stretched down the page than
+// along it, and only along it: the glyphs' pixels are not the window's there.
 type lineGrid struct {
 	along, across float64
-	turned        bool
+	// down is how many cells a point across the line has: the grid's own but where the frame is
+	// stretched less that way than along the line, and a cell is still the window's.
+	down   float32
+	turned bool
 }
 
 func (c *List) lineGrid(px float32, start geom.Vec2) lineGrid {
 	t := c.Transform()
 	if t.X.Y == 0 && t.Y.X == 0 && t.X.X > 0 && t.Y.Y > 0 {
-		along := -float64(t.Origin.X) * float64(px/t.X.X)
-		across := -float64(t.Origin.Y) * float64(px/t.Y.Y)
+		cells := px / max(t.X.X, t.Y.Y)
+		along := -float64(t.Origin.X) * float64(cells)
+		if t.X.X < t.Y.Y {
+			along = float64(start.X * px)
+		}
+		across := -float64(t.Origin.Y) * float64(cells)
 
-		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across)}
+		return lineGrid{
+			along:  along - math.Floor(along),
+			across: across - math.Floor(across),
+			down:   t.Y.Y * cells,
+		}
 	}
 	if t.X.X != 0 || t.Y.Y != 0 || t.Y.X == 0 {
 		along := float64(start.X * px)
 		across := float64(start.Y * px)
 
-		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across)}
+		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across), down: px}
 	}
 	perPoint := float64(px / t.Y.Len())
 	along := -sign(t.X.Y) * float64(t.Origin.Y) * perPoint
@@ -1587,6 +1612,7 @@ func (c *List) lineGrid(px float32, start geom.Vec2) lineGrid {
 	return lineGrid{
 		along:  along - math.Floor(along),
 		across: across - math.Floor(across),
+		down:   px,
 		turned: true,
 	}
 }

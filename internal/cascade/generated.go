@@ -316,6 +316,7 @@ func (r *restyler) markerTransit(n *dom.Node, data *dom.Pipeline, st *computed.C
 			for _, o := range over {
 				o.apply(c)
 			}
+			held(c, over)
 			st = c
 		}
 	}
