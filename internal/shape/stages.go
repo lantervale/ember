@@ -29,6 +29,9 @@ const (
 	thaiShaper
 	hangulShaper
 	hebrewShaper
+	// plainShaper leaves the marks as they are, for a script of its own shaper in a font whose
+	// morx knows the script (takeMorx): HarfBuzz's dumber one.
+	plainShaper
 	indicShaper
 	khmerShaper
 	myanmarShaper

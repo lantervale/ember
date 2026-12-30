@@ -76,7 +76,7 @@ func (p *Plan) Touches(run []Glyph) bool {
 	for _, g := range run {
 		if p.first.has(g.ID) || p.font.isMark(g.ID) || g.ID == 0 && g.Char != 0 ||
 			fallback && g.Char >= 0x300 && unicode.Is(unicode.Mn, g.Char) ||
-			p.shaper == hebrewShaper && isMarkChar(g.Char) || p.font.uvs != nil && VariationSelector(g.Char) {
+			(p.shaper == hebrewShaper || p.shaper == plainShaper) && isMarkChar(g.Char) || p.font.uvs != nil && VariationSelector(g.Char) {
 			return true
 		}
 	}
@@ -87,7 +87,7 @@ func (p *Plan) Touches(run []Glyph) bool {
 // their advances.
 func (p *Plan) Inert() bool {
 	return len(p.first) == 0 && !p.KernTable() && p.font.glyphClasses == nil && !p.fallbackMarks() &&
-		!p.preprocesses() && p.font.uvs == nil
+		!p.preprocesses() && p.shaper != plainShaper && p.font.uvs == nil
 }
 
 // preprocesses is whether p's shaper may change its runs' characters

@@ -291,7 +291,7 @@ func (b *buffer) normalize() {
 			continue
 		}
 		for ; i < end; i++ {
-			out = b.decomposeChar(out, in[i], p.shaper == hangulShaper)
+			out = b.decomposeChar(out, in[i], p.shaper == hangulShaper || p.shaper == plainShaper)
 		}
 	}
 	if len(out) != len(in) {
@@ -324,7 +324,7 @@ func (b *buffer) normalize() {
 		}
 		i = end
 	}
-	if p.shaper != hangulShaper {
+	if p.shaper != hangulShaper && p.shaper != plainShaper {
 		b.compose()
 	}
 }
