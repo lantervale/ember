@@ -226,8 +226,9 @@ func (d *Document) dismissOnRelease(hovered []*Node) {
 		return
 	}
 
-	for n, shown := range press.outside {
-		if d.openPopovers[n] == shown {
+	for _, n := range slices.Clone(d.popovers) {
+		shown, was := press.outside[n]
+		if was && d.openPopovers[n] == shown {
 			d.HidePopover(n)
 		}
 	}
