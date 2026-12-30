@@ -89,13 +89,9 @@ func Serve(t testing.TB, d *ui.Document, files map[string][]byte,
 
 // Open opens url, served from this machine, in a viewport of size points
 // at scale device pixels a point, Chrome run with flags besides its own,
-// and waits for its load event. It skips the test where Go can't hand
-// Chrome its pipe (Windows).
+// and waits for its load event.
 func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...string) *Session {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("chrome: no DevTools pipe on Windows")
-	}
 	unlock, err := lockChrome()
 	if err != nil {
 		t.Fatal(err)
@@ -126,7 +122,10 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 	)
 	//nolint:gosec // the Chrome found on this machine, run on our own page
 	cmd := exec.CommandContext(ctx, browser.Checked(), args...)
-	cmd.ExtraFiles = []*os.File{toChrome, fromChrome}
+	if err = handPipes(cmd, toChrome, fromChrome); err != nil {
+		cancel()
+		t.Fatal(err)
+	}
 	if err = cmd.Start(); err != nil {
 		cancel()
 		t.Fatal(err)
