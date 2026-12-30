@@ -344,17 +344,15 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		return r.visitOther(n, data, parent)
 	}
 	dirty := r.dirtyOf(n, data)
-	hid := hidesBelow(n, data.Style) && !isOpen(n)
+	hid := hidBelow(n, data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
 		force, deep = true, true
 	}
-	inherits := false
-	recontained := false
-	asks := dirty != 0 || r.mayReach(force, deep)
+	inherits, recontained := false, false
 	var passed *customsChange
-	if own := r.unstyled(n, data, moved); force || deep || own {
-		asks = true
+	own := r.unstyled(n, data, moved)
+	if force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
@@ -372,7 +370,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
-	if r.hides(n, data.Style, asks) {
+	if r.hides(n, data.Style, own || dirty != 0 || r.mayReach(force, deep)) {
 		r.hide(n, data, hid && dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0)
 
 		return data.Dirty&dom.DirtyLayout != 0
@@ -395,8 +393,9 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !r.mayReach(force, false) {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	defer r.entering(n)()
 	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted || turned, func() bool {
+		defer r.entering(n)()
+
 		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
 	})
 	r.reach = r.reach[:reach]

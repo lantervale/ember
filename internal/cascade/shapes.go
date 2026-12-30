@@ -42,6 +42,9 @@ func saysOfShapes(r *rules.Rule) bool {
 	})
 }
 
+// hidBelow reports whether what n holds was left without styles when n was given the style st.
+func hidBelow(n *dom.Node, st *computed.Computed) bool { return hidesBelow(n, st) && !isOpen(n) }
+
 // hides reports whether n shows nothing of what it holds, not even in its picture. asks is set where
 // what the rules reach in it may have changed.
 func (r *restyler) hides(n *dom.Node, st *computed.Computed, asks bool) bool {
