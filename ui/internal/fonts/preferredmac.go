@@ -2,8 +2,11 @@ package fonts
 
 import "github.com/lantervale/ember/internal/shape"
 
-// helvetica is the Mac's sans-serif.
-const helvetica = "Helvetica"
+// The Mac's own sans-serif font and serif one.
+const (
+	helvetica = "Helvetica"
+	times     = "Times"
+)
 
 // macFamilies are the families macOS falls back to for a script, in order: beside a sans-serif font,
 // a serif one and a monospaced one. One left out is the sans-serif's.
@@ -20,17 +23,17 @@ type macFamilies struct {
 var macByScript = map[shape.Tag]macFamilies{
 	shape.MakeTag("latn"): {
 		sans:  []string{helvetica, "Lucida Grande"},
-		serif: []string{"Times", "Times New Roman"},
+		serif: []string{times, "Times New Roman"},
 		mono:  []string{"Menlo", "Courier New"},
 	},
 	shape.MakeTag("grek"): {
 		sans:  []string{helvetica, "Lucida Grande"},
-		serif: []string{"Times", "Times New Roman"},
+		serif: []string{times, "Times New Roman"},
 		mono:  []string{"Menlo", "Monaco"},
 	},
 	shape.MakeTag("cyrl"): {
 		sans:  []string{helvetica, "Lucida Grande"},
-		serif: []string{"Times", "Times New Roman"},
+		serif: []string{times, "Times New Roman"},
 		mono:  []string{"Menlo", "Courier New"},
 	},
 	shape.MakeTag("copt"): {
