@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/lantervale/ember"
@@ -48,5 +49,37 @@ func TestAScaledBoxInOneThatMovesIsDrawnAsAWholePaintHasIt(t *testing.T) {
 			page.RemoveClass("on")
 			w.RunFrames(12)
 		})
+	}
+}
+
+// TestAScrollerRoundABoxThatIsPutOnAPixelStaysWhereItIs has a box go half a pixel onto the grid as
+// it begins to grow: the clip of the scroller it stands in does not move with it.
+func TestAScrollerRoundABoxThatIsPutOnAPixelStaysWhereItIs(t *testing.T) {
+	for _, zoom := range []float32{1, 1.1, 1.5} {
+		for _, place := range []string{"10.5px", "10.3px", "-3.5px"} {
+			t.Run(fmt.Sprint(place, " at ", zoom), func(t *testing.T) {
+				t.Cleanup(kept.Set(kept.Check, func(what string) {
+					t.Error("a kept frame is not a whole one: " + what[:min(len(what), 200)])
+				}))
+				doc := usualDocument(ScrollingViewport(), sheetText(`
+					body { margin: 0; }
+					.scroller { overflow: hidden; width: 100px; height: 60px; }
+					.held { height: 90px; margin-left: `+place+`; background: teal; transition: transform 0.1s linear; }
+					.on .held { transform: scale(1.5); }
+				`))
+				scroller := Div(Class("scroller"), Div(Class("held"), Text("word")))
+				doc.Body().Append(scroller)
+				doc.SetZoom(zoom)
+				win := platform.NewWindow(platform.Size(300, 260))
+				win.Add(doc)
+				w := ember.New().AddEntities(win)
+				w.RunFrames(3)
+
+				scroller.AddClass("on")
+				w.RunFrames(12)
+				scroller.RemoveClass("on")
+				w.RunFrames(12)
+			})
+		}
 	}
 }

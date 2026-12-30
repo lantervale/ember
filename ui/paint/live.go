@@ -812,10 +812,19 @@ func (p *painter) fromItsPixel(part livePart, move geom.Vec2) (livePart, geom.Ve
 	}
 
 	moved := At(part.e.b, p.scale).Sub(part.e.at)
-	rest := geom.V2(moved.X-snapped(moved.X, p.scale), moved.Y-snapped(moved.Y, p.scale))
+	rest := moved.Sub(geom.V2(p.wholeOf(moved.X), p.wholeOf(moved.Y)))
 	part.e.at = part.e.at.Add(rest)
 
 	return part, move.Sub(part.xf.BasisXform(rest))
+}
+
+// wholeOf is the whole pixels in v, how far a box moved. A half of one is none: a box is put on a
+// pixel by as much, and the clips round it, which the shift moves too, stay where they are.
+func (p *painter) wholeOf(v float32) float32 {
+	pixels := math.Abs(float64(v * p.scale))
+	whole := math.Ceil(pixels - 0.5 - pixelNoise)
+
+	return float32(math.Copysign(max(whole, 0), float64(v))) / p.scale
 }
 
 // pastAhead reports whether a chunk that moved by so much since it was drawn may show what it has
