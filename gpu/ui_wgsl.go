@@ -196,7 +196,9 @@ struct Draw {
 	// premultiplied colour (a pass's target, a glow, an Encoded texture),
 	// decoded after filtering.
 	targets: u32,
-	_pad: u32,
+	// maskInRed is 1 when the batch's mask is a coverage, one channel, and 0
+	// when it is the alpha of a picture.
+	maskInRed: u32,
 	// offset moves every vertex, in points: where a recording drawn from
 	// the buffers kept of it is placed (decision 0286).
 	offset: vec2f,
@@ -348,12 +350,18 @@ fn roundedClip(pos: vec2f) -> f32 {
 	return cover(roundRect(q, h, r) * k);
 }
 
+// masking is what the batch's mask is at uv.
+fn masking(uv: vec2f) -> f32 {
+	let t = textureSampleLevel(mask, maskSampler, uv, 0.0);
+	return select(t.a, t.r, u.maskInRed == 1u);
+}
+
 // cut is how much of the pixel at pos the batch's mask leaves: none
 // outside it, or all when it is inverted.
 fn cut(pos: vec2f) -> f32 {
 	let p = vec3f(pos / u.scale, 1.0);
 	let uv = vec2f(dot(u.cutU.xyz, p), dot(u.cutV.xyz, p));
-	var a = textureSampleLevel(mask, maskSampler, uv, 0.0).a;
+	var a = masking(uv);
 	if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) {
 		a = 0.0;
 	}
@@ -535,7 +543,7 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 		c *= t;
 		c.a *= edge;
 		if (u.masked > 0.5) {
-			c.a *= textureSampleLevel(mask, maskSampler, uv, 0.0).a;
+			c.a *= masking(uv);
 		}
 	} else if (kind == 7u) {
 		let d = roundRect(in.uv, hs, in.shape.w);

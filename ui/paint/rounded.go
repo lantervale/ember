@@ -456,13 +456,12 @@ func floorPixel(v float32) float32 { return float32(math.Floor(float64(v) + pixe
 func ceilPixel(v float32) float32 { return float32(math.Ceil(float64(v) - pixelNoise)) }
 
 // partsMask is the mask of what every one of parts covers over r, w×h.
-func partsMask(parts []maskPart, r geom.Rect, w, h int) *image.RGBA {
+func partsMask(parts []maskPart, r geom.Rect, w, h int) *image.Alpha {
 	out := parts[0].path.Mask(r, w, h, parts[0].evenOdd)
 	for _, m := range parts[1:] {
 		more := m.path.Mask(r, w, h, m.evenOdd)
-		for i := 3; i < len(out.Pix); i += 4 {
-			v := uint8((uint16(out.Pix[i])*uint16(more.Pix[i]) + 127) / 255) //nolint:gosec // at most 255
-			out.Pix[i-3], out.Pix[i-2], out.Pix[i-1], out.Pix[i] = v, v, v, v
+		for i, covered := range more.Pix {
+			out.Pix[i] = uint8((uint16(out.Pix[i])*uint16(covered) + 127) / 255) //nolint:gosec // at most 255
 		}
 	}
 	return out
