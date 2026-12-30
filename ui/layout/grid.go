@@ -829,18 +829,19 @@ func (t *tree) sizedGridItem(n *node, s, inner, cb, adj size, heightMeasured boo
 func isFlexibleTrack(tr gridTrack) bool { return tr.isFlexible() }
 
 // shareAnew reports whether flexible rows, sized for their content, share out the height of their grid once it
-// is known: where their fr come to less than one, and leave some of it to none, or where its limits hold the
-// grid lower or higher than they are.
+// is known: where their fr come to less than one, or to nothing, and leave some of it to the auto rows or to
+// none, or where its limits hold the grid lower or higher than they are.
 func shareAnew(rows []gridTrack, height float32) bool {
 	const near = 0.01
-	fr := float32(0)
+	fr, flexible := float32(0), false
 	for i := range rows {
 		if rows[i].isFlexible() {
 			fr += rows[i].flexFactor()
+			flexible = true
 		}
 	}
 
-	return fr > 0 && (fr < 1 || abs(sumBaseSizes(rows)-height) > near)
+	return flexible && (fr < 1 || abs(sumBaseSizes(rows)-height) > near)
 }
 
 // gridInRoom lays out n, a grid with flexible columns and no width of its own, in the room it is

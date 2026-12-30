@@ -142,7 +142,7 @@ func TestRowsShareOutTheHeightOfTheirGridAsInChrome(t *testing.T) {
 	`))
 	rows := []string{
 		"0.3fr", "0.3fr 0.5fr", "0.3fr min-content", "0.3fr auto", "0.3fr 50px", "1fr", "1fr auto", "2fr 1fr",
-		"1fr min-content", "minmax(0, 1fr) 40px",
+		"1fr min-content", "minmax(0, 1fr) 40px", "0fr", "0fr auto", "minmax(0, 0fr) auto",
 	}
 	heights := []string{
 		"", "min-height: 120px", "min-height: 70px", "max-height: 60px", "height: 120px", "max-height: 60px; padding: 5px",
