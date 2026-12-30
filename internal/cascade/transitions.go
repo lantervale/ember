@@ -654,17 +654,13 @@ func (t *Transitions) Changes() uint64 { return t.changes }
 // still runs.
 func (t *Transitions) Step(dt float32) bool {
 	t.touch()
+	t.moveClocks(dt)
 	running := false
 	for n, a := range t.anims {
 		if !t.live(n) {
 			t.cancel(n, a.list)
 			delete(t.anims, n)
 			continue
-		}
-		for _, an := range a.list {
-			if !an.Paused && !an.atEnd {
-				an.elapsed += dt
-			}
 		}
 		t.update(n, a)
 		running = running || slices.ContainsFunc(a.list, (*animation).running)
@@ -676,7 +672,6 @@ func (t *Transitions) Step(dt float32) bool {
 			continue
 		}
 		for i, r := range a.runs {
-			r.elapsed += dt
 			t.advanced(n, longhands[i].name, r)
 			switch {
 			case longhands[i].prop.anim.kind != painted:
@@ -688,8 +683,7 @@ func (t *Transitions) Step(dt float32) bool {
 				}
 			}
 		}
-		for _, r := range a.customs {
-			r.elapsed += dt
+		if len(a.customs) > 0 {
 			restyle(n)
 		}
 	}
@@ -698,6 +692,26 @@ func (t *Transitions) Step(dt float32) bool {
 		running = running || len(a.runs) > 0 || len(a.customs) > 0
 	}
 	return running
+}
+
+// moveClocks moves all animations and transitions on by dt seconds before any element is worked
+// out: one may read the colour that another shows (colourShown), and they come in no order.
+func (t *Transitions) moveClocks(dt float32) {
+	for _, a := range t.anims {
+		for _, an := range a.list {
+			if !an.Paused && !an.atEnd {
+				an.elapsed += dt
+			}
+		}
+	}
+	for _, a := range t.nodes {
+		for _, r := range a.runs {
+			r.elapsed += dt
+		}
+		for _, r := range a.customs {
+			r.elapsed += dt
+		}
+	}
 }
 
 // Running reports whether n shows a transition.
