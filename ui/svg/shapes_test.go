@@ -1,6 +1,7 @@
 package svg_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,7 @@ import (
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/export"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -148,4 +150,17 @@ func TestAScriptMovesAShapeItself(t *testing.T) {
 	moving.Seek(0.5, true)
 	d.Layout(geom.V2(200, 200))
 	assert.Contains(t, drawnFrom(t, picture), "opacity: 0.802")
+}
+
+// TestAPageIsExportedWithTheShapesOfItsTree has a browser apply the rules itself: what ember's rules
+// came to is of ember's picture alone.
+func TestAPageIsExportedWithTheShapesOfItsTree(t *testing.T) {
+	d, picture, _, _ := chart(".bar { fill: red }")
+	d.Layout(geom.V2(200, 200))
+	require.Contains(t, drawnFrom(t, picture), "fill: rgba(255,0,0,1)")
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, d))
+
+	assert.Contains(t, page.String(), `<rect class="bar" fill="green" width="8" height="8"></rect>`)
 }

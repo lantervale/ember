@@ -81,7 +81,10 @@ func (r *restyler) forget(n *dom.Node, data *dom.Pipeline) {
 	data.SetBarsShown(nil)
 	data.SetBarsOwn(nil)
 	data.SetBarsStale(computed.BarStale{})
-	dom.SetShape(n, 0, "")
+	r.sayOf(n, 0, "")
+	if dom.TagOf(n) == dom.Svg {
+		forgetCopies(n)
+	}
 	r.env.forget(n)
 	if r.hid != nil {
 		r.hid(n)

@@ -843,7 +843,7 @@ The anchor of a name is the last element of that name laid out before the box: u
 An element with the `popover` attribute is hidden until shown: `doc.ShowPopover(n, source)`, `doc.HidePopover(n)`, `doc.TogglePopover(n, source)`, or a click on a button whose `popovertarget` is its id (`popovertargetaction`: `toggle`, `show` or `hide`).
 
 - Shown, it matches `:popover-open`, joins the top layer over the page and modal dialogs shown before it, and is `position: fixed`, centred, with Chrome's border, padding and colours.
-- `popover` or `popover="auto"` is light-dismissed: a press outside it (and outside the button that showed it) or Escape hides it, and showing another auto popover hides those it isn't nested in (shown from inside them); `hint` hides the other hints only, and `manual` stays until hidden.
+- `popover` or `popover="auto"` is light-dismissed: a press outside it (and outside the button that showed it) or Escape hides it (in a page for browsers, `ui.BrowserSheets()` with `ui.ScrollingViewport()`, as the press comes up, where it went down outside too, and not by a button that names it), and showing another auto popover hides those it isn't nested in (shown from inside them); `hint` hides the other hints only, and `manual` stays until hidden.
 - Each show and hide is a `Toggled`.
 - The element that showed a popover is its implicit anchor: `position-area` (or `position-anchor: auto` with `anchor()`) places a menu under its button.
 
