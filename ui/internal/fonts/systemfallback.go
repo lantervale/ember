@@ -273,7 +273,6 @@ func (s *Set) listOf(names []string) *familyList {
 // familiesBehind are the machine's families that listed names behind the first that the set or the machine
 // has.
 func (s *Set) familiesBehind(listed []string) []string {
-
 	var names []string
 	first := true
 	for _, entry := range listed {
