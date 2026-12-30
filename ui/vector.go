@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/redrawn"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/fx"
@@ -279,7 +280,10 @@ func (v *vector) land(at drawnAt, img *image.RGBA, err error) *raster {
 	if !v.room(at) {
 		return nil
 	}
-	r := &raster{drawnAt: at, tex: twod.NewTexture(img, twod.Encoded()), used: v.d.painted}
+	pic := v.pic
+	again := func() (*image.RGBA, error) { return pic.Rasterise(at.w, at.h, float64(at.scale)) }
+	tex := twod.NewTexture(redrawn.New(img, again), twod.Encoded())
+	r := &raster{drawnAt: at, tex: tex, used: v.d.painted}
 	v.rasters = append(v.rasters, r)
 	return r
 }

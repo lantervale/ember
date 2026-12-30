@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/errlog"
+	"github.com/lantervale/ember/internal/redrawn"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
@@ -401,11 +402,12 @@ func (r *webgpu2D) image(t *render.Texture) *wgpu.Texture {
 		r.forgetGroups()
 		c.gpu.Release()
 	}
-	rgba, isRGBA := t.Image.(*image.RGBA)
+	img := redrawn.Of(t.Image)
+	rgba, isRGBA := img.(*image.RGBA)
 	if !isRGBA || rgba.Rect.Min != (image.Point{}) {
-		b := t.Image.Bounds()
+		b := img.Bounds()
 		rgba = image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-		imagedraw.Draw(rgba, rgba.Bounds(), t.Image, b.Min, imagedraw.Src)
+		imagedraw.Draw(rgba, rgba.Bounds(), img, b.Min, imagedraw.Src)
 	}
 	if rgba = uploadable(rgba); rgba == nil {
 		return r.blank
@@ -422,6 +424,9 @@ func (r *webgpu2D) image(t *render.Texture) *wgpu.Texture {
 	r.dev.WriteTexture(g, rgba.Pix, rgba.Stride)
 	r.images.set(t, gpuTexture{gpu: g, version: t.Version()})
 	t.Uploaded()
+	if shapes, again := t.Image.(*redrawn.Image); again {
+		shapes.LetGo()
+	}
 	return g
 }
 

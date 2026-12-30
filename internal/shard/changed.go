@@ -24,6 +24,7 @@ var looks = []string{
 	"internal/draw",
 	"internal/fontfile",
 	"internal/properties",
+	"internal/redrawn",
 	"internal/selectors",
 	"internal/shape",
 	"internal/values",

@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/draw"
 
+	"github.com/lantervale/ember/internal/redrawn"
 	"github.com/lantervale/ember/twod"
 )
 
@@ -33,7 +34,7 @@ func silhouette(tex *twod.Texture) *twod.Texture {
 		return s.tex
 	}
 	out := image.NewNRGBA(tex.Image.Bounds())
-	draw.Draw(out, out.Bounds(), tex.Image, tex.Image.Bounds().Min, draw.Src)
+	draw.Draw(out, out.Bounds(), redrawn.Of(tex.Image), tex.Image.Bounds().Min, draw.Src)
 	for i := 0; i < len(out.Pix); i += 4 {
 		out.Pix[i], out.Pix[i+1], out.Pix[i+2] = 0xff, 0xff, 0xff
 	}
