@@ -17,7 +17,7 @@ import (
 // clips and through its transforms. Hidden boxes and text runs never are,
 // but transparent ones are, as in CSS.
 // Controls, if given, finds modal dialogs, whose backdrop takes the page's
-// pointer.
+// pointer. Where in the box p falls is left in t (box.Tree.Within).
 func HitTest(t *box.Tree, p geom.Vec2, opts ...Option) *box.Box {
 	mode := cull.Now()
 	hit, _ := hitTest(t, p, opts, mode == cull.Off)
@@ -38,6 +38,7 @@ func hitTest(t *box.Tree, p geom.Vec2, opts []Option, whole bool) (*box.Box, int
 	}
 	defer pt.free(&scanners)
 	hit := pt.found
+	t.Within = pt.foundAt
 	for _, pp := range pt.popups {
 		if pt.place(pp).rect.Contains(p) {
 			hit = pp.b
@@ -53,6 +54,7 @@ func hitTest(t *box.Tree, p geom.Vec2, opts []Option, whole bool) (*box.Box, int
 func (p *painter) probed(b *box.Box, r geom.Rect) {
 	if st := shown(b); !p.pointless && (st == nil || !st.PointerNone && !holdsCells(st)) && p.probe.holds(p.point, r) {
 		p.found = b
+		p.foundAt = p.probe.xf.Inverse().Xform(p.point).Sub(geom.V2(r.X, r.Y))
 		if p.every {
 			p.all = append(p.all, b)
 		}

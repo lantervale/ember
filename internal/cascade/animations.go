@@ -649,26 +649,8 @@ type probing struct {
 
 // probeWith is probeFrame, worked out by p.
 func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probing) *computed.Computed {
-	off, env := p.off, p.env
-	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
-	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, env, env
-	r := restyler{
-		sheets:   t.all,
-		hintings: t.hintings,
-		m:        &t.km,
-		pm:       &t.kpm,
-		computed: &t.probed,
-		overlay:  t.overlay,
-		viewport: t.viewport,
-		browser:  t.browser,
-		env:      env,
-		keyframe: decls,
-		inlines:  &t.inlines,
-		vars:     p.vars,
-		customs:  p.customs,
-		over:     p.over,
-		tint:     p.tint,
-	}
+	r := t.apart(p)
+	r.keyframe = decls
 	styleOf := func(above *dom.Node) *computed.Computed {
 		if p.shown {
 			return dom.Data(above).Shown
@@ -687,6 +669,30 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 		return r.compute(n, nil, 0)
 	}
 	return r.compute(n, styleOf(dom.ParentOf(n)), t.rem())
+}
+
+// apart is a restyler for styles worked out by p beside those of the page.
+func (t *Transitions) apart(p probing) *restyler {
+	off, env := p.off, p.env
+	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
+	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, env, env
+
+	return &restyler{
+		sheets:   t.all,
+		hintings: t.hintings,
+		m:        &t.km,
+		pm:       &t.kpm,
+		computed: &t.probed,
+		overlay:  t.overlay,
+		viewport: t.viewport,
+		browser:  t.browser,
+		env:      env,
+		inlines:  &t.inlines,
+		vars:     p.vars,
+		customs:  p.customs,
+		over:     p.over,
+		tint:     p.tint,
+	}
 }
 
 func (t *Transitions) rem() float32 { return dom.Data(t.root).Style.Font.Size }

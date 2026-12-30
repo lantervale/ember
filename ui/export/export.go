@@ -189,7 +189,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		return
 	}
 	if dom.TagOf(n) == dom.Svg {
-		b.WriteString(dom.MarkupOf(n) + "</svg>")
+		b.WriteString(dom.SourceOf(n) + "</svg>")
 		return
 	}
 	if ph, ok := n.Attr("placeholder"); ok && tag == dom.Select && !dom.ListBox(n) && d.Selected(n) < 0 {

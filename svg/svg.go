@@ -23,6 +23,7 @@ import (
 	"image/color"
 	"io/fs"
 	"sort"
+	"sync/atomic"
 )
 
 // The limits a picture is read and drawn within. A file past one of them
@@ -132,6 +133,10 @@ type Picture struct {
 	// pixels it was built for, zero for the size it has of its own.
 	doc      *document
 	viewport Box
+	// pointed is set for one built for a pointer, and pointing is what a pointer finds in p at the
+	// size it was last asked at.
+	pointed  *pointed
+	pointing atomic.Pointer[pointed]
 }
 
 // Option sets how a picture is read.
