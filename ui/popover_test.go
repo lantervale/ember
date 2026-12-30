@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"fmt"
 	"testing"
 	"testing/fstest"
 
@@ -53,6 +54,44 @@ func TestPopovertargetactionShowsOrHides(t *testing.T) {
 	assert.True(t, l.doc.PopoverOpen(p), "show twice leaves it shown")
 	l.clickAt(hide)
 	assert.False(t, l.doc.PopoverOpen(p))
+}
+
+// TestAButtonThatSendsItsFormShowsNoPopover is as in Chrome 158, by the pointer and by the keyboard.
+func TestAButtonThatSendsItsFormShowsNoPopover(t *testing.T) {
+	type element = func(...ui.Arg) *ui.Node
+	for name, c := range map[string]struct {
+		holder, button element
+		kind           string
+		shows, sends   bool
+	}{
+		"a button of a form":           {holder: html.Form, button: html.Button, sends: true},
+		"one that says submit":         {holder: html.Form, button: html.Button, kind: "submit", sends: true},
+		"an input that sends":          {holder: html.Form, button: html.Input, kind: "submit", sends: true},
+		"one of a form that only acts": {holder: html.Form, button: html.Button, kind: "button", shows: true},
+		"one that says submit, alone":  {holder: html.Div, button: html.Button, kind: "submit", shows: true},
+	} {
+		for _, byEnter := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, by Enter %v", name, byEnter), func(t *testing.T) {
+				args := []ui.Arg{ui.Class("b"), ui.Attr("popovertarget", "p")}
+				if c.kind != "" {
+					args = append(args, ui.Type(c.kind))
+				}
+				button := c.button(args...)
+				p := html.Div(ui.ID("p"), ui.Attr("popover", ""), ui.Text("p"))
+				l := popoverDoc(t, c.holder(button), p)
+
+				if byEnter {
+					l.doc.Focus(button)
+					l.key(input.KeyEnter)
+				} else {
+					l.clickAt(button)
+				}
+
+				assert.Equal(t, c.shows, l.doc.PopoverOpen(p), "the popover shows")
+				assert.Equal(t, c.sends, len(l.submits) == 1, "the form is sent")
+			})
+		}
+	}
 }
 
 func TestAutoPopoversLightDismissAndEscape(t *testing.T) {
