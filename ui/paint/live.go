@@ -1024,8 +1024,12 @@ func (l *LiveSet) Rebuild(boxes []*box.Box) bool {
 			return false
 		}
 		k := &l.nodes[owner]
-		if k.outside != standingOf(k.part.e.b) {
+		stands := standingOf(k.part.e.b)
+		if k.outside != stands {
 			return false
+		}
+		if stands.blends || stands.backdrops {
+			return false // it holds a reader, which may have come into view (readers)
 		}
 		k.rebuild = true
 	}

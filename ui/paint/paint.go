@@ -481,10 +481,13 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 	}
 	p.start(t.Root)
 	on, grouped := p.s.(Pictures)
-	if grouped = grouped && t.Grouped; grouped {
-		// the page is one picture, never one to place: said in each paint, or the next
-		// would draw a screen ahead for nothing
+	seen := p.readers(t)
+	if seen != outOfSight {
+		// never a drawing to place: a picture, or one that a scroll brings a reader into. It is said in
+		// each paint, or the next would draw a screen ahead for nothing
 		p.drewFixed()
+	}
+	if grouped = grouped && seen == inSight; grouped {
 		on.BeginPicture()
 		p.pictures++
 		p.paged = true
