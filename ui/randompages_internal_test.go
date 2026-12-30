@@ -11,7 +11,9 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/internal/cull"
 	"github.com/lantervale/ember/ui/internal/kept"
@@ -242,7 +244,39 @@ func (p *randomPage) play(report func(what string)) {
 			hoverOver(win, nodes[at])
 		}
 		w.RunFrames(3)
+		if n := readerUnread(page, nodes); n >= 0 && len(draw.PassesFor(w, win)) == 0 {
+			say(fmt.Sprint("element ", n, " reads the page and is in view, and the page is no picture for it"))
+		}
 	}
+}
+
+// readerUnread is the first of nodes that reads what is under it and stands in view of page, by where its box
+// is on the screen, -1 for none. A whole paint asks where they are as a kept one does, and would be wrong alike.
+func readerUnread(page *Document, nodes []*Node) int {
+	view := geom.Rect{W: 300, H: 240}
+	for i, n := range nodes {
+		st := dom.Data(n).Shown
+		if st == nil || page.boxOf(n) == nil || !st.Visible {
+			continue
+		}
+		if st.BlendMode == computed.BlendNormal && len(st.BackdropFilters) == 0 || !st.ClipPath.None() {
+			continue
+		}
+		seen := draw.Intersect(dom.BorderBoxOf(n), view)
+		for up := dom.ParentOf(n); up != nil && up != page.Body(); up = dom.ParentOf(up) {
+			if b := page.boxOf(up); b != nil && b.Group {
+				seen = geom.Rect{} // it reads its group, not the page
+			}
+			if o := dom.Data(up).Shown.Overflow; o.Width != computed.Visible || o.Height != computed.Visible {
+				seen = draw.Intersect(seen, dom.BorderBoxOf(up))
+			}
+		}
+		if seen.W > 1 && seen.H > 1 {
+			return i
+		}
+	}
+
+	return -1
 }
 
 // shrunk is p less all that it is wrong without.

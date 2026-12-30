@@ -1029,7 +1029,7 @@ func (l *LiveSet) Rebuild(boxes []*box.Box) bool {
 			return false
 		}
 		if stands.blends || stands.backdrops {
-			return false // it holds a reader, which may have come into view (readers)
+			return false // it holds a reader, which the change may bring into view (readers)
 		}
 		k.rebuild = true
 	}
