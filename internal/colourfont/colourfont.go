@@ -46,8 +46,8 @@ type Font struct {
 	numGlyphs              int
 	// apples is whether it is Apple Color Emoji, whose pictures macOS sets lower than it says.
 	apples bool
-	mu                         sync.Mutex
-	buf                    sfnt.Buffer
+	mu     sync.Mutex
+	buf    sfnt.Buffer
 }
 
 // palette is a CPAL palette and the backgrounds it is for.
