@@ -32,6 +32,7 @@ func TestAColourLaidOnOneOfItsOpacityKeepsIt(t *testing.T) {
 		"nothing of what is under": {of(0.4, 0.5), of(0.2, 0.5), of(0.6, 0.5), composite{replace, replace}, 0.4, 0.5},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			got := layeredColor(c.under, c.from, c.to, 0.5, c.how)
 
 			assert.InDelta(t, c.red, wholeSRGB(got)[0], 1e-3)

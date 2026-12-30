@@ -783,8 +783,8 @@ func (t *Transitions) customOverride(name string, from, to customEnd, e float32)
 	if !from.set || !to.set {
 		return given, false
 	}
-	moves := false
-	given.value, moves = t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	value, moves := t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	given.value = value
 
 	return given, moves
 }
