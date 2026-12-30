@@ -1,8 +1,10 @@
 package paint //nolint:testpackage // white-box: builds box trees by hand and reads the painter's own state
 
 import (
+	"math"
 	"testing"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -53,15 +55,43 @@ func TestTextIsNeverSnapped(t *testing.T) {
 	assert.InDelta(t, 10.3+1.3, ts[0].At.X, 1e-4)
 }
 
-func TestATransformedBoxIsNotSnapped(t *testing.T) {
-	b := fractional()
-	b.Style.Transform = []computed.TransformOp{{Kind: computed.Rotate, A: [6]float32{0.3}}}
-	r := newRecorder()
-	Paint(r, tree(el(0, 0, 400, 300, nil, b)), Scale(2))
-	for _, o := range r.of("rect") {
-		if o.Color == red {
-			assert.Equal(t, float32(10.3), o.Rect.X)
-		}
+// TestABoxStandsOnAPixelBeforeItIsReshaped has Chrome's way: the corner of a box that is turned or
+// made larger is put on a whole pixel first, and what it holds stands from there. One that is only
+// moved, or turned all the way round, keeps its part of a pixel.
+func TestABoxStandsOnAPixelBeforeItIsReshaped(t *testing.T) {
+	const own, pixel = 10.3, 10.5
+
+	for name, c := range map[string]struct {
+		op   computed.TransformOp
+		want float32
+	}{
+		"turned":         {computed.TransformOp{Kind: computed.Rotate, A: [6]float32{0.3}}, pixel},
+		"larger":         {computed.TransformOp{Kind: computed.ScaleOp, A: [6]float32{1.5, 1.5}}, pixel},
+		"larger one way": {computed.TransformOp{Kind: computed.ScaleOp, A: [6]float32{1, 1.5}}, pixel},
+		"moved":          {computed.TransformOp{Kind: computed.Translate, X: computed.Px(0.4)}, own},
+		"turned round":   {computed.TransformOp{Kind: computed.Rotate, A: [6]float32{2 * math.Pi}}, own},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := fractional()
+			b.Style.Transform = []computed.TransformOp{c.op}
+			held := el(1.3, 1.1, 5, 5, func(s *computed.Computed) { s.Background = green })
+			b.Append(held)
+			root := tree(el(0, 0, 400, 300, nil, b))
+			r := newRecorder()
+
+			Paint(r, root, Scale(2))
+
+			drawn := map[color.Color]geom.Rect{}
+			for _, o := range r.of("rect") {
+				drawn[o.Color] = o.Rect
+			}
+			assert.InDelta(t, c.want, At(b, 2).X, 1e-4)
+			assert.InDelta(t, c.want+1.3, At(held, 2).X, 1e-4)
+			if c.want == pixel {
+				assert.InDelta(t, pixel, drawn[red].X, 1e-4)
+				assert.InDelta(t, pixel+1.3, drawn[green].X, 1e-4)
+			}
+		})
 	}
 }
 

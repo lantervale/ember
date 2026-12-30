@@ -1,0 +1,66 @@
+body {
+  margin: 0;
+  background: white;
+  color: #222;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.box {
+  position: absolute;
+  width: 90px;
+  transform-origin: 0 0;
+}
+
+.bar {
+  height: 6px;
+  background: #06a;
+}
+
+.nested .box {
+  position: relative;
+  top: 0.3px;
+  transform: scale(0.9);
+}
+
+.low {
+  top: 4.1px;
+}
+
+.mid {
+  top: 74.3px;
+}
+
+.high {
+  top: 144.7px;
+}
+
+.larger {
+  left: 8.4px;
+  transform: scale(1.5);
+}
+
+.smaller {
+  left: 158.4px;
+  transform: scale(0.8);
+}
+
+.turned {
+  left: 308.4px;
+  transform: rotate(5deg);
+}
+
+.moved {
+  left: 458.4px;
+  transform: translateY(0.4px);
+}
+
+.scaled {
+  left: 608.4px;
+  scale: 1.25;
+}
+
+.nested {
+  left: 758.4px;
+  transform: scale(1.2);
+}

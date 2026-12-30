@@ -736,13 +736,14 @@ func PlacedIn(clip geom.Rect) Option {
 
 // At is where paint draws b's border box's top-left, in the root's
 // space: its position under its ancestors, each scrolled as ScrollOf
-// says at scale pixels a point and snapped as stickySnap says, b too.
+// says at scale pixels a point and drawn where drawnAt says, b too.
 func At(b *box.Box, scale float32) geom.Vec2 {
-	at := b.Pos.Add(stickySnap(b, scale))
-	for a := b.Parent; a != nil; a = a.Parent {
-		at = at.Add(a.Pos).Sub(ScrollOf(a, scale)).Add(stickySnap(a, scale))
+	at := b.Pos
+	if up := b.Parent; up != nil {
+		at = At(up, scale).Sub(ScrollOf(up, scale)).Add(at)
 	}
-	return at
+
+	return drawnAt(b, at, scale)
 }
 
 // fillChunk draws chunk k again where its box is now: in a placed frame,
