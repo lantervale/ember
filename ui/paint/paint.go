@@ -1044,7 +1044,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = byOrder(run)
 	}
 	for _, c := range run {
-		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
+		at := drawnAt(c, origin.Add(c.Pos), p.scale)
 		if see.misses(c, at) {
 			continue
 		}
@@ -1686,7 +1686,7 @@ func backdropOf(e entry, scale float32) (entry, bool) {
 	origin := e.at.Sub(e.b.Scroll)
 	for _, c := range e.b.Children {
 		if isBackdrop(c) {
-			return entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, scale))}, true
+			return entry{b: c, at: drawnAt(c, origin.Add(c.Pos), scale)}, true
 		}
 	}
 	return entry{}, false
@@ -1702,13 +1702,40 @@ func (p *painter) gatherTop(e entry) {
 
 	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
-		ce := entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, p.scale))}
+		ce := entry{b: c, at: drawnAt(c, origin.Add(c.Pos), p.scale)}
 		if !isBackdrop(c) && p.topLayer(c) {
 			p.top = append(p.top, ce)
 		}
 		p.gatherTop(ce)
 	}
 }
+
+// drawnAt is where the corner of b is drawn, which layout has at at: moved as stickySnap says, and
+// on a whole pixel, at scale pixels a point, where b is made larger or smaller, turned or skewed, as
+// Chrome puts a box there before it transforms it. One that is only moved keeps its part of a pixel.
+func drawnAt(b *box.Box, at geom.Vec2, scale float32) geom.Vec2 {
+	at = at.Add(stickySnap(b, scale))
+	if scale <= 0 || !reshaped(b) {
+		return at
+	}
+
+	return geom.V2(snapped(at.X, scale), snapped(at.Y, scale))
+}
+
+// reshaped reports whether b's transform does more than move it.
+func reshaped(b *box.Box) bool {
+	st := shown(b)
+	if !b.Transformable() || !st.Transformed() {
+		return false
+	}
+	t := st.TransformAt(geom.Vec2{}, b.Size)
+	differ := func(a, b float32) bool { return abs(a-b) > turnNoise }
+
+	return differ(t.X.X, 1) || differ(t.X.Y, 0) || differ(t.Y.X, 0) || differ(t.Y.Y, 1)
+}
+
+// turnNoise is how far a whole turn may come out from none, computed in floats.
+const turnNoise = 1e-6
 
 // stickySnap is how far b, moved by the viewport's scroll as a sticky or a
 // fixed box, is drawn from where layout put it: the viewport's scroll is
