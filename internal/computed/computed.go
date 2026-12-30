@@ -26,7 +26,7 @@ type Computed struct {
 	// unset, currentcolor or no declaration), so a parent's colour
 	// transition carries on to it.
 	ColorInherited bool
-	// SetsCustoms is set when a declaration of the element's own sets a custom property, be it
+	// SetsCustoms is set when the element's rules or its animations set a custom property, be it
 	// to the value its parent has: Customs may then be the very ones its parent has.
 	SetsCustoms bool
 	// PaintInherited are the longhands that only paint and that come from the parent by

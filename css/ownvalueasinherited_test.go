@@ -48,16 +48,67 @@ func TestAValueOfItsOwnStaysWhenTheParentNoLongerHasIt(t *testing.T) {
 	assert.Equal(t, "#ffc0cb", colour())
 }
 
+// TestAValueOfAnAnimationStaysWhenTheParentNoLongerHasIt has an animation give a registered property
+// what the element inherits anyway, and the parent stop setting it.
+func TestAValueOfAnAnimationStaysWhenTheParentNoLongerHasIt(t *testing.T) {
+	for _, timing := range []string{"10s linear -5s paused both", "1s linear -5s both", "10s linear 5s both"} {
+		t.Run(timing, func(t *testing.T) {
+			text := html.P(ui.Text("text"))
+			inner := html.Section(text)
+			outer := html.Div(ui.Class("a"), inner)
+			d := usual.Document(css.CSS(`
+				@property --ink {
+					syntax: "<color>";
+					inherits: true;
+					initial-value: pink;
+				}
+
+				@keyframes red {
+					from, to {
+						--ink: red;
+					}
+				}
+
+				.a {
+					--ink: red;
+				}
+
+				.moving {
+					animation: red ` + timing + `;
+				}
+
+				p {
+					color: var(--ink);
+				}
+			`))
+			d.Body().Append(outer)
+			d.Layout(geom.V2(200, 200))
+
+			inner.AddClass("moving")
+			d.Layout(geom.V2(200, 200))
+			outer.RemoveClass("a")
+			d.Layout(geom.V2(200, 200))
+
+			colour, _ := css.ComputedValue(d, text, "color")
+			assert.Equal(t, "#ff0000", colour)
+		})
+	}
+}
+
 // TestCustomPropertiesAfterChangesAreThoseOfAFreshPage changes the themes of nested elements at
 // random, each time held to a page built as it stands then.
 func TestCustomPropertiesAfterChangesAreThoseOfAFreshPage(t *testing.T) {
 	const pages, steps, deep = 60, 25, 5
 	sheet := css.CSS(`
+		@property --edge { syntax: "<length>"; inherits: true; initial-value: 1px; }
+		@keyframes seven { from, to { --edge: 7px; --size: 7px; } }
 		.a { --ink: red; }
 		.b { --ink: blue; --size: 7px; }
 		.c { --size: var(--other, 9px); }
 		.d { --other: 7px; --ink: red; }
-		p { color: var(--ink, pink); width: var(--size, 3px); }
+		.e { --edge: 7px; }
+		.f { animation: seven 9s -4s paused; }
+		p { color: var(--ink, pink); width: var(--size, 3px); height: var(--edge); }
 	`)
 	page := func(classes []map[string]bool) (*ui.Document, []*ui.Node, []*ui.Node) {
 		d := usual.Document(sheet)
@@ -81,7 +132,8 @@ func TestCustomPropertiesAfterChangesAreThoseOfAFreshPage(t *testing.T) {
 		for _, text := range texts {
 			colour, _ := css.ComputedValue(d, text, "color")
 			width, _ := css.ComputedValue(d, text, "width")
-			out += colour + " " + width + "; "
+			height, _ := css.ComputedValue(d, text, "height")
+			out += colour + " " + width + " " + height + "; "
 		}
 
 		return out
@@ -95,7 +147,7 @@ func TestCustomPropertiesAfterChangesAreThoseOfAFreshPage(t *testing.T) {
 		}
 		d, boxes, texts := page(classes)
 		for step := range steps {
-			at, class := random.IntN(deep), string(rune('a'+random.IntN(4)))
+			at, class := random.IntN(deep), string(rune('a'+random.IntN(6)))
 			if classes[at][class] {
 				delete(classes[at], class)
 				boxes[at].RemoveClass(class)
