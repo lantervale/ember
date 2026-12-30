@@ -1,6 +1,6 @@
 // How lines and paths are drawn in svg elements, by the rules of the page: how a line ends and meets
 // another, its dashes, what of a path is in it, and what is painted first; said of the svg, of a shape,
-// over an attribute, and of what a use shows.
+// over an attribute, and of what a use shows. The last row has the dashes measured by a pathLength.
 package main
 
 import (
@@ -48,6 +48,16 @@ func lent() *ui.Node {
 	return picture
 }
 
+// measured is a drawing of one shape whose dashes are of a hundred.
+func measured(class, name string, attributes ...string) *ui.Node {
+	line := shape(name, attributes...)
+	line.SetAttr("pathLength", "100")
+	picture := shape("svg", "class", "drawing measured "+class, "viewBox", "0 0 48 48")
+	picture.Append(line)
+
+	return picture
+}
+
 func sheet() *ui.Node {
 	mark := shape("symbol", "id", "mark", "viewBox", "0 0 48 48")
 	mark.Append(shape("path", "class", "marked", "d", "M8 8H40V40H8Z", "fill", "none"))
@@ -67,6 +77,14 @@ func main() {
 		html.Div(ui.Class("row"),
 			drawing("parts"), drawing("hollow"), drawing("under"), drawing("ruled"), drawing("solid"), lent(),
 		),
+		html.Div(ui.Class("row"),
+			measured("", "circle", "cx", "24", "cy", "24", "r", "18", "stroke-dasharray", "25 75"),
+			measured("progress", "circle", "cx", "24", "cy", "24", "r", "18"),
+			measured("progress round", "path", "d", "M6 40A19 19 0 1 1 42 40"),
+			measured("progress", "rect", "x", "8", "y", "8", "width", "32", "height", "30"),
+			measured("tenths", "path", "d", "M6 12H42M6 34H24"),
+			measured("tenths", "ellipse", "cx", "24", "cy", "24", "rx", "20", "ry", "12"),
+		),
 	)
-	pages.Run(d, 500, 160)
+	pages.Run(d, 500, 240)
 }

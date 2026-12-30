@@ -539,8 +539,8 @@ func (b *builder) textPath(props map[string]string, st *style) *textPath {
 		}
 		refProps := b.props(ref)
 		path = b.path(ref, refProps, st.fontSize)
-		if v, valid := number(refProps["pathLength"]); valid && v > 0 {
-			author = v
+		if said, valid := saidLength(refProps); valid {
+			author = said
 		}
 		if t, valid := parseTransform(refProps["transform"]); valid && t.finite() {
 			moved := Path{Verbs: path.Verbs, Points: make([]Point, len(path.Points))}
