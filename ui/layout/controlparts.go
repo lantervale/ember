@@ -72,6 +72,16 @@ func (n *node) formControl() bool {
 	return tag == dom.Input || tag == dom.Textarea || tag == dom.Select || tag == dom.Button || n.ranged()
 }
 
+// keptWhole reports a form control that columns never cut, as Chrome keeps each but a fieldset: those of
+// formControl, and an output. A meter and a progress are none.
+func (n *node) keptWhole() bool {
+	if n.formControl() {
+		return true
+	}
+
+	return n.box.Node != nil && n.box.Node.TagName() == "output"
+}
+
 // Chrome's range: its track's length, its own thumb's side.
 const trackLength, nativeThumb = 129, 16
 
