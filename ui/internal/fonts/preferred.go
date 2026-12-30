@@ -41,6 +41,7 @@ var (
 	tagHebr = shape.MakeTag("hebr")
 	tagThai = shape.MakeTag("thai")
 	tagDeva = shape.MakeTag("deva")
+	tagBopo = shape.MakeTag("bopo")
 )
 
 func families(weights [2]int, names ...string) []preferredFamily {
@@ -77,15 +78,23 @@ func preferredMacOn(
 func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, kanaInPingFang bool) []preferredFamily {
 	serif := macSerif(script, loc, class)
 	switch {
-	case script == tagHani || script == tagKana || cjk:
+	case script == tagHani || script == tagKana || script == tagBopo || cjk:
 		kana := script == tagKana
 		if class == classNamedSerif && serif {
 			loc = localeNone // the language has no say in a face it does not name
 		}
-		if serif {
-			return macSerifCJK(loc)
+		// the half-width kana, which the Chinese faces lack
+		var narrow []preferredFamily
+		if kana && loc == localeNone {
+			narrow = families(w300600, "Hiragino Sans")
+			if serif {
+				narrow = families(w300600, "Hiragino Mincho ProN")
+			}
 		}
-		return macSansCJK(loc, kana, kana || cjk, kanaInPingFang)
+		if serif {
+			return append(macSerifCJK(loc), narrow...)
+		}
+		return append(macSansCJK(loc, kana, kana || cjk, kanaInPingFang), narrow...)
 	case script == tagHang:
 		if serif {
 			return families(w400700, "AppleMyungjo")
@@ -96,13 +105,11 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 			return families(w400700, "Courier New", "Geeza Pro")
 		}
 		return families(w400700, "Geeza Pro")
-	case script == tagHebr:
-		return families([2]int{}, "Lucida Grande", "Arial Hebrew")
-	case script == tagThai:
-		return families(w400700, "Thonburi")
-	case script == tagDeva:
-		return families(w400700, "Kohinoor Devanagari")
-	case serif:
+	}
+	if known := macFamiliesOf(script, class, serif); len(known) > 0 {
+		return known
+	}
+	if serif {
 		return families(w400700, "Times New Roman")
 	}
 	return nil

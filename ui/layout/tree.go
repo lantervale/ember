@@ -69,6 +69,9 @@ type Retained struct {
 	tree *box.Tree
 	// rem is the font-size of the root as the last layout read it.
 	rem float32
+	// held is what is kept, as summed after the layout numbered heldAt (gen).
+	held   box.Held
+	heldAt uint32
 }
 
 // Retain lays out reusing r's nodes, and keeps this layout's in r.

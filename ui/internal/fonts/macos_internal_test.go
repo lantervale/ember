@@ -1,11 +1,15 @@
 package fonts
 
 import (
+	"runtime"
+	"slices"
 	"testing"
+	"unicode"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/goregular"
+	"golang.org/x/text/unicode/rangetable"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
@@ -130,7 +134,117 @@ func TestTheMacFallbackKeepsToSerifFacesBesideANamedSerifFamily(t *testing.T) {
 	coptic := shape.MakeTag("copt")
 	assert.Equal(t, "Times New Roman", on(coptic, false, localeNone, classNamedSerif)[0].name)
 	assert.Equal(t, "Times New Roman", on(0, false, localeNone, classSerif)[0].name, "a sign of no script")
-	assert.Empty(t, on(coptic, false, localeNone, classSans))
+	assert.Equal(t, "Arial", on(coptic, false, localeNone, classSans)[0].name)
+	assert.Empty(t, on(shape.MakeTag("tfng"), false, localeNone, classSans), "its family bears its name")
+}
+
+// TestNoScriptOfAMacIsLeftToTheFirstFontByName asks, for each script that more than one family of the
+// machine has, that most of its letters are in one that the table or the script's own name says. Han is
+// left out: its rarest letters, which are many, are in a few faces alone.
+func TestNoScriptOfAMacIsLeftToTheFirstFontByName(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("the families are the Mac's")
+	}
+	idx := ScanSystem().Wait()
+	<-idx.coverage()
+	families, _ := idx.covered()
+
+	asked := 0
+	for name, table := range unicode.Scripts {
+		if table == unicode.Common || table == unicode.Inherited || table == unicode.Han {
+			continue
+		}
+		for _, class := range []fallbackClass{classSans, classSerif, classMono} {
+			several, said := 0, 0
+			for _, r := range lettersOf(table) {
+				if countHaving(families, r) < 2 {
+					continue
+				}
+				several++
+				if saysOne(idx, r, class) {
+					said++
+				}
+			}
+			if several == 0 {
+				continue
+			}
+			asked++
+			assert.Greater(t, 2*said, several, "%s, class %d: %d of %d letters", name, class, said, several)
+		}
+	}
+	t.Logf("%d scripts and classes", asked)
+}
+
+// lettersOf are at most fifty letters of table, from all over it.
+func lettersOf(table *unicode.RangeTable) []rune {
+	var all []rune
+	rangetable.Visit(table, func(r rune) {
+		if unicode.IsLetter(r) {
+			all = append(all, r)
+		}
+	})
+	step := len(all)/50 + 1
+
+	var some []rune
+	for i := 0; i < len(all); i += step {
+		some = append(some, all[i])
+	}
+
+	return some
+}
+
+func countHaving(families []*installedFamily, r rune) int {
+	having := 0
+	for _, family := range families {
+		if len(family.faces) > 0 && has(family, r) {
+			having++
+		}
+	}
+
+	return having
+}
+
+func has(family *installedFamily, r rune) bool {
+	c := family.faces[0].coverage()
+
+	return !skipped(family.name) && c.drawable && c.has(r)
+}
+
+// saysOne reports whether a family with r is among those named for it beside a font of class.
+func saysOne(idx *Installed, r rune, class fallbackClass) bool {
+	script, _ := scriptOf(r)
+	named := slices.Concat(preferred(script, cjkCommon(r), localeNone, class), familiesNamedAfter(r))
+
+	return slices.ContainsFunc(named, func(p preferredFamily) bool {
+		family := idx.family(p.name)
+
+		return family != nil && has(family, r)
+	})
+}
+
+func TestTheMacNamesAFamilyBesideEachClassOfFont(t *testing.T) {
+	t.Parallel()
+	on := preferredMacOn(true)
+	for _, c := range []struct{ script, sans, serif, mono string }{
+		{"lao", "Lao Sangam MN", "Lao MN", "Lao Sangam MN"},
+		{"khmr", "Khmer Sangam MN", "Khmer MN", "Khmer Sangam MN"},
+		{"mymr", "Noto Sans Myanmar", "Noto Serif Myanmar", "Noto Sans Myanmar"},
+		{"taml", "Tamil Sangam MN", "Tamil Sangam MN", "Tamil Sangam MN"},
+		{"tibt", "Kailasa", "Kokonor", "Kailasa"},
+		{"thai", "Thonburi", "Thonburi", "Ayuthaya"},
+		{"hebr", "Lucida Grande", "Times New Roman", "Courier New"},
+		{"deva", "Kohinoor Devanagari", "ITF Devanagari", "Kohinoor Devanagari"},
+		{"yi", "Noto Sans Yi", "Songti SC", "Noto Sans Yi"},
+	} {
+		first := func(class fallbackClass) string {
+			return on(shape.MakeTag(c.script), false, localeNone, class)[0].name
+		}
+
+		assert.Equal(t, c.sans, first(classSans), c.script)
+		assert.Equal(t, c.serif, first(classSerif), c.script)
+		assert.Equal(t, c.serif, first(classNamedSerif), c.script)
+		assert.Equal(t, c.mono, first(classMono), c.script)
+	}
 }
 
 func TestAFontStandsOnTheFirstFamilyTheMachineHasElseTheInitialOne(t *testing.T) {

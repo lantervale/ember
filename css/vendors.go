@@ -66,7 +66,7 @@ type vendor struct {
 	elements      map[string]string
 	otherElements treatment
 	// classes are the pseudo-classes read as a plain one, never those
-	// Chrome reads that nothing in ui is ever in (unmatched), ownClasses
+	// Chrome reads that nothing in ui is ever in (neverClasses), ownClasses
 	// those Chrome reads that ui can't, which stay as written, and
 	// otherClasses what any other gets.
 	classes      map[string]string
@@ -363,9 +363,7 @@ func vendorSelector(sel []Component) treatment {
 			sel[at].Text = as
 		case element && ownPart(strings.ToLower(sel[at].Text)):
 			// left for the selector's own check
-		case !element && slices.Contains(v.never, rest):
-			result = unmatched
-		case !element && slices.Contains(v.ownClasses, rest):
+		case !element && (slices.Contains(v.never, rest) || slices.Contains(v.ownClasses, rest)):
 			// left for the selector's own check
 		case other == dropped:
 			return dropped
