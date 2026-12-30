@@ -13,7 +13,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// withPictures is a set of a machine whose font Struck has pictures for its letters, beside Ko and Ar, whose
+// withPictures is a set of a machine whose font Struck has pictures for its letters, beside Ja and Ar, whose
 // letters are outlines.
 func withPictures(t *testing.T) *Set {
 	t.Helper()
@@ -23,7 +23,7 @@ func withPictures(t *testing.T) *Set {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), ttf, 0o644))
 	}
 	write("struck.ttf", colourtest.Sbix(true))
-	write("ko.ttf", renamed(t, shapeTestdata+"noto-hangul.ttf", "Ko"))
+	write("ja.ttf", renamed(t, shapeTestdata+"go-han.ttf", "Ja"))
 	write("ar.ttf", renamed(t, shapeTestdata+"go-arabic.ttf", "Ar"))
 
 	s := Builtin()
@@ -51,15 +51,15 @@ func drawnBy(s *Set, f computed.Font, r rune) string {
 func TestACharacterIsLookedForInEveryFontOfItsList(t *testing.T) {
 	s := withPictures(t)
 
-	assert.Equal(t, "Struck", drawnBy(s, inList("Ko", "nope", "struck"), 'A'), "a font of pictures that the list names")
-	assert.Equal(t, "Ar", drawnBy(s, inList("Ko", "Ar", "Struck"), 'A'), "the first that has it")
-	assert.Equal(t, "Ar", drawnBy(s, inList("Ko"), 'A'), "no font of pictures where the list names none")
-	assert.Equal(t, "Ar", drawnBy(s, inList("Struck", "Ko"), 'A'), "Struck is the font of the text")
+	assert.Equal(t, "Struck", drawnBy(s, inList("Ja", "nope", "struck"), 'A'), "a font of pictures that the list names")
+	assert.Equal(t, "Ar", drawnBy(s, inList("Ja", "Ar", "Struck"), 'A'), "the first that has it")
+	assert.Equal(t, "Ar", drawnBy(s, inList("Ja"), 'A'), "no font of pictures where the list names none")
+	assert.Equal(t, "Ar", drawnBy(s, inList("Struck", "Ja"), 'A'), "Struck is the font of the text")
 }
 
 func TestListsThatNameOtherFontsFallBackApart(t *testing.T) {
 	s := withPictures(t)
-	named, plain := inList("Ko", "Struck"), inList("Ko")
+	named, plain := inList("Ja", "Struck"), inList("Ja")
 	drawnBy(s, named, 'A')
 	drawnBy(s, plain, 'A')
 
@@ -76,9 +76,9 @@ func TestAnEmojiIsInTheMachinesFontOfThem(t *testing.T) {
 	drawnAsEmoji, emojiFamilies = ranges('A', 'A'), []string{"nope", "Struck"}
 	s := withPictures(t)
 
-	assert.Equal(t, "Struck", drawnBy(s, inList("Ko"), 'A'))
-	assert.Equal(t, "Struck", drawnBy(s, inList("Ko", "Ar"), 'A'), "before the other fonts of the list")
-	assert.Equal(t, "Ar", drawnBy(s, inList("Ko"), 'B'), "B is no emoji")
+	assert.Equal(t, "Struck", drawnBy(s, inList("Ja"), 'A'))
+	assert.Equal(t, "Struck", drawnBy(s, inList("Ja", "Ar"), 'A'), "before the other fonts of the list")
+	assert.Equal(t, "Ar", drawnBy(s, inList("Ja"), 'B'), "B is no emoji")
 }
 
 func TestASignIsNotInTheFontOfTheEmojiBesideIt(t *testing.T) {
@@ -87,8 +87,8 @@ func TestASignIsNotInTheFontOfTheEmojiBesideIt(t *testing.T) {
 	drawnAsEmoji, emojiFamilies = ranges('A', 'A'), []string{"Struck"}
 	s := withPictures(t)
 
-	assert.Equal(t, "Struck", drawnBy(s, inList("Ko"), 'A'))
-	assert.Equal(t, "Ar", drawnBy(s, inList("Ko"), '+'), "a sign of no script, which Struck has too")
+	assert.Equal(t, "Struck", drawnBy(s, inList("Ja"), 'A'))
+	assert.Equal(t, "Ar", drawnBy(s, inList("Ja"), '+'), "a sign of no script, which Struck has too")
 }
 
 func TestTheEmojiThatNoSelectorAsksFor(t *testing.T) {
