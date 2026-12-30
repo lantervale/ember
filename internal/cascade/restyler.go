@@ -638,9 +638,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	s := r.compute(n, parent, rem)
 	*r.computed++
 	if r.drawing > 0 {
-		if dom.SetShape(n, r.shape, computed.ShapeText(s, r.shape)) && r.redrawn != nil {
-			r.redrawn(dom.DrawnBy(n))
-		}
+		r.sayOf(n, r.shape, computed.ShapeText(s, r.shape))
 	}
 	if r.again != nil {
 		r.again(n)

@@ -59,3 +59,28 @@ func TestAWindowShowsWhatTheRulesNowSayOfAShape(t *testing.T) {
 		})
 	}
 }
+
+// TestAWindowShowsAShapeThatNoRuleReachesAnyMore takes away the one class by which a rule said something
+// of what the svg holds: its shapes are styled no more, and lose what the rule said.
+func TestAWindowShowsAShapeThatNoRuleReachesAnyMore(t *testing.T) {
+	icon := holding(ofSVG("svg", "class", "apart on"), ofSVG("path", "d", "M0 0h8v8z"))
+	beside := html.Div(ui.Class("apart", "box"))
+	d := usual.Document(ui.ScrollingViewport(), css.CSS(`
+		.on path { fill: blue; }
+		.apart { isolation: isolate; }
+		.box { width: 20px; height: 20px; background: gray; }
+		.lit { background: gold; }
+	`))
+	d.Body().Append(icon, beside)
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(d)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(3)
+	t.Cleanup(kept.Set(kept.Check, func(what string) { t.Errorf("%.200s", what) }))
+
+	icon.RemoveClass("on")
+	beside.AddClass("lit")
+	w.RunFrames(2)
+
+	assert.NotContains(t, drawnFrom(t, icon), "fill")
+}

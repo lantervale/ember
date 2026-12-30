@@ -158,6 +158,17 @@ func shapeSet(casc cascaded, hints []*rules.Declaration) computed.ShapeSet {
 	return set
 }
 
+// sayOf has the picture that the shape n is in say text of it, for the properties of set, and has its
+// svg painted again where that is another than it was.
+func (r *restyler) sayOf(n *dom.Node, set computed.ShapeSet, text string) {
+	if !dom.SetShape(n, set, text) || r.redrawn == nil {
+		return
+	}
+	if svg := dom.DrawnBy(n); svg != nil {
+		r.redrawn(svg)
+	}
+}
+
 // drawShapes writes in their pictures the shapes whose animations set what only paint reads, which
 // their styles do not have.
 func (t *Transitions) drawShapes() {
