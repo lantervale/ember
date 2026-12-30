@@ -57,6 +57,9 @@ type nodeAnims struct {
 	// varied is set when a keyframe sets or reads a custom property, or moves the font: what
 	// it gives may change with the element's (settle).
 	varied bool
+	// covering is set when they give a font or a custom property: the element's own under it,
+	// which an end left out takes, may change and its style stay as it is (recounted).
+	covering bool
 	// ofParent is set when a keyframe may take what the parent has, which n's own style hides
 	// once the animation gives it (recounted).
 	ofParent bool
@@ -374,7 +377,8 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	running := slices.Concat(next, a.scripted)
 	moving := slices.ContainsFunc(running, setsCustom)
 	font := shownFontOf(n, running)
-	a.varied = moving || len(font) > 0 || slices.ContainsFunc(running, readsLate)
+	a.covering = moving || len(font) > 0
+	a.varied = a.covering || slices.ContainsFunc(running, readsLate)
 	t.turned(n, a, running)
 	for _, an := range running {
 		t.resolve(n, an, moving && !a.looped, font)
@@ -414,8 +418,9 @@ func inheritsInKeyframes(n *dom.Node, running []*animation) bool {
 // pseudo-elements matched again where a keyframe reads what is not in its
 // style, which may stay as it was when that changes: when a sibling comes or
 // goes, the container is resized, or the parent has another value of what the
-// animations themselves give. While the animations settle only what the
-// parent has may change, as its own do.
+// animations themselves give; or when the element has another font or custom
+// property of its own under one they give, which hides it. While the animations
+// settle only what the parent has may change, as its own do.
 func (t *Transitions) recounted(n *dom.Node) {
 	if len(t.anims) == 0 {
 		return
@@ -428,7 +433,7 @@ func (t *Transitions) recounted(n *dom.Node) {
 			continue
 		}
 		moved := a.under != t.styleAbove(on)
-		if moved && (a.apart || a.ofParent) || a.apart && !t.settling {
+		if moved && (a.apart || a.ofParent) || (a.apart || a.covering) && !t.settling {
 			a.restyled = true
 		}
 	}
