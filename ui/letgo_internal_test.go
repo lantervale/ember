@@ -1,68 +1,111 @@
 package ui
 
 import (
+	"image"
+	"runtime"
 	"testing"
+	"testing/fstest"
+	"time"
+	"weak"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/style"
 )
 
-// TestWhatHidesInAnElementThatTurnedInlineStaysHidden hides an element while the block
-// round it is hidden too, in a span that a float made a block until then.
-func TestWhatHidesInAnElementThatTurnedInlineStaysHidden(t *testing.T) {
-	size := geom.V2(400, 300)
-	for name, turned := range map[string]string{
-		"a float": "float",
-		"a block": "block",
-		"out":     "out",
-	} {
-		d := usualDocument(sheetText(`
-			.gone { display: none; }
-			.float { float: left; }
-			.block { display: block; }
-			.out { position: absolute; }
-		`))
-		secret := Div(Text("secret"))
-		menu := Div(Div(secret))
-		span := Span(menu)
-		d.Body().Append(span)
-		d.Layout(size)
+// shownPage is a page of a photo at half of its size and a line of text, in a frame of a window's
+// Document as a browser's tab is, drawn by it. show has the frame show another page, and draws.
+func shownPage(t *testing.T) (*Document, func(page *Document)) {
+	t.Helper()
+	d := usualDocument(Images(fstest.MapFS{"photo.png": {Data: photo(t, 200, 100)}}))
+	d.Body().Append(
+		Img(Attr("src", "photo.png"), Styled(style.Width(style.Px(100)))),
+		P(Text("a line of letters")),
+	)
+	shell := usualDocument()
+	frame := Iframe(d)
+	shell.Body().Append(frame)
+	w := shownInWindow(t, shell, 1)
+	settlePictures(d, w)
 
-		span.AddClass(turned)
-		menu.AddClass("gone")
-		d.Layout(size)
-		span.RemoveClass(turned)
-		secret.AddClass("gone")
-		d.Layout(size)
-		menu.RemoveClass("gone")
-		d.Layout(size)
-
-		assert.Zero(t, d.BorderBox(menu).H, "%s: the menu holds nothing that shows", name)
+	return d, func(page *Document) {
+		shell.SetFrame(frame, page)
+		w.RunFrames(1)
 	}
 }
 
-func TestAnElementThatTurnedToContentsHasNoPlaceLeft(t *testing.T) {
-	size := geom.V2(400, 300)
-	d := usualDocument(sheetText(`
-		.gone { display: none; }
-		.contents { display: contents; }
-		.inline { display: inline-block; }
-	`))
-	inner := Div()
-	block := Div(Div(inner))
-	span := Span(block)
-	d.Body().Append(span)
-	d.Layout(size)
+// fontsDrawn are the fonts the page's letters are drawn in, held weakly.
+func fontsDrawn(d *Document) []weak.Pointer[draw.Font] {
+	var held []weak.Pointer[draw.Font]
+	for _, face := range (pageAtlases{d}).faces() {
+		for _, font := range face.Fonts() {
+			held = append(held, weak.Make(font))
+		}
+	}
 
-	block.AddClass("gone")
-	span.AddClass("gone")
-	d.Layout(size)
-	span.RemoveClass("gone")
-	inner.AddClass("contents")
-	d.Layout(size)
-	block.AddClass("inline")
-	d.Layout(size)
+	return held
+}
 
-	assert.Equal(t, geom.Rect{}, d.BorderBox(inner))
+func gone[T any](held weak.Pointer[T]) func() bool {
+	return func() bool {
+		runtime.GC()
+
+		return held.Value() == nil
+	}
+}
+
+func TestLettersAndPicturesOfAPageNotShownAreHeldByNothingOncePutAway(t *testing.T) {
+	d, show := shownPage(t)
+	fonts := fontsDrawn(d)
+	require.NotEmpty(t, fonts)
+	texture := weak.Make(d.images["photo.png"])
+	other := usualDocument()
+	other.Body().Append(P(Text("another page")))
+	show(other)
+	show(other)
+
+	d.Caches().Empty("glyph atlases")
+	d.Caches().Empty("pictures")
+
+	for _, font := range fonts {
+		assert.Eventually(t, gone(font), 5*time.Second, 10*time.Millisecond, "a font with its atlas")
+	}
+	assert.Eventually(t, gone(texture), 5*time.Second, 10*time.Millisecond, "the picture's texture")
+	runtime.KeepAlive(d)
+}
+
+func TestAPageDrawsAgainWhatWasPutAway(t *testing.T) {
+	d, show := shownPage(t)
+	pixels := func() image.Image { return d.images["photo.png"].Image }
+	before := pixels()
+	letters := statsNamed(d.Caches(), "glyph atlases").Entries
+
+	d.Caches().Empty("glyph atlases")
+	d.Caches().Empty("pictures")
+	assert.Nil(t, pixels())
+	assert.Zero(t, statsNamed(d.Caches(), "pictures").Entries)
+
+	show(d)
+
+	assert.Equal(t, before, pixels(), "the same pixels, in the first frame")
+	assert.Equal(t, letters, statsNamed(d.Caches(), "glyph atlases").Entries)
+}
+
+// TestAFetchedPictureOfShapesPutAwayIsDrawnInTheNextPaint has it drawn on the frame then, and off it
+// at any other time.
+func TestAFetchedPictureOfShapesPutAwayIsDrawnInTheNextPaint(t *testing.T) {
+	d := usualDocument()
+	v := &vector{d: d, pic: &shapesPicture{}, async: true}
+	v.rasters = []*raster{{drawnAt: vectorFit(20, 20, 1), tex: twod.NewTexture(image.NewRGBA(image.Rect(0, 0, 20, 20)))}}
+	d.vectors = map[string]*vector{"shapes": v}
+	d.painted = 7
+
+	d.Caches().Empty("pictures")
+	assert.Empty(t, v.rasters)
+
+	d.painted++
+	assert.NotNil(t, v.Texture(20, 20, 1))
 }

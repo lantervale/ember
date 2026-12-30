@@ -139,6 +139,9 @@ type vector struct {
 	// until it settles.
 	asked         map[drawnAt]asks
 	shown, before uint64
+	// atOnce is the paint that draws it on the frame though it was fetched: the one after its sizes
+	// were let go of (letGo).
+	atOnce uint64
 }
 
 // asks are the first and the last of the paints running that asked a
@@ -214,7 +217,7 @@ func (v *vector) Texture(w, h int, scale float32) *twod.Texture {
 	case !settled:
 		v.d.unsettled = true
 	case v.drawing[size] || !v.room(size):
-	case v.async:
+	case v.async && v.atOnce != now:
 		v.drawOffTheFrame(size)
 	default:
 		img, err := v.rasterise(size)
