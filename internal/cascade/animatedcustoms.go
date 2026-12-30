@@ -167,7 +167,7 @@ type customMove struct {
 }
 
 // colourShown is the colour n shows now, whose style without its animations is own: by them,
-// by its transition moving, nil for none, or by those of an element it inherits its colour from.
+// or else by its transition moving, nil for none, or by those of an element it inherits its colour from.
 func (t *Transitions) colourShown(n *dom.Node, own *computed.Computed, moving *run) color.Color {
 	paints := t.colourPaints(n)
 	if len(paints) == 0 && moving == nil {
@@ -184,7 +184,7 @@ func (t *Transitions) colourShown(n *dom.Node, own *computed.Computed, moving *r
 		p.on(shown, nil)
 	}
 	longhands[colorIndex].prop.held(shown)
-	if moving != nil {
+	if moving != nil && len(paints) == 0 {
 		moving.on(shown, colorIndex)
 	}
 

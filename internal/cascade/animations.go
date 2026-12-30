@@ -57,6 +57,8 @@ type nodeAnims struct {
 	// varied is set when a keyframe sets or reads a custom property, or moves the font: what
 	// it gives may change with the element's (settle).
 	varied bool
+	// moves is what they moved when they were last worked out, and before the time before that.
+	moves, before []moved
 	// covering is set when they give a font or a custom property: the element's own under it,
 	// which an end left out takes, may change and its style stay as it is (recounted).
 	covering bool
@@ -320,6 +322,13 @@ func (t *Transitions) animated(n *dom.Node, i int) bool {
 	return false
 }
 
+// animatedCustom reports whether the animations of n move its custom property name.
+func (t *Transitions) animatedCustom(n *dom.Node, name string) bool {
+	a := t.anims[n]
+
+	return a != nil && slices.ContainsFunc(a.over, func(o override) bool { return o.custom == name })
+}
+
 // animate matches every watched element's animation list to the
 // animations it runs, starting, updating and cancelling them, then works
 // out their values. It reports whether that changed a Style, whose
@@ -348,6 +357,8 @@ func (t *Transitions) animate() bool {
 		}
 		if len(a.list) == 0 && len(a.scripted) == 0 && dom.Data(n).Style.Animations == nil {
 			delete(t.anims, n)
+			a.paints = nil
+			t.noteMoves(n, a, nil)
 			if len(a.over) > 0 {
 				restyle(n)
 				dirty = true
@@ -733,6 +744,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	if slices.ContainsFunc(over, override.movesUnits) {
 		standOnBase(base, over, a.paints)
 	}
+	t.noteMoves(n, a, over)
 	a.stacks = does&computed.WillPaintApart != 0
 	if held := does &^ computed.WillPaintApart; held != 0 {
 		over = append(over, doing(held))
