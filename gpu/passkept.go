@@ -47,8 +47,10 @@ func (s *passStamp) same(o *passStamp) bool {
 	return slices.Equal(s.inputs, o.inputs) && slices.Equal(s.effects, o.effects)
 }
 
-// take copies o into s, reusing s's room.
+// take copies o into s, reusing s's room, where nothing of what it held stays.
 func (s *passStamp) take(o *passStamp) {
+	clear(s.inputs)
+	clear(s.effects)
 	s.inputs = append(s.inputs[:0], o.inputs...)
 	s.effects = append(s.effects[:0], o.effects...)
 	inputs, effects := s.inputs, s.effects
@@ -74,6 +76,8 @@ func (t *passTarget) hold(stamp *passStamp, stamped bool, drawing uint64) {
 // which change under it.
 func (r *webgpu2D) stampOf(p *draw.Pass, into *passStamp) bool {
 	c := p.List
+	clear(into.inputs)
+	clear(into.effects)
 	*into = passStamp{
 		list:    c,
 		version: c.Version(),

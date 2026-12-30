@@ -330,6 +330,7 @@ func (ws *windows) reset(time float32) {
 			c.back.Reset(time)
 		}
 		c.scope = c.scope[:0]
+		clear(c.passes)
 		c.passes = c.passes[:0]
 		c.resetPictures()
 		c.classes = c.classes[:0]
