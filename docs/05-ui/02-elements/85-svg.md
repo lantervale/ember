@@ -40,6 +40,8 @@ What a `use` shows is a copy that stands alone, as in Chrome: it inherits from t
 | `opacity`, `transform`, `display: none`, `visibility` | for the shape or its whole group |
 | `color`, `font-size`, `font-weight`, `font-style`, `font-family` | what `currentcolor` is, and how a `text` is written |
 
+A ring of progress is a circle with a `pathLength`, which its dashes are measured by: `<circle pathLength="100" …>` and `.ring { stroke-dasharray: 25 100 }` show a quarter.
+
 A change of any of them shows at once: a transition or an animation of a shape stands where it ends, an endless one where its first round does, as the picture does not move. An endless one that fades out, or comes back to an `opacity: 0` of its own, as the dots of a loader do, is out of sight.
 
 **The pointer finds a shape,** as in Chrome: `:hover` holds on it and on what holds it, an event reaches it first, and `ElementAt` answers it. It is found on its fill unless that is `none`, and on its stroke, whatever its opacity; not where a `clip-path` cuts it, nor where it is hidden or has `pointer-events: none`. A `use` is found in place of what it draws. In Go, `svg.Picture.ElementAt` tells the same of a file.

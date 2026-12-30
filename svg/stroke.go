@@ -160,7 +160,9 @@ const maxDashPieces = 1 << 16
 type dasher struct {
 	pattern []float64
 	offset  float64
-	out     []subpath
+	// near is how close to a point of the line a dash or a gap is taken to end there.
+	near float64
+	out  []subpath
 }
 
 // across is how a dash lies over the point where a closed line starts and ends.
@@ -189,7 +191,7 @@ func (d *dasher) line(pts []Point) across {
 		a, b := pts[i-1], pts[i]
 		seg := b.sub(a).len()
 		done := 0.0
-		for seg-done > left {
+		for seg-done > left+d.near {
 			done += left
 			p := lerp(a, b, done/seg)
 			if at%2 == 0 {
@@ -204,7 +206,7 @@ func (d *dasher) line(pts []Point) across {
 			at = (at + 1) % len(d.pattern)
 			left = d.pattern[at]
 		}
-		left -= seg - done
+		left = max(left-(seg-done), 0)
 		if at%2 == 0 && b != cur[len(cur)-1] {
 			cur = append(cur, b)
 		}
@@ -297,13 +299,16 @@ func dash(subs []subpath, pattern []float64, offset float64) []subpath {
 	if offset < 0 {
 		offset += period
 	}
-	d := &dasher{pattern: pattern, offset: offset}
+	// near is a float's noise: a dash that ends so near a point ends there.
+	near := total * 1e-9
+	d := &dasher{pattern: pattern, offset: offset, near: near}
 	for _, sub := range subs {
 		pts := sub.pts
 		if sub.closed && len(pts) > 1 {
 			pts = append(pts[:len(pts):len(pts)], pts[0])
 		}
 		if len(pts) < 2 {
+			d.out = append(d.out, sub)
 			continue
 		}
 		first := len(d.out)

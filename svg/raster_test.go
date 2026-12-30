@@ -190,6 +190,80 @@ func TestDashes(t *testing.T) {
 	expect(t, img, "between dots", 40, 50, clearPx, 0)
 }
 
+func TestDashesAreMeasuredByThePathLengthThatIsSaid(t *testing.T) {
+	const line = `<path d="M10 50H90" stroke="red" stroke-width="10" `
+	for name, c := range map[string]struct {
+		body string
+		on   map[int]bool
+	}{
+		"of a hundred, a quarter": {
+			body: line + `pathLength="100" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 28: true, 32: false, 88: false},
+		},
+		"from an offset": {
+			body: line + `pathLength="100" stroke-dasharray="25 75" stroke-dashoffset="-50"/>`,
+			on:   map[int]bool{12: false, 48: false, 52: true, 68: true, 72: false},
+		},
+		"over both parts": {
+			body: `<path d="M10 50H40M60 50H90" stroke="red" stroke-width="10" pathLength="6" stroke-dasharray="1 9"/>`,
+			on:   map[int]bool{12: true, 18: true, 22: false, 62: true, 68: true, 72: false},
+		},
+		"from a style": {
+			body: line + `pathLength="100" style="stroke-dasharray: 25 75"/>`,
+			on:   map[int]bool{12: true, 28: true, 32: false, 88: false},
+		},
+		"below nothing, not said": {
+			body: line + `pathLength="-100" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 33: true, 37: false},
+		},
+		"of nothing, whole": {
+			body: line + `pathLength="0" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 37: true, 88: true},
+		},
+		"no number, as of nothing": {
+			body: line + `pathLength="100px" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 37: true, 88: true},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			img := draw(t, c.body)
+
+			for x, on := range c.on {
+				want := clearPx
+				if on {
+					want = redPx
+				}
+				expect(t, img, name, x, 50, want, 0)
+			}
+		})
+	}
+}
+
+func TestAQuarterOfARingEndsAtItsQuarter(t *testing.T) {
+	img := draw(t, `<circle cx="50" cy="50" r="30" fill="none" stroke="red" stroke-width="10" `+
+		`pathLength="100" stroke-dasharray="25 75"/>`)
+
+	expect(t, img, "after its start", 80, 52, redPx, 0)
+	expect(t, img, "before its end", 52, 80, redPx, 0)
+	expect(t, img, "past its end", 47, 80, clearPx, 0)
+	expect(t, img, "before its start", 80, 47, clearPx, 0)
+}
+
+// TestADashThatEndsWithItsLineGoesOnIntoTheFirst has a triangle whose last dash ends at its start but for
+// a float's noise.
+func TestADashThatEndsWithItsLineGoesOnIntoTheFirst(t *testing.T) {
+	img := draw(t, `<path d="M20 20h40v40z" fill="none" stroke="red" stroke-width="10" `+
+		`pathLength="50" stroke-dasharray="20 10"/>`)
+
+	expect(t, img, "the corner where they meet", 14, 17, redPx, 0)
+}
+
+func TestALineOfNoLengthIsADotInDashesToo(t *testing.T) {
+	img := draw(t, `<path d="M50 50h0" stroke="red" stroke-width="10" stroke-linecap="round" stroke-dasharray="20 10"/>`)
+
+	expect(t, img, "the dot", 50, 50, redPx, 0)
+}
+
 func TestOpacity(t *testing.T) {
 	const two = `<rect x="10" y="10" width="50" height="50" fill="red"/>` +
 		`<rect x="30" y="30" width="50" height="50" fill="blue"/>`
