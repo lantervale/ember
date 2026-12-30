@@ -267,6 +267,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
 	d.cacheList.Add(keptLayout{d})
+	d.cacheList.Add(fontsRead{d})
 	d.trans.StartFrom(ownBoxes())
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
@@ -1259,7 +1260,7 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 func (d *Document) translating(n *dom.Node) bool { return d.trans.MovesOnlyBy(n, "transform") }
 
 // Caches lists the Document's own caches: the text measured and the runs shaped in its
-// fonts, its page fonts' glyph atlases, what the layout keeps for the next one, and what the
-// cascade keeps; each added as it is made. The caches every Document shares, the parsed
-// sheets among them, are caches.Shared.
+// fonts, what it read of their files, its page fonts' glyph atlases, what the layout keeps
+// for the next one, and what the cascade keeps; each added as it is made. The caches every
+// Document shares, the parsed sheets among them, are caches.Shared.
 func (d *Document) Caches() *caches.Registry { return d.cacheList }

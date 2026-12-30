@@ -27,7 +27,8 @@ func TestADocumentListsItsCachesAndEmptiedTheyLayOutTheSame(t *testing.T) {
 	d.Layout(geom.V2(200, 300))
 	before := boxes(d.tree.Root)
 
-	assert.Equal(t, []string{"measured text", "shaped runs", "glyph atlases", "kept layout"}, names(d.Caches()))
+	own := []string{"measured text", "shaped runs", "glyph atlases", "kept layout", "fonts read"}
+	assert.Equal(t, own, names(d.Caches()))
 	assert.Contains(t, names(caches.Shared), "parsed sheets")
 	assert.Positive(t, d.Caches().Stats()[0].Entries, "the words measured are held")
 
