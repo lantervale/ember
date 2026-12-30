@@ -6,7 +6,18 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/twod"
 )
+
+// tiled is a Vector that is shown in tiles where it is larger than the window.
+type tiled interface {
+	// TileSize is the size to show it at in tiles, for w×h device pixels: that, or another to stretch
+	// while the size is changing. ok is false where it is to be drawn whole.
+	TileSize(w, h int, scale float32) (tw, th int, ts float32, ok bool)
+	// Tile is part of it drawn at a size of TileSize's, nil while there is none yet. Its pixels are drawn
+	// only once it is in the window.
+	Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture
+}
 
 // maxShapeTiles is how many tiles a picture of shapes is shown in at most: one that would take more, far
 // larger than what can be painted, is drawn whole, small, and stretched.
@@ -43,10 +54,11 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 		scale = 1
 	}
 	w, h := pixels(geom.V2(at.W, at.H), scale)
-	if max(w, h) > maxShapeSide {
+	shapes, has := v.(tiled)
+	if !has || max(w, h) > maxShapeSide {
 		return false
 	}
-	w, h, scale, ok := v.TileSize(w, h, scale)
+	w, h, scale, ok := shapes.TileSize(w, h, scale)
 	if !ok {
 		return false
 	}
@@ -77,7 +89,7 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 	for _, tile := range tiles {
 		// a pixel more on each side, for a tile that is stretched or stands between two pixels
 		part := tile.Inset(-1).Intersect(all)
-		tex := v.Tile(w, h, scale, part)
+		tex := shapes.Tile(w, h, scale, part)
 		if tex == nil {
 			continue
 		}

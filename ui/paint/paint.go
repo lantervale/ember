@@ -9,7 +9,6 @@
 package paint
 
 import (
-	"image"
 	"math"
 	"slices"
 	"sort"
@@ -244,13 +243,6 @@ type Vector interface {
 	// the same box, while the picture is being drawn or its size is
 	// changing, and nil when there is none yet.
 	Texture(w, h int, scale float32) *twod.Texture
-	// TileSize is the size to show it at in tiles, for w×h device pixels:
-	// that, or another to stretch while the size is changing. ok is false
-	// for a picture that has none, and is drawn whole.
-	TileSize(w, h int, scale float32) (tw, th int, ts float32, ok bool)
-	// Tile is part of it drawn at a size of TileSize's, nil while there is
-	// none yet. Its pixels are drawn only once it is in the window.
-	Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture
 }
 
 // Filters finds the filter element an element's filter: url(#id) names,

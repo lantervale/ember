@@ -28,7 +28,7 @@ type vectorTile struct {
 }
 
 // TileSize is the size to ask for tiles of, for the picture shown w×h pixels large on a screen of scale
-// pixels a point (paint.Vector): that, or while the size changes every frame the nearest there are tiles
+// pixels a point (ui/paint): that, or while the size changes every frame the nearest there are tiles
 // of, to stretch. ok is false for a picture that is drawn whole alone.
 func (v *vector) TileSize(w, h int, scale float32) (int, int, float32, bool) {
 	if _, can := v.pic.(partDrawer); !can || v.failed {
@@ -64,7 +64,7 @@ func (v *vector) nearestTiled(at drawnAt) (drawnAt, bool) {
 	return best, false
 }
 
-// Tile is part of the picture drawn w×h pixels large, a size of TileSize's (paint.Vector). Its pixels are
+// Tile is part of the picture drawn w×h pixels large, a size of TileSize's. Its pixels are
 // drawn once it is in view; a fetched picture's off the frame, and it is nil until they are.
 func (v *vector) Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture {
 	at := drawnAt{w: w, h: h, scale: scale, part: part}

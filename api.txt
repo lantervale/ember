@@ -4950,8 +4950,6 @@ ui/paint: type Surface method TrianglesColored(points []geom.Vec2, colors []colo
 ui/paint: type Vector interface
 ui/paint: type Vector method Intrinsic() box.Intrinsic
 ui/paint: type Vector method Texture(w, h int, scale float32) *twod.Texture
-ui/paint: type Vector method Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture
-ui/paint: type Vector method TileSize(w, h int, scale float32) (tw, th int, ts float32, ok bool)
 ui/selector: const AtEnd
 ui/selector: const AtStart
 ui/selector: const CaseByName
