@@ -48,8 +48,22 @@ func (r *restyler) unstyleBelow(n *dom.Node) {
 	}
 }
 
+// dropGone takes their style from the elements that left the one of data, unless they stand
+// elsewhere in a page, this one or another, which styles them anew.
+func (r *restyler) dropGone(data *dom.Pipeline) {
+	for _, n := range data.TakeGone() {
+		if r.inPage(n) {
+			continue
+		}
+
+		r.unstyle(n)
+		dom.PutInAgain(n)
+	}
+}
+
 func (r *restyler) unstyle(n *dom.Node) {
 	data := dom.Data(n)
+	r.dropGone(data)
 	settled := data.Style == nil && data.Dirty == 0 && len(data.Changed) == 0
 	if settled {
 		return
@@ -62,7 +76,7 @@ func (r *restyler) unstyle(n *dom.Node) {
 	data.Style, data.Shown = nil, nil
 	data.StyledState = dom.StateOf(n)
 	data.Changed = data.Changed[:0]
-	data.Settle(false)
+	data.SettleGone()
 	data.Dirty = 0
 	dom.ClearBelow(n)
 }

@@ -34,11 +34,13 @@ type rare struct {
 }
 
 // belowPart is of a parent that the styles of its children ask or read, and of one of many
-// children that lists those marked.
+// children that lists those marked. It is also of one that children styled under it left, gone,
+// until css next runs.
 type belowPart struct {
 	asked     any
 	inherited any
 	marked    []*Node
+	gone      []*Node
 }
 
 // barsPart is of a scroll container whose bars are styled, or that remembers its size.

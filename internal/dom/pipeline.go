@@ -63,7 +63,7 @@ type Pipeline struct {
 	// FirstMoved is, while Changed holds Children, the place among the
 	// node's children of the first one added or removed since: those
 	// before it kept theirs.
-	FirstMoved int
+	FirstMoved int32
 	Dirty      Dirty
 	// listed is set while the parent lists the node as marked (marked.go).
 	listed bool
@@ -75,6 +75,9 @@ type Pipeline struct {
 	tied bool
 	// numbers is set once the node numbers something, or one below it does (Number).
 	numbers bool
+	// returned is set on an element put in again after it was taken out, until css styles it
+	// (Returned).
+	returned bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16
@@ -101,41 +104,10 @@ type Pipeline struct {
 	rare *rare
 }
 
-// place is where an element was styled: under parent, the times its children had been
-// restyled when the element left it.
-type place struct {
-	parent *Node
-	styled uint16
-}
-
-// leaves notes that n, styled under parent, is taken out from there.
-func (n *Node) leaves(parent *Node) {
-	if n.IsText() || n.pipe.Style == nil || n.pipe.left != nil {
-		return
-	}
-	n.pipe.left = &place{parent: parent, styled: parent.pipe.childrenStyled}
-}
-
-// enters flags n, just put under parent, as moved, unless it is back under the parent it
-// was styled under before css saw it gone: nothing above it changed that css was not told.
-func (n *Node) enters(parent *Node) {
-	left := n.pipe.left
-	if left == nil {
-		return
-	}
-	if left.parent == parent && left.styled == parent.pipe.childrenStyled {
-		n.pipe.left = nil
-		return
-	}
-
-	n.changed(Moved)
-	n.mark(DirtyTree)
-}
-
 // Settle notes that css styled the node where it is, and its children, one added or
 // removed, when children is set.
 func (p *Pipeline) Settle(children bool) {
-	p.left = nil
+	p.left, p.returned = nil, false
 	if children {
 		p.childrenStyled++
 	}

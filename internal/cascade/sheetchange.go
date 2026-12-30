@@ -372,7 +372,7 @@ func invalidate(root *dom.Node, reaches []reach) {
 				allFrom(dom.NextSibling(n))
 			}
 			if taken && r.after.some() {
-				allFrom(dom.ChildAt(n, data.FirstMoved))
+				allFrom(dom.ChildAt(n, int(data.FirstMoved)))
 			}
 		}
 		return true
