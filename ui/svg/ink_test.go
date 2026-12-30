@@ -43,6 +43,16 @@ func TestAnSvgElementTakesItsInkFromTheCascade(t *testing.T) {
 				"text-anchor: middle",
 			},
 		},
+		{
+			name: "how its lines are drawn",
+			sheet: `svg { stroke-linecap: round; stroke-linejoin: bevel; stroke-miterlimit: 2; stroke-dasharray: 1em 5%, 2;
+				stroke-dashoffset: -3; fill-rule: evenodd; clip-rule: evenodd; paint-order: markers stroke; font-size: 9px }`,
+			want: []string{
+				"stroke-linecap: round", "stroke-linejoin: bevel", "stroke-miterlimit: 2",
+				"stroke-dasharray: 9px, 5%, 2px", "stroke-dashoffset: -3px",
+				"fill-rule: evenodd", "clip-rule: evenodd", "paint-order: markers stroke",
+			},
+		},
 		{name: "above the element", sheet: `div { fill: none; stroke: #0f0 }`,
 			want: []string{"fill: none", "stroke: rgba(0,255,0,1)"}},
 		{name: "a rule over the attribute", sheet: `svg { fill: #00f }`,

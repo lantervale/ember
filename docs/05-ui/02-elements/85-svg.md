@@ -19,7 +19,7 @@ A picture written in the page: the element holds SVG as text, `markup`, and show
 | `width`, `height` | the element's size, a number of pixels or a length with a unit (`3em`, `50%`), under every rule |
 | `viewBox` | what of the drawing shows, and the ratio a missing side follows; with neither a size nor a `viewBox` the element is 300 by 150 |
 | `currentColor` | the colour of the element's text, so an icon takes its button's `color`, on hover too |
-| `fill`, `stroke`, `fill-opacity`, `stroke-opacity`, `stroke-width`, `text-anchor` | what the shapes inherit, by attribute or by a rule on the `svg` or above it, as `color` is: `.icon { fill: currentcolor }` |
+| `fill`, `stroke`, `fill-opacity`, `stroke-opacity`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `fill-rule`, `clip-rule`, `paint-order`, `text-anchor` | what the shapes inherit, by attribute or by a rule on the `svg` or above it, as `color` is: `.icon { fill: currentcolor }` |
 | `ui.PictureOf(n)` | the address of the picture it shows, a data URL of its markup |
 
 A rule naming `svg`, its classes or its attributes sizes, places and colours it as any element, and the shapes inside inherit from it. A program that reads web pages puts the shapes in the tree (`dom.NewElementNS`), and the picture is drawn from there, again after each change; what a `use`, a gradient or a clip path refers to may stand in another `svg` of the page, a hidden one too. What ember's svg reader doesn't draw is a warning, as for a file ([What is missing](../10-missing.md#svg-pictures)).
@@ -36,7 +36,7 @@ What a `use` shows is a copy that stands alone, as in Chrome: it inherits from t
 
 | A rule on a shape gives it | |
 |---|---|
-| `fill`, `stroke`, `fill-opacity`, `stroke-opacity`, `stroke-width`, `text-anchor` | over its attributes of those names |
+| `fill`, `stroke`, `stroke-dasharray` and the others above | over its attributes of those names |
 | `opacity`, `transform`, `display: none`, `visibility` | for the shape or its whole group |
 | `color`, `font-size`, `font-weight`, `font-style`, `font-family` | what `currentcolor` is, and how a `text` is written |
 

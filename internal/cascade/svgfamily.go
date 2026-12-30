@@ -30,6 +30,26 @@ func describedInk[Specified, Computed any](
 	}
 }
 
+// asGiven is the value of a longhand that nothing of the element is read for.
+func asGiven[T any](_ *ctx, value T) T { return value }
+
+// resolvePositive is a length on the element, a calculation of it held at 0 where it is below.
+func (x *ctx) resolvePositive(s values.Size) computed.Length {
+	return x.resolveLength(s).NotBelowZero()
+}
+
+// resolvePositiveNumber is resolvePositive for a number.
+func (x *ctx) resolvePositiveNumber(d values.Dim) float32 { return max(x.resolveNumber(d), 0) }
+
+func (x *ctx) resolveDashes(given []values.Size) []computed.Length {
+	var dashes []computed.Length
+	for _, dash := range given {
+		dashes = append(dashes, x.resolvePositive(dash))
+	}
+
+	return dashes
+}
+
 // resolvePaint is a paint on the element. currentcolor stays the word, which each shape of the
 // picture reads by its own colour.
 func (x *ctx) resolvePaint(s values.SvgPaint) computed.SvgPaint {

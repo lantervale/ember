@@ -1,0 +1,77 @@
+body {
+  margin: 0;
+  background: white;
+}
+
+.sheet {
+  display: none;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.drawing {
+  width: 72px;
+  height: 72px;
+  fill: #fc0;
+  stroke: #036;
+  stroke-width: 4;
+}
+
+.round {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.square {
+  stroke-linecap: square;
+  stroke-linejoin: bevel;
+}
+
+.sharp {
+  stroke-miterlimit: 1;
+}
+
+.dashed {
+  stroke-dasharray: 5, 3px;
+}
+
+.moved {
+  stroke-dasharray: 10% 4;
+  stroke-dashoffset: 3px;
+}
+
+.parts .corner {
+  stroke-dasharray: 0.25em;
+  font-size: 12px;
+}
+
+.hollow {
+  fill-rule: evenodd;
+}
+
+.under {
+  paint-order: stroke;
+}
+
+.ruled .line {
+  stroke-linecap: butt;
+  stroke-dasharray: 3;
+}
+
+.ruled .star {
+  fill-rule: evenodd;
+  stroke-linejoin: round;
+}
+
+.solid .line {
+  stroke-dasharray: none;
+}
+
+.marked {
+  stroke-linejoin: round;
+  stroke-dashoffset: 2;
+}

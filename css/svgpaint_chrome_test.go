@@ -19,11 +19,15 @@ import (
 )
 
 // TestTheInkOfAnSvgIsAsInChrome gives svg elements the properties SVG hands to its shapes, by
-// attribute, by rule, by style and from above, each over the others, and asks for all six. A mix is
+// attribute, by rule, by style and from above, each over the others, and asks for all of them. A mix is
 // not among them: it is the right colour, written as rgb() where Chrome writes color(srgb …).
 func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 	const fill, fontSize = "fill", "font-size"
-	properties := []string{fill, "stroke", "fill-opacity", "stroke-opacity", "stroke-width", "text-anchor", fontSize}
+	properties := []string{
+		fill, "stroke", "fill-opacity", "stroke-opacity", "stroke-width", "text-anchor", fontSize,
+		"stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset",
+		"fill-rule", "clip-rule", "paint-order",
+	}
 	values := map[string][]string{
 		fill: {
 			"none", "red", "#0f08", "currentcolor", "currentColor", "transparent", "rgb(1 2 3 / 40%)", "hsl(120 50% 50%)",
@@ -33,14 +37,44 @@ func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 		"stroke":         {"none", "blue", "currentcolor", "url(#a) blue", "inherit", "initial", "bogus"},
 		"fill-opacity":   {"0", "0.5", "50%", "2", "-1", "calc(0.25 * 2)", "bogus"},
 		"stroke-opacity": {"0.25", "inherit"},
-		"stroke-width":   {"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin"},
-		"text-anchor":    {"start", "middle", "end", "inherit", "bogus"},
-		fontSize:         {"10", "10px", "2em", "large", "50%"},
+		"stroke-width": {
+			"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin", "calc(-1px)",
+			"calc(1px - 50%)",
+		},
+		"text-anchor": {"start", "middle", "end", "inherit", "bogus"},
+		fontSize:      {"10", "10px", "2em", "large", "50%"},
+
+		"stroke-linecap":    {"butt", "round", "SQUARE", "flat", "inherit"},
+		"stroke-linejoin":   {"miter", "round", "bevel", "arcs", "miter-clip"},
+		"stroke-miterlimit": {"4", "1", "0.5", "0", "-1", "4px", "calc(1 + 1)", "50%", "calc(-2)"},
+		"stroke-dasharray": {
+			"none", "5", "5px 2px", "5, 2", "5 , 2 3", "5,,2", "5 2,", ", 5", "50%", "1em 2vw", "-1", "3 -1", "0",
+			"calc(1px + 2px) 3", "none 2", "5px 10% 2", "calc(1px + 50%) 2", "inherit", "5 / 2", "5 red", "",
+			"calc(-1px) 40px", "calc(1px - 1em) 3",
+		},
+		"stroke-dashoffset": {"3", "3px", "-2", "10%", "1em", "calc(1px + 50%)", "auto", "1 2", "calc(-3px)"},
+		"fill-rule":         {"nonzero", "evenodd", "EvenOdd", "winding", "inherit"},
+		"clip-rule":         {"nonzero", "evenodd", "none"},
+		"paint-order": {
+			"normal", "fill", "stroke", "markers", "stroke fill", "markers stroke", "fill stroke markers",
+			"stroke fill markers", "fill fill", "normal stroke", "markers fill stroke", "stroke markers fill",
+			"stroke, fill", "Stroke", "bogus", "inherit",
+		},
 	}
 
 	d := usual.Document(css.CSS(`
 		body { color: #123456; font-size: 20px; }
 		.above { --ink: #abcdef; color: #654321; fill: green; stroke: currentcolor; stroke-width: 7px; text-anchor: end; }
+		.above {
+			stroke-linecap: round;
+			stroke-linejoin: bevel;
+			stroke-miterlimit: 9;
+			stroke-dasharray: 1em 3;
+			stroke-dashoffset: 2;
+			fill-rule: evenodd;
+			clip-rule: evenodd;
+			paint-order: markers;
+		}
 		.ruled { fill: purple; stroke-width: 5px; }
 	`))
 	var svgs []*ui.Node

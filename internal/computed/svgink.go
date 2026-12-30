@@ -2,6 +2,7 @@ package computed
 
 import (
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -13,11 +14,73 @@ import (
 // properties of a style that nothing but a picture of shapes reads. A style that none of them was
 // given holds no SvgInk (Text.Svg).
 type SvgInk struct {
+	SvgLines
+
+	// Dashes are stroke-dasharray's lengths, none for an unbroken line.
+	Dashes []Length
+}
+
+// SvgLines is an SvgInk but for the list in it, to be compared at once.
+type SvgLines struct {
 	Fill, Stroke               SvgPaint
 	FillOpacity, StrokeOpacity float32
-	// StrokeWidth may be a percentage, of the room the picture is shown in.
-	StrokeWidth Length
-	Anchor      TextAnchor
+	// StrokeWidth may be a percentage, of the room the picture is shown in, as DashOffset may.
+	StrokeWidth, DashOffset Length
+	MiterLimit              float32
+	Anchor                  TextAnchor
+	Cap                     LineCap
+	Join                    LineJoin
+	FillRule, ClipRule      WindingRule
+	PaintOrder              PaintOrder
+}
+
+// LineCap is stroke-linecap: how an open line ends.
+type LineCap uint8
+
+const (
+	CapButt LineCap = iota
+	CapRound
+	CapSquare
+)
+
+func (c LineCap) String() string { return [...]string{"butt", wordRound, "square"}[c] }
+
+// LineJoin is stroke-linejoin: how two parts of a line meet.
+type LineJoin uint8
+
+const (
+	JoinMiter LineJoin = iota
+	JoinRound
+	JoinBevel
+)
+
+func (j LineJoin) String() string { return [...]string{"miter", wordRound, "bevel"}[j] }
+
+// WindingRule is fill-rule or clip-rule: what of a path that crosses itself is in it.
+type WindingRule uint8
+
+const (
+	WindingNonzero WindingRule = iota
+	WindingEvenOdd
+)
+
+func (r WindingRule) String() string { return [...]string{"nonzero", "evenodd"}[r] }
+
+// PaintOrder is paint-order: what of a shape is painted first, as few words as say it.
+type PaintOrder uint8
+
+const (
+	PaintNormal PaintOrder = iota
+	PaintFill
+	PaintFillMarkers
+	PaintStroke
+	PaintMarkers
+	PaintStrokeMarkers
+	PaintMarkersStroke
+)
+
+func (o PaintOrder) String() string {
+	return [...]string{"normal", PropFill, "fill markers", PropStroke, wordMarkers, "stroke markers", "markers stroke"}[o]
 }
 
 // SvgPaint is fill or stroke: none, a colour, the element's own (currentcolor), or what Server
@@ -45,6 +108,11 @@ const (
 	wordEnd   = "end"
 )
 
+const (
+	wordRound   = "round"
+	wordMarkers = "markers"
+)
+
 // TextAnchor is text-anchor: which end of a text of SVG stands at its place.
 type TextAnchor uint8
 
@@ -60,13 +128,15 @@ func (a TextAnchor) String() string {
 
 // initialInk is the ink of a style that was given none.
 func initialInk() SvgInk {
-	return SvgInk{
+	return SvgInk{SvgLines: SvgLines{
 		Fill:          SvgPaint{Kind: PaintColor, Color: color.Black},
 		Stroke:        SvgPaint{Kind: PaintNone},
 		FillOpacity:   1,
 		StrokeOpacity: 1,
-		StrokeWidth:   Length{Kind: Fixed, Px: 1},
-	}
+		StrokeWidth:   Px(1),
+		DashOffset:    Px(0),
+		MiterLimit:    4,
+	}}
 }
 
 // Ink is t's, the initial one for a text that was given none.
@@ -88,7 +158,7 @@ func (t *Text) SetInk(change func(ink *SvgInk)) {
 // SameInk reports whether a and b are the same ink, one that was given and one that was not told
 // apart: an attribute of the element shows through the second.
 func SameInk(a, b *SvgInk) bool {
-	return a == b || a != nil && b != nil && *a == *b
+	return a == b || a != nil && b != nil && a.SvgLines == b.SvgLines && slices.Equal(a.Dashes, b.Dashes)
 }
 
 // Declarations is k as the style of a picture's root element, which its shapes inherit from: what is
@@ -96,9 +166,7 @@ func SameInk(a, b *SvgInk) bool {
 func (k *SvgInk) Declarations(every bool) string {
 	initial := initialInk()
 	var said []string
-	for _, name := range [...]string{
-		PropFill, PropStroke, PropFillOpacity, PropStrokeOpacity, PropStrokeWidth, PropTextAnchor,
-	} {
+	for _, name := range inkProperties {
 		value := k.value(name)
 		if every || value != initial.value(name) {
 			said = append(said, name+": "+value)
@@ -125,18 +193,57 @@ func (k *SvgInk) value(name string) string {
 		return k.Anchor.String()
 	}
 
+	return k.lineValue(name)
+}
+
+// lineValue is value for the properties of how a line is drawn, and of what is in a path.
+func (k *SvgInk) lineValue(name string) string {
+	switch name {
+	case PropStrokeLinecap:
+		return k.Cap.String()
+	case PropStrokeLinejoin:
+		return k.Join.String()
+	case PropStrokeMiterlimit:
+		return decimalText(k.MiterLimit)
+	case PropStrokeDasharray:
+		return dashesText(k.Dashes)
+	case PropStrokeDashoffset:
+		return k.DashOffset.inkText()
+	case PropFillRule:
+		return k.FillRule.String()
+	case PropClipRule:
+		return k.ClipRule.String()
+	case PropPaintOrder:
+		return k.PaintOrder.String()
+	}
+
 	return ""
 }
 
-// InkNamed reports a property of SvgInk.
-func InkNamed(name string) bool {
-	switch name {
-	case PropFill, PropStroke, PropFillOpacity, PropStrokeOpacity, PropStrokeWidth, PropTextAnchor:
-		return true
+func dashesText(dashes []Length) string {
+	if len(dashes) == 0 {
+		return SvgPaint{Kind: PaintNone}.text()
 	}
 
-	return false
+	var parts []string
+	for _, dash := range dashes {
+		parts = append(parts, dash.inkText())
+	}
+
+	return strings.Join(parts, ", ")
 }
+
+// inkProperties are those of SvgInk.
+//
+//nolint:gochecknoglobals // a table, never written
+var inkProperties = [...]string{
+	PropFill, PropStroke, PropFillOpacity, PropStrokeOpacity, PropStrokeWidth, PropTextAnchor,
+	PropStrokeLinecap, PropStrokeLinejoin, PropStrokeMiterlimit, PropStrokeDasharray, PropStrokeDashoffset,
+	PropFillRule, PropClipRule, PropPaintOrder,
+}
+
+// InkNamed reports a property of SvgInk.
+func InkNamed(name string) bool { return slices.Contains(inkProperties[:], name) }
 
 // Declarations is f as the style of a picture's root element, for the texts in it.
 func (f Font) Declarations() string {

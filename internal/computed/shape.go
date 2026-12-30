@@ -17,10 +17,12 @@ var ShapeProperties = [...]string{
 	PropFill, PropStroke, PropFillOpacity, PropStrokeOpacity, PropStrokeWidth,
 	PropTextAnchor, PropFontSize, PropFontWeight, PropFontStyle, PropFontFamily,
 	propPointerEvents,
+	PropStrokeLinecap, PropStrokeLinejoin, PropStrokeMiterlimit, PropStrokeDasharray, PropStrokeDashoffset,
+	PropFillRule, PropClipRule, PropPaintOrder,
 }
 
 // ShapeSet is some of ShapeProperties, a bit for each by its place.
-type ShapeSet uint16
+type ShapeSet uint32
 
 // ShapeText is what c says of the properties of set, as the style of an element in a picture.
 func ShapeText(c *Computed, set ShapeSet) string {

@@ -357,7 +357,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `currentcolor` in a `cross-fade()`, or in an `image()` anywhere but a background, while the element's `color` fades | drawn in the colour before the fade until it ends, where Chrome follows it at each frame: the picture is composed once, by its address |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
 | `min()` and `max()` of percentages alone (`min(1%, 2%, 3%)`) read back by a page | worked out by light to one value before ui is asked, where Chrome keeps the function until the percentage is resolved, writes `min(1%)` as `calc(1%)` and `-0%` as `0%` |
-| `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `fill-rule`, `clip-rule` and `paint-order` in a rule | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` reads them from its own attributes and `style` ([ember#1993](https://github.com/lantervale/ember/issues/1993)) |
+| a `stroke-width`, `stroke-dasharray` or `stroke-dashoffset` that adds a length to a percentage (`calc(1px + 50%)`) | read back as Chrome's; an `svg` is drawn by the percentage alone |
 
 ### Filters, blending and opacity
 
