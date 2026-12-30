@@ -209,7 +209,6 @@ func (d *Device) readBy(t *Texture, poll func() bool) (*image.RGBA, error) {
 		timeout: readTimeout(),
 		now:     time.Now,
 		pause:   func() { time.Sleep(readPollPause) },
-		push:    func(left time.Duration) bool { return within(left, d.Poll) },
 	}
 	if err := wait.await(); err != nil {
 		return nil, err
@@ -251,8 +250,12 @@ func (d *Device) pollOnce() bool {
 	empty := C.e_wgpuDevicePoll(d.h, 0, nil)
 	C.e_wgpuInstanceProcessEvents(d.inst.h)
 
-	return empty != 0
+	return inOneByte(uint32(empty))
 }
+
+// inOneByte is what wgpuDevicePoll answered. wgpu-native returns one byte where its header has a
+// WGPUBool of four, and on x86-64 the other three are what the register held before (#1337).
+func inOneByte(answer uint32) bool { return answer&0xff != 0 }
 
 // lastErrorText is what the device reported since the last TakeError, ""
 // for nothing.

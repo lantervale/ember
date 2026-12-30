@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
@@ -156,72 +157,177 @@ func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) (*computed
 	return c, x.refused
 }
 
-// stackCustom puts on over what an animation gives the custom property name, at e
-// between two of its keyframes, in place of what those before it gave, which a registered
-// one may add to; base is the element without its animations. An implicit keyframe gives
-// what is under it. With looped, a registered one has its initial value. One that reads
-// itself at either end has what stands in for it all the way, unless the other end is
-// implicit, as in Chrome.
-func (t *Transitions) stackCustom(
-	over []override,
-	base *computed.Computed,
-	name string,
-	from, to key,
-	e float32,
-	looped bool,
-) []override {
-	under := customUnder(over, base, name)
-	over = slices.DeleteFunc(over, func(o override) bool { return o.custom == name })
-	if t.registered(name) {
-		a, b := from.custom(name, under), to.custom(name, under)
-		given := from.op != implicit && to.op != implicit
-		switch {
-		case given && from.refused == computed.ReadsItself:
-			a = customOf(name, from.s)
-			b = a
-		case given && to.refused == computed.ReadsItself:
-			a = customOf(name, to.s)
-			b = a
-		}
-		value := t.customOverride(name, a, b, e)
-		if looped {
-			value = t.initialOverride(name)
-		}
-		value.yields = true
-
-		return append(over, value)
-	}
-
-	nearer := from
-	if e >= 0.5 {
-		nearer = to
-	}
-	if nearer.decl == nil {
-		return over
-	}
-
-	return append(over, override{index: -1, custom: name, decl: nearer.decl, yields: true})
+// customMove is what an animation gives the custom property name now, at e between two of its
+// keyframes, over base, the element without its animations.
+type customMove struct {
+	name     string
+	base     *computed.Computed
+	from, to key
+	e        float32
 }
 
-// customUnder is the custom property name as the animations of over leave it, or else as base
-// has it.
-func customUnder(over []override, base *computed.Computed, name string) customEnd {
-	for _, o := range over {
-		if o.custom == name {
-			return customEnd{
-				CustomEnd: computed.CustomEnd{Value: o.value, On: base},
-				set:       !o.unset,
-				tainted:   o.tainted,
+// colourShown is the colour n shows now, whose style without its animations is own: by them,
+// by its transition moving, nil for none, or by those of an element it inherits its colour from.
+func (t *Transitions) colourShown(n *dom.Node, own *computed.Computed, moving *run) color.Color {
+	paints := t.colourPaints(n)
+	if len(paints) == 0 && moving == nil {
+		if n == t.root || !own.ColorInherited {
+			return own.Color
+		}
+		above := dom.ParentOf(n)
+
+		return t.colourShown(above, dom.Data(above).Style, t.colourRun(above))
+	}
+
+	shown := own.Clone()
+	for _, p := range paints {
+		p.on(shown, nil)
+	}
+	longhands[colorIndex].prop.held(shown)
+	if moving != nil {
+		moving.on(shown, colorIndex)
+	}
+
+	return shown.Color
+}
+
+// colourPaints is what the animations of n give its colour now, the earlier first.
+func (t *Transitions) colourPaints(n *dom.Node) []paintValue {
+	a := t.anims[n]
+	if a == nil {
+		return nil
+	}
+
+	var paints []paintValue
+	for _, list := range [][]*animation{a.list, a.scripted} {
+		for _, an := range list {
+			p, ok := an.progress()
+			if !ok {
+				continue
+			}
+			for i := range an.tracks {
+				if tr := &an.tracks[i]; tr.custom == "" && tr.index == colorIndex {
+					paints = stackPaint(paints, tr.paint(p))
+				}
 			}
 		}
 	}
 
-	return customOf(name, base)
+	return paints
+}
+
+// colourRun is the transition of the colour of n, nil for none.
+func (t *Transitions) colourRun(n *dom.Node) *run {
+	a := t.nodes[n]
+	if a == nil {
+		return nil
+	}
+
+	return a.runs[colorIndex]
+}
+
+// stackCustom puts on over what m gives its custom property, in place of what the animations
+// before it gave, which a registered one may add to. An implicit keyframe gives what is under
+// it, and currentcolor is colour. With looped, a registered one has its initial value.
+func (t *Transitions) stackCustom(
+	over []override,
+	m customMove,
+	colour func() color.Color,
+	looped bool,
+) []override {
+	name, from, to := m.name, m.from, m.to
+	kept := slices.DeleteFunc(slices.Clone(over), func(o override) bool { return o.custom == name })
+	if looped && t.registered(name) {
+		initial := t.initialOverride(name)
+		initial.yields = true
+
+		return append(kept, initial)
+	}
+
+	under, flips := customUnder(over, m.base, name)
+	value, moves := override{}, false
+	if t.registered(name) {
+		a, b := registeredEnds(name, from, to, under)
+		value, moves = t.customOverride(name, a.showing(colour), b.showing(colour), m.e)
+	}
+	nearer := from
+	if m.e >= 0.5 {
+		nearer = to
+	}
+	switch {
+	case !moves && nearer.op == implicit:
+		value = flips
+	case !t.registered(name):
+		value = override{index: -1, custom: name, decl: nearer.decl}
+	}
+	if value.custom == "" {
+		return kept
+	}
+	value.comp = composite{from.op, to.op}
+	value.flips = !moves
+	value.yields = true
+
+	return append(kept, value)
+}
+
+// showing is e with colour for its currentcolor, and for that of what is under it.
+func (e customEnd) showing(colour func() color.Color) customEnd {
+	e.Colour = colour
+	if e.Under != nil {
+		under := *e.Under
+		under.Colour = colour
+		e.Under = &under
+	}
+
+	return e
+}
+
+// registeredEnds are what two keyframes give the registered custom property name over under.
+// One that reads itself has what stands in for it all the way, unless the other is implicit,
+// as in Chrome.
+func registeredEnds(name string, from, to key, under customEnd) (customEnd, customEnd) {
+	if from.op != implicit && to.op != implicit {
+		for _, k := range []key{from, to} {
+			if k.refused == computed.ReadsItself {
+				alone := customOf(name, k.s)
+				alone.Refused = true
+
+				return alone, alone
+			}
+		}
+	}
+
+	return from.custom(name, under), to.custom(name, under)
+}
+
+// customUnder is the custom property name as the animations of over leave it, or else as base
+// has it, and what an animation over them flips to where it has no keyframe: that too, but the
+// element's own, none, over an animation that replaces and flips itself, as in Chrome.
+func customUnder(over []override, base *computed.Computed, name string) (customEnd, override) {
+	for _, o := range over {
+		if o.custom != name {
+			continue
+		}
+		under := customEnd{
+			CustomEnd: computed.CustomEnd{Value: o.value, On: base, Refused: o.refused},
+			set:       !o.unset,
+			tainted:   o.tainted,
+		}
+		if o.flips && o.comp.replaces() {
+			return under, override{}
+		}
+
+		return under, o
+	}
+
+	return customOf(name, base), override{}
 }
 
 // custom is what the keyframe k gives the registered custom property name over under.
 func (k key) custom(name string, under customEnd) customEnd {
 	if k.op == implicit {
+		under.Implicit = true
+
 		return under
 	}
 

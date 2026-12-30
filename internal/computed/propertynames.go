@@ -109,6 +109,7 @@ const (
 	PropOffsetPosition          = "offset-position"
 	PropOffsetRotate            = "offset-rotate"
 	PropOpacity                 = "opacity"
+	PropTransform               = "transform"
 	PropFill                    = "fill"
 	PropStroke                  = "stroke"
 	PropFillOpacity             = "fill-opacity"

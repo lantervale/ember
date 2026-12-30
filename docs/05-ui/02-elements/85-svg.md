@@ -22,15 +22,27 @@ A picture written in the page: the element holds SVG as text, `markup`, and show
 | `fill`, `stroke`, `fill-opacity`, `stroke-opacity`, `stroke-width`, `text-anchor` | what the shapes inherit, by attribute or by a rule on the `svg` or above it, as `color` is: `.icon { fill: currentcolor }` |
 | `ui.PictureOf(n)` | the address of the picture it shows, a data URL of its markup |
 
-A rule naming `svg`, its classes or its attributes sizes, places and colours it as any element; no rule reaches the shapes inside, which inherit from it. A program that reads web pages puts them in the tree (`dom.NewElementNS`), and the picture is drawn from there, again after each change; what a `use`, a gradient or a clip path refers to may stand in another `svg` of the page, a hidden one too. What ember's svg reader doesn't draw is a warning, as for a file ([What is missing](../10-missing.md#svg-pictures)).
+A rule naming `svg`, its classes or its attributes sizes, places and colours it as any element, and the shapes inside inherit from it. A program that reads web pages puts the shapes in the tree (`dom.NewElementNS`), and the picture is drawn from there, again after each change; what a `use`, a gradient or a clip path refers to may stand in another `svg` of the page, a hidden one too. What ember's svg reader doesn't draw is a warning, as for a file ([What is missing](../10-missing.md#svg-pictures)).
 
 | Default CSS | |
 |---|---|
 | `svg` | `display: inline-block` |
 
+## Shapes
+
+A rule reaches a shape that is in the tree, as in Chrome: `.chart .bar { fill: teal }`, `g > :first-child { opacity: .5 }`. One written as `markup` is text, which no rule reaches.
+
+| A rule on a shape gives it | |
+|---|---|
+| `fill`, `stroke`, `fill-opacity`, `stroke-opacity`, `stroke-width`, `text-anchor` | over its attributes of those names |
+| `opacity`, `transform`, `display: none`, `visibility` | for the shape or its whole group |
+| `color`, `font-size`, `font-weight`, `font-style`, `font-family` | what `currentcolor` is, and how a `text` is written |
+
+A change of any of them shows at once: a transition or an animation of a shape stands where it ends, an endless one where its first round does, as the picture does not move. The shapes of an `svg` are styled only where a rule of the page may match one of them: an icon that none can match costs no style.
+
 Automation: not recorded.
 
-Sized as Chrome sizes it in `TestSvgElementsAreSizedAsChromeSizesThem`, coloured as Chrome colours it in `TestTheInkOfAnSvgIsAsInChrome`.
+Sized as Chrome sizes it in `TestSvgElementsAreSizedAsChromeSizesThem`, coloured as Chrome colours it in `TestTheInkOfAnSvgIsAsInChrome`; its shapes under rules are compared with Chrome's in `TestPagesLookLikeChrome/./internal/pages/svg-shapes`.
 
 ```
 go run ./examples/93-html-elements -element svg

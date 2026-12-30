@@ -57,6 +57,9 @@ type nodeAnims struct {
 	// varied is set when a keyframe sets or reads a custom property, or moves the font: what
 	// it gives may change with the element's (settle).
 	varied bool
+	// covering is set when they give a font or a custom property: the element's own under it,
+	// which an end left out takes, may change and its style stay as it is (recounted).
+	covering bool
 	// ofParent is set when a keyframe may take what the parent has, which n's own style hides
 	// once the animation gives it (recounted).
 	ofParent bool
@@ -85,6 +88,8 @@ type animation struct {
 	// Seek moves and which tells of nothing, and off one with no effect.
 	effect        ease.Func
 	scripted, off bool
+	// atEnd is set for one of a shape, which stands where it ends (standAtEnd).
+	atEnd bool
 }
 
 type phase int8
@@ -138,6 +143,19 @@ func (c composite) replaces() bool {
 	return c[0] == end(computed.ComposeReplace) && c[1] == end(computed.ComposeReplace)
 }
 
+// share is how much of what is under the two c leaves at t.
+func (c composite) share(t float32) float32 {
+	of := func(e end) float32 {
+		if e == end(computed.ComposeReplace) {
+			return 0
+		}
+
+		return 1
+	}
+
+	return lerpf(of(c[0]), of(c[1]), t)
+}
+
 // composed writes into dst the longhand's value at t between a's and
 // b's, each combined as c says with under's, or with dst's own where that is nil.
 func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c composite) {
@@ -147,6 +165,9 @@ func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c 
 	}
 	if under == nil {
 		under = dst.Clone()
+	}
+	if p.anim.layer != nil && p.anim.layer(dst, under, a, b, t, c) {
+		return
 	}
 	ends := [2]*computed.Computed{a, b}
 	var sums [2]*computed.Computed
@@ -236,6 +257,11 @@ type override struct {
 	// yields is set for what an animation gives a custom property, which an
 	// !important declaration of it wins over.
 	yields bool
+	// refused is set for a custom property that stands at a value it refused.
+	refused bool
+	// flips is set for what an animation gives a custom property that does not move between
+	// its keyframes.
+	flips bool
 	// does is what it has the element do besides, as will-change, instead of a longhand (holds).
 	does computed.WillChangeEffects
 }
@@ -346,6 +372,7 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	}
 	var next []*animation
 	old := a.list
+	still := dom.IsShape(n)
 	for _, spec := range list {
 		frames := t.keyframes(spec.Name)
 		if frames == nil {
@@ -359,6 +386,9 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 			an, old[i] = old[i], nil
 		}
 		an.Animation, an.frames = spec, frames
+		if still && !an.Paused {
+			an.standAtEnd()
+		}
 		next = append(next, an)
 	}
 	t.cancel(n, old)
@@ -368,7 +398,8 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	running := slices.Concat(next, a.scripted)
 	moving := slices.ContainsFunc(running, setsCustom)
 	font := shownFontOf(n, running)
-	a.varied = moving || len(font) > 0 || slices.ContainsFunc(running, readsLate)
+	a.covering = moving || len(font) > 0
+	a.varied = a.covering || slices.ContainsFunc(running, readsLate)
 	t.turned(n, a, running)
 	for _, an := range running {
 		t.resolve(n, an, moving && !a.looped, font)
@@ -408,8 +439,9 @@ func inheritsInKeyframes(n *dom.Node, running []*animation) bool {
 // pseudo-elements matched again where a keyframe reads what is not in its
 // style, which may stay as it was when that changes: when a sibling comes or
 // goes, the container is resized, or the parent has another value of what the
-// animations themselves give. While the animations settle only what the
-// parent has may change, as its own do.
+// animations themselves give; or when the element has another font or custom
+// property of its own under one they give, which hides it. While the animations
+// settle only what the parent has may change, as its own do.
 func (t *Transitions) recounted(n *dom.Node) {
 	if len(t.anims) == 0 {
 		return
@@ -422,7 +454,7 @@ func (t *Transitions) recounted(n *dom.Node) {
 			continue
 		}
 		moved := a.under != t.styleAbove(on)
-		if moved && (a.apart || a.ofParent) || a.apart && !t.settling {
+		if moved && (a.apart || a.ofParent) || (a.apart || a.covering) && !t.settling {
 			a.restyled = true
 		}
 	}
@@ -657,6 +689,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	all := slices.Concat(a.list, a.scripted)
 	var does computed.WillChangeEffects
 	var base *computed.Computed
+	var customs []customMove
 	for _, an := range all {
 		p, ok := an.progress()
 		does |= an.holds(p, ok)
@@ -669,25 +702,16 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 		base = an.base
 		for i := range an.tracks {
 			tr := &an.tracks[i]
+			if tr.custom == "" && longhands[tr.index].prop.anim.kind == painted {
+				a.paints = stackPaint(a.paints, tr.paint(p))
+				continue
+			}
 			from, to, e := tr.at(p)
 			if tr.custom != "" {
-				over = t.stackCustom(over, an.base, tr.custom, from, to, e, a.looped)
+				customs = append(customs, customMove{name: tr.custom, base: an.base, from: from, to: to, e: e})
 				continue
 			}
 			comp := composite{from.op, to.op}
-			if longhands[tr.index].prop.anim.kind == painted {
-				a.paints = stack(a.paints, paintValue{
-					index:  tr.index,
-					from:   from.s,
-					to:     to.s,
-					e:      e,
-					comp:   comp,
-					ofFrom: from.of,
-					ofTo:   to.of,
-				},
-					func(q paintValue) bool { return q.index == tr.index })
-				continue
-			}
 			over = stack(over, override{
 				index: tr.index,
 				src:   from.s,
@@ -698,6 +722,12 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 				ofTo:  to.of,
 			},
 				func(q override) bool { return q.index == tr.index && q.custom == "" })
+		}
+	}
+	if len(customs) > 0 {
+		colour := func() color.Color { return t.colourShown(n, base, t.colourRun(n)) }
+		for _, move := range customs {
+			over = t.stackCustom(over, move, colour, a.looped)
 		}
 	}
 	if slices.ContainsFunc(over, override.movesUnits) {
@@ -745,8 +775,8 @@ func (e customEnd) on(under customEnd, how computed.Composite) customEnd {
 
 // customOverride is the value of the custom property name e of the way
 // from one end to the other: interpolated as its registration's type,
-// flipping halfway otherwise.
-func (t *Transitions) customOverride(name string, from, to customEnd, e float32) override {
+// flipping halfway otherwise, false then.
+func (t *Transitions) customOverride(name string, from, to customEnd, e float32) (override, bool) {
 	nearer := from
 	if e >= 0.5 {
 		nearer = to
@@ -756,13 +786,16 @@ func (t *Transitions) customOverride(name string, from, to customEnd, e float32)
 		custom:  name,
 		value:   nearer.Value,
 		unset:   !nearer.set,
+		refused: nearer.Refused,
 		tainted: from.tainted || to.tainted,
 	}
-	if from.set && to.set {
-		given.value, _ = t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	if !from.set || !to.set {
+		return given, false
 	}
+	value, moves := t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	given.value = value
 
-	return given
+	return given, moves
 }
 
 // stack puts v, a value of an animation later in the list than those of
@@ -773,6 +806,26 @@ func stack[T interface{ composite() composite }](list []T, v T, same func(T) boo
 		list = slices.DeleteFunc(list, same)
 	}
 	return append(list, v)
+}
+
+// stackPaint is stack for a painted value.
+func stackPaint(list []paintValue, v paintValue) []paintValue {
+	return stack(list, v, func(q paintValue) bool { return q.index == v.index })
+}
+
+// paint is what tr gives its painted longhand at p.
+func (tr *track) paint(p float32) paintValue {
+	from, to, e := tr.at(p)
+
+	return paintValue{
+		index:  tr.index,
+		from:   from.s,
+		to:     to.s,
+		e:      e,
+		comp:   composite{from.op, to.op},
+		ofFrom: from.of,
+		ofTo:   to.of,
+	}
 }
 
 func (p paintValue) composite() composite { return p.comp }
@@ -801,10 +854,25 @@ func (an *animation) activeDuration() float64 {
 	return float64(an.Duration) * float64(an.Iterations)
 }
 
+func (an *animation) endless() bool { return math.IsInf(an.activeDuration(), 1) }
+
+// standAtEnd has an stand where it ends, an endless one where its first round does: a picture of
+// shapes does not move.
+func (an *animation) standAtEnd() {
+	an.atEnd = true
+	if !an.endless() {
+		an.elapsed = an.Delay + float32(an.activeDuration())
+	}
+}
+
 // phaseNow is an's phase at its time now, from its delay.
 func (an *animation) phaseNow() phase {
 	local := float64(an.elapsed - an.Delay)
 	switch {
+	case an.atEnd && an.endless():
+		return active
+	case an.atEnd:
+		return after
 	case local < 0:
 		return before
 	case local >= an.activeDuration():
@@ -834,10 +902,13 @@ func (an *animation) progress() (float32, bool) {
 		overall = float64(an.Iterations)
 	case active:
 		overall = local / float64(an.Duration)
+		if an.atEnd {
+			overall = 1
+		}
 	case idle:
 	}
 	iteration, simple := math.Floor(overall), overall-math.Floor(overall)
-	if simple == 0 && overall != 0 && an.phaseNow() == after {
+	if simple == 0 && overall != 0 && (an.atEnd || an.phaseNow() == after) {
 		simple, iteration = 1, iteration-1
 	}
 	odd := math.Mod(iteration, 2) == 1
@@ -892,7 +963,7 @@ func (an *animation) advance(n *dom.Node, events []AnimationEvent) []AnimationEv
 // running reports whether an still moves: before its end and not
 // paused.
 func (an *animation) running() bool {
-	return !an.Paused && an.phaseNow() != after
+	return !an.Paused && !an.atEnd && an.phaseNow() != after
 }
 
 // restyle flags n DirtyStyle, and its ancestors DirtyDescendant; a

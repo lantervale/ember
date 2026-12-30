@@ -237,6 +237,8 @@ type index struct {
 	// selector reads above its subject (:last-child): a child added
 	// after one of those restyles its subtree.
 	lastOn subjects
+	// shapes are what the elements can be of which a rule says what a picture of shapes reads.
+	shapes subjects
 	// reads are the states the selectors read away from their subjects,
 	// aboveStates those read above one and besideStates before one.
 	reads                     []stateRead
@@ -452,6 +454,7 @@ func newIndex(s *rules.Sheet) any {
 		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, countedKeys: map[string]bool{},
 		hinting: newHinting(s.Hints)}
 	for ri, r := range s.Rules {
+		ofShapes := saysOfShapes(&r.Rule)
 		for si, sel := range r.Selectors() {
 			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel), look: lookOf(sel, r.Look())}
 			x.indexAbove(sel, e.anc)
@@ -473,6 +476,9 @@ func newIndex(s *rules.Sheet) any {
 				}
 			})
 			into := &x.buckets
+			if ofShapes && sel.PseudoElement() == "" {
+				x.shapes.add(subject, e.anc)
+			}
 			if sel.PseudoElement() != "" {
 				into = x.pseudos[sel.PseudoElement()]
 				if into == nil {

@@ -123,12 +123,20 @@ func (n *Node) writeInto(b *strings.Builder, parent *Node, refs *refList) {
 
 func (n *Node) writeAttributes(b *strings.Builder, refs *refList) {
 	refs.addOf(n)
+	said := n.shape()
+	refs.addURLs(said)
 	for _, a := range n.attrs {
-		if declaresNamespace(a.Name) || !isXMLName(a.Name) {
+		if declaresNamespace(a.Name) || !isXMLName(a.Name) || said != "" && a.Name == styleAttr {
 			continue
 		}
 		b.WriteString(" " + a.Name + `="` + html.EscapeString(readable(a.Value)) + `"`)
 	}
+	if said == "" {
+		return
+	}
+
+	own := strings.TrimSuffix(strings.TrimSpace(readable(StyleText(n))), ";")
+	b.WriteString(` style="` + html.EscapeString(strings.TrimPrefix(own+"; "+said, "; ")) + `"`)
 }
 
 func declaresNamespace(name string) bool {

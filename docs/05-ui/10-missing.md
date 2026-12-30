@@ -308,6 +308,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
 | an element's own transition of a property it inherits, while a transition above its parent moves it | follows the moving value, where Chrome runs it on to the end value |
 | `animation-composition: add` or `accumulate` on a property other than lengths, numbers, colours, `transform`, `box-shadow`, `filter` and `font-weight` (positions, sizes, grid tracks…) | replaces, where Chrome adds; two basic shapes of one kind and border-image slices, widths and outsets add as Chrome's |
+| `animation-composition: add` or `accumulate` on the colours of a list (`box-shadow`, `filter`, the gap rules) that have one same opacity below 1, what is under them too | mixes them with it, where Chrome keeps the opacity and adds the channels, as ember does for a colour alone |
 | two animations of one longhand, the first leaving the range of a list's values (`box-shadow`, `filter`, the gap rules) or giving an integer (`z-index`, `order`) | each value is brought into range, or rounded, before the second takes it, where Chrome does so once, at the end |
 | an `animation-name` that is no plain word (`"two words"`), read back | computed as a string, where Chrome writes a word with escapes (`two\ words`); it runs the same keyframes |
 | `animation-timeline`, `animation-range`, animations of `::placeholder`, the animation objects of a page's script | not read |
@@ -446,9 +447,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a registered `<transform-list>` interpolated between lists of other functions, a `<length-percentage>` or `<transform-function>` holding `min()` or another function over a percentage | flips halfway, and the value is unset, where Chrome interpolates the matrices and keeps the function |
 | a registered `<color>` in a space other than sRGB (`oklch(…)`), `<image>` and `<url>` values | computed as `rgb()`, and written as given, where Chrome keeps the colour's space and makes the url absolute |
 | the white space of a custom property's value, unregistered or of syntax `*` (`--a:  a   b`) | one space where the value had several, where Chrome keeps it as written |
-| `animation-composition: add` or `accumulate` on colours that have one same opacity below 1, what is under them too | mixes them with it, where Chrome keeps the opacity and adds the channels ([#2114](https://github.com/lantervale/ember/issues/2114)) |
 | two animations of one registered custom property, the second taking the first's value past its range or between two integers | takes it kept to the range, and rounded, where Chrome takes it whole |
-| an unregistered custom property in keyframes with an end left out, over an animation that adds | the element's own value at that end, where Chrome has the animation's |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
 | `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
@@ -499,7 +498,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `loading="lazy"` on a slow network | asked for within Chrome's margins on a fast one, 1250 points along the page and 625 across, where Chrome widens them on 3G and slower |
 | `loading="lazy"` in an `iframe` | near its own Document's viewport, where Chrome measures it against the page's; an `iframe`'s own `loading` is not read |
 | the order Chrome asks for pictures in | by `fetchpriority` alone, six at a time; Chrome also lets a few low ones through while the page is laid out, raises those in view and starts what its parser found first, so that only a high picture going before the rest is compared |
-| the shapes inside an `svg` element | in the tree, and drawn from it as one picture: no rule of the Document reaches a `path` or a `g` (`svg path { fill: … }` changes nothing), a `style` inside is of that picture alone; presentation attributes and the element's own `style` are |
+| the shapes inside an `svg` element | styled by the Document's rules, and drawn as one picture ([svg](02-elements/85-svg.md#shapes)). The pointer finds the `svg` and no shape of it, so `:hover` on a `path` never holds; a transition or an animation of a shape stands at its end at once, an endless one at the end of its first round; a symbol that a `use` takes from an `svg` that is hidden is drawn without the rules; `transform-origin` and a `transform` by a percentage are not read on a shape; a `style` inside is of that picture alone ([ember#2073](https://github.com/lantervale/ember/issues/2073)) |
 | an `svg` element with neither a size nor a `viewBox` as a flex item | keeps its 300 points where Chrome shrinks it |
 | an `svg` element whose markup changes every frame | each state is one more picture the Document keeps |
 | a `transition` or an animation of `fill`, `stroke` and the other colours an `svg` hands to its shapes | the end at once: each step would be one more picture the Document keeps |

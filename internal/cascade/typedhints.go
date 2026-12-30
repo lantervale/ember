@@ -131,7 +131,7 @@ func readOn(carrier *dom.Node, hint *rules.Hint) (hintKey, bool) {
 // for by hintings, as HTML maps them and Chrome reads them, kept in kept unless it
 // is nil.
 func appendHints(list []*rules.Declaration, n *dom.Node, hintings []*hinting, kept *keptHints) []*rules.Declaration {
-	if dom.TagOf(n) == dom.Svg {
+	if dom.OfSVG(n) {
 		for _, hint := range svgHints {
 			if key, written := readOn(n, hint); written {
 				list = appendDeclarations(list, kept.of(key))

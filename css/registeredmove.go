@@ -2,6 +2,7 @@
 package css
 
 import (
+	"math"
 	"slices"
 	"strings"
 
@@ -16,6 +17,9 @@ func (g *registry) Motion(name string) computed.CustomMove {
 	r := g.get(name)
 
 	return func(from, to computed.CustomEnd, t float32) (any, bool) {
+		if v, ok := r.layered(from, to, t); ok {
+			return r.kept(v), true
+		}
 		a, b := r.end(from), r.end(to)
 		if v, ok := r.lerp(a, b, t); ok {
 			return r.kept(v), true
@@ -39,7 +43,7 @@ type customEnd struct {
 
 // end reads e, laid on what is under it where it adds to it.
 func (r *registration) end(e computed.CustomEnd) customEnd {
-	read := customEnd{text: r.current(customValueText(e.Value), e.On)}
+	read := customEnd{text: r.current(customValueText(e.Value), e)}
 	if r == nil || e.Refused {
 		return read
 	}
@@ -85,12 +89,95 @@ func (r *registration) lerp(a, b customEnd, t float32) (string, bool) {
 			return "", false
 		}
 	}
+
+	return r.joined(a.part, out), true
+}
+
+// joined is the items of a value of the part of r's syntax, written.
+func (r *registration) joined(part int, items []string) string {
 	sep := " "
-	if r.syntax.parts[a.part].mult == '#' {
+	if r.syntax.parts[part].mult == '#' {
 		sep = ", "
 	}
 
-	return strings.Join(out, sep), true
+	return strings.Join(items, sep)
+}
+
+// layered is t of the way from one colour to another, or from as many to as many, laid on
+// those under them. They are mixed before they are laid, as Chrome has it. False for any
+// other value, and where nothing is under.
+func (r *registration) layered(from, to computed.CustomEnd, t float32) (string, bool) {
+	below := from.Under
+	if below == nil {
+		below = to.Under
+	}
+	if r == nil || below == nil {
+		return "", false
+	}
+
+	shareOf := func(e computed.CustomEnd) float64 {
+		if e.Implicit || e.Under != nil {
+			return 1
+		}
+
+		return 0
+	}
+	along := float64(t)
+	share := shareOf(from)*(1-along) + shareOf(to)*along
+	from.Under, to.Under = nil, nil
+	a, b, under := r.end(from), r.end(to), r.end(*below)
+	alike := a.moves && b.moves && under.moves && a.part == b.part && a.part == under.part &&
+		len(a.items) == len(b.items) && len(a.items) == len(under.items)
+	if !alike || r.syntax.parts[a.part].kind != synColor {
+		return "", false
+	}
+
+	out := make([]string, len(a.items))
+	for i := range out {
+		x, y := a.items[i].color, b.items[i].color
+		if from.Implicit {
+			x = Color{}
+		}
+		if to.Implicit {
+			y = Color{}
+		}
+		laid := typedValue{kind: synColor, color: layColour(under.items[i].color, mixColours(x, y, 1-along, along), share)}
+		out[i], _ = lerpTyped(laid, laid, 0)
+	}
+
+	return r.joined(a.part, out), true
+}
+
+// layColour is c summed with share of under. Two of one opacity keep it, and their channels
+// are summed as they are, as in Chrome.
+func layColour(under, c Color, share float64) Color {
+	if math.Abs(under.A-c.A) > sameOpacity {
+		return mixColours(under, c, share, 1)
+	}
+	c.R += under.R * share
+	c.G += under.G * share
+	c.B += under.B * share
+
+	return c
+}
+
+// sameOpacity is how far apart two opacities that are one may come out.
+const sameOpacity = 1e-6
+
+// mixColours is ofA of a and ofB of b, summed with their opacity in them. It is not kept to its
+// range: what is made of it is.
+func mixColours(a, b Color, ofA, ofB float64) Color {
+	sum := Color{A: a.A*ofA + b.A*ofB}
+	if sum.A == 0 {
+		return sum
+	}
+
+	channel := func(x, y float64) float64 { return (x*a.A*ofA + y*b.A*ofB) / sum.A }
+	sum.R = channel(a.R, b.R)
+	sum.G = channel(a.G, b.G)
+	sum.B = channel(a.B, b.B)
+
+	return sum
 }
 
 // chains reports whether p is transforms one after the other, which act as one.
@@ -163,7 +250,7 @@ func (r *registration) addItems(under, given customEnd, how computed.Composite) 
 func addTyped(a, b typedValue) (typedValue, bool) {
 	switch a.kind {
 	case synColor:
-		b.color = addColours(a.color, b.color)
+		b.color = layColour(a.color, b.color, 1)
 
 		return b, true
 	case synTransformFunction:
@@ -182,20 +269,6 @@ func addTyped(a, b typedValue) (typedValue, bool) {
 	}
 
 	return b, true
-}
-
-func addColours(a, b Color) Color {
-	sum := Color{A: a.A + b.A}
-	if sum.A == 0 {
-		return sum
-	}
-
-	channel := func(x, y float64) float64 { return (x*a.A + y*b.A) / sum.A }
-	sum.R = channel(a.R, b.R)
-	sum.G = channel(a.G, b.G)
-	sum.B = channel(a.B, b.B)
-
-	return sum
 }
 
 // addFunctions is the transform function b laid on a of the same name: a scale by how far each

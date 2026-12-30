@@ -1,16 +1,22 @@
 package computed
 
+import "github.com/lantervale/ember/color"
+
 // CustomEnd is one end of a custom property's move: a computed value of it and the style
 // that was computed for.
 type CustomEnd struct {
 	Value any
 	On    *Computed
+	// Colour is what currentcolor is in Value: nil for the colour of On.
+	Colour func() color.Color
 	// Under is what a keyframe lays Value on as How says, nil for one that stands alone.
 	Under *CustomEnd
 	How   Composite
 	// Refused is set for what stands in for a value the property did not take: nothing moves
 	// from it nor to it, and it adds to nothing.
 	Refused bool
+	// Implicit is set for an end no keyframe gives: Value is what is under the other.
+	Implicit bool
 }
 
 // CustomMove moves a custom property between two ends: the value t of the way
