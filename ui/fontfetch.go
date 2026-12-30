@@ -603,8 +603,8 @@ func drawLook(c *fonts.Face, ch *fonts.Chain) draw.Look {
 
 // parseFace is c as twod draws it.
 func parseFace(c *fonts.Face) (*draw.Face, error) {
-	if c.Installed() {
-		return draw.ParseInstalledFace(c.Family, c.TTF)
+	if layout := c.Layout(); layout != nil {
+		return draw.ParseShapedFace(c.Family, c.TTF, layout)
 	}
 
 	return draw.ParseFace(c.Family, c.TTF)
