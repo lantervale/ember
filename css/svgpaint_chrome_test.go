@@ -49,7 +49,8 @@ func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 		"stroke-miterlimit": {"4", "1", "0.5", "0", "-1", "4px", "calc(1 + 1)", "50%", "calc(-2)"},
 		"stroke-dasharray": {
 			"none", "5", "5px 2px", "5, 2", "5 , 2 3", "5,,2", "5 2,", ", 5", "50%", "1em 2vw", "-1", "3 -1", "0",
-			"calc(1px + 2px) 3", "none 2", "5px 10% 2", "calc(1px + 50%) 2", "inherit", "5 / 2", "5 red", "", "calc(-1px) 40px", "calc(1px - 1em) 3",
+			"calc(1px + 2px) 3", "none 2", "5px 10% 2", "calc(1px + 50%) 2", "inherit", "5 / 2", "5 red", "",
+			"calc(-1px) 40px", "calc(1px - 1em) 3",
 		},
 		"stroke-dashoffset": {"3", "3px", "-2", "10%", "1em", "calc(1px + 50%)", "auto", "1 2", "calc(-3px)"},
 		"fill-rule":         {"nonzero", "evenodd", "EvenOdd", "winding", "inherit"},
