@@ -119,6 +119,8 @@ type key struct {
 	// decl is what the keyframe declares a custom property as, nil for an
 	// implicit one.
 	decl *rules.Declaration
+	// refused is why a registered one has not the value decl gives it.
+	refused computed.Refusal
 	// of is the keyframe s is of, nil for an implicit one.
 	of *frame
 }
@@ -138,6 +140,19 @@ func (c composite) replaces() bool {
 	return c[0] == end(computed.ComposeReplace) && c[1] == end(computed.ComposeReplace)
 }
 
+// share is how much of what is under the two c leaves at t.
+func (c composite) share(t float32) float32 {
+	of := func(e end) float32 {
+		if e == end(computed.ComposeReplace) {
+			return 0
+		}
+
+		return 1
+	}
+
+	return lerpf(of(c[0]), of(c[1]), t)
+}
+
 // composed writes into dst the longhand's value at t between a's and
 // b's, each combined as c says with under's, or with dst's own where that is nil.
 func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c composite) {
@@ -147,6 +162,9 @@ func (p *engineProp) composed(dst, under, a, b *computed.Computed, t float32, c 
 	}
 	if under == nil {
 		under = dst.Clone()
+	}
+	if p.anim.layer != nil && p.anim.layer(dst, under, a, b, t, c) {
+		return
 	}
 	ends := [2]*computed.Computed{a, b}
 	var sums [2]*computed.Computed
@@ -236,6 +254,11 @@ type override struct {
 	// yields is set for what an animation gives a custom property, which an
 	// !important declaration of it wins over.
 	yields bool
+	// refused is set for a custom property that stands at a value it refused.
+	refused bool
+	// flips is set for what an animation gives a custom property that does not move between
+	// its keyframes.
+	flips bool
 	// does is what it has the element do besides, as will-change, instead of a longhand (holds).
 	does computed.WillChangeEffects
 }
@@ -522,7 +545,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool, font show
 		for _, d := range customs {
 			k := key{at: f.At(), easing: fe, op: op, decl: d}
 			if t.registered(d.Name()) {
-				k.s = t.registeredOn(n, d)
+				k.s, k.refused = t.registeredOn(n, d)
 			}
 			an.add(d.Name(), k)
 		}
@@ -675,7 +698,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			tr := &an.tracks[i]
 			from, to, e := tr.at(p)
 			if tr.custom != "" {
-				over = t.stackCustom(over, tr.custom, from, to, e, a.looped)
+				over = t.stackCustom(over, an.base, tr.custom, from, to, e, a.looped)
 				continue
 			}
 			comp := composite{from.op, to.op}
@@ -719,20 +742,57 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	return true
 }
 
-// customOverride is the value of the custom property name t of the way
-// from its value in a to its value in b: interpolated as its
-// registration's type, flipping halfway otherwise.
-func (t *Transitions) customOverride(name string, a, b *computed.Computed, e float32) override {
-	customA, okA := a.Customs.Get(name)
-	customB, okB := b.Customs.Get(name)
-	from, fromOK := customA.Value, okA
+// customEnd is a custom property's value at one end of a move: none where it is unset.
+type customEnd struct {
+	computed.CustomEnd
+	set, tainted bool
+}
+
+// customOf is the custom property name as s has it.
+func customOf(name string, s *computed.Computed) customEnd {
+	custom, set := s.Customs.Get(name)
+
+	return customEnd{
+		CustomEnd: computed.CustomEnd{Value: custom.Value, On: s},
+		set:       set,
+		tainted:   custom.Tainted,
+	}
+}
+
+// on is e laid on under as how says, e itself where either is unset.
+func (e customEnd) on(under customEnd, how computed.Composite) customEnd {
+	if how == computed.ComposeReplace || !e.set || !under.set {
+		return e
+	}
+	e.Under, e.How = &under.CustomEnd, how
+	e.tainted = e.tainted || under.tainted
+
+	return e
+}
+
+// customOverride is the value of the custom property name e of the way
+// from one end to the other: interpolated as its registration's type,
+// flipping halfway otherwise, false then.
+func (t *Transitions) customOverride(name string, from, to customEnd, e float32) (override, bool) {
+	nearer := from
 	if e >= 0.5 {
-		from, fromOK = customB.Value, okB
+		nearer = to
 	}
-	if okA && okB {
-		from, _ = t.customMotion(name)(customA.Value, customB.Value, e, a, b)
+	given := override{
+		index:   -1,
+		custom:  name,
+		value:   nearer.Value,
+		unset:   !nearer.set,
+		refused: nearer.Refused,
+		tainted: from.tainted || to.tainted,
 	}
-	return override{index: -1, custom: name, value: from, unset: !fromOK, tainted: customA.Tainted || customB.Tainted}
+	if !from.set || !to.set {
+		return given, false
+	}
+	value, moves := t.customMotion(name)(from.CustomEnd, to.CustomEnd, e)
+	given.value = value
+
+	return given, moves
 }
 
 // stack puts v, a value of an animation later in the list than those of

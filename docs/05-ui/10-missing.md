@@ -308,6 +308,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
 | an element's own transition of a property it inherits, while a transition above its parent moves it | follows the moving value, where Chrome runs it on to the end value |
 | `animation-composition: add` or `accumulate` on a property other than lengths, numbers, colours, `transform`, `box-shadow`, `filter` and `font-weight` (positions, sizes, grid tracks…) | replaces, where Chrome adds; two basic shapes of one kind and border-image slices, widths and outsets add as Chrome's |
+| `animation-composition: add` or `accumulate` on the colours of a list (`box-shadow`, `filter`, the gap rules) that have one same opacity below 1, what is under them too | mixes them with it, where Chrome keeps the opacity and adds the channels, as ember does for a colour alone |
 | two animations of one longhand, the first leaving the range of a list's values (`box-shadow`, `filter`, the gap rules) or giving an integer (`z-index`, `order`) | each value is brought into range, or rounded, before the second takes it, where Chrome does so once, at the end |
 | an `animation-name` that is no plain word (`"two words"`), read back | computed as a string, where Chrome writes a word with escapes (`two\ words`); it runs the same keyframes |
 | `animation-timeline`, `animation-range`, animations of `::placeholder`, the animation objects of a page's script | not read |
@@ -446,7 +447,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a registered `<transform-list>` interpolated between lists of other functions, a `<length-percentage>` or `<transform-function>` holding `min()` or another function over a percentage | flips halfway, and the value is unset, where Chrome interpolates the matrices and keeps the function |
 | a registered `<color>` in a space other than sRGB (`oklch(…)`), `<image>` and `<url>` values | computed as `rgb()`, and written as given, where Chrome keeps the colour's space and makes the url absolute |
 | the white space of a custom property's value, unregistered or of syntax `*` (`--a:  a   b`) | one space where the value had several, where Chrome keeps it as written |
-| animation-composition `add` and `accumulate` on a custom property | replace |
+| two animations of one registered custom property, the second taking the first's value past its range or between two integers | takes it kept to the range, and rounded, where Chrome takes it whole |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
 | `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
