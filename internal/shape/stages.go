@@ -29,7 +29,7 @@ const (
 	thaiShaper
 	hangulShaper
 	hebrewShaper
-	// plainShaper leaves the marks as they are, for a script of its own shaper in a font whose
+	// plainShaper gives the marks no place of its own, for a script of its own shaper in a font whose
 	// morx knows the script (takeMorx): HarfBuzz's dumber one.
 	plainShaper
 	indicShaper

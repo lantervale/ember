@@ -69,7 +69,8 @@ var scriptsShaped = map[string][]string{
 	"hebr": {"שָׁלוֹם", "עברית", "בּ"},
 	"hang": {"한국어", "각"},
 	"arab": {"سلام", "لا"},
-	"tibt": {"བོད་སྐད", "ཀྲ"},
+	// the last two hold a letter that comes ready made, and is taken apart
+	"tibt": {"བོད་སྐད", "ཀྲ", "\u0f64\u0f81", "\u0f40\u0f73"},
 	"khmr": {"ខ្មែរ"},
 	"deva": {"हिन्दी", "क्ष"},
 	"mymr": {"မြန်မာ"},
