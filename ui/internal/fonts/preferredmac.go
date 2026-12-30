@@ -93,13 +93,14 @@ var macByScript = map[shape.Tag]macFamilies{
 		sans:  []string{"Noto Sans Oriya", "Oriya Sangam MN"},
 		serif: []string{"Oriya MN", "Noto Sans Oriya"},
 	},
-	// Chrome has Sinhala MN beside a serif font, and Kailasa beside a sans-serif one. Their letters fall
-	// over each other without the kinds of morx that are not read (ember#1876); those of the other do not.
+	// Chrome has Sinhala MN beside a serif font. Its letters fall over each other without the kind of morx
+	// that is not read (ember#1876); those of the other do not.
 	shape.MakeTag("sinh"): {
 		sans: []string{"Sinhala Sangam MN", "Sinhala MN"},
 	},
 	shape.MakeTag("tibt"): {
-		sans: []string{"Kokonor", "Kailasa"},
+		sans:  []string{"Kailasa", "Kokonor"},
+		serif: []string{"Kokonor", "Kailasa"},
 	},
 	shape.MakeTag("mong"): {
 		sans:  []string{"Noto Sans Mongolian"},

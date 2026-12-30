@@ -36,6 +36,7 @@ func TestAScriptThatNamesNoFontIsAsWideOnAMacAsInChrome(t *testing.T) {
 		"Gurmukhi": {"ਪੰਜਾਬੀ", "ਭਾਸ਼ਾ", "ਪ੍ਰੇਮ"},
 		"Oriya":    {"ଓଡ଼ିଆ", "ଭାଷା", "କ୍ଷେତ୍ର"},
 		"Sinhala":  {"සිංහල", "භාෂාව"},
+		"Tibetan":  {"བོད་སྐད་ཡིག", "སྒྲ", "བསྒྲུབས"},
 		"Armenian": {"Հայերեն", "լեզու"},
 		"Georgian": {"ქართული", "ენა"},
 		"Yi":       {"ꆈꌠꉙ", "ꁱꂷ"},
