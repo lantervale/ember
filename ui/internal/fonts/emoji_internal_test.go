@@ -54,7 +54,7 @@ func TestACharacterIsLookedForInEveryFontOfItsList(t *testing.T) {
 	assert.Equal(t, "Struck", drawnBy(s, inList("Ja", "nope", "struck"), 'A'), "a font of pictures that the list names")
 	assert.Equal(t, "Ar", drawnBy(s, inList("Ja", "Ar", "Struck"), 'A'), "the first that has it")
 	assert.Equal(t, "Ar", drawnBy(s, inList("Ja"), 'A'), "no font of pictures where the list names none")
-	assert.Equal(t, "Ar", drawnBy(s, inList("Struck", "Ja"), 'A'), "Struck is the font of the text")
+	assert.Equal(t, "Ja", drawnBy(s, inList("Struck", "Ja"), 'A'), "Struck is the font of the text")
 }
 
 func TestListsThatNameOtherFontsFallBackApart(t *testing.T) {
@@ -89,6 +89,20 @@ func TestASignIsNotInTheFontOfTheEmojiBesideIt(t *testing.T) {
 
 	assert.Equal(t, "Struck", drawnBy(s, inList("Ja"), 'A'))
 	assert.Equal(t, "Ar", drawnBy(s, inList("Ja"), '+'), "a sign of no script, which Struck has too")
+}
+
+func TestWhatNoOtherFontHasIsInTheFontOfEmoji(t *testing.T) {
+	families := emojiFamilies
+	t.Cleanup(func() { emojiFamilies = families })
+	emojiFamilies = []string{"Struck"}
+	s := withPictures(t)
+	onlyStruck := '■'
+	for _, family := range []string{"Ja", "Ar"} {
+		face := s.installed.family(family).faces[0]
+		require.False(t, face.coverage().has(onlyStruck), "%s has it", family)
+	}
+
+	assert.Equal(t, "Struck", drawnBy(s, inList("Ja"), onlyStruck))
 }
 
 func TestTheEmojiThatNoSelectorAsksFor(t *testing.T) {

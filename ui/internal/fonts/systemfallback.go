@@ -343,7 +343,7 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 // platform's families for r's script and cx that has r, or of those named
 // after the script; for a character
 // of no script, one already chosen in cx; then the first installed
-// family, by name, that has it.
+// family, by name, that has it; and the font of emoji for what is in no other, as 🏳.
 func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	if c := s.pictureOf(r, cx); c != nil {
 		return c, true
@@ -393,7 +393,8 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 			return c, true
 		}
 	}
-	return nil, true
+
+	return s.firstWith(r, cx, slices.Values(emojiFamilies)), true
 }
 
 // emojiFamilies are the fonts of emoji of macOS, Windows and Linux.
