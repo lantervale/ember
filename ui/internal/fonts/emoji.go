@@ -51,6 +51,26 @@ func ranges(bounds ...rune) *unicode.RangeTable {
 	return table
 }
 
+// emojiCluster is the last cluster of a text that a font of emoji draws whole, and where it ends.
+type emojiCluster struct {
+	face *Face
+	end  int
+}
+
+// holds reports whether the character r of text at i is of such a cluster: the last one, or one it starts.
+func (e *emojiCluster) holds(s *Set, f computed.Font, text string, i int, r rune) bool {
+	if i < e.end {
+		return true
+	}
+	face, end := s.asked(f, text, i, r)
+	if face == nil {
+		return false
+	}
+	e.face, e.end = face, end
+
+	return true
+}
+
 // asked is the font that draws the character r of text at i where what follows makes an emoji of it, and the end
 // of its cluster, which that font draws whole; nil for any other. It is the first of f's list that has pictures
 // and the whole cluster, else the machine's font of emoji: one of outlines is passed over, though it has r.

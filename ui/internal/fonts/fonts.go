@@ -610,19 +610,14 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 		}
 		run, sys = run[:0], nil
 	}
-	// emojiEnd is where the cluster that a font of emoji draws whole ends.
-	emojiEnd := 0
+	var emoji emojiCluster
 	for i, r := range text {
-		if i < emojiEnd {
-			run = s.inCluster(run, sys, i, r)
-			continue
-		}
-		if emoji, end := s.asked(f, text, i, r); emoji != nil {
-			if emoji != sys {
+		if emoji.holds(s, f, text, i, r) {
+			if emoji.face != sys {
 				flush()
-				sys = emoji
+				sys = emoji.face
 			}
-			run, emojiEnd = s.inCluster(run, emoji, i, r), end
+			run = s.inCluster(run, sys, i, r)
 			continue
 		}
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {
@@ -634,17 +629,10 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 			continue
 		}
 		if sys != nil && joins(r) {
-			g, _ = sys.font.GlyphIndex(&s.buf, r)
-			//nolint:gosec // a glyph index and a text offset
-			run = append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
+			run = s.inCluster(run, sys, i, r)
 			continue
 		}
-		var fc *Face
-		var a float32
-		apart := false
-		if g == 0 {
-			fc, g, a, apart = s.missing(f, c, r)
-		}
+		fc, g, a, apart := s.elsewhere(f, c, r, g)
 		if fc != nil {
 			if fc != sys {
 				flush()
@@ -671,6 +659,15 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	flush()
 	s.run = run
 	return w*f.Size/c.upem + other
+}
+
+// elsewhere is missing where g, r's glyph in c, is none.
+func (s *Set) elsewhere(f computed.Font, c *Face, r rune, g sfnt.GlyphIndex) (*Face, sfnt.GlyphIndex, float32, bool) {
+	if g != 0 {
+		return nil, g, 0, false
+	}
+
+	return s.missing(f, c, r)
 }
 
 // missing is how r, which c, f's face, lacks, is measured: its advance in

@@ -708,19 +708,14 @@ func (s *Set) chainAdvance(ch *Chain, f computed.Font, text, before, after strin
 		}
 		run = run[:0]
 	}
-	// emojiEnd is where the cluster that a font of emoji draws whole ends.
-	emojiEnd := 0
+	var emoji emojiCluster
 	for i, r := range text {
-		if i < emojiEnd {
-			run = s.inCluster(run, of, i, r)
-			continue
-		}
-		if emoji, end := s.asked(f, text, i, r); emoji != nil {
-			if emoji != of {
+		if emoji.holds(s, f, text, i, r) {
+			if emoji.face != of {
 				flush()
-				of = emoji
+				of = emoji.face
 			}
-			run, emojiEnd = s.inCluster(run, emoji, i, r), end
+			run = s.inCluster(run, of, i, r)
 			continue
 		}
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {

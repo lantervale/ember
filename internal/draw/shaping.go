@@ -170,13 +170,7 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 			}
 		}
 		spaced := shape.SpacedIn(spacing, first)
-		g := f.glyph(first)
-		picture := false
-		if shape.AskedAsEmoji(first, c[utf8.RuneLen(first):]) {
-			if asked, ok := f.emojiGlyph(c, first); ok {
-				g, picture = asked, true
-			}
-		}
+		g, picture := f.glyphOf(c, first)
 		if g.idx == 0 && len(f.layouts) > 0 && f.layouts[0].Decomposes(first) {
 			g.face = 0
 		} else if g.idx == 0 || f.plan(g.face, script, features).Inert() {
@@ -198,6 +192,18 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 	})
 	flush()
 	f.pending = run
+}
+
+// glyphOf is the glyph of first, which cluster starts, and whether it is the one of a font of emoji though the
+// text's font has the character.
+func (f *Font) glyphOf(cluster string, first rune) (glyph, bool) {
+	if shape.AskedAsEmoji(first, cluster[utf8.RuneLen(first):]) {
+		if g, ok := f.emojiGlyph(cluster, first); ok {
+			return g, true
+		}
+	}
+
+	return f.glyph(first), false
 }
 
 // emojiGlyph is the glyph of first in the face that draws cluster, which a selector or a tone makes an emoji:
