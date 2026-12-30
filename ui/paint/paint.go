@@ -1627,25 +1627,39 @@ func shown(b *box.Box) *computed.Computed {
 	return b.Style
 }
 
-// snap is r with its edges on device pixels, unless no Scale was given or
-// what is drawn is transformed past the paint's base, a Document's zoom,
-// where pixels don't lie along r's edges.
+// snap is r with its edges on device pixels, unless no Scale was given. Where what is drawn is
+// transformed past the paint's base, a Document's zoom, they are those of the space it is drawn in,
+// before the transform, as in Chrome: the pixels of the screen don't lie along r's edges there.
 func (p *painter) snap(r geom.Rect) geom.Rect {
-	if p.snapScale() <= 0 {
+	if p.scale <= 0 {
 		return r
 	}
-	xf := p.s.Transform()
-	x0, y0 := p.onPixel(r.X, xf.Origin.X), p.onPixel(r.Y, xf.Origin.Y)
-	return geom.Rect{X: x0, Y: y0, W: p.onPixel(r.X+r.W, xf.Origin.X) - x0, H: p.onPixel(r.Y+r.H, xf.Origin.Y) - y0}
+
+	x, y := p.onItsPixel(geom.V2(r.X, r.Y))
+	right, foot := p.onItsPixel(geom.V2(r.X+r.W, r.Y+r.H))
+
+	return geom.Rect{X: x, Y: y, W: right - x, H: foot - y}
 }
 
-// snapY is y on the nearest row of device pixels, as Chrome draws a line's
-// glyphs on its baseline rounded so, unless snap leaves things as they are.
-func (p *painter) snapY(y float32) float32 {
+// onItsPixel is at on the nearest pixel, of the screen or of the space drawn in (snap).
+func (p *painter) onItsPixel(at geom.Vec2) (float32, float32) {
 	if p.snapScale() <= 0 {
+		return snapped(at.X, p.scale), snapped(at.Y, p.scale)
+	}
+	xf := p.s.Transform()
+
+	return p.onPixel(at.X, xf.Origin.X), p.onPixel(at.Y, xf.Origin.Y)
+}
+
+// snapY is y on the nearest row of the pixels that snap puts edges on, as Chrome draws a line's
+// glyphs on its baseline rounded so.
+func (p *painter) snapY(y float32) float32 {
+	if p.scale <= 0 {
 		return y
 	}
-	return p.onPixel(y, p.s.Transform().Origin.Y)
+	_, y = p.onItsPixel(geom.V2(0, y))
+
+	return y
 }
 
 // onPixel is v, on an axis the transform moves by origin, on the nearest
