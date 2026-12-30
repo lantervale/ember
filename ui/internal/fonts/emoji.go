@@ -36,6 +36,7 @@ func ranges(bounds ...rune) *unicode.RangeTable {
 			table.R32 = append(table.R32, unicode.Range32{Lo: lo, Hi: hi, Stride: 1})
 			continue
 		}
+		//nolint:gosec // of the first plane
 		table.R16 = append(table.R16, unicode.Range16{Lo: uint16(lo), Hi: uint16(hi), Stride: 1})
 	}
 
