@@ -52,6 +52,13 @@ func (u *Canvas) dropSpares() {
 	u.kept = u.kept[:used]
 }
 
+// closeLast ends the picture begun last, and leaves nothing of it past the end of those open.
+func (u *Canvas) closeLast() {
+	last := len(u.open) - 1
+	u.open[last] = nil
+	u.open = u.open[:last]
+}
+
 // surface is the size, in points and pixels, of what the canvas draws on
 // now: the picture it draws in, the window, or the pass of a camera's
 // Resolution or render texture.
@@ -124,7 +131,7 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 		return nil
 	}
 	pic := u.open[len(u.open)-1]
-	u.open = u.open[:len(u.open)-1]
+	u.closeLast()
 	u.list = pic.outer
 	if !shows(pic.pass, margin) {
 		return pic
@@ -159,7 +166,7 @@ func (u *Canvas) CropPicture(pic *Picture, r geom.Rect) *Picture {
 	u.BeginPicture()
 	u.DrawPicture(pic)
 	cut := u.open[len(u.open)-1]
-	u.open = u.open[:len(u.open)-1]
+	u.closeLast()
 	u.list = cut.outer
 	pass := cut.pass
 	kx, ky := float32(pass.Width)/pass.Screen.X, float32(pass.Height)/pass.Screen.Y

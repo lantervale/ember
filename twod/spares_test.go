@@ -3,6 +3,7 @@ package twod //nolint:testpackage // white-box: shares twod's test helpers, reac
 import (
 	"image"
 	"runtime"
+	"slices"
 	"testing"
 	"weak"
 
@@ -28,26 +29,30 @@ func (a *album) Draw(c *Canvas) {
 	}
 }
 
-// TestAPictureDrawnNoMoreIsHeldByNothingOfItsCanvas has a photo drawn in a picture, then one picture
-// fewer: the room that the canvas keeps for its pictures must not hold the photo.
+// TestAPictureDrawnNoMoreIsHeldByNothingOfItsCanvas has photos drawn in a picture each, then fewer: the
+// room that the canvas keeps for its pictures must not hold the last photo.
 func TestAPictureDrawnNoMoreIsHeldByNothingOfItsCanvas(t *testing.T) {
-	w, win, _ := app()
-	a := &album{Item: Base()}
-	win.Add(Build(a, "album"))
-	for range 2 {
-		photo := image.NewRGBA(image.Rect(0, 0, 8, 8))
-		a.photos = append(a.photos, NewTexture(photo))
+	for name, photos := range map[string]int{"the only one": 1, "the last of three": 3} {
+		t.Run(name, func(t *testing.T) {
+			w, win, _ := app()
+			a := &album{Item: Base()}
+			win.Add(Build(a, "album"))
+			for range photos {
+				photo := image.NewRGBA(image.Rect(0, 0, 8, 8))
+				a.photos = append(a.photos, NewTexture(photo))
+			}
+			gone := weak.Make(a.photos[photos-1])
+			w.RunFrames(1)
+			require.NotNil(t, gone.Value())
+
+			a.photos = slices.Clone(a.photos[:photos-1])
+			w.RunFrames(2)
+			runtime.GC()
+
+			assert.Nil(t, gone.Value())
+			runtime.KeepAlive(w)
+		})
 	}
-	gone := weak.Make(a.photos[1])
-	w.RunFrames(1)
-	require.NotNil(t, gone.Value())
-
-	a.photos = []*Texture{a.photos[0]}
-	w.RunFrames(2)
-	runtime.GC()
-
-	assert.Nil(t, gone.Value())
-	runtime.KeepAlive(w)
 }
 
 // TestAPictureIsDrawnAfterAReplayWhoseKeptPassesWereLetGoOf replays a drawing of two pictures in a
