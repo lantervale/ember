@@ -35,12 +35,28 @@ type kept struct {
 
 // keep is the next pass kept for this frame's pictures.
 func (u *Canvas) keep() *kept {
-	if u.keptUsed == len(u.kept) {
+	// A drawing replayed takes the place of kept passes that may be let go of since (dropSpares).
+	for u.keptUsed >= len(u.kept) {
 		u.kept = append(u.kept, &kept{pass: draw.NewPass(), list: &draw.List{}})
 	}
 	k := u.kept[u.keptUsed]
 	u.keptUsed++
 	return k
+}
+
+// dropSpares lets go of the kept passes that this frame did not use. What they drew last would hold
+// the letters and pictures of a page long gone, and the GPU keeps no texture for them either.
+func (u *Canvas) dropSpares() {
+	used := min(u.keptUsed, len(u.kept))
+	clear(u.kept[used:])
+	u.kept = u.kept[:used]
+}
+
+// closeLast ends the picture begun last, and leaves nothing of it past the end of those open.
+func (u *Canvas) closeLast() {
+	last := len(u.open) - 1
+	u.open[last] = nil
+	u.open = u.open[:last]
 }
 
 // surface is the size, in points and pixels, of what the canvas draws on
@@ -115,7 +131,7 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 		return nil
 	}
 	pic := u.open[len(u.open)-1]
-	u.open = u.open[:len(u.open)-1]
+	u.closeLast()
 	u.list = pic.outer
 	if !shows(pic.pass, margin) {
 		return pic
@@ -150,7 +166,7 @@ func (u *Canvas) CropPicture(pic *Picture, r geom.Rect) *Picture {
 	u.BeginPicture()
 	u.DrawPicture(pic)
 	cut := u.open[len(u.open)-1]
-	u.open = u.open[:len(u.open)-1]
+	u.closeLast()
 	u.list = cut.outer
 	pass := cut.pass
 	kx, ky := float32(pass.Width)/pass.Screen.X, float32(pass.Height)/pass.Screen.Y
@@ -318,13 +334,16 @@ func (u *Canvas) placePictures(first int) {
 		return
 	}
 	u.passes = slices.Insert(u.passes, first, u.ended...)
+	clear(u.ended)
 	u.ended = u.ended[:0]
 }
 
 // resetPictures forgets the pictures and effects of the frame before.
 func (u *Canvas) resetPictures() {
 	u.keptUsed = 0
+	clear(u.open)
 	u.open = u.open[:0]
+	clear(u.ended)
 	u.ended = u.ended[:0]
 	for _, e := range u.effects {
 		e.used = 0

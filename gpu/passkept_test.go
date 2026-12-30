@@ -159,3 +159,27 @@ func TestATargetMadeAgainDoesNotRepeatAnOldDrawingNumber(t *testing.T) {
 
 	assert.False(t, before.same(&after), "what read the old target does not match the new one's first drawing")
 }
+
+// TestTheRoomOfAStampHoldsNoPictureOfThePassBefore stamps a pass of two pictures, then one of none, in the
+// same room.
+func TestTheRoomOfAStampHoldsNoPictureOfThePassBefore(t *testing.T) {
+	r := stamper()
+	pictured := squarePass()
+	for range 2 {
+		pictured.List.Image(geom.Rect{W: 5, H: 5}, &render.Texture{}, geom.Rect{W: 1, H: 1}, color.White)
+	}
+	plain := squarePass()
+
+	var room, held passStamp
+	require.True(t, r.stampOf(pictured, &room))
+	require.NotEmpty(t, room.inputs)
+	held.take(&room)
+	require.True(t, r.stampOf(plain, &room))
+	held.take(&room)
+
+	for name, stamp := range map[string]*passStamp{"the room": &room, "the pass's own": &held} {
+		for i, input := range stamp.inputs[:cap(stamp.inputs)] {
+			assert.Nil(t, input.texture, "%s, input %d", name, i)
+		}
+	}
+}

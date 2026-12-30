@@ -538,6 +538,7 @@ func drewNew(win *platform.Window) {
 // from first so the GPU draws the innermost first.
 func (u *Canvas) endEntries(front *draw.List, first int, pictures []picture) {
 	cropPictures(pictures)
+	clear(pictures)
 	u.pictures = pictures
 	u.list, u.scaled, u.pass = front, nil, nil
 	for _, l := range []*draw.List{front, u.back} {
@@ -551,6 +552,7 @@ func (u *Canvas) endEntries(front *draw.List, first int, pictures []picture) {
 	}
 	slices.Reverse(u.passes[first:])
 	u.placePictures(first)
+	u.dropSpares()
 }
 
 // drawInto draws the entries of cam's window, but its fixed layers, into
