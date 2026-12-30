@@ -18,7 +18,7 @@ import (
 var paintOnlyFields = map[string]bool{
 	"Computed.ColorInherited": true, "Computed.PaintInherited": true, "Computed.MixesCurrent": true,
 	"Computed.CurrentColor": true,
-	"Computed.Customs":      true,
+	"Computed.Customs":      true, "Computed.SetsCustoms": true,
 	"Computed.Text.Color":   true, "Computed.Text.AccentColor": true, "Computed.Text.CaretColor": true,
 	"Computed.Text.EmphasisColor": true, "Computed.Text.AccentAuto": true, "Computed.Text.CaretAuto": true,
 	"Computed.Text.TextStroke": true, "Computed.Text.Svg": true,

@@ -30,6 +30,7 @@ func (x *ctx) customs(casc cascaded) {
 
 	decls, start := x.standing(casc.custom)
 	x.c.Customs = start
+	x.c.SetsCustoms = len(decls) > 0
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
 		x.reads = append(x.reads, shared.reads...)
