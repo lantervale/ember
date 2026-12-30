@@ -708,7 +708,7 @@ func (r reader) registered(registered *registration, v []Component, ok bool) (st
 			return out, true, anyTainted(v)
 		}
 		kw = kwUnset
-		r.refused = true
+		r.refused = computed.WrongType
 	}
 	if kw == kwUnset && registered.inherits || kw == kwInherit {
 		if r.on.IsRoot() {
@@ -730,8 +730,6 @@ type typedValue struct {
 	fn       string
 	args     []typedValue
 	text     string
-	// listed is set for a function of a <transform-list>.
-	listed bool
 }
 
 // readTyped reads text, a value computed for s, as the part of s it is
@@ -781,7 +779,7 @@ func readOne(kind syntaxKind, c Component) (typedValue, bool) {
 		tv.color = col
 		return tv, err == nil
 	case synTransformFunction, synTransformList:
-		tv.kind, tv.fn, tv.listed = synTransformFunction, c.Text, kind == synTransformList
+		tv.kind, tv.fn = synTransformFunction, c.Text
 		for _, a := range splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma }) {
 			at, ok := readOne(synLengthPercentage, a[0])
 			if !ok {

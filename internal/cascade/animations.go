@@ -117,6 +117,8 @@ type key struct {
 	// decl is what the keyframe declares a custom property as, nil for an
 	// implicit one.
 	decl *rules.Declaration
+	// refused is why a registered one has not the value decl gives it.
+	refused computed.Refusal
 	// of is the keyframe s is of, nil for an implicit one.
 	of *frame
 }
@@ -516,12 +518,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool, font show
 		for _, d := range customs {
 			k := key{at: f.At(), easing: fe, op: op, decl: d}
 			if t.registered(d.Name()) {
-				shown, refused := t.registeredOn(n, d)
-				k.s = shown
-				if refused {
-					// what stands in for the value adds to nothing, as in Chrome
-					k.op = end(computed.ComposeReplace)
-				}
+				k.s, k.refused = t.registeredOn(n, d)
 			}
 			an.add(d.Name(), k)
 		}

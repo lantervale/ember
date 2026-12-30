@@ -22,19 +22,19 @@ func (languageCustoms) Declared(
 	decls []*Declaration,
 	font cascade.FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, cascade.FontReads, bool) {
+) (computed.Customs, cascade.FontReads, computed.Refusal) {
 	return declaredCustoms(on, decls, font, inherited)
 }
 
 // declaredCustoms are the custom properties of an element that sets decls over
 // inherited, those font reads worked out first (unitCycles), and what they said
-// of its font; true where a registered one refused its value, or reads itself.
+// of its font, and why a registered one has not its value.
 func declaredCustoms(
 	on cascade.Answers,
 	decls []*Declaration,
 	font cascade.FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, cascade.FontReads, bool) {
+) (computed.Customs, cascade.FontReads, computed.Refusal) {
 	r := readerOn(on)
 	r.raw = make(map[string]*Declaration, len(decls))
 	for _, d := range decls {
@@ -107,7 +107,9 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	r.resolving[name] = false
 	if r.cyclic[name] {
 		v, ok = nil, false
-		r.refused = r.refused || registered != nil
+		if registered != nil {
+			r.refused = computed.ReadsItself
+		}
 	}
 	if keyword := settledKeyword(v); ok && keyword.RollsBack() {
 		if left := r.on.LeftUnder(name, d, keyword); left != nil {

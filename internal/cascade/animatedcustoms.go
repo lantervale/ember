@@ -125,8 +125,8 @@ func (t *Transitions) registered(name string) bool {
 }
 
 // registeredOn is the style of n with the registered custom property d declares
-// worked out on it, the others as n shows them, and whether the property refused its value.
-func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) (*computed.Computed, bool) {
+// worked out on it, the others as n shows them, and why the property has not its value.
+func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) (*computed.Computed, computed.Refusal) {
 	on, parent := n, t.env.initialStyle()
 	pseudo := dom.PseudoOf(n) != dom.NoPseudo
 	if n != t.root {
@@ -159,7 +159,9 @@ func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) (*computed
 // stackCustom puts on over what an animation gives the custom property name, at e
 // between two of its keyframes, in place of what those before it gave, which a registered
 // one may add to; base is the element without its animations. An implicit keyframe gives
-// what is under it. With looped, a registered one has its initial value.
+// what is under it. With looped, a registered one has its initial value. One that reads
+// itself at either end has what stands in for it all the way, unless the other end is
+// implicit, as in Chrome.
 func (t *Transitions) stackCustom(
 	over []override,
 	base *computed.Computed,
@@ -171,13 +173,23 @@ func (t *Transitions) stackCustom(
 	under := customUnder(over, base, name)
 	over = slices.DeleteFunc(over, func(o override) bool { return o.custom == name })
 	if t.registered(name) {
-		given := t.customOverride(name, from.custom(name, under), to.custom(name, under), e)
-		if looped {
-			given = t.initialOverride(name)
+		a, b := from.custom(name, under), to.custom(name, under)
+		given := from.op != implicit && to.op != implicit
+		switch {
+		case given && from.refused == computed.ReadsItself:
+			a = customOf(name, from.s)
+			b = a
+		case given && to.refused == computed.ReadsItself:
+			a = customOf(name, to.s)
+			b = a
 		}
-		given.yields = true
+		value := t.customOverride(name, a, b, e)
+		if looped {
+			value = t.initialOverride(name)
+		}
+		value.yields = true
 
-		return append(over, given)
+		return append(over, value)
 	}
 
 	nearer := from
@@ -213,7 +225,14 @@ func (k key) custom(name string, under customEnd) customEnd {
 		return under
 	}
 
-	return customOf(name, k.s).on(under, computed.Composite(k.op))
+	given := customOf(name, k.s)
+	if k.refused == computed.WrongType {
+		given.Refused = true
+
+		return given
+	}
+
+	return given.on(under, computed.Composite(k.op))
 }
 
 // initialOverride gives the registered custom property name its initial value.

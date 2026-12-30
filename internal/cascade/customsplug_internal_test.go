@@ -23,5 +23,5 @@ func TestWithoutTheLanguageAnElementOnlyInheritsCustomProperties(t *testing.T) {
 
 	assert.Equal(t, inherited, customs)
 	assert.Equal(t, FontReads{}, font)
-	assert.False(t, refused)
+	assert.Equal(t, computed.NotRefused, refused)
 }

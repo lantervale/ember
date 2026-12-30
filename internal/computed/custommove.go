@@ -8,6 +8,9 @@ type CustomEnd struct {
 	// Under is what a keyframe lays Value on as How says, nil for one that stands alone.
 	Under *CustomEnd
 	How   Composite
+	// Refused is set for what stands in for a value the property did not take: nothing moves
+	// from it nor to it, and it adds to nothing.
+	Refused bool
 }
 
 // CustomMove moves a custom property between two ends: the value t of the way
@@ -15,3 +18,15 @@ type CustomEnd struct {
 // the end nearer t where they flip instead, as a discrete property does, false.
 // The language gives the engine one for each registered property.
 type CustomMove func(from, to CustomEnd, t float32) (any, bool)
+
+// Refusal is why a registered custom property has not the value declared.
+type Refusal uint8
+
+const (
+	// NotRefused is a property that has it, or one of its keywords.
+	NotRefused Refusal = iota
+	// WrongType is a value its syntax does not take.
+	WrongType
+	// ReadsItself is a value that comes back to the property.
+	ReadsItself
+)

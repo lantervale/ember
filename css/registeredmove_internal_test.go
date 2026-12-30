@@ -107,6 +107,10 @@ func TestAnEndIsLaidOnWhatIsUnderIt(t *testing.T) {
 		"transforms, one list after the other": {
 			"<transform-list>", "scale(2)", "scale(3)", "scale(3)", computed.ComposeAdd, "scale(2) scale(3)",
 		},
+		"transforms of one kind, more of them under": {
+			"<transform-function>+", "scale(2) scale(5)", "scale(3)", "scale(3)", computed.ComposeAccumulate,
+			"scale(4) scale(5)",
+		},
 		"transforms, one into the other": {
 			"<transform-list>", "scale(2)", "scale(3)", "scale(3)", computed.ComposeAccumulate, "scale(4)",
 		},
@@ -122,4 +126,18 @@ func TestAnEndIsLaidOnWhatIsUnderIt(t *testing.T) {
 			assert.Equal(t, c.want, got)
 		})
 	}
+}
+
+func TestNothingMovesFromAValueRefused(t *testing.T) {
+	g := registryOf(t, PropertyDefinition{Name: "--p", Syntax: "<length>", Initial: "1px"})
+	from := computed.CustomEnd{Value: "1px", On: computed.Initial(), Refused: true}
+	to := computed.CustomEnd{Value: "100px", On: computed.Initial()}
+
+	early, movesEarly := g.Motion("--p")(from, to, 0.25)
+	late, movesLate := g.Motion("--p")(from, to, 0.75)
+
+	assert.False(t, movesEarly)
+	assert.Equal(t, "1px", early)
+	assert.False(t, movesLate)
+	assert.Equal(t, "100px", late)
 }

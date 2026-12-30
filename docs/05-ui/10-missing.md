@@ -446,6 +446,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a registered `<color>` in a space other than sRGB (`oklch(…)`), `<image>` and `<url>` values | computed as `rgb()`, and written as given, where Chrome keeps the colour's space and makes the url absolute |
 | the white space of a custom property's value, unregistered or of syntax `*` (`--a:  a   b`) | one space where the value had several, where Chrome keeps it as written |
 | `animation-composition: add` or `accumulate` on colours that have one same opacity below 1, what is under them too | mixes them with it, where Chrome keeps the opacity and adds the channels ([#2114](https://github.com/lantervale/ember/issues/2114)) |
+| two animations of one registered custom property, the second taking the first's value past its range or between two integers | takes it kept to the range, and rounded, where Chrome takes it whole |
 | an unregistered custom property in keyframes with an end left out, over an animation that adds | the element's own value at that end, where Chrome has the animation's |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |

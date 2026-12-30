@@ -21,7 +21,7 @@ func (typedCustoms) Declared(
 	decls []*rules.Declaration,
 	_ FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, FontReads, bool) {
+) (computed.Customs, FontReads, computed.Refusal) {
 	edit := inherited.Edit(len(decls))
 	for _, d := range decls {
 		value := d.Source()
@@ -32,7 +32,7 @@ func (typedCustoms) Declared(
 		edit.Set(d.Name(), computed.Custom{Value: value})
 	}
 
-	return edit.Customs(), FontReads{}, false
+	return edit.Customs(), FontReads{}, computed.NotRefused
 }
 
 // ownValue is a custom property's value that reads the element it is on, as

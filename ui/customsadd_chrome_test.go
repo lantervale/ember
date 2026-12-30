@@ -52,15 +52,17 @@ func TestARegisteredCustomPropertyAddsAsInChrome(t *testing.T) {
 			"rgb(9 80 70 / 0.2)",
 			"currentcolor",
 		},
+		"<transform-function>+": {"scale(1)", "scale(3)", "scale(2) scale(5)", "rotate(10deg)", "scale(2) translateX(5px)"},
 		"<transform-list>": {
 			"scale(1)",
 			"translateX(10px) rotate(10deg)",
 			"translateX(5px) rotate(20deg)",
 			"rotate(40deg)",
 			"scale(2)",
+			"scale(3) scale(5)",
 		},
 	}
-	page := &addingPage{}
+	page := (&addingPage{}).at(0.3)
 	for syntax, values := range kinds {
 		property := page.registers(syntax, values[0], false)
 		for _, own := range append([]string{""}, values[1:]...) {
@@ -81,9 +83,10 @@ func TestARegisteredCustomPropertyAddsAsInChrome(t *testing.T) {
 // property, one that inherits or not: with a keyframe left out, an end that replaces, and a
 // value that is a keyword, that is refused or that reads itself.
 func TestARegisteredCustomPropertyAddsOverAnAnimation(t *testing.T) {
-	page := &addingPage{}
+	page := (&addingPage{}).at(0.3)
 	for _, inherits := range []bool{false, true} {
 		property := page.registers("<length>", "1px", inherits)
+		itself := "calc(var(" + property + ") + 1px)"
 		laid := [][2]string{
 			{"1000px", "2000px"},
 			{"", "1000px"},
@@ -95,13 +98,25 @@ func TestARegisteredCustomPropertyAddsOverAnAnimation(t *testing.T) {
 			{"unset", "revert"},
 			{"var(--missing)", "var(--missing)"},
 			{"red", "red"},
-			{"calc(var(" + property + ") + 1px)", "calc(var(" + property + ") + 1px)"},
+			{"red", "100px"},
+			{"100px", "red"},
+			{"", "red"},
+			{"red", ""},
+			{"100px", itself},
+			{itself, "100px"},
+			{"", itself},
+			{itself, ""},
+			{itself, "red"},
+			{"initial", "100px"},
+			{"var(--missing)", "100px"},
+			{itself, itself},
 		}
 		for _, own := range []string{"", "20px", "2em", "20px !important"} {
 			for _, composition := range []string{"replace", "add", "accumulate", "replace, add", "add, replace"} {
 				for _, over := range laid {
-					page.lays(property, own, composition, over)
-					page.lays(property, own, composition, [2]string{"100px", "200px"}, over)
+					page.at(0.3).lays(property, own, composition, over)
+					page.at(0.3).lays(property, own, composition, [2]string{"100px", "200px"}, over)
+					page.at(0.7).lays(property, own, composition, over)
 				}
 			}
 		}
@@ -115,9 +130,18 @@ type addingPage struct {
 	sheet      strings.Builder
 	properties []string
 	cases      []addingCase
+	// along is how far the animations laid now are along.
+	along float64
 }
 
 type addingCase struct{ property, name string }
+
+// at has the animations laid next stand at along of their way.
+func (a *addingPage) at(along float64) *addingPage {
+	a.along = along
+
+	return a
+}
 
 // registers gives the page a property of its own.
 func (a *addingPage) registers(syntax, initial string, inherits bool) string {
@@ -136,13 +160,13 @@ func (a *addingPage) registers(syntax, initial string, inherits bool) string {
 }
 
 // lays adds an element that has property as own, unless empty, and an animation of each of
-// frames, its two ends, at 3 tenths; an empty end is left out.
+// frames, its two ends; an empty end is left out.
 func (a *addingPage) lays(property, own, composition string, frames ...[2]string) {
 	at := len(a.cases)
 	running := make([]string, 0, len(frames))
 	for i, ends := range frames {
 		name := fmt.Sprintf("a%d-%d", at, i)
-		running = append(running, name+" 10s -3s linear paused")
+		running = append(running, fmt.Sprintf("%s 10s -%gs linear paused", name, a.along*10))
 		fmt.Fprintf(&a.sheet, "@keyframes %s {", name)
 		for end, value := range ends {
 			if value != "" {
@@ -165,7 +189,7 @@ func (a *addingPage) lays(property, own, composition string, frames ...[2]string
 	)
 	a.cases = append(a.cases, addingCase{
 		property: property,
-		name:     fmt.Sprintf("%s, %q under %q", composition, own, frames),
+		name:     fmt.Sprintf("%s, %q under %q at %g", composition, own, frames, a.along),
 	})
 }
 

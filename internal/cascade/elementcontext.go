@@ -18,8 +18,8 @@ type ctx struct {
 	em, rem   float32
 	// font is what its custom properties said of its font (fontReads).
 	font FontReads
-	// refused is set where a registered one of them refused its value, or reads itself.
-	refused bool
+	// refused is why a registered one of them has not its value.
+	refused computed.Refusal
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures

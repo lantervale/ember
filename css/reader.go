@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // A reader replaces the functions of a declaration only an element can
@@ -27,9 +28,8 @@ type reading struct {
 	// gave, keyed ua-early-<property>-<n>.
 	randomProp string
 	earlyAt    int
-	// refused is set once a registered custom property refused its value, or was
-	// found to read itself.
-	refused bool
+	// refused is why a registered custom property has not its value.
+	refused computed.Refusal
 	// calls counts the custom functions the declaration calls, and
 	// invocation names the one being called, which an element-scoped
 	// random() in it is keyed to besides the element.

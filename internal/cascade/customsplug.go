@@ -16,14 +16,14 @@ type FontDeclarations struct {
 // cut it goes with styletext.Language.
 type customsWorker interface {
 	// Declared are the custom properties of an element that sets decls over
-	// inherited, what they said of its font, and whether a registered one refused
-	// its value, or reads itself.
+	// inherited, what they said of its font, and why a registered one has not
+	// its value.
 	Declared(
 		on Answers,
 		decls []*rules.Declaration,
 		font FontDeclarations,
 		inherited computed.Customs,
-	) (customs computed.Customs, reads FontReads, refused bool)
+	) (customs computed.Customs, reads FontReads, refused computed.Refusal)
 }
 
 //nolint:gochecknoglobals // the language plugs itself in once, as the program starts
@@ -38,6 +38,6 @@ func (noCustomsWorker) Declared(
 	_ []*rules.Declaration,
 	_ FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, FontReads, bool) {
-	return inherited, FontReads{}, false
+) (computed.Customs, FontReads, computed.Refusal) {
+	return inherited, FontReads{}, computed.NotRefused
 }
