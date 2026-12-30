@@ -38,7 +38,7 @@ func TestARuleReachesTheShapesOfAnSvg(t *testing.T) {
 		{"a variable", ":root { --ink: blue } .bar { fill: var(--ink) }", "fill: rgba(0,0,255,1)"},
 		{"currentcolor", ".bar { color: red; fill: currentcolor }", "color: rgba(255,0,0,1); fill: currentColor"},
 		{"what stands above", ".bars { fill: blue } .bar { fill: inherit }", "fill: rgba(0,0,255,1)"},
-		{"its own attribute, taken back", ".bar { opacity: .5; stroke: red } .bar { stroke: unset }", "opacity: 0.5; stroke: none"},
+		{"taken back", ".bar { opacity: .5; stroke: red } .bar { stroke: unset }", "opacity: 0.5; stroke: none"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d, picture, _, _ := chart(c.sheet)
@@ -63,7 +63,11 @@ func TestAShapeFollowsWhatItsRulesRead(t *testing.T) {
 	require.NotContains(t, shows(), "style=")
 
 	for name, n := range map[string]*ui.Node{
-		"the shape": rect, "its group": bars, "the svg": picture, "what holds the svg": picture.Parent(), "the body": d.Body(),
+		"the shape":          rect,
+		"its group":          bars,
+		"the svg":            picture,
+		"what holds the svg": picture.Parent(),
+		"the body":           d.Body(),
 	} {
 		n.AddClass("on")
 		assert.Contains(t, shows(), red, "on %s", name)

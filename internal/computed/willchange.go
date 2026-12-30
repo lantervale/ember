@@ -44,7 +44,7 @@ func NewWillChange(names []string) WillChange {
 // every property its styles know (ember#1827).
 func willChangeOf(name string) WillChangeEffects {
 	switch strings.TrimPrefix(name, "-webkit-") {
-	case "transform", "translate", "rotate", "scale", "perspective", "transform-style",
+	case PropTransform, "translate", "rotate", "scale", "perspective", "transform-style",
 		"offset", "offset-path", "offset-position":
 		return WillTransform | WillStack
 	case "filter", "backdrop-filter":

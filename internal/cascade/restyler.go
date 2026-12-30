@@ -351,7 +351,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	}
 	inherits := false
 	recontained := false
-	asks := force || deep || dirty != 0 || len(r.reach) > 0 || len(r.named) > 0
+	asks := dirty != 0 || r.mayReach(force, deep)
 	var passed *customsChange
 	if own := r.unstyled(n, data, moved); force || deep || own {
 		asks = true
@@ -392,13 +392,10 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if moved&r.treeStates != 0 {
 		r.reaches(n, moved, false)
 	}
-	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
+	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !r.mayReach(force, false) {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	if dom.TagOf(n) == dom.Svg {
-		r.drawing++
-		defer func() { r.drawing-- }()
-	}
+	defer r.entering(n)()
 	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted || turned, func() bool {
 		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
 	})

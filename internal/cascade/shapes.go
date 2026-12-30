@@ -58,6 +58,21 @@ func (r *restyler) hides(n *dom.Node, st *computed.Computed, asks bool) bool {
 	return !r.reachesShapes(n)
 }
 
+// mayReach reports whether what changed above the element visited may reach some of what it holds.
+func (r *restyler) mayReach(force, deep bool) bool {
+	return force || deep || len(r.reach) > 0 || len(r.named) > 0
+}
+
+// entering notes that what n holds is visited, until what it returns is called.
+func (r *restyler) entering(n *dom.Node) func() {
+	if dom.TagOf(n) != dom.Svg {
+		return func() {}
+	}
+	r.drawing++
+
+	return func() { r.drawing-- }
+}
+
 // isOpen reports whether the shapes of the svg n have styles.
 func isOpen(n *dom.Node) bool {
 	if dom.TagOf(n) != dom.Svg {

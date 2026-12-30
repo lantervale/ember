@@ -10,7 +10,7 @@ import (
 //
 //nolint:gochecknoglobals // a table, never written
 var ShapeProperties = [...]string{
-	PropDisplay, PropVisibility, PropOpacity, "transform", PropColor,
+	PropDisplay, PropVisibility, PropOpacity, PropTransform, PropColor,
 	PropFill, PropStroke, PropFillOpacity, PropStrokeOpacity, PropStrokeWidth,
 	PropTextAnchor, PropFontSize, PropFontWeight, PropFontStyle, PropFontFamily,
 }
@@ -39,7 +39,7 @@ func (c *Computed) shapeValue(name string) string {
 	switch name {
 	case PropDisplay:
 		if c.Display == DisplayNone {
-			return "none"
+			return SvgPaint{Kind: PaintNone}.text()
 		}
 
 		return "inline"
@@ -51,7 +51,7 @@ func (c *Computed) shapeValue(name string) string {
 		return "hidden"
 	case PropOpacity:
 		return decimalText(c.Opacity)
-	case "transform":
+	case PropTransform:
 		return matrixOf(c.Transform)
 	case PropColor:
 		return RGBAText(c.Color)

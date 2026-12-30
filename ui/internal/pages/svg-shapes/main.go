@@ -5,6 +5,7 @@ package main
 
 import (
 	"embed"
+	"slices"
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/dom"
@@ -20,8 +21,8 @@ var files embed.FS
 
 func shape(name string, attributes ...string) *ui.Node {
 	n := dom.NewElementNS("http://www.w3.org/2000/svg", name)
-	for i := 0; i < len(attributes); i += 2 {
-		n.SetAttr(attributes[i], attributes[i+1])
+	for pair := range slices.Chunk(attributes, 2) {
+		n.SetAttr(pair[0], pair[1])
 	}
 
 	return n
@@ -48,7 +49,8 @@ func main() {
 			bars("plain"), bars("painted"), bars("faded"), bars("moved"), bars("hidden"), bars("counted"), bars("gone"),
 		),
 		html.Div(ui.Class("row", "below"),
-			bars("plain"), bars("inheriting"), bars("current"), bars("variable"), bars("outlined"), bars("first"), bars("turned"),
+			bars("plain"), bars("inheriting"), bars("current"), bars("variable"), bars("outlined"),
+			bars("first"), bars("turned"),
 		),
 	)
 	pages.Run(d, 420, 130)
