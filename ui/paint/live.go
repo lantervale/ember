@@ -789,11 +789,33 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 			return
 		}
 	}
+	p.drawMoved(node.part, move)
+}
+
+// drawMoved draws part again where its box is now, which move takes it to on the surface.
+func (p *painter) drawMoved(part livePart, move geom.Vec2) {
+	part, move = p.fromItsPixel(part, move)
+
 	p.use(nil)
 	p.shift = move
-	p.drawPart(node.part)
+	p.drawPart(part)
 	p.use(nil)
 	p.shift = geom.Vec2{}
+}
+
+// fromItsPixel is part and move with the part of a pixel its box moved by taken out of the one and
+// given to the other: what stands in the box is put on pixels from where the box is now (drawnAt),
+// not from where it was painted first.
+func (p *painter) fromItsPixel(part livePart, move geom.Vec2) (livePart, geom.Vec2) {
+	if !p.placing || p.scale <= 0 || part.kind != liveStack {
+		return part, move
+	}
+
+	moved := At(part.e.b, p.scale).Sub(part.e.at)
+	rest := geom.V2(moved.X-snapped(moved.X, p.scale), moved.Y-snapped(moved.Y, p.scale))
+	part.e.at = part.e.at.Add(rest)
+
+	return part, move.Sub(part.xf.BasisXform(rest))
 }
 
 // pastAhead reports whether a chunk that moved by so much since it was drawn may show what it has
@@ -1044,11 +1066,7 @@ func (p *painter) rebuilt(set *LiveSet, k int) {
 	live, open := p.live, set.open
 	p.live, set.open, set.leaf = set, append(set.open[:0], parent), -1
 
-	p.use(nil)
-	p.shift = move
-	p.drawPart(part)
-	p.use(nil)
-	p.shift = geom.Vec2{}
+	p.drawMoved(part, move)
 
 	p.live, set.open = live, open
 	kids := set.nodes[parent].kids
