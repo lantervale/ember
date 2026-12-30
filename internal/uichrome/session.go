@@ -89,13 +89,9 @@ func Serve(t testing.TB, d *ui.Document, files map[string][]byte,
 
 // Open opens url, served from this machine, in a viewport of size points
 // at scale device pixels a point, Chrome run with flags besides its own,
-// and waits for its load event. It skips the test where Go can't hand
-// Chrome its pipe (Windows).
+// and waits for its load event.
 func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...string) *Session {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("chrome: no DevTools pipe on Windows")
-	}
 	unlock, err := lockChrome()
 	if err != nil {
 		t.Fatal(err)
@@ -126,7 +122,10 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 	)
 	//nolint:gosec // the Chrome found on this machine, run on our own page
 	cmd := exec.CommandContext(ctx, browser.Checked(), args...)
-	cmd.ExtraFiles = []*os.File{toChrome, fromChrome}
+	if err = handPipes(cmd, toChrome, fromChrome); err != nil {
+		cancel()
+		t.Fatal(err)
+	}
 	if err = cmd.Start(); err != nil {
 		cancel()
 		t.Fatal(err)
@@ -177,11 +176,34 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 // and waits for its load event.
 func (s *Session) Navigate(url string) {
 	s.t.Helper()
-	s.call("Page.navigate", map[string]any{"url": url}, nil)
+	s.Eval(`void (window.emberLeft = true)`, nil)
+
+	var opened struct {
+		LoaderID  string `json:"loaderId"`
+		ErrorText string `json:"errorText"`
+	}
+	for range 100 {
+		opened.ErrorText = ""
+		s.call("Page.navigate", map[string]any{"url": url}, &opened)
+		if opened.ErrorText != "net::ERR_ABORTED" {
+			break
+		}
+		// Chrome on Windows may still be opening its own first page, which takes the place of this one
+		time.Sleep(50 * time.Millisecond)
+	}
+	if opened.ErrorText != "" {
+		s.t.Fatalf("chrome: %s: %s", url, opened.ErrorText)
+	}
+
+	// the page being left is complete too, and may answer for a while yet
+	loaded := `document.readyState === "complete" && !window.emberLeft`
+	if opened.LoaderID == "" { // a place in the same page
+		loaded = `document.readyState === "complete"`
+	}
 	for range 500 {
-		var ready string
-		s.Eval(`document.readyState`, &ready)
-		if ready == "complete" {
+		var ready bool
+		s.Eval(loaded, &ready)
+		if ready {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
