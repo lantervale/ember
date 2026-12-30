@@ -19,13 +19,14 @@ import (
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
-// TestTheMacsFacesOfContextAreAsWideAsInChrome sets lines in the faces of the Mac whose morx swaps a
-// glyph by those round it, and each word of them alone: letters join, and end a word, as in Chrome.
-func TestTheMacsFacesOfContextAreAsWideAsInChrome(t *testing.T) {
+// TestTheMacsFacesOfMorxAreAsWideAsInChrome sets lines in the faces of the Mac whose morx swaps a glyph by
+// those round it, puts some in or in another order, and a word of them alone: as wide as in Chrome.
+func TestTheMacsFacesOfMorxAreAsWideAsInChrome(t *testing.T) {
 	const (
 		latin  = "The first five officers find a fluffy flag, 1/2 of it."
 		arabic = "اللغة العربية هي أكثر اللغات السامية تحدثا"
 		hebrew = "שלום עולם, זו שורה בעברית"
+		thai   = "เขาบอกว่า ตั๋วไปกลับ ชั้นประหยัด น้ำ ผู้ใหญ่ ป่า ฝั่ง"
 	)
 	d := usual.Document(ui.SystemFonts(), css.CSS(`
 		span {
@@ -46,13 +47,30 @@ func TestTheMacsFacesOfContextAreAsWideAsInChrome(t *testing.T) {
 	}
 	for _, family := range []string{
 		"Al Nile", "Al Tarikh", "Al Bayan", "Baghdad", "Beirut", "Damascus", "DecoType Naskh", "Diwan Kufi",
-		"Diwan Thuluth", "Farah", "KufiStandardGK", "Mishafi", "Muna", "Nadeem", "Sana",
+		"Diwan Thuluth", "Farah", "Geeza Pro", "KufiStandardGK", "Mishafi", "Muna", "Nadeem", "Sana",
 	} {
 		add(family, arabic)
 		add(family, "العربية")
 	}
 	for _, family := range []string{"Corsiva Hebrew", "New Peninim MT", "Raanana", "Lucida Grande"} {
 		add(family, hebrew)
+	}
+	for _, family := range []string{"Ayuthaya", "Krungthep", "Sathu", "Silom", "Thonburi"} {
+		add(family, thai)
+		add(family, "ก่")
+	}
+	for family, text := range map[string]string{
+		"Lao MN":           "ພາສາລາວ ກໍ່ ນ້ຳ ທີ່ ຂຽນ",
+		"Khmer Sangam MN":  "ភាសាខ្មែរ ស្ត្រី ព្រះ",
+		"Khmer MN":         "ភាសាខ្មែរ ស្ត្រី ព្រះ",
+		"Sinhala MN":       "සිංහල භාෂාව ක්\u200dරමය",
+		"Gurmukhi MN":      "ਪੰਜਾਬੀ ਭਾਸ਼ਾ ਪ੍ਰੇਮ",
+		"Kailasa":          "བོད་སྐད་ཡིག སྒྲ",
+		"Kokonor":          "བོད་སྐད་ཡིག སྒྲ",
+		"Myanmar MN":       "မြန်မာဘာသာ ကျေးဇူး",
+		"Telugu Sangam MN": "తెలుగు భాష క్షేమం",
+	} {
+		add(family, text)
 	}
 
 	size := geom.V2(1200, 800)
