@@ -75,6 +75,12 @@ func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
 			scroll: 13,
 			zoom:   1.25,
 		},
+		"a word in a box made flatter": {
+			page: []*Node{
+				box("transform: scale(1.25, 0.6)", box("height: 20px", Text("word"))),
+			},
+			scroll: 1,
+		},
 		"a round border in a turned box": {
 			page: []*Node{
 				box("transform: rotate(9deg)", box("height: 20px; border: 4px ridge red; border-radius: 40%")),
