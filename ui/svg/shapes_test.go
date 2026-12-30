@@ -1,6 +1,7 @@
 package svg_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,7 @@ import (
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/export"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -148,4 +150,94 @@ func TestAScriptMovesAShapeItself(t *testing.T) {
 	moving.Seek(0.5, true)
 	d.Layout(geom.V2(200, 200))
 	assert.Contains(t, drawnFrom(t, picture), "opacity: 0.802")
+}
+
+// TestWhatAUseBorrowsIsDrawnWithoutTheRules has the rules of the page say nothing of what a use
+// shows: Chrome has it be a copy that stands alone, which a rule of what stands round it does not match.
+func TestWhatAUseBorrowsIsDrawnWithoutTheRules(t *testing.T) {
+	const red = "fill: rgba(255,0,0,1)"
+	holding := func(n *ui.Node, held ...*ui.Node) *ui.Node {
+		n.Append(held...)
+
+		return n
+	}
+	symbol := func() *ui.Node {
+		ring := ofSVG("path", "class", "ring", "d", "M0 0h8v8z", "style", "stroke: blue")
+
+		return holding(ofSVG("symbol", "id", "bell"), ring)
+	}
+	bell := func() *ui.Node { return ofSVG("use", "href", "#bell") }
+
+	for _, c := range []struct {
+		name        string
+		sheet, icon []*ui.Node
+		says        []string
+		times       int
+	}{
+		{
+			name:  "a symbol of a sheet",
+			sheet: []*ui.Node{symbol()},
+			icon:  []*ui.Node{bell()},
+			says:  []string{`d="M0 0h8v8z" style="stroke: blue"`},
+		},
+		{
+			name:  "a symbol of its own svg, beside a shape",
+			icon:  []*ui.Node{symbol(), bell(), ofSVG("path", "d", "M1 1h2v2z")},
+			says:  []string{`d="M0 0h8v8z" style="stroke: blue"`, `d="M1 1h2v2z" style="fill: rgba(255,0,0,1)"`},
+			times: 1,
+		},
+		{
+			name: "what stands in defs",
+			icon: []*ui.Node{
+				holding(ofSVG("defs"), holding(ofSVG("g", "id", "bell"), ofSVG("path", "d", "M0 0h8v8z"))),
+				bell(),
+			},
+			says: []string{`<path d="M0 0h8v8z">`},
+		},
+		{
+			name: "a shape that shows itself too",
+			icon: []*ui.Node{ofSVG("path", "id", "bell", "d", "M0 0h8v8z"), bell()},
+			says: []string{
+				`<path id="bell" d="M0 0h8v8z" style="fill: rgba(255,0,0,1)">`,
+				`<use href="#bell-of-use">`,
+				`<defs><path id="bell-of-use" d="M0 0h8v8z"></path></defs>`,
+			},
+			times: 1,
+		},
+		{
+			name:  "a clip path of a sheet, which is no copy",
+			sheet: []*ui.Node{holding(ofSVG("clipPath", "id", "cut"), ofSVG("path", "d", "M0 0h8v8z"))},
+			icon:  []*ui.Node{ofSVG("rect", "clip-path", "url(#cut)")},
+			says:  []string{`d="M0 0h8v8z" style="fill: rgba(255,0,0,1)"`},
+			times: 1,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			icon := holding(ofSVG("svg", "class", "icon"), c.icon...)
+			sheet := holding(ofSVG("svg", "class", "sheet", "width", "0", "height", "0"), c.sheet...)
+			d := usual.Document(css.CSS(".icon path, .sheet path { fill: red }"))
+			d.Body().Append(sheet, html.Div(icon))
+
+			d.Layout(geom.V2(200, 200))
+
+			drawn := drawnFrom(t, icon)
+			for _, said := range c.says {
+				assert.Contains(t, drawn, said)
+			}
+			assert.Equal(t, c.times, strings.Count(drawn, red), drawn)
+		})
+	}
+}
+
+// TestAPageIsExportedWithTheShapesOfItsTree has a browser apply the rules itself: what ember's rules
+// came to is of ember's picture alone.
+func TestAPageIsExportedWithTheShapesOfItsTree(t *testing.T) {
+	d, picture, _, _ := chart(".bar { fill: red }")
+	d.Layout(geom.V2(200, 200))
+	require.Contains(t, drawnFrom(t, picture), "fill: rgba(255,0,0,1)")
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, d))
+
+	assert.Contains(t, page.String(), `<rect class="bar" fill="green" width="8" height="8"></rect>`)
 }

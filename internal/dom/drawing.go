@@ -17,6 +17,8 @@ type drawing struct {
 	text string
 	// refs are the ids it refers to.
 	refs []string
+	// used are those of refs that a use shows.
+	used map[string]bool
 	// borrowed is what it was last drawn with of the rest of the page.
 	borrowed []borrowed
 	// listedBy is the root of a tree that lists the svg as one that borrows, nil for none.
@@ -34,6 +36,22 @@ func MarkupOf(n *Node) string {
 	return n.drawing().text
 }
 
+// SourceOf is what an svg element holds as the tree has it: MarkupOf without what the rules of the page
+// say of it, for a reader that has the rules too.
+func SourceOf(n *Node) string {
+	if n.tag != Svg || n.count == 0 {
+		return n.pipe.Markup()
+	}
+
+	var b strings.Builder
+	refs := &refList{isAlone: true}
+	for c := range ChildrenOf(n) {
+		c.writeInto(&b, n, refs)
+	}
+
+	return b.String()
+}
+
 func (n *Node) drawing() *drawing {
 	n.pipe.keepsPicture(true)
 	kept := n.pipe.rare.picture
@@ -45,12 +63,8 @@ func (n *Node) drawing() *drawing {
 		return drawn
 	}
 
-	var b strings.Builder
-	refs := &refList{}
-	for c := range ChildrenOf(n) {
-		c.writeInto(&b, n, refs)
-	}
-	drawn.text, drawn.refs, drawn.stale = b.String(), refs.ids, false
+	text, refs := n.content()
+	drawn.text, drawn.refs, drawn.used, drawn.stale = text, refs.ids, refs.used, false
 
 	return drawn
 }
@@ -108,6 +122,11 @@ func (n *Node) writeInto(b *strings.Builder, parent *Node, refs *refList) {
 	if !isXMLName(name) {
 		return
 	}
+	if refs.alone[n] && !refs.isAlone {
+		n.writeAlone(b, parent, refs)
+
+		return
+	}
 
 	b.WriteString("<" + name)
 	if space := NamespaceOf(n); space != NamespaceOf(parent) {
@@ -123,13 +142,13 @@ func (n *Node) writeInto(b *strings.Builder, parent *Node, refs *refList) {
 
 func (n *Node) writeAttributes(b *strings.Builder, refs *refList) {
 	refs.addOf(n)
-	said := n.shape()
+	said := refs.saidOf(n)
 	refs.addURLs(said)
 	for _, a := range n.attrs {
 		if declaresNamespace(a.Name) || !isXMLName(a.Name) || said != "" && a.Name == styleAttr {
 			continue
 		}
-		b.WriteString(" " + a.Name + `="` + html.EscapeString(readable(a.Value)) + `"`)
+		b.WriteString(" " + a.Name + `="` + html.EscapeString(readable(refs.written(n, a))) + `"`)
 	}
 	if said == "" {
 		return
@@ -171,8 +190,25 @@ func readable(text string) string {
 
 // refList gathers the ids that elements refer to, each once, in their order.
 type refList struct {
+	uses
+
 	ids []string
 	had map[string]bool
+	// used are the ids of what a use shows.
+	used map[string]bool
+	// ruled is set once something the rules say was written, and isAlone while it is left out.
+	ruled, isAlone bool
+}
+
+// saidOf is what the rules say of n, as the picture is to have it.
+func (l *refList) saidOf(n *Node) string {
+	if l.isAlone {
+		return ""
+	}
+	said := n.shape()
+	l.ruled = l.ruled || said != ""
+
+	return said
 }
 
 func (l *refList) add(id string) {
@@ -187,14 +223,24 @@ func (l *refList) add(id string) {
 	l.ids = append(l.ids, id)
 }
 
+func (l *refList) addUsed(id string) {
+	if l.used == nil {
+		l.used = map[string]bool{}
+	}
+	l.used[id] = true
+}
+
 // addOf adds what the attributes of n refer to: its href, but for a link's, and every
 // url(#id).
 func (l *refList) addOf(n *Node) {
 	for _, a := range n.attrs {
-		if a.Name == "href" || a.Name == "xlink:href" {
+		if a.Name == hrefAttr || a.Name == xlinkHrefAttr {
 			id, inPage := strings.CutPrefix(strings.TrimSpace(a.Value), "#")
 			if inPage && n.TagName() != "a" {
 				l.add(id)
+			}
+			if inPage && n.TagName() == useElement {
+				l.addUsed(id)
 			}
 			continue
 		}
