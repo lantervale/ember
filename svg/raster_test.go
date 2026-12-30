@@ -620,8 +620,8 @@ func TestThePercentagesOfAPictureWithNoSizeAreOfWhatItIsShownAt(t *testing.T) {
 }
 
 // TestTheDashesOfAClosedLineMeetWhereItStarts has the last dash of a closed line go on into its first,
-// with the join of a corner there. One dash all the way round has none, but on an upright rectangle: all
-// as Chrome draws them.
+// with the join of a corner there. One dash all the way round has none, but on a path that is an upright
+// rectangle and no more, where dashes with gaps of nothing have none in turn: all as Chrome draws them.
 func TestTheDashesOfAClosedLineMeetWhereItStarts(t *testing.T) {
 	const square, slanted = "M30 30H70V70H30Z", "M30 30H70L60 70H20Z"
 	for _, c := range []struct {
@@ -631,6 +631,11 @@ func TestTheDashesOfAClosedLineMeetWhereItStarts(t *testing.T) {
 		{"a dash at both ends", square, `stroke-dasharray="10 5 5 5"`, redPx},
 		{"a dash at both ends, slanted", slanted, `stroke-dasharray="100 3"`, redPx},
 		{"one dash all the way round", square, `stroke-dasharray="500 5"`, redPx},
+		{"one dash all the way round, a point on a side", "M30 30H50H70V70H30Z", `stroke-dasharray="500 5"`, redPx},
+		{"one dash round each of two", square + "M85 85H95V95H85Z", `stroke-dasharray="500 5"`, clearPx},
+		{"one dash round, a line beside", square + "M85 85H95", `stroke-dasharray="500 5"`, clearPx},
+		{"gaps of nothing", square, `stroke-dasharray="10 0"`, clearPx},
+		{"gaps of nothing, on an L", "M30 30H50V50H70V70H30Z", `stroke-dasharray="80 0"`, redPx},
 		{"one dash all the way round, slanted", slanted, `stroke-dasharray="500 5"`, clearPx},
 		{"a gap at the end", square, `stroke-dasharray="10 10"`, clearPx},
 		{"a gap at the start", square, `stroke-dasharray="10 5 5 5" stroke-dashoffset="12"`, clearPx},

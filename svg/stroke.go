@@ -163,9 +163,17 @@ type dasher struct {
 	out     []subpath
 }
 
-// line cuts the polyline pts, the pattern starting anew. It reports whether a dash is under way both at
-// its start and at its end.
-func (d *dasher) line(pts []Point) bool {
+// across is how a dash lies over the point where a closed line starts and ends.
+type across struct {
+	// both is set where one is under way at the start, and one at the end.
+	both bool
+	// full is set where the last one is just at its end there, and gap is what would come after it.
+	full bool
+	gap  float64
+}
+
+// line cuts the polyline pts, the pattern starting anew.
+func (d *dasher) line(pts []Point) across {
 	at, left := 0, d.offset
 	for left > d.pattern[at] || left == d.pattern[at] && left > 0 {
 		left -= d.pattern[at]
@@ -206,27 +214,33 @@ func (d *dasher) line(pts []Point) bool {
 		d.out = append(d.out, subpath{pts: cur, drawn: true})
 	}
 
-	return starts && ends
+	return across{both: starts && ends, full: left == 0, gap: d.pattern[(at+1)%len(d.pattern)]}
 }
 
 // meet has the last of the dashes from first on go on into the first of them, as the line they are of is
-// closed. One dash all the way round stays open, as Chrome has it, but for that of an upright rectangle.
-func (d *dasher) meet(first int) {
+// closed. Chrome has two cases apart, by whether the path is an upright rectangle and no more: one dash
+// all the way round stays open but there, and dashes with gaps of nothing do not meet there.
+func (d *dasher) meet(first int, over across, upright bool) {
 	last := len(d.out) - 1
-	if last > first {
-		d.out[last].pts = append(d.out[last].pts, d.out[first].pts[1:]...)
-		d.out = slices.Delete(d.out, first, first+1)
+	if last == first {
+		if all := d.out[first].pts; upright {
+			d.out[first] = subpath{pts: all[:len(all)-1], closed: true, drawn: true}
+		}
 
 		return
 	}
-
-	if all := d.out[first].pts; isUpright(all) {
-		d.out[first] = subpath{pts: all[:len(all)-1], closed: true, drawn: true}
+	if upright && over.full && over.gap == 0 {
+		return
 	}
+
+	d.out[last].pts = append(d.out[last].pts, d.out[first].pts[1:]...)
+	d.out = slices.Delete(d.out, first, first+1)
 }
 
 // isUpright reports whether pts go round a rectangle whose sides lie along the axes, back to the first.
+// There may be more points on a side.
 func isUpright(pts []Point) bool {
+	pts = withoutPassed(pts)
 	const corners = 4
 	if len(pts) != corners+1 {
 		return false
@@ -244,6 +258,24 @@ func isUpright(pts []Point) bool {
 	}
 
 	return true
+}
+
+// withoutPassed is pts without those that the line goes straight on through.
+func withoutPassed(pts []Point) []Point {
+	var turns []Point
+	for i, p := range pts {
+		if i > 0 && i < len(pts)-1 {
+			before, after := p.sub(pts[i-1]), pts[i+1].sub(p)
+			sideways := before.X*after.Y - before.Y*after.X
+			onward := before.X*after.X + before.Y*after.Y
+			if sideways == 0 && onward > 0 {
+				continue
+			}
+		}
+		turns = append(turns, p)
+	}
+
+	return turns
 }
 
 // dash cuts subs into the dashes of pattern, starting offset into it.
@@ -275,8 +307,8 @@ func dash(subs []subpath, pattern []float64, offset float64) []subpath {
 			continue
 		}
 		first := len(d.out)
-		if dashedAcross := d.line(pts); dashedAcross && sub.closed {
-			d.meet(first)
+		if over := d.line(pts); over.both && sub.closed {
+			d.meet(first, over, len(subs) == 1 && isUpright(pts))
 		}
 	}
 	return d.out
