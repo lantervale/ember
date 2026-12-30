@@ -110,6 +110,7 @@ func TestARegisteredCustomPropertyAddsOverAnAnimation(t *testing.T) {
 			{"initial", "100px"},
 			{"var(--missing)", "100px"},
 			{itself, itself},
+			{"red", "calc(1px + 2px)"},
 		}
 		for _, own := range []string{"", "20px", "2em", "20px !important"} {
 			for _, composition := range []string{"replace", "add", "accumulate", "replace, add", "add, replace"} {
@@ -117,6 +118,22 @@ func TestARegisteredCustomPropertyAddsOverAnAnimation(t *testing.T) {
 					page.at(0.3).lays(property, own, composition, over)
 					page.at(0.3).lays(property, own, composition, [2]string{"100px", "200px"}, over)
 					page.at(0.7).lays(property, own, composition, over)
+					page.at(0.3).lays(property, own, composition, over, [2]string{"100px", "200px"})
+					page.at(0.3).lays(property, own, composition, over, [2]string{"", "200px"})
+				}
+			}
+		}
+	}
+
+	for _, property := range []string{page.registers("<string>", `"x"`, false), page.names()} {
+		for _, own := range []string{"", `"own"`} {
+			for _, composition := range []string{"replace", "add", "accumulate", "replace, add", "add, replace"} {
+				for _, over := range [][2]string{{`"a"`, `"b"`}, {"", `"b"`}, {`"a"`, ""}} {
+					for _, along := range []float64{0.3, 0.7} {
+						page.at(along).lays(property, own, composition, over)
+						page.at(along).lays(property, own, composition, [2]string{`"c"`, `"d"`}, over)
+						page.at(along).lays(property, own, composition, [2]string{"", `"d"`}, over)
+					}
 				}
 			}
 		}
@@ -125,7 +142,38 @@ func TestARegisteredCustomPropertyAddsOverAnAnimation(t *testing.T) {
 	page.matchesChrome(t)
 }
 
-// addingPage is a page of elements whose registered custom properties are animated.
+// TestColoursOfOneOpacityAddAsInChrome lays colours of a page on others, of the same opacity or
+// not: Chrome mixes the two keyframes, then keeps an opacity that is under them too.
+func TestColoursOfOneOpacityAddAsInChrome(t *testing.T) {
+	half, other, third := "rgb(100 100 0 / 0.5)", "rgb(30 40 250 / 0.5)", "rgb(80 10 20 / 0.5)"
+	quarter, opaque := "rgb(40 60 80 / 0.25)", "rgb(10 20 30)"
+	pairs := [][2]string{
+		{other, third},
+		{"", other},
+		{other, ""},
+		{quarter, quarter},
+		{other, quarter},
+		{opaque, opaque},
+	}
+	page := (&addingPage{}).at(0.3)
+	for _, property := range []string{"background-color", "color", "border-top-color", "caret-color"} {
+		page.properties = append(page.properties, property)
+		for _, own := range []string{half, quarter, opaque, "transparent"} {
+			for _, composition := range []string{"add", "accumulate", "replace, add", "add, replace"} {
+				for _, under := range pairs {
+					page.lays(property, own, composition, under)
+					for _, over := range pairs {
+						page.lays(property, own, composition, under, over)
+					}
+				}
+			}
+		}
+	}
+
+	page.matchesChrome(t)
+}
+
+// addingPage is a page of elements whose properties are animated.
 type addingPage struct {
 	sheet      strings.Builder
 	properties []string
@@ -143,10 +191,17 @@ func (a *addingPage) at(along float64) *addingPage {
 	return a
 }
 
-// registers gives the page a property of its own.
-func (a *addingPage) registers(syntax, initial string, inherits bool) string {
+// names gives the page a property of its own, that is not registered.
+func (a *addingPage) names() string {
 	property := fmt.Sprintf("--p%d", len(a.properties))
 	a.properties = append(a.properties, property)
+
+	return property
+}
+
+// registers is names, for a property that is registered.
+func (a *addingPage) registers(syntax, initial string, inherits bool) string {
+	property := a.names()
 	fmt.Fprintf(
 		&a.sheet,
 		"@property %s { syntax: %q; inherits: %v; initial-value: %s; }\n",
@@ -193,9 +248,8 @@ func (a *addingPage) lays(property, own, composition string, frames ...[2]string
 	})
 }
 
-// matchesChrome compares the property of each element. Two answers of Chrome's are left out:
-// functions of transforms that do not match, which it mixes as matrices, and colours that all
-// have one opacity below 1, which it adds without it (#2114).
+// matchesChrome compares the property of each element. Functions of transforms that do not match
+// are left out, which Chrome mixes as matrices.
 func (a *addingPage) matchesChrome(t *testing.T) {
 	t.Helper()
 	d := usual.Document()
@@ -214,7 +268,7 @@ func (a *addingPage) matchesChrome(t *testing.T) {
 	for i, n := range d.Body().Children() {
 		c := a.cases[i]
 		want := spelled.Replace(styles[i+2][c.property])
-		if strings.Contains(want, "matrix3d(") || strings.Count(c.name, "/ 0.5") == 3 || strings.Count(c.name, "/ 0.2") == 3 {
+		if strings.Contains(want, "matrix3d(") {
 			continue
 		}
 		got, _ := css.ComputedValue(d, n, c.property)
@@ -230,25 +284,65 @@ func sameText(a, b string) bool {
 	if a == b {
 		return true
 	}
-	if !strings.HasPrefix(a, "rgb") {
-		return false
-	}
-	apart := func(r rune) bool { return strings.ContainsRune("rgba(), ", r) }
-	as, bs := strings.FieldsFunc(a, apart), strings.FieldsFunc(b, apart)
-	if len(as) != len(bs) {
+	as, isColour := channelsOf(a)
+	bs, isToo := channelsOf(b)
+	if !isColour || !isToo || len(as) != len(bs) {
 		return false
 	}
 	for i := range as {
-		x, _ := strconv.ParseFloat(as[i], 64)
-		y, _ := strconv.ParseFloat(bs[i], 64)
-		near := 1.0
-		if i == 3 {
-			near = 1.0 / 255
+		near := 1.01
+		if i%4 == 3 {
+			near = 1.01 / 255
 		}
-		if math.Abs(x-y) > near {
+		if math.Abs(as[i]-bs[i]) > near {
 			return false
 		}
 	}
 
 	return true
+}
+
+// channelsOf are the red, green, blue and opacity of each colour of a list, written as rgb(),
+// rgba() or in hexadecimal digits.
+func channelsOf(value string) ([]float64, bool) {
+	var out []float64
+	for one := range strings.SplitSeq(strings.ReplaceAll(value, ")", ")|"), "|") {
+		one = strings.TrimLeft(one, ", ")
+		if one == "" {
+			continue
+		}
+		digits, isHex := strings.CutPrefix(one, "#")
+		if isHex {
+			out = append(out, hexChannels(digits)...)
+			continue
+		}
+		_, inside, isRGB := strings.Cut(one, "(")
+		if !isRGB || !strings.HasPrefix(one, "rgb") {
+			return nil, false
+		}
+		parts := strings.Split(strings.TrimSuffix(inside, ")"), ", ")
+		if len(parts) == 3 {
+			parts = append(parts, "1")
+		}
+		for _, part := range parts {
+			channel, _ := strconv.ParseFloat(part, 64)
+			out = append(out, channel)
+		}
+	}
+
+	return out, true
+}
+
+func hexChannels(digits string) []float64 {
+	if len(digits) == 6 {
+		digits += "ff"
+	}
+	whole, _ := strconv.ParseUint(digits, 16, 32)
+
+	return []float64{
+		float64(whole >> 24),
+		float64(whole >> 16 & 0xff),
+		float64(whole >> 8 & 0xff),
+		float64(whole&0xff) / 255,
+	}
 }

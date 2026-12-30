@@ -111,6 +111,15 @@ func movingRuleList[S any, T comparable](
 	}
 
 	moves := first.anim
+	if first.anim.layer != nil {
+		moves.layer = func(dst, under, a, b *computed.Computed, t float32, c composite) bool {
+			if !single(a, b) || !single(under, under) {
+				return false
+			}
+			*list(dst) = computed.RuleList[T]{}
+			return first.anim.layer(dst, under, a, b, t, c)
+		}
+	}
 	moves.lerp = func(dst, a, b *computed.Computed, t float32) bool {
 		if single(a, b) {
 			*list(dst) = computed.RuleList[T]{}

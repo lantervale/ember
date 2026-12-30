@@ -958,7 +958,9 @@ func (r *run) customOverride(t *Transitions, name string) override {
 	if r.elapsed >= r.delay {
 		e = r.easing(r.progress())
 	}
-	return t.customOverride(name, customOf(name, r.from), customOf(name, r.to), e)
+	given, _ := t.customOverride(name, customOf(name, r.from), customOf(name, r.to), e)
+
+	return given
 }
 
 // after is the style n's transitions on Style run to, nil while none

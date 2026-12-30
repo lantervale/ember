@@ -44,6 +44,10 @@ type anim struct {
 	// hold keeps the value in c to the range of the longhand, which lerp and add may
 	// leave: nil where there is none, or where they stay within it.
 	hold func(c *computed.Computed)
+	// layer writes into dst the value at t between a's and b's, laid on under's as c says, for
+	// a colour, which is mixed before it is laid; false for one that has a value to flip. nil
+	// for the longhands whose ends are laid each on its own.
+	layer func(dst, under, a, b *computed.Computed, t float32, c composite) bool
 }
 
 // held has every longhand of over keep to its range in c, once the last of them is laid
@@ -257,6 +261,38 @@ func mixedColor(a, b color.Color, ofA, ofB float32) color.Color {
 	c.A = alpha
 
 	return c
+}
+
+// layeredColor is the colour at t between two keyframes' a and b laid on under as c says, as
+// Chrome has it: mixed first, then summed with the share of under the two leave. Two of one
+// alpha keep it, and their channels are summed as they are.
+func layeredColor(under, a, b color.Color, t float32, c composite) color.Color {
+	if c[0] == implicit {
+		a = color.Color{}
+	}
+	if c[1] == implicit {
+		b = color.Color{}
+	}
+	mixed := mixedColor(a, b, 1-t, t)
+	if a.A == b.A {
+		mixed.A = a.A
+	}
+
+	share := c.share(t)
+	if share == 0 {
+		return mixed
+	}
+	if mixed.A != under.A {
+		return mixedColor(under, mixed, share, 1)
+	}
+	sum := wholeSRGB(mixed)
+	for i, v := range wholeSRGB(under) {
+		sum[i] += v * share
+	}
+	laid := color.FromSRGB(sum)
+	laid.A = under.A
+
+	return laid
 }
 
 // heldColor is c with its alpha and its channels in their range. What is past an alpha of

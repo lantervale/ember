@@ -11,6 +11,8 @@ type CustomEnd struct {
 	// Refused is set for what stands in for a value the property did not take: nothing moves
 	// from it nor to it, and it adds to nothing.
 	Refused bool
+	// Implicit is set for an end no keyframe gives: Value is what is under the other.
+	Implicit bool
 }
 
 // CustomMove moves a custom property between two ends: the value t of the way

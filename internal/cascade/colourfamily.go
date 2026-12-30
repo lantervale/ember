@@ -152,6 +152,11 @@ func describedTextColor() describedColour {
 		c.ColorInherited = v.current
 	}
 	d.anim.kind = painted
+	d.anim.layer = func(dst, under, a, b *computed.Computed, t float32, c composite) bool {
+		dst.Color = layeredColor(under.Color, a.Color, b.Color, t, c)
+
+		return true
+	}
 
 	return d
 }
