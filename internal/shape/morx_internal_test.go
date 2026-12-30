@@ -162,6 +162,26 @@ func insertionTable() data {
 	return joined(longs(offsets...), class, states, entries, glyphs)
 }
 
+// reorderTable moves an f behind the i that follows it.
+func reorderTable() data {
+	const header, endsWithFirst = 16, 1
+	class := shorts(trimmedArray, glyphF, 2, classF, classI)
+	// the states: the start of the text, of a line, and after an f
+	states := shorts(
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 0,
+		0, 0, 0, 0, 1, 2,
+	)
+	entries := shorts(
+		0, 0,
+		2, markFirst,
+		0, markLast|endsWithFirst,
+	)
+	from := header + len(class)
+
+	return joined(longs(classes, header, from, from+len(states)), class, states, entries)
+}
+
 // morxOf is a morx of one subtable, on by itself.
 func morxOf(kind int, body data) data {
 	subtable := joined(longs(12+len(body), morxAllLines|kind, 1), body)
@@ -183,6 +203,34 @@ func TestAnInsertionSubtablePutsGlyphsBesideTheMarkedOneAndTheOneItIsAt(t *testi
 	put := []uint16{glyphOne, glyphF, glyphI, glyphOld, glyphOne}
 	assert.True(t, taken)
 	assert.Equal(t, slices.Concat(put, []uint16{glyphOne, glyphF}, put), got, "f i 1 f f i")
+}
+
+func TestARearrangementSubtableMovesTheEndsOfAStretch(t *testing.T) {
+	got, taken := shapedByMorx(t, morxOf(morxReorder, reorderTable()), nil, "")
+
+	assert.True(t, taken)
+	assert.Equal(t, []uint16{glyphI, glyphF, glyphOne, glyphF, glyphI, glyphF}, got, "f i 1 f f i")
+}
+
+// TestEachVerbMovesTheEndsAsItSays has A and B first, C and D last, and x between.
+func TestEachVerbMovesTheEndsAsItSays(t *testing.T) {
+	for verb, want := range []string{
+		"ABxCD", "BxCDA", "DABxC", "DBxCA", "xCDAB", "xCDBA", "CDABx", "DCABx", "CDBxA", "DCBxA", "DxCAB", "DxCBA",
+		"CDxAB", "CDxBA", "DCxAB", "DCxBA",
+	} {
+		var stretch []Glyph
+		for _, r := range "ABxCD" {
+			stretch = append(stretch, Glyph{Char: r})
+		}
+
+		moves[verb].apply(stretch)
+
+		got := ""
+		for _, g := range stretch {
+			got += string(g.Char)
+		}
+		assert.Equal(t, want, got, "verb %d", verb)
+	}
 }
 
 func TestASpaceStandsApartFromAWordWhereTheMachineTakesItForTheEnd(t *testing.T) {
@@ -296,6 +344,7 @@ func TestADamagedMorxNeitherPanicsNorHangs(t *testing.T) {
 		"ligatures": made,
 		"context":   morxOf(morxContext, contextTable()),
 		"insertion": morxOf(morxInsert, insertionTable()),
+		"order":     morxOf(morxReorder, reorderTable()),
 	} {
 		t.Run(name, func(t *testing.T) { shapeDamaged(t, whole, feat) })
 	}

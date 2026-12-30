@@ -73,8 +73,16 @@ var scriptsShaped = map[string][]string{
 	"tibt": {"བོད་སྐད", "ཀྲ", "\u0f64\u0f81", "\u0f40\u0f73"},
 	"khmr": {"ខ្មែរ"},
 	"deva": {"हिन्दी", "क्ष"},
-	"mymr": {"မြန်မာ"},
-	"mlym": {"മലയാളം"},
+	"mymr": {"မြန်မာ", "ကျေးဇူး", "နိုင်ငံ"},
+	"mlym": {"മലയാളം", "ക്ഷേമം", "സ്വാതന്ത്ര്യം"},
+	"sinh": {"සිංහල", "ශ්\u200dරී", "ක්\u200dරමය"},
+	"beng": {"বাংলা", "ক্ষুদ্র", "রাষ্ট্র"},
+	"gujr": {"ગુજરાતી", "ક્ષેત્ર"},
+	"guru": {"ਪੰਜਾਬੀ", "ਪ੍ਰੇਮ"},
+	"knda": {"ಕನ್ನಡ", "ಕ್ಷೇತ್ರ"},
+	"orya": {"ଓଡ଼ିଆ", "କ୍ଷେତ୍ର"},
+	"taml": {"தமிழ்", "கொடு"},
+	"telu": {"తెలుగు", "క్షేమం"},
 }
 
 // TestTheMachinesMorxShapesTheScriptsOfAShaperAsHarfBuzzShapesThem compares them, where hb-shape is, in

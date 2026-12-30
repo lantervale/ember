@@ -14,9 +14,9 @@ import (
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
-// Each script is as wide as in Chrome, at each of its words: in the same face, and shaped the same. Three
-// are left out: Malayalam and a word of Sinhala need the kinds of morx that are not read (ember#1876), and
-// a line of Tamil is a pixel taller.
+// Each script is as wide as in Chrome, at each of its words: in the same face, and shaped the same. Two
+// are left out: Malayalam is kerned by a kerx table, which is not read, and a line of Tamil is a pixel
+// taller.
 func TestAScriptThatNamesNoFontIsAsWideOnAMacAsInChrome(t *testing.T) {
 	needs(t, "Lao Sangam MN", "Kohinoor Bangla", "Noto Sans Kannada")
 	families := ui.GenericFamilies(ui.Families{
@@ -35,7 +35,7 @@ func TestAScriptThatNamesNoFontIsAsWideOnAMacAsInChrome(t *testing.T) {
 		"Gujarati": {"ગુજરાતી", "ભાષા", "ક્ષેમ"},
 		"Gurmukhi": {"ਪੰਜਾਬੀ", "ਭਾਸ਼ਾ", "ਪ੍ਰੇਮ"},
 		"Oriya":    {"ଓଡ଼ିଆ", "ଭାଷା", "କ୍ଷେତ୍ର"},
-		"Sinhala":  {"සිංහල", "භාෂාව"},
+		"Sinhala":  {"සිංහල", "භාෂාව", "ක්\u200dරමය"},
 		"Tibetan":  {"བོད་སྐད་ཡིག", "སྒྲ", "བསྒྲུབས"},
 		"Armenian": {"Հայերեն", "լեզու"},
 		"Georgian": {"ქართული", "ენა"},
