@@ -46,7 +46,7 @@ A click, Enter or Space while it has the focus, the pad's South and automation's
 
 Two things are a `button`'s alone:
 
-- With no type, a `button` in a form submits it. An element given `ui.Press()` does so only with `ui.Type("submit")`.
+- With no type, a `button` in a form submits it. One with a `command` or a `commandfor` does not: ui leaves both to the program. An element given `ui.Press()` does so only with `ui.Type("submit")`.
 - A `button`'s label stands in the middle of its height. Another element says so with `align-content: center`, or lays its parts out as it likes.
 
 `:enabled` and `:optional` match it, as they do a `button`; `:required` never does.

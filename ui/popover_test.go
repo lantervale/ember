@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -91,6 +92,64 @@ func TestAButtonThatSendsItsFormShowsNoPopover(t *testing.T) {
 				assert.Equal(t, c.sends, len(l.submits) == 1, "the form is sent")
 			})
 		}
+	}
+}
+
+// TestAButtonForACommandSendsNoForm is as in Chrome 158: of a button whose type says nothing, a
+// command makes a plain button, which in a form shows no popover either.
+func TestAButtonForACommandSendsNoForm(t *testing.T) {
+	const command, commandfor = "command", "commandfor"
+	for name, c := range map[string]struct {
+		holder       func(...ui.Arg) *ui.Node
+		has, kind    string
+		shows, sends bool
+	}{
+		"a command":                     {holder: html.Form, has: command},
+		"a commandfor":                  {holder: html.Form, has: commandfor},
+		"a commandfor, a type unknown":  {holder: html.Form, has: commandfor, kind: "bogus"},
+		"a commandfor, of type submit":  {holder: html.Form, has: commandfor, kind: "submit", sends: true},
+		"a commandfor, of type button":  {holder: html.Form, has: commandfor, kind: "button", shows: true},
+		"a commandfor, not in a form":   {holder: html.Div, has: commandfor, shows: true},
+		"neither, so it sends the form": {holder: html.Form, has: "title", sends: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			args := []ui.Arg{ui.Class("b"), ui.Attr("popovertarget", "p"), ui.Attr(c.has, "nobody")}
+			if c.kind != "" {
+				args = append(args, ui.Type(c.kind))
+			}
+			button := html.Button(args...)
+			p := html.Div(ui.ID("p"), ui.Attr("popover", ""), ui.Text("p"))
+			l := popoverDoc(t, c.holder(button), p)
+
+			l.clickAt(button)
+
+			assert.Equal(t, c.shows, l.doc.PopoverOpen(p), "the popover shows")
+			assert.Equal(t, c.sends, len(l.submits) == 1, "the form is sent")
+		})
+	}
+}
+
+// TestEnterInAFieldPressesNoButtonForACommand has two fields, of which Enter sends the form only by
+// its submit button.
+func TestEnterInAFieldPressesNoButtonForACommand(t *testing.T) {
+	for name, c := range map[string]struct {
+		attribute string
+		sends     bool
+	}{
+		"a button for a command": {attribute: "commandfor"},
+		"a submit button":        {attribute: "title", sends: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			field := html.Input()
+			button := html.Button(ui.Attr(c.attribute, "nobody"))
+			form := html.Form(field, html.Input(), button)
+			l := popoverDoc(t, form)
+
+			l.doc.Focus(field)
+			l.key(input.KeyEnter)
+
+			assert.Equal(t, c.sends, slices.Contains(l.submitted(), form))
+		})
 	}
 }
 

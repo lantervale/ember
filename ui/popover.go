@@ -133,10 +133,14 @@ func (d *Document) implicitAnchor(n *Node) *Node {
 
 // popoverClick is a click on n: a button with popovertarget shows, hides
 // or toggles, as its popovertargetaction says, the popover of that id,
-// itself its implicit anchor. One that sends its form only does that.
+// itself its implicit anchor. One that sends its form only does that, and
+// one of a form that is for a command only gives it.
 func (d *Document) popoverClick(n *Node) {
 	id, ok := n.Attr("popovertarget")
 	if !ok || disabledField(n) || sendsForm(n) {
+		return
+	}
+	if onlyCommands(n) && dom.FormOf(n) != nil {
 		return
 	}
 	target := d.ByID(id)
@@ -195,13 +199,7 @@ func (d *Document) popoverNamedBy(n *Node) *Node {
 	target, targets := n.Attr("popovertarget")
 	command, commands := n.Attr("commandfor")
 	commands = commands && dom.TagOf(n) == dom.Button
-	if !targets && !commands || !isButton(n) || disabledField(n) {
-		return nil
-	}
-
-	kind, _ := n.Attr("type")
-	saysSubmit := strings.EqualFold(kind, typeSubmit)
-	if sendsForm(n) && (saysSubmit || !commands) {
+	if !targets && !commands || !isButton(n) || disabledField(n) || sendsForm(n) {
 		return nil
 	}
 
