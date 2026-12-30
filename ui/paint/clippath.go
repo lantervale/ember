@@ -292,10 +292,19 @@ func (p *painter) slant() float32 {
 }
 
 func (p *painter) maskScale() float32 {
-	k := p.scale
-	if k <= 0 {
-		k = 1
-	}
 	s := p.s.Transform().Scale()
-	return k * max(abs(s.X), abs(s.Y))
+
+	return p.screenPixels() * max(abs(s.X), abs(s.Y))
+}
+
+// screenPixels is how many device pixels a point of the surface takes, 1 where no Scale was
+// given: the paint's Scale without its base, a Document's zoom, which the surface's transform
+// holds too.
+func (p *painter) screenPixels() float32 {
+	zoom := p.base.X.Len()
+	if p.scale <= 0 || zoom == 0 {
+		return 1
+	}
+
+	return p.scale / zoom
 }

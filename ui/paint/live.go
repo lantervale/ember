@@ -873,12 +873,11 @@ const pixelNoise = 1.0 / 256
 // screen. A sticky box in a smaller or larger one is held back by parts of them, and its text,
 // which stands on steps of a pixel, is not moved by as much.
 func (p *painter) onPixels(by geom.Vec2) bool {
-	drawn := p.base.X.Len()
-	if p.scale <= 0 || drawn == 0 {
+	if p.scale <= 0 {
 		return true
 	}
 
-	pixels := p.scale / drawn
+	pixels := p.screenPixels()
 	off := func(v float32) float64 {
 		moved := float64(v * pixels)
 

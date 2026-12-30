@@ -278,9 +278,7 @@ func (c *List) SameDrawingInside(a, b, end Mark, within float32, inside geom.Rec
 // cutTo keeps the triangles of ts whose bounds come within tol of r, so
 // that one on its edge is kept whichever way it rounds, each clipped to r
 // and its vertices brought into r: a solid drawn past r on one side and
-// further on the other shows the same in r. One that r and its own clip leave
-// nothing of, as a line of text that ends at their edge, is left out: a
-// paint may draw it or not. What a vertex carries besides
+// further on the other shows the same in r. What a vertex carries besides
 // its position stays, so a shade or a picture reaching differently past r
 // still differs.
 func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
@@ -294,9 +292,6 @@ func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
 			t.b.Clip = intersect(t.b.Clip, r)
 		} else {
 			t.b.Clip, t.b.Clipped = r, true
-		}
-		if seen := intersect(t.bounds(), t.b.Clip); seen.W <= tol || seen.H <= tol {
-			continue
 		}
 		for i := range t.v {
 			t.v[i].Pos.X = min(max(t.v[i].Pos.X, r.X), r.X+r.W)
@@ -324,8 +319,22 @@ func (t triangle) bounds() geom.Rect {
 	return geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}
 }
 
-// sameTriangles holds got to want, each within points of the other.
+// showing keeps the triangles of ts that their clips leave more than tol of: one that shows
+// nothing, as a line of text that ends at the edge of its clip, a paint may draw or not.
+func showing(ts []triangle, tol float32) []triangle {
+	return slices.DeleteFunc(ts, func(t triangle) bool {
+		if !t.b.Clipped {
+			return false
+		}
+		seen := intersect(t.bounds(), t.b.Clip)
+
+		return seen.W <= tol || seen.H <= tol
+	})
+}
+
+// sameTriangles holds got to want, each within points of the other, as far as they show.
 func sameTriangles(got, want []triangle, within float32) (string, bool) {
+	got, want = showing(got, within), showing(want, within)
 	if len(got) != len(want) {
 		for i := range min(len(got), len(want)) {
 			if !got[i].within(want[i], within) {
@@ -373,7 +382,17 @@ func (t triangle) within(o triangle, tol float32) bool {
 		}
 	}
 
+	if t.uncut() && o.uncut() {
+		t.b.Clip = o.b.Clip
+	}
+
 	return t.b.within(o.b, tol)
+}
+
+// uncut reports whether t's clip takes nothing off it. A box that moves with its clips, as none
+// of them cuts it, shows the same as one drawn again under clips that stay.
+func (t triangle) uncut() bool {
+	return t.b.Clipped && intersect(t.bounds(), t.b.Clip) == t.bounds()
 }
 
 // sameColor reports whether no channel of a and b is apart by more than a hundredth of what a

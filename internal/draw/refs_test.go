@@ -277,11 +277,11 @@ func TestSameDrawingHoldsAClipsSizeWithinTheTolerance(t *testing.T) {
 	var c List
 	a := c.Mark()
 	c.PushClip(geom.Rect{W: 400, H: 148})
-	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.Rect(geom.Rect{W: 10, H: 160}, color.White)
 	c.PopClip()
 	b := c.Mark()
 	c.PushClip(geom.Rect{W: 400, H: 148.0001})
-	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.Rect(geom.Rect{W: 10, H: 160}, color.White)
 	c.PopClip()
 
 	_, same := c.SameDrawing(a, b, c.Mark(), 0)
@@ -384,4 +384,45 @@ func TestACutIsTheSameWhereItsMaskStandsInOnePlace(t *testing.T) {
 	assert.False(t, sameCut(cut, inverted, tol))
 	assert.False(t, sameCut(cut, Cut{}, tol))
 	assert.True(t, sameCut(Cut{}, Cut{}, tol))
+}
+
+func TestAClipThatCutsNothingIsNoDifference(t *testing.T) {
+	under := func(clip geom.Rect) triangle {
+		drawn := triangle{b: Batch{Clipped: true, Clip: clip}}
+		for i, at := range []geom.Vec2{geom.V2(10, 10), geom.V2(30, 10), geom.V2(30, 25)} {
+			drawn.v[i].Pos = at
+		}
+
+		return drawn
+	}
+	const tol = 0.01
+	round := under(geom.Rect{W: 100, H: 100})
+
+	assert.True(t, round.within(under(geom.Rect{X: 1, Y: 5, W: 100, H: 100}), tol), "neither cuts it")
+	assert.False(t, round.within(under(geom.Rect{X: 1, Y: 5, W: 100, H: 15}), tol), "one cuts its foot")
+	assert.False(t, under(geom.Rect{W: 20, H: 100}).within(under(geom.Rect{W: 21, H: 100}), tol), "both cut it")
+	assert.False(t, round.within(triangle{v: round.v}, tol), "one has no clip")
+}
+
+func TestWhatAClipHidesWhollyIsNoDifference(t *testing.T) {
+	drawn := func(clip geom.Rect, uv float32) []triangle {
+		hidden := triangle{b: Batch{Clipped: true, Clip: clip}}
+		for i, at := range []geom.Vec2{geom.V2(10, 10), geom.V2(30, 10), geom.V2(30, 25)} {
+			hidden.v[i].Pos = at
+			hidden.v[i].UV = geom.V2(uv, 0)
+		}
+
+		return []triangle{hidden}
+	}
+	const tol = 0.01
+	shut, open := geom.Rect{Y: 12, W: 100}, geom.Rect{W: 100, H: 100}
+
+	_, same := sameTriangles(drawn(shut, 1), drawn(shut, 2), tol)
+	assert.True(t, same)
+	_, same = sameTriangles(drawn(shut, 1), nil, tol)
+	assert.True(t, same, "drawn or not")
+	_, same = sameTriangles(drawn(open, 1), drawn(open, 2), tol)
+	assert.False(t, same)
+	_, same = sameTriangles(drawn(open, 1), nil, tol)
+	assert.False(t, same)
 }

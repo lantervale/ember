@@ -434,10 +434,7 @@ func (p *painter) overPixels(r geom.Rect, k float32) geom.Rect {
 		return geom.Rect{X: r.X, Y: r.Y, W: ceilPixel(r.W*k) / k, H: ceilPixel(r.H*k) / k}
 	}
 
-	scale := p.scale
-	if scale <= 0 {
-		scale = 1
-	}
+	scale := p.screenPixels()
 	along := func(from, length, stretch, origin float32) (float32, float32) {
 		a := (from*stretch + origin) * scale
 		b := ((from+length)*stretch + origin) * scale
