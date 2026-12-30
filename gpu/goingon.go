@@ -30,7 +30,7 @@ func goesOn(passes []*draw.Pass, others []*draw.List) map[*render.Texture]*rende
 }
 
 // startsWith is the pass of before that p begins by drawing whole and as it is, on a surface of the same
-// size; nil for none.
+// size, and that lives for this frame alone (draw.Pass.Passing); nil for none.
 func startsWith(before []*draw.Pass, p *draw.Pass) *draw.Pass {
 	c := p.List
 	if len(p.Effects) > 0 || len(c.Batches) == 0 || len(c.Refs) > 0 && c.Refs[0].Batch == 0 {
@@ -45,6 +45,9 @@ func startsWith(before []*draw.Pass, p *draw.Pass) *draw.Pass {
 	for _, earlier := range before {
 		if earlier.Target != first.Images[0] {
 			continue
+		}
+		if !earlier.Passing {
+			return nil // another window may read it, or a pass before it
 		}
 		same := earlier.Width == p.Width && earlier.Height == p.Height && earlier.Screen == p.Screen
 		if !same || len(earlier.Effects) > 0 {

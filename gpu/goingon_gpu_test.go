@@ -22,6 +22,7 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	_ "github.com/lantervale/ember/ui/svg" // reads the filters of the page
 	"github.com/lantervale/ember/world"
 )
 
@@ -189,6 +190,7 @@ func TestAPassKeptIsDrawnAgainWhereAnotherWentOnInItsTexture(t *testing.T) {
 		return p
 	}
 	page, part, next := pass(w, h), pass(20, 20), pass(w, h)
+	page.Passing, next.Passing = true, true
 	front := &draw.List{}
 	page.List.Rect(screen, color.RGB(0, 0, 1))
 	part.List.Picture(geom.Rect{X: -10, Y: -10, W: w, H: h}, page, draw.Alpha, nil)
@@ -235,6 +237,80 @@ func TestAPassKeptIsDrawnAgainWhereAnotherWentOnInItsTexture(t *testing.T) {
 	front.Picture(geom.Rect{W: 30, H: 20}, page, draw.Alpha, nil)
 	same("the page is read after it, and so has a texture of its own")
 	assert.NotSame(t, kept.targets[page.Target].gpu, kept.targets[next.Target].gpu)
+}
+
+// TestAListDrawnTwiceIsWholeWhereOneOfItsPassesGoesOn has the page drawn by two passes, one of them through
+// an effect, as a url() filter of a backdrop has it.
+func TestAListDrawnTwiceIsWholeWhereOneOfItsPassesGoesOn(t *testing.T) {
+	filtered, plain := newFilteredPage("brightness(1)"), newFilteredPage("none")
+	filter := `<filter id="same" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">` +
+		`<feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>`
+	hidden := []ui.Arg{css.Style("position: absolute"), ui.Attr("width", "0"), ui.Attr("height", "0")}
+	filtered.doc.Body().Append(html.Svg(filter, hidden...))
+	for i, box := range filtered.boxes[2:] {
+		box.SetAttr("style", fmt.Sprintf("left: %dpx; backdrop-filter: url(#same)", 100+45*i))
+	}
+	filtered.w.RunFrames(3)
+	plain.w.RunFrames(3)
+	r := freshRenderer(t)
+
+	assert.LessOrEqual(t, furthest(plain.shotBy(t, freshRenderer(t)), filtered.shotBy(t, r)), 1)
+	assert.True(t, r.goingOn)
+}
+
+// TestATextureThatOutlivesTheFrameIsNotGoneOnIn is by css-om: a camera's texture, which another window shows
+// too, and a pass before it, with what it held the frame before.
+func TestATextureThatOutlivesTheFrameIsNotGoneOnIn(t *testing.T) {
+	const w, h = 60, 40
+	screen := geom.Rect{W: w, H: h}
+	pass := func() *draw.Pass {
+		p := draw.NewPass()
+		p.Width, p.Height, p.Screen = w, h, geom.V2(w, h)
+
+		return p
+	}
+	shows := func(p *draw.Pass) *draw.List {
+		list := &draw.List{}
+		list.Picture(screen, p, draw.Alpha, nil)
+
+		return list
+	}
+	before, camera, next := pass(), pass(), pass()
+	before.List.Picture(screen, camera, draw.Alpha, nil)
+	camera.List.Rect(screen, color.RGB(0, 0, 1))
+	next.List.Picture(screen, camera, draw.Alpha, nil)
+	next.List.Rect(screen, color.RGB(1, 0, 0))
+
+	world := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
+	one, two := platform.NewWindow(platform.Size(w, h)), platform.NewWindow(platform.Size(w, h))
+	d, r := device(t), freshRenderer(t)
+	target := d.CreateTexture(w, h, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
+	blueIn := func(win *platform.Window, passes []*draw.Pass, front *draw.List) bool {
+		r.window(world, win, target, d.NewTimers(), passes, nil, front)
+		require.NoError(t, wgpu.TakeError())
+		shot, err := d.Read(target)
+		require.NoError(t, err)
+		at := shot.RGBAAt(30, 20)
+
+		return at.B == 255 && at.R == 0
+	}
+
+	assert.False(t, blueIn(one, []*draw.Pass{camera, next}, shows(next)))
+	assert.True(t, blueIn(two, nil, shows(camera)), "another window")
+
+	passes := []*draw.Pass{before, camera, next}
+	blueIn(one, passes, shows(before))
+	assert.True(t, blueIn(one, passes, shows(before)), "the frame before")
+}
+
+// furthest is the most that two frames differ by in one byte.
+func furthest(a, b *image.RGBA) int {
+	most := 0
+	for i := range a.Pix {
+		most = max(most, int(a.Pix[i])-int(b.Pix[i]), int(b.Pix[i])-int(a.Pix[i]))
+	}
+
+	return most
 }
 
 // apart is how many bytes of two frames differ.

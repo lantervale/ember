@@ -37,7 +37,9 @@ type kept struct {
 func (u *Canvas) keep() *kept {
 	// A drawing replayed takes the place of kept passes that may be let go of since (dropSpares).
 	for u.keptUsed >= len(u.kept) {
-		u.kept = append(u.kept, &kept{pass: draw.NewPass(), list: &draw.List{}})
+		pass := draw.NewPass()
+		pass.Passing = true
+		u.kept = append(u.kept, &kept{pass: pass, list: &draw.List{}})
 	}
 	k := u.kept[u.keptUsed]
 	u.keptUsed++

@@ -20,6 +20,9 @@ type Pass struct {
 	Screen        geom.Vec2
 	List          *List
 	Effects       []*render.Effect
+	// Passing is set for a picture that lives for one frame, as a Canvas's own do: no other window reads
+	// it, nor a pass before it, which would show what it held the frame before.
+	Passing bool
 }
 
 // NewPass returns a pass with its own target and list.

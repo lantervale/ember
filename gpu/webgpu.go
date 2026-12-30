@@ -743,7 +743,10 @@ func (r *webgpu2D) record(pass *wgpu.Pass, s span, size, fb geom.Vec2, t target2
 	ref := 0
 	for n := range s.part.batches {
 		if n == 0 && s.goesOn {
-			continue // the texture holds what it draws
+			// the texture holds what it draws. Its slot is passed all the same: another pass may draw this
+			// list too, through an effect, by the same slots
+			d.slot++
+			continue
 		}
 		for ref < len(c.Refs) && c.Refs[ref].Batch <= n {
 			r.drawKept(&d, c.Refs[ref].Rec, c.Refs[ref].Placement)
