@@ -49,10 +49,24 @@ func (s *Set) Intercepts(f computed.Font, text string, letter, word, top, bottom
 		in.run(c, script, f.Features, run)
 		run = run[:0]
 	}
+	emojiEnd := 0
 	for i, r := range text {
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {
 			flush()
 			script = sc
+		}
+		if i < emojiEnd {
+			continue
+		}
+		if emoji, end := s.asked(f, text, i, r); emoji != nil {
+			flush()
+			var cluster []shape.Glyph
+			for k, part := range text[i:end] {
+				cluster = s.inCluster(cluster, emoji, i+k, part)
+			}
+			in.run(emoji, script, "", cluster)
+			emojiEnd = end
+			continue
 		}
 		g, err := c.font.GlyphIndex(&s.buf, r)
 		if err != nil {

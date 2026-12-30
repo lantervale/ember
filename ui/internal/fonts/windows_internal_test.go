@@ -52,8 +52,6 @@ func TestWindowsAsksTheFontsOfTheLanguageThenThoseOfTheScript(t *testing.T) {
 		{'㈱', localeNone, classNamedAlone, []string{"Times New Roman", "Lucida Sans Unicode", "MS PGothic"}},
 		{'✓', localeNone, classNamedAlone, []string{"Times New Roman", "Segoe UI Symbol"}},
 		{'▶', localeNone, classNamedAlone, []string{"Times New Roman", "Segoe UI Symbol"}},
-		{'😀', localeJa, classSans, []string{"Segoe UI Emoji"}},
-		{'⌛', localeNone, classSans, []string{"Segoe UI Emoji"}},
 		{'𠮷', localeJa, classSans, []string{"Yu Gothic", "Yu Gothic", "SimSun-ExtB"}},
 		{'𰀀', localeNone, classNamedAlone, []string{"Times New Roman", "SimSun-ExtG"}},
 		{'ー', localeNone, classNamedAlone, []string{"Times New Roman", "Noto Sans JP"}},

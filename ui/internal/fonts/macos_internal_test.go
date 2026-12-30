@@ -207,7 +207,7 @@ func countHaving(families []*installedFamily, r rune) int {
 func has(family *installedFamily, r rune) bool {
 	c := family.faces[0].coverage()
 
-	return !skipped(family.name) && c.drawable && c.has(r)
+	return !skipped(family.name) && c.drawable && !c.pictures && c.has(r)
 }
 
 // saysOne reports whether a family with r is among those named for it beside a font of class.

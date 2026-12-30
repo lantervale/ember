@@ -58,6 +58,8 @@ type Face struct {
 	// ascii is 1 once the face is known to draw every printable ASCII
 	// character, -1 once known not to.
 	ascii int8
+	// colour is 1 once the face is known to have glyphs in colour, -1 once known not to.
+	colour int8
 	// shaper is the face's layout tables, read when it is first shaped;
 	// han what text-spacing-trim reads of its glyphs, by character, and
 	// pairs what its chws does to two side by side.
@@ -89,6 +91,8 @@ type Set struct {
 	// picked is the face plainFace chose for each font, by its key, until the faces
 	// change (forget).
 	picked map[chainKey]*Face
+	// behind are the families namedBehind found for each list, until the same.
+	behind map[chainKey]string
 	buf    sfnt.Buffer
 	// shapedRuns are the widths of runs shaped so far; run and key are
 	// the glyphs of the run being measured.
@@ -311,6 +315,7 @@ func (s *Set) pickRead(f computed.Font) *Face {
 func (s *Set) forget() {
 	s.advances.forget()
 	clear(s.picked)
+	clear(s.behind)
 }
 
 func (s *Set) pick(f computed.Font) *Face {
@@ -609,7 +614,16 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 		}
 		run, sys = run[:0], nil
 	}
+	var emoji emojiCluster
 	for i, r := range text {
+		if emoji.holds(s, f, text, i, r) {
+			if emoji.face != sys {
+				flush()
+				sys = emoji.face
+			}
+			run = s.inCluster(run, sys, i, r)
+			continue
+		}
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {
 			flush()
 			script = sc
@@ -619,17 +633,10 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 			continue
 		}
 		if sys != nil && joins(r) {
-			g, _ = sys.font.GlyphIndex(&s.buf, r)
-			//nolint:gosec // a glyph index and a text offset
-			run = append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
+			run = s.inCluster(run, sys, i, r)
 			continue
 		}
-		var fc *Face
-		var a float32
-		apart := false
-		if g == 0 {
-			fc, g, a, apart = s.missing(f, c, r)
-		}
+		fc, g, a, apart := s.elsewhere(f, c, r, g)
 		if fc != nil {
 			if fc != sys {
 				flush()
@@ -656,6 +663,15 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	flush()
 	s.run = run
 	return w*f.Size/c.upem + other
+}
+
+// elsewhere is missing where g, r's glyph in c, is none.
+func (s *Set) elsewhere(f computed.Font, c *Face, r rune, g sfnt.GlyphIndex) (*Face, sfnt.GlyphIndex, float32, bool) {
+	if g != 0 {
+		return nil, g, 0, false
+	}
+
+	return s.missing(f, c, r)
 }
 
 // missing is how r, which c, f's face, lacks, is measured: its advance in
@@ -748,7 +764,12 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 		out.Ascent, out.Descent = max(out.Ascent, m.Ascent), max(out.Descent, m.Descent)
 		out.LineGap = max(out.LineGap, m.LineGap)
 	}
-	for _, r := range text {
+	for i, r := range text {
+		if emoji, _ := s.asked(f, text, i, r); emoji != nil && emoji != seen {
+			add(s.metricsOf(emoji, f.Size))
+			seen = emoji
+			continue
+		}
 		if g, _ := c.font.GlyphIndex(&s.buf, r); g != 0 {
 			continue
 		}

@@ -116,7 +116,7 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		return families(w400700, "Apple SD Gothic Neo")
 	case script == tagArab:
 		if class == classMono {
-			return families(w400700, "Courier New", "Geeza Pro")
+			return families(w400700, courierNew, "Geeza Pro")
 		}
 		return families(w400700, "Geeza Pro")
 	}
@@ -124,7 +124,7 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		return known
 	}
 	if serif {
-		return families(w400700, "Times New Roman")
+		return families(w400700, timesNewRoman)
 	}
 	return nil
 }
@@ -138,7 +138,7 @@ func macSerif(script shape.Tag, loc locale, class fallbackClass) bool {
 		return !macNamesFace(script, loc)
 	case classSansBeforeSerif:
 		return loc == localeKo || loc != localeNone && script != tagHang
-	case classSans, classMono:
+	case classSans, classMono, classNamedAlone:
 	}
 	return false
 }

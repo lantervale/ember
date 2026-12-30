@@ -175,6 +175,7 @@ func TestSpacesAndSelectorsFallToNoFace(t *testing.T) {
 }
 
 func TestABoldFontPicksTheBoldFaceAndASerifOneItsOwnList(t *testing.T) {
+	byGeneric(t, false)
 	s := fallbackSet(t, true)
 	bold := goFont("")
 	bold.Weight = 700

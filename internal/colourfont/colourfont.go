@@ -7,6 +7,7 @@
 package colourfont
 
 import (
+	"bytes"
 	"encoding/binary"
 	"image"
 	"image/color"
@@ -43,8 +44,10 @@ type Font struct {
 	cblc, cbdt             table
 	svg                    table
 	numGlyphs              int
-	mu                     sync.Mutex
-	buf                    sfnt.Buffer
+	// apples is whether it is Apple Color Emoji, whose pictures macOS sets lower than it says.
+	apples bool
+	mu     sync.Mutex
+	buf    sfnt.Buffer
 }
 
 // palette is a CPAL palette and the backgrounds it is for.
@@ -67,6 +70,7 @@ func Parse(ttf []byte, outlines *fontfile.Font) *Font {
 	f.xMin, f.yMin, f.xMax, f.yMax = head.i16(36), head.i16(38), head.i16(40), head.i16(42)
 	f.numGlyphs = int(tables["maxp"].u16(4))
 	f.palettes = readCPAL(tables["CPAL"])
+	f.apples = namedAppleColorEmoji(tables["name"])
 	if len(f.colr) < 14 {
 		f.colr = nil
 	}
@@ -83,6 +87,17 @@ func Parse(ttf []byte, outlines *fontfile.Font) *Font {
 		return nil
 	}
 	return f
+}
+
+// namedAppleColorEmoji reports whether names, a name table, has the PostScript name of Apple Color Emoji.
+func namedAppleColorEmoji(names []byte) bool {
+	const name = "AppleColorEmoji"
+	wide := make([]byte, 0, 2*len(name))
+	for _, letter := range []byte(name) {
+		wide = append(wide, 0, letter)
+	}
+
+	return bytes.Contains(names, []byte(name)) || bytes.Contains(names, wide)
 }
 
 // directory is the tables of the font whose directory starts ttf, by tag.

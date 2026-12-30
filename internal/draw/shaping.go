@@ -57,6 +57,8 @@ type pending struct {
 	// spaced is whether letter-spacing follows the cluster it starts.
 	spaced bool
 	at     int
+	// picture is whether the glyph is the emoji font's though the text's font has the character.
+	picture bool
 }
 
 // planMemo is the plan a face shapes with last asked for.
@@ -168,12 +170,12 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 			}
 		}
 		spaced := shape.SpacedIn(spacing, first)
-		g := f.glyph(first)
+		g, picture := f.glyphOf(c, first)
 		if g.idx == 0 && len(f.layouts) > 0 && f.layouts[0].Decomposes(first) {
 			g.face = 0
 		} else if g.idx == 0 || f.plan(g.face, script, features).Inert() {
 			flush()
-			fn(item{r: first, g: g, advance: g.advance, spaced: count(spaced), at: from})
+			fn(item{r: first, g: g, shaped: picture, idx: g.idx, advance: g.advance, spaced: count(spaced), at: from})
 			return
 		}
 		if g.face != face {
@@ -185,11 +187,75 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 		}
 		end = at
 		run = f.cluster(append(run, pending{r: first, g: g, idx: g.idx, cluster: clusters, first: true, spaced: spaced,
-			at: from}), face, c[utf8.RuneLen(first):], clusters)
+			at: from, picture: picture}), face, c[utf8.RuneLen(first):], clusters)
 		clusters++
 	})
 	flush()
 	f.pending = run
+}
+
+// glyphOf is the glyph of first, which cluster starts, and whether it is the one of a font of emoji though the
+// text's font has the character.
+func (f *Font) glyphOf(cluster string, first rune) (glyph, bool) {
+	if shape.AskedAsEmoji(first, cluster[utf8.RuneLen(first):]) {
+		if g, ok := f.emojiGlyph(cluster, first); ok {
+			return g, true
+		}
+	}
+
+	return f.glyph(first), false
+}
+
+// emojiGlyph is the glyph of first in the face that draws cluster, which a selector or a tone makes an emoji:
+// the first of colour that has the whole of it, else the one layout gives such clusters to.
+func (f *Font) emojiGlyph(cluster string, first rune) (glyph, bool) {
+	machines := -1
+	for face, only := range f.only {
+		if machines < 0 && len(only) > 0 && Covers(only, shape.TheMachinesEmoji) {
+			machines = face
+		}
+		if f.colours[face] == nil || !Covers(only, first) {
+			continue
+		}
+		if f.hasWhole(face, cluster) {
+			return f.glyphIn(face, first)
+		}
+	}
+	if machines < 0 {
+		return glyph{}, false
+	}
+
+	return f.glyphIn(machines, first)
+}
+
+func (f *Font) hasWhole(face int, cluster string) bool {
+	for _, r := range cluster {
+		if !shape.InCluster(r) {
+			continue
+		}
+		if idx, err := f.sources[face].GlyphIndex(&f.buf, r); err != nil || idx == 0 {
+			return false
+		}
+	}
+
+	return true
+}
+
+// glyphIn is r's glyph in face, whatever face stands before it, false where it has none.
+func (f *Font) glyphIn(face int, r rune) (glyph, bool) {
+	idx, err := f.sources[face].GlyphIndex(&f.buf, r)
+	if err != nil || idx == 0 {
+		return glyph{}, false
+	}
+	key := indexKey{face, idx, 0}
+	if g, ok := f.indexed[key]; ok {
+		return g, true
+	}
+
+	g := f.rasterIndex(face, idx, -1, 0)
+	f.indexed[key] = g
+
+	return g, true
 }
 
 // amid is items for s shaped as one with ctx's lead and trail: the items
@@ -286,7 +352,10 @@ func (f *Font) shapeRun(face int, run []pending, n int32, script shape.Tag, feat
 	if !p.Touches(glyphs) {
 		for _, c := range run {
 			if c.first {
-				fn(item{r: c.r, g: c.g, advance: c.g.advance, spaced: count(c.spaced), at: c.at})
+				fn(item{
+					r: c.r, g: c.g, shaped: c.picture, idx: c.g.idx,
+					advance: c.g.advance, spaced: count(c.spaced), at: c.at,
+				})
 			}
 		}
 		return
@@ -305,7 +374,7 @@ func (f *Font) shapeRun(face int, run []pending, n int32, script shape.Tag, feat
 			spaced += count(run[starts[k]].spaced)
 		}
 		fn(item{
-			r: c.r, g: c.g, shaped: sg.ID != uint16(c.g.idx), idx: sfnt.GlyphIndex(sg.ID),
+			r: c.r, g: c.g, shaped: c.picture || sg.ID != uint16(c.g.idx), idx: sfnt.GlyphIndex(sg.ID),
 			advance: advance * scale,
 			offset:  geom.V2(float32(sg.XOffset)*scale, -float32(sg.YOffset)*scale),
 			spaced:  spaced,

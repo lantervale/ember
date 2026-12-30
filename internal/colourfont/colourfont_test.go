@@ -229,3 +229,25 @@ func TestACutColourTableDrawsWithoutPanicking(t *testing.T) {
 		}
 	}
 }
+
+func TestApplesEmojiAreDrawnAnEighthOfAnEmLower(t *testing.T) {
+	built := func(family string) *colourfont.Font {
+		disc := colourtest.Bitmap{PNG: colourtest.PNG(image.NewNRGBA(image.Rect(0, 0, 20, 20)))}
+
+		return parse(t, colourtest.Build(colourtest.Options{
+			Strikes: map[int]map[rune]colourtest.Bitmap{20: {'A': disc}},
+			Family:  family,
+		}))
+	}
+	top := func(cf *colourfont.Font, ppem float32) int {
+		_, at, ok := cf.Draw(colourtest.GlyphID('A'), colourfont.Request{PPEM: ppem})
+		require.True(t, ok)
+
+		return at.Y
+	}
+	other, apples := built("Struck"), built("AppleColorEmoji")
+
+	for ppem, lower := range map[float32]int{20: 2, 32: 4, 44: 5, 48: 6} {
+		assert.Equal(t, top(other, ppem)+lower, top(apples, ppem), "at %v", ppem)
+	}
+}

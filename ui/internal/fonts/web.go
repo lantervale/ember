@@ -708,7 +708,16 @@ func (s *Set) chainAdvance(ch *Chain, f computed.Font, text, before, after strin
 		}
 		run = run[:0]
 	}
+	var emoji emojiCluster
 	for i, r := range text {
+		if emoji.holds(s, f, text, i, r) {
+			if emoji.face != of {
+				flush()
+				of = emoji.face
+			}
+			run = s.inCluster(run, of, i, r)
+			continue
+		}
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {
 			flush()
 			script = sc
@@ -757,8 +766,11 @@ func (s *Set) chainFallbackMetrics(ch *Chain, size float32, text string) (box.Me
 	var out box.Metrics
 	var seen *Face
 	found := false
-	for _, r := range text {
-		c, _, _ := ch.glyph(s, r)
+	for i, r := range text {
+		c, _ := s.asked(ch.font, text, i, r)
+		if c == nil {
+			c, _, _ = ch.glyph(s, r)
+		}
 		if c == nil || c == first || c == seen {
 			continue
 		}

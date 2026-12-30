@@ -1,14 +1,12 @@
 package fonts
 
-import (
-	"slices"
-	"unicode"
-)
+import "unicode"
 
 // Fonts of Windows that several scripts take.
 const (
 	arial         = "Arial"
 	timesNewRoman = "Times New Roman"
+	courierNew    = "Courier New"
 	segoe         = "Segoe UI"
 	segoeEmoji    = "Segoe UI Emoji"
 	segoeHistoric = "Segoe UI Historic"
@@ -118,23 +116,11 @@ var (
 	// kanaMarks are the marks of no script that go with the kana.
 	kanaMarks = ranges(0x30FB, 0x30FC)
 
-	// drawnAsEmoji are the characters that are emoji where nothing asks for the text form.
-	drawnAsEmoji = ranges(
-		0x231A, 0x231B, 0x23E9, 0x23EC, 0x23F0, 0x23F0, 0x23F3, 0x23F3, 0x25FD, 0x25FE, 0x2614, 0x2615,
-		0x2648, 0x2653, 0x267F, 0x267F, 0x2693, 0x2693, 0x26A1, 0x26A1, 0x26AA, 0x26AB, 0x26BD, 0x26BE,
-		0x26C4, 0x26C5, 0x26CE, 0x26CE, 0x26D4, 0x26D4, 0x26EA, 0x26EA, 0x26F2, 0x26F3, 0x26F5, 0x26F5,
-		0x26FA, 0x26FA, 0x26FD, 0x26FD, 0x2705, 0x2705, 0x270A, 0x270B, 0x2728, 0x2728, 0x274C, 0x274C,
-		0x274E, 0x274E, 0x2753, 0x2755, 0x2757, 0x2757, 0x2795, 0x2797, 0x27B0, 0x27B0, 0x27BF, 0x27BF,
-		0x2B1B, 0x2B1C, 0x2B50, 0x2B50, 0x2B55, 0x2B55,
-		0x1F004, 0x1F004, 0x1F0CF, 0x1F0CF, 0x1F18E, 0x1F18E, 0x1F191, 0x1F19A, 0x1F201, 0x1F201,
-		0x1F21A, 0x1F21A, 0x1F22F, 0x1F22F, 0x1F232, 0x1F236, 0x1F238, 0x1F23A, 0x1F250, 0x1F251,
-		0x1F300, 0x1F64F, 0x1F680, 0x1F6FF, 0x1F7E0, 0x1F7EB, 0x1F900, 0x1FAFF,
-	)
-
 	// signs are the symbols, and the emoji that are text where nothing asks for more.
 	signs = ranges(
 		0x203C, 0x203C, 0x2049, 0x2049, 0x2122, 0x2122, 0x2139, 0x2139, 0x2194, 0x2199, 0x21A9, 0x21AA,
-		0x25AA, 0x25AB, 0x25B6, 0x25B6, 0x25C0, 0x25C0, 0x25FB, 0x25FE, 0x2600, 0x27BF, 0x2934, 0x2935, 0x2B00, 0x2BFF, 0x3297, 0x3297, 0x3299, 0x3299,
+		0x25AA, 0x25AB, 0x25B6, 0x25B6, 0x25C0, 0x25C0, 0x25FB, 0x25FE,
+		0x2600, 0x27BF, 0x2934, 0x2935, 0x2B00, 0x2BFF, 0x3297, 0x3297, 0x3299, 0x3299,
 		0x1F0A0, 0x1F0FF, 0x1F100, 0x1F1FF, 0x1F300, 0x1F5FF, 0x1F600, 0x1F64F, 0x1F680, 0x1F77F,
 	)
 
@@ -145,31 +131,11 @@ var (
 	)
 )
 
-// ranges is the table of the characters between each pair of bounds, in order.
-func ranges(bounds ...rune) *unicode.RangeTable {
-	table := &unicode.RangeTable{}
-	for pair := range slices.Chunk(bounds, 2) {
-		lo, hi := uint32(pair[0]), uint32(pair[1]) //nolint:gosec // characters are never negative
-		if hi > 0xFFFF {
-			table.R32 = append(table.R32, unicode.Range32{Lo: lo, Hi: hi, Stride: 1})
-			continue
-		}
-		table.R16 = append(table.R16, unicode.Range16{Lo: uint16(lo), Hi: uint16(hi), Stride: 1})
-	}
-
-	return table
-}
-
 // preferredWindows is what Chrome on Windows draws r with where no font of the text has it: the families it
 // has for the generic one of the text and for its language, then those for the kind of sign or the script
 // that r is, then what Windows falls back to.
 func preferredWindows(r rune, loc locale, class fallbackClass) []preferredFamily {
-	names := []string{}
-	if unicode.Is(drawnAsEmoji, r) {
-		names = append(names, segoeEmoji)
-	}
-
-	names = append(names, windowsByLocale[loc].of(class)...)
+	names := windowsByLocale[loc].of(class)
 	names = append(names, windowsSign(r)...)
 	names = append(names, windowsScript(r, loc, class)...)
 	names = append(names, windowsLast...)
@@ -213,7 +179,7 @@ func windowsScript(r rune, loc locale, class fallbackClass) []string {
 	)
 	switch {
 	case class == classMono && unicode.In(r, unicode.Arabic, unicode.Hebrew):
-		return []string{"Courier New"}
+		return []string{courierNew}
 	case r >= extensionI:
 		return []string{"SimSun-ExtG", "SimSun-ExtB"}
 	case r >= secondPlane:
