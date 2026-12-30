@@ -68,10 +68,10 @@ func (r *restyler) mayReach(force, deep bool) bool {
 	return force || deep || len(r.reach) > 0 || len(r.named) > 0
 }
 
-// tellDrawing tells drew of n, where that is an svg that no other holds and is dirty or styled again,
-// for one of anew.
-func (r *restyler) tellDrawing(n *dom.Node, dirty dom.Dirty, anew ...bool) {
-	changed := dirty != 0 || slices.Contains(anew, true)
+// tellDrawing tells drew of n, where that is an svg that no other holds: one that is dirty, or styled
+// again, or that a change above may reach into.
+func (r *restyler) tellDrawing(n *dom.Node, dirty dom.Dirty, styled, reached bool) {
+	changed := dirty != 0 || styled || reached
 	if changed && r.drawing == 0 && r.drew != nil && dom.TagOf(n) == dom.Svg {
 		r.drew(n)
 	}
@@ -175,7 +175,14 @@ func (t *Transitions) drawShapes() {
 			}
 		}
 		if dom.SetShape(n, said, computed.ShapeText(data.Shown, set)) {
-			dom.MarkAbove(n)
+			t.repaint(dom.DrawnBy(n))
 		}
+	}
+}
+
+// repaint tells the Document that n shows something else, of its style and size as they were.
+func (t *Transitions) repaint(n *dom.Node) {
+	if t.watcher != nil {
+		t.watcher(n)
 	}
 }

@@ -80,7 +80,7 @@ func (c *Copy) Same(o *Copy) bool {
 }
 
 // SetCopy has the picture that the use n is drawn in show c for it, nil for what n names as it stands
-// there. It reports whether that is another than it was.
+// there. It reports whether that is another than it was: the svg (DrawnBy) is to be painted again then.
 func SetCopy(n *Node, c *Copy) bool {
 	kept := n.keptPicture()
 	if kept == nil {

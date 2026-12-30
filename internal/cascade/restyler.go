@@ -42,8 +42,8 @@ type restyler struct {
 	// element that its picture reads (shapes.go).
 	drawing int
 	shape   computed.ShapeSet
-	// drew, when set, is told of every svg that is styled again, or holds what changed, and that no
-	// other holds.
+	// drew, when set, is told of every svg that is styled again, that holds what changed or something a
+	// change above may reach, and that no other holds.
 	drew func(n *dom.Node)
 	// hintings are what attributes say by the hints of sheets.
 	hintings []*hinting
@@ -355,7 +355,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	inherits, recontained := false, false
 	var passed *customsChange
 	anew, own := data.Style == nil, r.unstyled(n, data, moved)
-	r.tellDrawing(n, dirty, force, deep, own)
+	r.tellDrawing(n, dirty, own, r.mayReach(force, deep))
 	if force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
@@ -638,7 +638,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	s := r.compute(n, parent, rem)
 	*r.computed++
 	if r.drawing > 0 {
-		dom.SetShape(n, r.shape, computed.ShapeText(s, r.shape))
+		if dom.SetShape(n, r.shape, computed.ShapeText(s, r.shape)) && r.redrawn != nil {
+			r.redrawn(dom.DrawnBy(n))
+		}
 	}
 	if r.again != nil {
 		r.again(n)

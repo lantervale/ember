@@ -4,7 +4,7 @@ import "github.com/lantervale/ember/internal/computed"
 
 // SetShape has the picture that the shape n is drawn in give it text, declarations over its own
 // attributes and style, "" for none. set are the properties that the rules of the page say of n. It
-// reports whether that is another text than it was.
+// reports whether that is another text than it was: the svg (DrawnBy) is to be painted again then.
 func SetShape(n *Node, set computed.ShapeSet, text string) bool {
 	kept := n.keptPicture()
 	if kept == nil {
@@ -54,7 +54,9 @@ func IsSaidOf(n *Node) bool {
 // IsShape reports whether n is an element of SVG that an svg above it draws.
 func IsShape(n *Node) bool { return OfSVG(n) && n.drawnBy() != nil }
 
-// drawnBy is the outermost svg above n, nil for none.
+// DrawnBy is the outermost svg above n, whose picture has n in it, nil for none.
+func DrawnBy(n *Node) *Node { return n.drawnBy() }
+
 func (n *Node) drawnBy() *Node {
 	var drawn *Node
 	for p := n.parent; p != nil; p = p.parent {

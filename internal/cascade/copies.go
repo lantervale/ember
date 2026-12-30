@@ -237,7 +237,7 @@ func (w *copier) copyIn(svg *dom.Node) {
 		}
 	}
 	if moved {
-		dom.MarkAbove(svg)
+		w.t.repaint(svg)
 	}
 }
 

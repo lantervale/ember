@@ -76,13 +76,14 @@ func (n *Node) drawing() *drawing {
 
 // redrawn notes that what the svg n holds changed: it is written and laid out again.
 func (n *Node) redrawn() {
+	n.pipe.Dirty |= DirtyLayout
 	n.ruled()
 	n.pipe.rare.picture.edited = n.pipe.rare.picture.version
 }
 
-// ruled is redrawn for what the rules of the page say of what n holds.
+// ruled notes that the rules of the page say something else of what the svg n holds: it is written
+// again, and is as large as it was.
 func (n *Node) ruled() {
-	n.pipe.Dirty |= DirtyLayout
 	n.versioned()
 	n.unpictured()
 

@@ -26,7 +26,8 @@ var shapesSheets = []string{
 	`rect:nth-child(2 of .c) { transform: translate(2px, 1px) } .a .b { fill: inherit; stroke: red }`,
 	`* { visibility: visible } .c { visibility: hidden }`,
 	`.e:not(.a) path { fill: var(--ink, gold) } .d { --ink: navy }`,
-	`#group0 > .c { fill: tan } symbol .e, #symbol1 rect { fill: var(--dye, pink) } svg.a { --dye: plum }`,
+	`#group0 > .c { fill: tan } symbol .e, #symbol1 rect { fill: var(--dye, pink) } svg.a { --dye: plum }
+	 .b use { --dye: olive } .c .e use { --dye: tan }`,
 	`@keyframes come { from { opacity: 0 } to { opacity: .7; fill: olive } } .b { animation: come 1s forwards }
 	 .a .c { animation: come 1s infinite reverse; transition: all 1s }`,
 }
@@ -53,8 +54,8 @@ type shapesPage struct {
 	sheets []*ui.Sheet // in the order they came
 }
 
-func newShapesPage() *shapesPage {
-	page := &shapesPage{doc: usual.Document()}
+func newShapesPage(opts ...ui.DocumentOption) *shapesPage {
+	page := &shapesPage{doc: usual.Document(opts...)}
 	page.sheets = append(page.sheets, css.AddSheet(page.doc, shapesSheets[0]))
 	page.body = html.Div()
 	page.doc.Body().Append(page.body)
