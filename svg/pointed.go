@@ -309,7 +309,7 @@ func (s *Shape) strokes(at Point, view Matrix) bool {
 		m, scale = Identity(), 1
 	}
 	if pattern := s.dashes(); pattern != nil && !math.IsNaN(s.DashOffset) && !math.IsInf(s.DashOffset, 0) {
-		lines = dash(lines, pattern, s.DashOffset)
+		lines = dash(s.Path, lines, pattern, s.DashOffset)
 	}
 
 	turns := 0

@@ -291,7 +291,7 @@ func (d *drawer) shape(dst *image.RGBA, clip image.Rectangle, s *Shape, fade flo
 		}
 		lines := subs
 		if pattern := s.dashes(); pattern != nil && !math.IsNaN(s.DashOffset) && !math.IsInf(s.DashOffset, 0) {
-			lines = dash(subs, pattern, s.DashOffset)
+			lines = dash(s.Path, subs, pattern, s.DashOffset)
 		}
 		d.cover.reset(clip)
 		for _, poly := range strokeOutline(lines, s, scale) {
@@ -382,7 +382,7 @@ func (d *drawer) screenStroke(dst *image.RGBA, clip image.Rectangle, s *Shape, m
 		screen.Dashes = append(screen.Dashes, v*u)
 	}
 	if pattern := screen.dashes(); pattern != nil && !math.IsNaN(screen.DashOffset) && !math.IsInf(screen.DashOffset, 0) {
-		lines = dash(lines, pattern, screen.DashOffset)
+		lines = dash(s.Path, lines, pattern, screen.DashOffset)
 	}
 	d.cover.reset(clip)
 	for _, poly := range strokeOutline(lines, &screen, 1) {

@@ -258,10 +258,27 @@ func TestADashThatEndsWithItsLineGoesOnIntoTheFirst(t *testing.T) {
 	expect(t, img, "the corner where they meet", 14, 17, redPx, 0)
 }
 
-func TestALineOfNoLengthIsADotInDashesToo(t *testing.T) {
-	img := draw(t, `<path d="M50 50h0" stroke="red" stroke-width="10" stroke-linecap="round" stroke-dasharray="20 10"/>`)
+// TestALineOfNoLengthIsADotInDashesWhereItIsAlone is by Chrome 158: a dash begins there, and the path is that
+// line and no more.
+func TestALineOfNoLengthIsADotInDashesWhereItIsAlone(t *testing.T) {
+	for name, c := range map[string]struct {
+		attributes string
+		want       color.RGBA
+	}{
+		"alone":            {attributes: `d="M50 50h0"`, want: redPx},
+		"in a gap":         {attributes: `d="M50 50h0" stroke-dashoffset="22"`, want: clearPx},
+		"closed":           {attributes: `d="M50 50Z"`, want: clearPx},
+		"a curve":          {attributes: `d="M50 50C50 50 50 50 50 50"`, want: clearPx},
+		"beside another":   {attributes: `d="M50 50h0M40 80h30"`, want: clearPx},
+		"of a length said": {attributes: `d="M50 50Z" pathLength="9"`, want: redPx},
+	} {
+		t.Run(name, func(t *testing.T) {
+			img := draw(t, `<path stroke="red" stroke-width="10" stroke-linecap="round" stroke-dasharray="20 10" `+
+				c.attributes+`/>`)
 
-	expect(t, img, "the dot", 50, 50, redPx, 0)
+			expect(t, img, name, 50, 50, c.want, 0)
+		})
+	}
 }
 
 func TestOpacity(t *testing.T) {

@@ -174,14 +174,20 @@ type across struct {
 	gap  float64
 }
 
-// line cuts the polyline pts, the pattern starting anew.
-func (d *dasher) line(pts []Point) across {
+// start is the dash or the gap that a line begins in, a dash at an even place, and what remains of it.
+func (d *dasher) start() (int, float64) {
 	at, left := 0, d.offset
 	for left > d.pattern[at] || left == d.pattern[at] && left > 0 {
 		left -= d.pattern[at]
 		at = (at + 1) % len(d.pattern)
 	}
-	left = d.pattern[at] - left // what remains of the dash or gap under way
+
+	return at, d.pattern[at] - left
+}
+
+// line cuts the polyline pts, the pattern starting anew.
+func (d *dasher) line(pts []Point) across {
+	at, left := d.start()
 	var cur []Point
 	starts := at%2 == 0
 	if starts {
@@ -280,8 +286,12 @@ func withoutPassed(pts []Point) []Point {
 	return turns
 }
 
-// dash cuts subs into the dashes of pattern, starting offset into it.
-func dash(subs []subpath, pattern []float64, offset float64) []subpath {
+// isLine reports whether p is one line and no more.
+func (p Path) isLine() bool { return slices.Equal(p.Verbs, []Verb{MoveTo, LineTo}) }
+
+// dash cuts subs, those of path, into the dashes of pattern, starting offset into it. A line of no length
+// is a dash, which its caps make a dot of, where it is all of path and begins with one, as in Chrome.
+func dash(path Path, subs []subpath, pattern []float64, offset float64) []subpath {
 	period := 0.0
 	for _, d := range pattern {
 		period += d
@@ -308,7 +318,9 @@ func dash(subs []subpath, pattern []float64, offset float64) []subpath {
 			pts = append(pts[:len(pts):len(pts)], pts[0])
 		}
 		if len(pts) < 2 {
-			d.out = append(d.out, sub)
+			if at, _ := d.start(); at%2 == 0 && path.isLine() {
+				d.out = append(d.out, sub)
+			}
 			continue
 		}
 		first := len(d.out)
