@@ -22,6 +22,7 @@ func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
 	for name, c := range map[string]struct {
 		page   []*Node
 		scroll float32
+		zoom   float32
 	}{
 		"a sticky box at the end of the box that cuts it": {
 			page: []*Node{
@@ -48,6 +49,38 @@ func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
 			},
 			scroll: 46,
 		},
+		"a text field with round corners in a larger box": {
+			page: []*Node{
+				box("transform: scale(1.25)", Input(Type("text"), Attr("style", "border-radius: 14px"))),
+			},
+			scroll: 1,
+		},
+		"dashes round the corners of a box in a smaller one": {
+			page: []*Node{
+				box("transform: scale(0.7)", box("height: 20px; border: 3px dashed red; border-radius: 9px")),
+			},
+			scroll: 13,
+		},
+		"dashes round the corners of a box on a zoomed page": {
+			page: []*Node{
+				box("height: 20px; border: 3px dashed red; border-radius: 9px"),
+			},
+			scroll: 7,
+			zoom:   1.1,
+		},
+		"an inset round border in a smaller box on a zoomed page": {
+			page: []*Node{
+				box("transform: scale(0.7)", box("height: 20px; border: 5px inset gray; border-radius: 12px")),
+			},
+			scroll: 13,
+			zoom:   1.25,
+		},
+		"a round border in a turned box": {
+			page: []*Node{
+				box("transform: rotate(9deg)", box("height: 20px; border: 4px ridge red; border-radius: 40%")),
+			},
+			scroll: 1,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Cleanup(kept.Set(kept.Check, func(what string) {
@@ -57,6 +90,9 @@ func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
 			doc := usualDocument(ScrollingViewport(), sheetText(`body { margin: 0; }`))
 			doc.Body().Append(c.page...)
 			doc.Body().Append(box("height: 900px"))
+			if c.zoom != 0 {
+				doc.SetZoom(c.zoom)
+			}
 
 			win := platform.NewWindow(platform.Size(300, 260))
 			win.Add(doc)
