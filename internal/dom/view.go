@@ -100,9 +100,10 @@ func WalkShown(n *Node, fn func(*Node) bool) {
 
 // WalkStyled visits n and its descendants as Walk does, and what they carry: every node
 // that css styles but the generated ones, and those never drawn, which a selector may read
-// from beside, without what they hold, nor what an element covers.
+// from beside, without what they hold, nor what a canvas or a frame covers. The shapes of an svg
+// are among them, styled or not.
 func WalkStyled(n *Node, fn func(*Node) bool) {
-	if !fn(n) || Undrawn(n) || Covers(n) {
+	if !fn(n) || Undrawn(n) || Covers(n) && n.tag != Svg {
 		return
 	}
 	for c := range ChildrenOf(n) {

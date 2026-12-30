@@ -85,6 +85,8 @@ type animation struct {
 	// Seek moves and which tells of nothing, and off one with no effect.
 	effect        ease.Func
 	scripted, off bool
+	// atEnd is set for one of a shape, which stands where it ends (standAtEnd).
+	atEnd bool
 }
 
 type phase int8
@@ -346,6 +348,7 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	}
 	var next []*animation
 	old := a.list
+	still := dom.IsShape(n)
 	for _, spec := range list {
 		frames := t.keyframes(spec.Name)
 		if frames == nil {
@@ -359,6 +362,9 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 			an, old[i] = old[i], nil
 		}
 		an.Animation, an.frames = spec, frames
+		if still && !an.Paused {
+			an.standAtEnd()
+		}
 		next = append(next, an)
 	}
 	t.cancel(n, old)
@@ -801,10 +807,25 @@ func (an *animation) activeDuration() float64 {
 	return float64(an.Duration) * float64(an.Iterations)
 }
 
+func (an *animation) endless() bool { return math.IsInf(an.activeDuration(), 1) }
+
+// standAtEnd has an stand where it ends, an endless one where its first round does: a picture of
+// shapes does not move.
+func (an *animation) standAtEnd() {
+	an.atEnd = true
+	if !an.endless() {
+		an.elapsed = an.Delay + float32(an.activeDuration())
+	}
+}
+
 // phaseNow is an's phase at its time now, from its delay.
 func (an *animation) phaseNow() phase {
 	local := float64(an.elapsed - an.Delay)
 	switch {
+	case an.atEnd && an.endless():
+		return active
+	case an.atEnd:
+		return after
 	case local < 0:
 		return before
 	case local >= an.activeDuration():
@@ -834,10 +855,13 @@ func (an *animation) progress() (float32, bool) {
 		overall = float64(an.Iterations)
 	case active:
 		overall = local / float64(an.Duration)
+		if an.atEnd {
+			overall = 1
+		}
 	case idle:
 	}
 	iteration, simple := math.Floor(overall), overall-math.Floor(overall)
-	if simple == 0 && overall != 0 && an.phaseNow() == after {
+	if simple == 0 && overall != 0 && (an.atEnd || an.phaseNow() == after) {
 		simple, iteration = 1, iteration-1
 	}
 	odd := math.Mod(iteration, 2) == 1
@@ -892,7 +916,7 @@ func (an *animation) advance(n *dom.Node, events []AnimationEvent) []AnimationEv
 // running reports whether an still moves: before its end and not
 // paused.
 func (an *animation) running() bool {
-	return !an.Paused && an.phaseNow() != after
+	return !an.Paused && !an.atEnd && an.phaseNow() != after
 }
 
 // restyle flags n DirtyStyle, and its ancestors DirtyDescendant; a
