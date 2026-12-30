@@ -130,7 +130,13 @@ func takeLooks(s *selectors.Complex, cs []Component) []Component {
 	return cs
 }
 
+// parseComplex reads one selector. Nothing at all is none: a selector without a condition would
+// match every element.
 func (ns *namespaces) parseComplex(cs []Component) (Selector, *SelectorError) {
+	if len(cs) == 0 {
+		return Selector{}, &SelectorError{Pos: cs0Pos(cs), Msg: "empty selector"}
+	}
+
 	var s selectors.Complex
 	cs = takeLooks(&s, cs)
 	cs, s.Tail = tailOf(cs)
