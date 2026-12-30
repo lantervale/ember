@@ -48,7 +48,7 @@ func saysOfShapes(r *rules.Rule) bool {
 func hidBelow(n *dom.Node, st *computed.Computed) bool { return hidesBelow(n, st) && !isOpen(n) }
 
 // hides reports whether n shows nothing of what it holds, not even in its picture. asks is set where
-// what the rules reach in it may have changed.
+// what the rules reach in it may have changed: not where n only inherits another value.
 func (r *restyler) hides(n *dom.Node, st *computed.Computed, asks bool) bool {
 	if !hidesBelow(n, st) {
 		return false
@@ -105,11 +105,13 @@ func (r *restyler) reachesShapes(n *dom.Node) bool {
 		return false
 	}
 
-	return r.reachesUnder(n, reaching)
+	// Most shapes are named by no rule, which is seen without what stands above them.
+	return reachesUnder(n, reaching, nil) && (r.m.anc == nil || reachesUnder(n, reaching, r.m.anc))
 }
 
-func (r *restyler) reachesUnder(n *dom.Node, reaching []*subjects) bool {
-	above := r.m.anc
+// reachesUnder reports whether an element under n can be one of reaching, under the ancestors above,
+// nil for unknown ones.
+func reachesUnder(n *dom.Node, reaching []*subjects, above *ancestors) bool {
 	if above != nil {
 		above.push(n)
 		defer above.pop()
@@ -119,7 +121,7 @@ func (r *restyler) reachesUnder(n *dom.Node, reaching []*subjects) bool {
 			continue
 		}
 		reached := slices.ContainsFunc(reaching, func(s *subjects) bool { return s.holds(c, above) })
-		if reached || r.reachesUnder(c, reaching) {
+		if reached || reachesUnder(c, reaching, above) {
 			return true
 		}
 	}

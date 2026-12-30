@@ -351,7 +351,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	}
 	inherits, recontained := false, false
 	var passed *customsChange
-	own := r.unstyled(n, data, moved)
+	anew, own := data.Style == nil, r.unstyled(n, data, moved)
 	if force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
@@ -370,7 +370,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
-	if r.hides(n, data.Style, own || dirty != 0 || r.mayReach(force, deep)) {
+	if r.hides(n, data.Style, anew || dirty != 0 || r.mayReach(false, deep)) {
 		r.hide(n, data, hid && dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0)
 
 		return data.Dirty&dom.DirtyLayout != 0
