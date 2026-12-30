@@ -307,7 +307,9 @@ func (v *vector) land(at drawnAt, img *image.RGBA, err error) *raster {
 	}
 	again := func() (*image.RGBA, error) { return v.rasterise(at) }
 	if !at.part.Empty() {
-		v.keepTile(at, redrawn.New(img, again))
+		if v.tiles[at] == nil {
+			v.keepTile(at, redrawn.New(img, again))
+		}
 		return nil
 	}
 	if !v.room(at) {

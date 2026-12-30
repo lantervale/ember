@@ -2,11 +2,15 @@ package ui
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/geom"
 )
 
 // sizesOfTiles are the sizes that v has tiles of, with how many it has of each.
@@ -83,4 +87,39 @@ func TestTheTilesOfAFetchedPictureAreDrawnOffTheFrame(t *testing.T) {
 	frames(3)
 	d.fetching.Wait()
 	assert.Len(t, readShapes(icon).sizes(), drawn, "once")
+}
+
+// TestAFetchedPictureScrolledByAJumpHasNoHole goes down a tall picture by a screen and more a step: each
+// tile in view has its texture in the frame that shows it. Its size changes after that.
+func TestAFetchedPictureScrolledByAJumpHasNoHole(t *testing.T) {
+	icon := shapesFile("w=380 h=6000 parts")
+	a := &asked{pictures: map[string][]byte{"https://art.test/map": icon}}
+	d := usualDocument(FetchImages(a.fetch), ScrollingViewport(), sheetText(`img { display: block; }`))
+	img := Img(Attr("src", "https://art.test/map"))
+	d.Body().Append(img)
+	frames := shown(d)
+	require.Eventually(t, func() bool {
+		d.fetching.Wait()
+		frames(1)
+		v := d.vectors["https://art.test/map"]
+
+		return v != nil && len(v.tiles) > 0
+	}, 5*time.Second, time.Millisecond)
+	v := d.vectors["https://art.test/map"]
+	page := d.Body().Parent()
+
+	for _, y := range []float32{120, 700, 1900, 5600, 0} {
+		d.SetScroll(page, geom.V2(0, y))
+		frames(1)
+
+		assert.Empty(t, v.drawing, "at %v nothing is on its way", y)
+		assert.True(t, slices.ContainsFunc(slices.Collect(maps.Keys(v.tiles)), func(at drawnAt) bool {
+			return at.part.Min.Y <= int(y)+20 && at.part.Max.Y > int(y)+20
+		}), "at %v there is a tile", y)
+	}
+
+	img.SetAttr("style", "width: 380px; height: 7000px")
+	frames(4)
+	assert.Empty(t, v.drawing)
+	assert.Contains(t, sizesOfTiles(v), [2]int{380, 7000})
 }

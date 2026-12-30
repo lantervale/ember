@@ -65,20 +65,22 @@ func (v *vector) nearestTiled(at drawnAt) (drawnAt, bool) {
 }
 
 // Tile is part of the picture drawn w×h pixels large, a size of TileSize's. Its pixels are
-// drawn once it is in view; a fetched picture's off the frame, and it is nil until they are.
+// drawn once it is in view. A fetched picture's first ones are drawn off the frame, as it was read, and nil
+// until they are; those after them as any other's, or a page that scrolls fast would show holes.
 func (v *vector) Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture {
 	at := drawnAt{w: w, h: h, scale: scale, part: part}
 	if tile, ok := v.tiles[at]; ok {
 		tile.used = v.d.painted
 		return tile.tex
 	}
-	if v.async {
+	if v.async && len(v.tiles) == 0 && len(v.rasters) == 0 {
 		if !v.drawing[at] {
 			v.drawOffTheFrame(at)
 		}
 		return nil
 	}
 
+	// the format's drawing of a part does not fail: an error here would be told to no one
 	pixels := redrawn.Later(part.Size(), func() (*image.RGBA, error) { return v.rasterise(at) })
 
 	return v.keepTile(at, pixels)
