@@ -29,6 +29,11 @@ func TestElementAtIsWhatAPointerFinds(t *testing.T) {
 		{"outside a path", `<path d="M10 10h20v20z"/>`, svg.Point{X: 12, Y: 28}, 0},
 		{"a gap of dashes", `<path stroke="red" stroke-width="8" stroke-dasharray="4 8" d="M10 20h40"/>`,
 			svg.Point{X: 17, Y: 20}, 0},
+		{
+			"a dash of a path said to be shorter",
+			`<path stroke="red" stroke-width="8" pathLength="20" stroke-dasharray="4 8" d="M10 20h40"/>`,
+			svg.Point{X: 17, Y: 20}, 1,
+		},
 		{"out of a clip", `<clipPath id="c"><rect width="15" height="99"/></clipPath><rect clip-path="url(#c)" ` + box + `/>`,
 			svg.Point{X: 20, Y: 20}, 0},
 		{"in a clip", `<clipPath id="c"><rect width="15" height="99"/></clipPath><rect clip-path="url(#c)" ` + box + `/>`,

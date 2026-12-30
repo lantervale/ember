@@ -75,3 +75,16 @@ body {
   stroke-linejoin: round;
   stroke-dashoffset: 2;
 }
+
+.measured {
+  fill: none;
+}
+
+.progress {
+  stroke-dasharray: 65 100;
+  stroke-dashoffset: -10;
+}
+
+.tenths {
+  stroke-dasharray: 6 4;
+}

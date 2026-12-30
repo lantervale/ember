@@ -160,7 +160,9 @@ const maxDashPieces = 1 << 16
 type dasher struct {
 	pattern []float64
 	offset  float64
-	out     []subpath
+	// near is how close to a point of the line a dash or a gap is taken to end there.
+	near float64
+	out  []subpath
 }
 
 // across is how a dash lies over the point where a closed line starts and ends.
@@ -172,14 +174,20 @@ type across struct {
 	gap  float64
 }
 
-// line cuts the polyline pts, the pattern starting anew.
-func (d *dasher) line(pts []Point) across {
+// start is the dash or the gap that a line begins in, a dash at an even place, and what remains of it.
+func (d *dasher) start() (int, float64) {
 	at, left := 0, d.offset
 	for left > d.pattern[at] || left == d.pattern[at] && left > 0 {
 		left -= d.pattern[at]
 		at = (at + 1) % len(d.pattern)
 	}
-	left = d.pattern[at] - left // what remains of the dash or gap under way
+
+	return at, d.pattern[at] - left
+}
+
+// line cuts the polyline pts, the pattern starting anew.
+func (d *dasher) line(pts []Point) across {
+	at, left := d.start()
 	var cur []Point
 	starts := at%2 == 0
 	if starts {
@@ -189,7 +197,7 @@ func (d *dasher) line(pts []Point) across {
 		a, b := pts[i-1], pts[i]
 		seg := b.sub(a).len()
 		done := 0.0
-		for seg-done > left {
+		for seg-done > left+d.near {
 			done += left
 			p := lerp(a, b, done/seg)
 			if at%2 == 0 {
@@ -204,7 +212,7 @@ func (d *dasher) line(pts []Point) across {
 			at = (at + 1) % len(d.pattern)
 			left = d.pattern[at]
 		}
-		left -= seg - done
+		left = max(left-(seg-done), 0)
 		if at%2 == 0 && b != cur[len(cur)-1] {
 			cur = append(cur, b)
 		}
@@ -278,8 +286,12 @@ func withoutPassed(pts []Point) []Point {
 	return turns
 }
 
-// dash cuts subs into the dashes of pattern, starting offset into it.
-func dash(subs []subpath, pattern []float64, offset float64) []subpath {
+// isLine reports whether p is one line and no more.
+func (p Path) isLine() bool { return slices.Equal(p.Verbs, []Verb{MoveTo, LineTo}) }
+
+// dash cuts subs, those of path, into the dashes of pattern, starting offset into it. A line of no length
+// is a dash, which its caps make a dot of, where it is all of path and begins with one, as in Chrome.
+func dash(path Path, subs []subpath, pattern []float64, offset float64) []subpath {
 	period := 0.0
 	for _, d := range pattern {
 		period += d
@@ -297,13 +309,18 @@ func dash(subs []subpath, pattern []float64, offset float64) []subpath {
 	if offset < 0 {
 		offset += period
 	}
-	d := &dasher{pattern: pattern, offset: offset}
+	// near is a float's noise: a dash that ends so near a point ends there.
+	near := total * 1e-9
+	d := &dasher{pattern: pattern, offset: offset, near: near}
 	for _, sub := range subs {
 		pts := sub.pts
 		if sub.closed && len(pts) > 1 {
 			pts = append(pts[:len(pts):len(pts)], pts[0])
 		}
 		if len(pts) < 2 {
+			if at, _ := d.start(); at%2 == 0 && path.isLine() {
+				d.out = append(d.out, sub)
+			}
 			continue
 		}
 		first := len(d.out)

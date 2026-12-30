@@ -873,6 +873,9 @@ func (b *builder) shape(n *node, props map[string]string, st *style, m Matrix, o
 	if len(path.Verbs) == 0 || !m.finite() || m.det() == 0 {
 		return nil
 	}
+	if said, ok := saidLength(props); ok && len(st.dashes) > 0 {
+		st = st.dashedFor(path, said)
+	}
 	if err := b.count(len(path.Verbs)); err != nil {
 		return err
 	}

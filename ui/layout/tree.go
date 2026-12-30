@@ -39,7 +39,8 @@ type Retained struct {
 	gen   uint32
 	unit  float32
 	// escaped are the boxes the last layout marked Escapes, cleared before
-	// the next marks its own, as kept boxes aren't written again.
+	// the next marks its own, as kept boxes aren't written again, and
+	// escapedBefore the room for those.
 	escaped, escapedBefore []*box.Box
 	// replaced and gone are the sweep's lists, kept for their room, as are written and
 	// dropped, the last layout's Written and Dropped: the tree handed back lists them in
@@ -2069,6 +2070,7 @@ func (t *tree) markEscapes(root *node) {
 		}
 	}
 	if k := t.keep; k != nil {
-		k.escaped, k.escapedBefore = marked, before
+		clear(before)
+		k.escaped, k.escapedBefore = marked, before[:0]
 	}
 }

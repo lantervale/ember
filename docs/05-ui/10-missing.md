@@ -521,7 +521,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a JPEG, PNG or WebP of a `data:` address in an `image` or an `feImage`, turned by its EXIF orientation | drawn as its pixels are stored: the `svg` package imports nothing of ui, which reads the orientation ([ember#473](https://github.com/lantervale/ember/issues/473)) |
 | an `image` or an `feImage` of a file | not fetched, and named in a warning: only `data:` addresses are drawn |
 | an SVG `image` sized by its own `width` and `height` with no `viewBox`, under a `preserveAspectRatio` other than the default | fitted from its own size as if it had a view box of it |
-| hairline strokes, dashes along curves | differ a little from Chrome's |
+| hairline strokes, dashes along curves | differ a little from Chrome's, which measures a curve by a few straight steps: a dash may end up to a hundredth of the curve further on. One measured by `pathLength` ends where it says |
 | `currentColor` in an `img` or a `url()`, `image-rendering: pixelated` | black, as in Chrome, where only an `svg` element takes the page's colour; ignored |
 | an SVG as a twod texture | by hand: `svg.LoadPicture`, `Rasterise`, `twod.NewTexture` |
 

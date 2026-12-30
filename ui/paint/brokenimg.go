@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 )
 
@@ -26,7 +27,7 @@ const brokenInset = 2
 // holds both, else the icon alone; with an empty alt, nothing. All of it
 // is cut to the content box.
 func (p *painter) brokenImage(e entry, alpha float32) {
-	alt, hasAlt := e.b.Node.Attr("alt")
+	alt, hasAlt := dom.Alternative(e.b.Node)
 	if hasAlt && alt == "" {
 		return
 	}

@@ -28,7 +28,7 @@ const noRatio = -1
 func pictured(e *dom.Node) bool {
 	_, replaced := dom.ContentPicture(e)
 
-	return dom.BehaviourOf(e) == dom.ShowsPicture || dom.TagOf(e) == dom.Svg || replaced
+	return dom.ShowsItsPicture(e) || dom.TagOf(e) == dom.Svg || replaced
 }
 
 // buildImage makes an img a replaced box, sized by its picture. One whose picture
@@ -53,7 +53,7 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 		return size{defaultWidth, defaultHeight}, box.Intrinsic{Width: defaultWidth, Height: defaultHeight}, true
 	}
 	src, ok := dom.Picture(e)
-	if !ok {
+	if !ok && !dom.ImageButton(e) {
 		return size{}, box.Intrinsic{Ratio: attributeRatio(e)}, false
 	}
 	density := dom.Density(e)
@@ -77,7 +77,7 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	if shape.Ratio == 0 {
 		shape.Ratio = noRatio
 	}
-	alt, hasAlt := e.Attr("alt")
+	alt, hasAlt := dom.Alternative(e)
 	switch {
 	case !hasAlt:
 		return size{brokenIcon, brokenIcon}, shape, false
@@ -127,7 +127,7 @@ func asStored(images box.Images, src string, st *computed.Computed) bool {
 // while it has no picture, loading or broken, as Chrome's sheet gives them (aspect-ratio:
 // auto w / h): 0 for an element of another kind, or but two numbers above 0.
 func attributeRatio(e *dom.Node) float32 {
-	if dom.TagOf(e) != dom.Img {
+	if dom.TagOf(e) != dom.Img && !dom.ImageButton(e) {
 		return 0
 	}
 	w, h := attrNumber(e, "width"), attrNumber(e, "height")
