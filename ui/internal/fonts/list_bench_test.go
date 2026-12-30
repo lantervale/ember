@@ -32,11 +32,22 @@ func BenchmarkListAskedForByEachText(b *testing.B) {
 	}
 }
 
-// BenchmarkListWithoutTheLettersOfAPage measures Japanese in a list whose first font has none of it.
+// BenchmarkListWithoutTheLettersOfAPage measures Japanese, and Chinese with its wide commas, in a list whose
+// first font has none of them.
 func BenchmarkListWithoutTheLettersOfAPage(b *testing.B) {
+	b.Run("Japanese", func(b *testing.B) {
+		measuresIn(b, "ja", "吾輩は猫である。 名前はまだ無い。 どこで生れたか とんと見当がつかぬ。 ")
+	})
+	b.Run("Chinese", func(b *testing.B) {
+		measuresIn(b, "zh-Hans", "他说，好！ 真的？ （是的，） 我们走吧， 天要黑了！ ")
+	})
+}
+
+func measuresIn(b *testing.B, lang, sentence string) {
+	b.Helper()
 	s := macsFonts(b)
-	f := computed.Font{Family: tailwinds(), Size: 16, Weight: 400, Lang: "ja"}
-	text := strings.Fields(strings.Repeat("吾輩は猫である。 名前はまだ無い。 どこで生れたか とんと見当がつかぬ。 ", 60))
+	f := computed.Font{Family: tailwinds(), Size: 16, Weight: 400, Lang: lang}
+	text := strings.Fields(strings.Repeat(sentence, 60))
 	b.ReportAllocs()
 	for b.Loop() {
 		s.advances.forget()

@@ -31,7 +31,7 @@ func TestWhatFollowsACharacterMayMakeAnEmojiOfIt(t *testing.T) {
 
 func TestATextOfLettersAsksForNoEmoji(t *testing.T) {
 	t.Parallel()
-	for _, text := range []string{"", "plain", "naïve", "漢字", "한국어", "שלום", "❤ and ☎"} {
+	for _, text := range []string{"", "plain", "naïve", "漢字", "한국어", "שלום", "❤ and ☎", "他说，好！真的？（是）", "ｱｲｳ", "😀🌐", "한국어，"} {
 		assert.False(t, shape.MayAskForEmoji(text), "%q", text)
 	}
 }
