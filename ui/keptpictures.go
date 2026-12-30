@@ -71,10 +71,10 @@ func (pic *pixelPicture) letGo() {
 	pic.whole = false
 }
 
-// letGo drops the sizes v was drawn at. The next paint draws the one it asks for on the frame, also of
-// a picture that was fetched.
+// letGo drops the sizes v was drawn at. The next paint draws those it asks for on the frame, also of a
+// picture that was fetched and of a size that is still being drawn off it.
 func (v *vector) letGo() {
-	if len(v.rasters) == 0 {
+	if len(v.rasters) == 0 && len(v.drawing) == 0 {
 		return
 	}
 

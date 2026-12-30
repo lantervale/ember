@@ -139,8 +139,8 @@ type vector struct {
 	// until it settles.
 	asked         map[drawnAt]asks
 	shown, before uint64
-	// atOnce is the paint that draws it on the frame though it was fetched: the one after its sizes
-	// were let go of (letGo).
+	// atOnce is the paint that draws every size it is asked for, and on the frame though the picture was
+	// fetched: the one after its sizes were let go of (letGo).
 	atOnce uint64
 }
 
@@ -213,11 +213,13 @@ func (v *vector) Texture(w, h int, scale float32) *twod.Texture {
 	}
 	showing := v.before > 0 && v.before+1 == now
 	settled := a.first < now || !showing || len(v.rasters) == 0
+	atOnce := v.atOnce == now
 	switch {
-	case !settled:
+	case !settled && !atOnce:
 		v.d.unsettled = true
-	case v.drawing[size] || !v.room(size):
-	case v.async && v.atOnce != now:
+	case v.drawing[size] && !atOnce:
+	case !v.room(size):
+	case v.async && !atOnce:
 		v.drawOffTheFrame(size)
 	default:
 		img, err := v.rasterise(size)
@@ -270,14 +272,19 @@ type drawnVector struct {
 	err error
 }
 
-// land keeps img as the picture at a size, nil when there is no room
-// left for it; an error fails the picture for good, with a warning.
+// land keeps img as the picture at a size, or the one drawn at that size
+// meanwhile, nil when there is no room left for it; an error fails the picture for good, with a warning.
 func (v *vector) land(at drawnAt, img *image.RGBA, err error) *raster {
 	delete(v.drawing, at)
 	if err != nil {
 		v.failed, v.rasters = true, nil
 		v.d.warn(imageError(v.url, err))
 		return nil
+	}
+	for _, r := range v.rasters {
+		if r.drawnAt == at {
+			return r
+		}
 	}
 	if !v.room(at) {
 		return nil

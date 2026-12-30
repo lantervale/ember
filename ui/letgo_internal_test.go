@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"runtime"
+	"slices"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -108,4 +109,86 @@ func TestAFetchedPictureOfShapesPutAwayIsDrawnInTheNextPaint(t *testing.T) {
 
 	d.painted++
 	assert.NotNil(t, v.Texture(20, 20, 1))
+}
+
+// sizesDrawn are the widths the pictures of shapes of d are drawn at.
+func sizesDrawn(d *Document) []int {
+	var widths []int
+	for _, v := range d.vectors {
+		for _, r := range v.rasters {
+			widths = append(widths, r.w)
+		}
+	}
+	slices.Sort(widths)
+
+	return widths
+}
+
+func TestAPictureOfShapesPutAwayComesBackInEachOfItsSizes(t *testing.T) {
+	d := usualDocument(Images(fstest.MapFS{"icon.shapes": {Data: shapesFile("w=16 h=16")}}))
+	for _, side := range []float64{16, 48} {
+		d.Body().Append(Img(
+			Attr("src", "icon.shapes"),
+			Styled(
+				style.Width(style.Px(side)),
+				style.Height(style.Px(side)),
+			),
+		))
+	}
+
+	shell := usualDocument()
+	frame := Iframe(d)
+	shell.Body().Append(frame)
+	w := shownInWindow(t, shell, 6)
+	atRest := sizesDrawn(d)
+	if len(atRest) != 2 {
+		t.Fatalf("drawn at %v before it is put away, want two sizes", atRest)
+	}
+
+	shell.SetFrame(frame, usualDocument())
+	w.RunFrames(3)
+	d.Caches().Empty("pictures")
+	if left := sizesDrawn(d); len(left) != 0 {
+		t.Fatalf("%v are left of a picture put away", left)
+	}
+
+	shell.SetFrame(frame, d)
+	w.RunFrames(1)
+	if back := sizesDrawn(d); !slices.Equal(back, atRest) {
+		t.Errorf("the first frame back has it at %v, want %v", back, atRest)
+	}
+}
+
+func TestASizeUnderWayAsItsPictureIsPutAwayIsDrawnInTheNextPaint(t *testing.T) {
+	small, asked := vectorFit(10, 10, 1), vectorFit(20, 20, 1)
+	pixels := image.NewRGBA(image.Rect(0, 0, 10, 10))
+	for name, drawn := range map[string][]*raster{
+		"beside another size": {{drawnAt: small, tex: twod.NewTexture(pixels)}},
+		"as its first":        nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := usualDocument()
+			v := &vector{
+				d:       d,
+				pic:     &shapesPicture{},
+				async:   true,
+				rasters: drawn,
+				drawing: map[drawnAt]bool{asked: true},
+			}
+			d.vectors = map[string]*vector{"shapes": v}
+			d.painted = 7
+
+			d.Caches().Empty("pictures")
+			d.painted++
+			tex := v.Texture(20, 20, 1)
+			if tex == nil {
+				t.Fatal("the paint after has no picture")
+			}
+
+			v.land(asked, image.NewRGBA(image.Rect(0, 0, 20, 20)), nil)
+			if len(v.rasters) != 1 || v.rasters[0].tex != tex {
+				t.Errorf("%d are kept once the one under way lands, want the one drawn", len(v.rasters))
+			}
+		})
+	}
 }
