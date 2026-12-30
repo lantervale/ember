@@ -43,7 +43,7 @@ type customEnd struct {
 
 // end reads e, laid on what is under it where it adds to it.
 func (r *registration) end(e computed.CustomEnd) customEnd {
-	read := customEnd{text: r.current(customValueText(e.Value), e.On)}
+	read := customEnd{text: r.current(customValueText(e.Value), e)}
 	if r == nil || e.Refused {
 		return read
 	}

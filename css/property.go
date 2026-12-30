@@ -812,14 +812,38 @@ func readOne(kind syntaxKind, c Component) (typedValue, bool) {
 	return tv, true
 }
 
-// current is v, a computed value of r, with currentcolor the colour of
-// s, as an interpolation of a <color> reads it.
-func (r *registration) current(v string, s *computed.Computed) string {
-	if r == nil || v != kwCurrentColor {
+// current is v, a computed value of r, with currentcolor the colour e
+// has it be, as an interpolation of a <color> reads it, or of a list of them.
+func (r *registration) current(v string, e computed.CustomEnd) string {
+	if r == nil || !strings.Contains(v, kwCurrentColor) {
 		return v
 	}
-	rgb := s.Color.SRGB()
-	return rgbText(Color{R: float64(rgb[0]), G: float64(rgb[1]), B: float64(rgb[2]), A: float64(s.Color.A)})
+	ofColours := func(p syntaxPart) bool { return p.kind == synColor }
+	if !slices.ContainsFunc(r.syntax.parts, ofColours) {
+		return v
+	}
+
+	colour := e.On.Color
+	if e.Colour != nil {
+		colour = e.Colour()
+	}
+	rgb := colour.SRGB()
+	shown := componentsOf(rgbText(Color{
+		R: float64(rgb[0]),
+		G: float64(rgb[1]),
+		B: float64(rgb[2]),
+		A: float64(colour.A),
+	}))
+	var items []Component
+	for _, c := range componentsOf(v) {
+		if isWord(c, kwCurrentColor) {
+			items = append(items, shown...)
+			continue
+		}
+		items = append(items, c)
+	}
+
+	return tokensText(items)
 }
 
 func lerpTyped(a, b typedValue, t float64) (string, bool) {

@@ -684,6 +684,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	all := slices.Concat(a.list, a.scripted)
 	var does computed.WillChangeEffects
 	var base *computed.Computed
+	var customs []customMove
 	for _, an := range all {
 		p, ok := an.progress()
 		does |= an.holds(p, ok)
@@ -696,25 +697,16 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 		base = an.base
 		for i := range an.tracks {
 			tr := &an.tracks[i]
+			if tr.custom == "" && longhands[tr.index].prop.anim.kind == painted {
+				a.paints = stackPaint(a.paints, tr.paint(p))
+				continue
+			}
 			from, to, e := tr.at(p)
 			if tr.custom != "" {
-				over = t.stackCustom(over, an.base, tr.custom, from, to, e, a.looped)
+				customs = append(customs, customMove{name: tr.custom, base: an.base, from: from, to: to, e: e})
 				continue
 			}
 			comp := composite{from.op, to.op}
-			if longhands[tr.index].prop.anim.kind == painted {
-				a.paints = stack(a.paints, paintValue{
-					index:  tr.index,
-					from:   from.s,
-					to:     to.s,
-					e:      e,
-					comp:   comp,
-					ofFrom: from.of,
-					ofTo:   to.of,
-				},
-					func(q paintValue) bool { return q.index == tr.index })
-				continue
-			}
 			over = stack(over, override{
 				index: tr.index,
 				src:   from.s,
@@ -725,6 +717,12 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 				ofTo:  to.of,
 			},
 				func(q override) bool { return q.index == tr.index && q.custom == "" })
+		}
+	}
+	if len(customs) > 0 {
+		colour := func() color.Color { return t.colourShown(n, base, t.colourRun(n)) }
+		for _, move := range customs {
+			over = t.stackCustom(over, move, colour, a.looped)
 		}
 	}
 	if slices.ContainsFunc(over, override.movesUnits) {
@@ -803,6 +801,26 @@ func stack[T interface{ composite() composite }](list []T, v T, same func(T) boo
 		list = slices.DeleteFunc(list, same)
 	}
 	return append(list, v)
+}
+
+// stackPaint is stack for a painted value.
+func stackPaint(list []paintValue, v paintValue) []paintValue {
+	return stack(list, v, func(q paintValue) bool { return q.index == v.index })
+}
+
+// paint is what tr gives its painted longhand at p.
+func (tr *track) paint(p float32) paintValue {
+	from, to, e := tr.at(p)
+
+	return paintValue{
+		index:  tr.index,
+		from:   from.s,
+		to:     to.s,
+		e:      e,
+		comp:   composite{from.op, to.op},
+		ofFrom: from.of,
+		ofTo:   to.of,
+	}
 }
 
 func (p paintValue) composite() composite { return p.comp }
