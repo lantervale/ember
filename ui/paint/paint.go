@@ -1044,7 +1044,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = byOrder(run)
 	}
 	for _, c := range run {
-		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
+		at := drawnAt(c, origin.Add(c.Pos), p.scale)
 		if see.misses(c, at) {
 			continue
 		}
@@ -1627,25 +1627,39 @@ func shown(b *box.Box) *computed.Computed {
 	return b.Style
 }
 
-// snap is r with its edges on device pixels, unless no Scale was given or
-// what is drawn is transformed past the paint's base, a Document's zoom,
-// where pixels don't lie along r's edges.
+// snap is r with its edges on device pixels, unless no Scale was given. Where what is drawn is
+// transformed past the paint's base, a Document's zoom, they are those of the space it is drawn in,
+// before the transform, as in Chrome: the pixels of the screen don't lie along r's edges there.
 func (p *painter) snap(r geom.Rect) geom.Rect {
-	if p.snapScale() <= 0 {
+	if p.scale <= 0 {
 		return r
 	}
-	xf := p.s.Transform()
-	x0, y0 := p.onPixel(r.X, xf.Origin.X), p.onPixel(r.Y, xf.Origin.Y)
-	return geom.Rect{X: x0, Y: y0, W: p.onPixel(r.X+r.W, xf.Origin.X) - x0, H: p.onPixel(r.Y+r.H, xf.Origin.Y) - y0}
+
+	x, y := p.onItsPixel(geom.V2(r.X, r.Y))
+	right, foot := p.onItsPixel(geom.V2(r.X+r.W, r.Y+r.H))
+
+	return geom.Rect{X: x, Y: y, W: right - x, H: foot - y}
 }
 
-// snapY is y on the nearest row of device pixels, as Chrome draws a line's
-// glyphs on its baseline rounded so, unless snap leaves things as they are.
-func (p *painter) snapY(y float32) float32 {
+// onItsPixel is at on the nearest pixel, of the screen or of the space drawn in (snap).
+func (p *painter) onItsPixel(at geom.Vec2) (float32, float32) {
 	if p.snapScale() <= 0 {
+		return snapped(at.X, p.scale), snapped(at.Y, p.scale)
+	}
+	xf := p.s.Transform()
+
+	return p.onPixel(at.X, xf.Origin.X), p.onPixel(at.Y, xf.Origin.Y)
+}
+
+// snapY is y on the nearest row of the pixels that snap puts edges on, as Chrome draws a line's
+// glyphs on its baseline rounded so.
+func (p *painter) snapY(y float32) float32 {
+	if p.scale <= 0 {
 		return y
 	}
-	return p.onPixel(y, p.s.Transform().Origin.Y)
+	_, y = p.onItsPixel(geom.V2(0, y))
+
+	return y
 }
 
 // onPixel is v, on an axis the transform moves by origin, on the nearest
@@ -1686,7 +1700,7 @@ func backdropOf(e entry, scale float32) (entry, bool) {
 	origin := e.at.Sub(e.b.Scroll)
 	for _, c := range e.b.Children {
 		if isBackdrop(c) {
-			return entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, scale))}, true
+			return entry{b: c, at: drawnAt(c, origin.Add(c.Pos), scale)}, true
 		}
 	}
 	return entry{}, false
@@ -1702,13 +1716,40 @@ func (p *painter) gatherTop(e entry) {
 
 	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
-		ce := entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, p.scale))}
+		ce := entry{b: c, at: drawnAt(c, origin.Add(c.Pos), p.scale)}
 		if !isBackdrop(c) && p.topLayer(c) {
 			p.top = append(p.top, ce)
 		}
 		p.gatherTop(ce)
 	}
 }
+
+// drawnAt is where the corner of b is drawn, which layout has at at: moved as stickySnap says, and
+// on a whole pixel, at scale pixels a point, where b is made larger or smaller, turned or skewed, as
+// Chrome puts a box there before it transforms it. One that is only moved keeps its part of a pixel.
+func drawnAt(b *box.Box, at geom.Vec2, scale float32) geom.Vec2 {
+	at = at.Add(stickySnap(b, scale))
+	if scale <= 0 || !reshaped(b) {
+		return at
+	}
+
+	return geom.V2(snapped(at.X, scale), snapped(at.Y, scale))
+}
+
+// reshaped reports whether b's transform does more than move it.
+func reshaped(b *box.Box) bool {
+	st := shown(b)
+	if !b.Transformable() || !st.Transformed() {
+		return false
+	}
+	t := st.TransformAt(geom.Vec2{}, b.Size)
+	differ := func(a, b float32) bool { return abs(a-b) > turnNoise }
+
+	return differ(t.X.X, 1) || differ(t.X.Y, 0) || differ(t.Y.X, 0) || differ(t.Y.Y, 1)
+}
+
+// turnNoise is how far a whole turn may come out from none, computed in floats.
+const turnNoise = 1e-6
 
 // stickySnap is how far b, moved by the viewport's scroll as a sticky or a
 // fixed box, is drawn from where layout put it: the viewport's scroll is

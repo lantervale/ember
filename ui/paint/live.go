@@ -736,13 +736,14 @@ func PlacedIn(clip geom.Rect) Option {
 
 // At is where paint draws b's border box's top-left, in the root's
 // space: its position under its ancestors, each scrolled as ScrollOf
-// says at scale pixels a point and snapped as stickySnap says, b too.
+// says at scale pixels a point and drawn where drawnAt says, b too.
 func At(b *box.Box, scale float32) geom.Vec2 {
-	at := b.Pos.Add(stickySnap(b, scale))
-	for a := b.Parent; a != nil; a = a.Parent {
-		at = at.Add(a.Pos).Sub(ScrollOf(a, scale)).Add(stickySnap(a, scale))
+	at := b.Pos
+	if up := b.Parent; up != nil {
+		at = At(up, scale).Sub(ScrollOf(up, scale)).Add(at)
 	}
-	return at
+
+	return drawnAt(b, at, scale)
 }
 
 // fillChunk draws chunk k again where its box is now: in a placed frame,
@@ -788,11 +789,42 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 			return
 		}
 	}
+	p.drawMoved(node.part, move)
+}
+
+// drawMoved draws part again where its box is now, which move takes it to on the surface.
+func (p *painter) drawMoved(part livePart, move geom.Vec2) {
+	part, move = p.fromItsPixel(part, move)
+
 	p.use(nil)
 	p.shift = move
-	p.drawPart(node.part)
+	p.drawPart(part)
 	p.use(nil)
 	p.shift = geom.Vec2{}
+}
+
+// fromItsPixel is part and move with the part of a pixel its box moved by taken out of the one and
+// given to the other: what stands in the box is put on pixels from where the box is now (drawnAt),
+// not from where it was painted first.
+func (p *painter) fromItsPixel(part livePart, move geom.Vec2) (livePart, geom.Vec2) {
+	if !p.placing || p.scale <= 0 || part.kind != liveStack {
+		return part, move
+	}
+
+	moved := At(part.e.b, p.scale).Sub(part.e.at)
+	rest := moved.Sub(geom.V2(p.wholeOf(moved.X), p.wholeOf(moved.Y)))
+	part.e.at = part.e.at.Add(rest)
+
+	return part, move.Sub(part.xf.BasisXform(rest))
+}
+
+// wholeOf is the whole pixels in v, how far a box moved. A half of one is none: a box is put on a
+// pixel by as much, and the clips round it, which the shift moves too, stay where they are.
+func (p *painter) wholeOf(v float32) float32 {
+	pixels := math.Abs(float64(v * p.scale))
+	whole := math.Ceil(pixels - 0.5 - pixelNoise)
+
+	return float32(math.Copysign(max(whole, 0), float64(v))) / p.scale
 }
 
 // pastAhead reports whether a chunk that moved by so much since it was drawn may show what it has
@@ -1043,11 +1075,7 @@ func (p *painter) rebuilt(set *LiveSet, k int) {
 	live, open := p.live, set.open
 	p.live, set.open, set.leaf = set, append(set.open[:0], parent), -1
 
-	p.use(nil)
-	p.shift = move
-	p.drawPart(part)
-	p.use(nil)
-	p.shift = geom.Vec2{}
+	p.drawMoved(part, move)
 
 	p.live, set.open = live, open
 	kids := set.nodes[parent].kids
