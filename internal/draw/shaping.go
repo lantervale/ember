@@ -57,6 +57,8 @@ type pending struct {
 	// spaced is whether letter-spacing follows the cluster it starts.
 	spaced bool
 	at     int
+	// picture is whether the glyph is the emoji font's though the text's font has the character.
+	picture bool
 }
 
 // planMemo is the plan a face shapes with last asked for.
@@ -169,11 +171,17 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 		}
 		spaced := shape.SpacedIn(spacing, first)
 		g := f.glyph(first)
+		picture := false
+		if shape.AskedAsEmoji(c[utf8.RuneLen(first):]) {
+			if asked, ok := f.emojiGlyph(first); ok {
+				g, picture = asked, true
+			}
+		}
 		if g.idx == 0 && len(f.layouts) > 0 && f.layouts[0].Decomposes(first) {
 			g.face = 0
 		} else if g.idx == 0 || f.plan(g.face, script, features).Inert() {
 			flush()
-			fn(item{r: first, g: g, advance: g.advance, spaced: count(spaced), at: from})
+			fn(item{r: first, g: g, shaped: picture, idx: g.idx, advance: g.advance, spaced: count(spaced), at: from})
 			return
 		}
 		if g.face != face {
@@ -185,11 +193,35 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 		}
 		end = at
 		run = f.cluster(append(run, pending{r: first, g: g, idx: g.idx, cluster: clusters, first: true, spaced: spaced,
-			at: from}), face, c[utf8.RuneLen(first):], clusters)
+			at: from, picture: picture}), face, c[utf8.RuneLen(first):], clusters)
 		clusters++
 	})
 	flush()
 	f.pending = run
+}
+
+// emojiGlyph is r's glyph in the face that draws what a selector makes an emoji: the one whose ranges name the
+// selector, as layout gives them.
+func (f *Font) emojiGlyph(r rune) (glyph, bool) {
+	for face, src := range f.sources {
+		if len(f.only[face]) == 0 || !Covers(f.only[face], shape.EmojiSelector) {
+			continue
+		}
+		idx, err := src.GlyphIndex(&f.buf, r)
+		if err != nil || idx == 0 {
+			continue
+		}
+		key := indexKey{face, idx, 0}
+		g, ok := f.indexed[key]
+		if !ok {
+			g = f.rasterIndex(face, idx, -1, 0)
+			f.indexed[key] = g
+		}
+
+		return g, true
+	}
+
+	return glyph{}, false
 }
 
 // amid is items for s shaped as one with ctx's lead and trail: the items
@@ -286,7 +318,10 @@ func (f *Font) shapeRun(face int, run []pending, n int32, script shape.Tag, feat
 	if !p.Touches(glyphs) {
 		for _, c := range run {
 			if c.first {
-				fn(item{r: c.r, g: c.g, advance: c.g.advance, spaced: count(c.spaced), at: c.at})
+				fn(item{
+					r: c.r, g: c.g, shaped: c.picture, idx: c.g.idx,
+					advance: c.g.advance, spaced: count(c.spaced), at: c.at,
+				})
 			}
 		}
 		return
@@ -305,7 +340,7 @@ func (f *Font) shapeRun(face int, run []pending, n int32, script shape.Tag, feat
 			spaced += count(run[starts[k]].spaced)
 		}
 		fn(item{
-			r: c.r, g: c.g, shaped: sg.ID != uint16(c.g.idx), idx: sfnt.GlyphIndex(sg.ID),
+			r: c.r, g: c.g, shaped: c.picture || sg.ID != uint16(c.g.idx), idx: sfnt.GlyphIndex(sg.ID),
 			advance: advance * scale,
 			offset:  geom.V2(float32(sg.XOffset)*scale, -float32(sg.YOffset)*scale),
 			spaced:  spaced,

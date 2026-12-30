@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/shape"
 )
 
 // withPictures is a set of a machine whose font Struck has pictures for its letters, beside Ja and Ar, whose
@@ -103,6 +104,25 @@ func TestWhatNoOtherFontHasIsInTheFontOfEmoji(t *testing.T) {
 	}
 
 	assert.Equal(t, "Struck", drawnBy(s, inList("Ja"), onlyStruck))
+}
+
+func TestASelectorOrATonePutsAClusterInTheFontOfEmoji(t *testing.T) {
+	families := emojiFamilies
+	t.Cleanup(func() { emojiFamilies = families })
+	emojiFamilies = []string{"Struck"}
+	s := withPictures(t)
+	f := inList("Go")
+	plain := s.Advance(f, "A")
+
+	assert.InDelta(t, f.Size, s.Advance(f, "A\ufe0f"), 0.01, "an em, as Struck has it")
+	assert.InDelta(t, f.Size, s.Advance(f, "A🏽"), 0.01, "the tone is of the cluster, and Struck has none")
+	assert.InDelta(t, 2*plain+f.Size, s.Advance(f, "AA\ufe0fA"), 0.01, "the others stay in the font of the text")
+	assert.InDelta(t, plain, s.Advance(f, "A\ufe0e"), 0.01, "the selector of text")
+
+	faces := s.SystemFaces(f)
+	require.Len(t, faces, 1)
+	assert.Equal(t, "Struck", faces[0].Face.Family)
+	assert.Equal(t, []Range{{Lo: shape.EmojiSelector, Hi: shape.EmojiSelector}}, faces[0].Ranges, "and not for A")
 }
 
 func TestTheEmojiThatNoSelectorAsksFor(t *testing.T) {

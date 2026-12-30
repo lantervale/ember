@@ -608,7 +608,21 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 		}
 		run, sys = run[:0], nil
 	}
+	// emojiEnd is where the cluster that a font of emoji draws whole ends.
+	emojiEnd := 0
 	for i, r := range text {
+		if i < emojiEnd {
+			run = s.inCluster(run, sys, i, r)
+			continue
+		}
+		if emoji, end := s.asked(f, text, i, r); emoji != nil {
+			if emoji != sys {
+				flush()
+				sys = emoji
+			}
+			run, emojiEnd = s.inCluster(run, emoji, i, r), end
+			continue
+		}
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {
 			flush()
 			script = sc
@@ -747,7 +761,12 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 		out.Ascent, out.Descent = max(out.Ascent, m.Ascent), max(out.Descent, m.Descent)
 		out.LineGap = max(out.LineGap, m.LineGap)
 	}
-	for _, r := range text {
+	for i, r := range text {
+		if emoji, _ := s.asked(f, text, i, r); emoji != nil && emoji != seen {
+			add(s.metricsOf(emoji, f.Size))
+			seen = emoji
+			continue
+		}
 		if g, _ := c.font.GlyphIndex(&s.buf, r); g != 0 {
 			continue
 		}

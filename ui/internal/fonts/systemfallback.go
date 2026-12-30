@@ -20,6 +20,8 @@ type systemFallback struct {
 	// chosen is the face drawing each character in each context, nil
 	// where the machine has none.
 	chosen map[fallbackKey]*Face
+	// asked is the font of emoji for each character that a selector or a tone made one.
+	asked map[fallbackKey]*Face
 	// read are the installed fonts parsed for it, nil for one that
 	// can't be drawn with.
 	read map[*installedFace]*Face

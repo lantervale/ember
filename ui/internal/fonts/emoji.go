@@ -3,6 +3,12 @@ package fonts
 import (
 	"slices"
 	"unicode"
+	"unicode/utf8"
+
+	"github.com/rivo/uniseg"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/shape"
 )
 
 // drawnAsEmoji are the characters that are pictures where nothing asks for the text form (Unicode's
@@ -40,4 +46,58 @@ func ranges(bounds ...rune) *unicode.RangeTable {
 	}
 
 	return table
+}
+
+// asked is the machine's font of emoji for the character r of text at i where what follows makes an emoji of
+// it, and the end of its cluster, which that font draws whole; nil for any other.
+func (s *Set) asked(f computed.Font, text string, i int, r rune) (*Face, int) {
+	after := text[i+utf8.RuneLen(r):]
+	if !shape.AskedAsEmoji(after) || !s.fallback.on || s.installed == nil {
+		return nil, 0
+	}
+	face := s.askedFace(r, s.contextOf(f))
+	if face == nil {
+		return nil, 0
+	}
+	cluster, _, _, _ := uniseg.FirstGraphemeClusterInString(text[i:], -1)
+
+	return face, i + len(cluster)
+}
+
+// askedFace is the font of emoji that has r, kept for each character and context. It is among the faces of the
+// context for the selector, not for r, which without one stays in the font of the text.
+func (s *Set) askedFace(r rune, cx fallbackContext) *Face {
+	key := fallbackKey{r, cx}
+	if face, ok := s.fallback.asked[key]; ok {
+		return face
+	}
+
+	face := s.firstWith(r, cx, slices.Values(emojiFamilies))
+	if s.fallback.asked == nil {
+		s.fallback.asked = map[fallbackKey]*Face{}
+	}
+	s.fallback.asked[key] = face
+	if face != nil && !s.drawsSelector(cx, face) {
+		s.assign(cx, face, shape.EmojiSelector)
+	}
+
+	return face
+}
+
+func (s *Set) drawsSelector(cx fallbackContext, face *Face) bool {
+	d := s.fallback.drawn[cx]
+
+	return d != nil && slices.Contains(d.runes[face], shape.EmojiSelector)
+}
+
+// inCluster appends to run the character r of text at i, one of a cluster that face draws: nothing where
+// face has no glyph for it and its shaping does not read it, as in drawing.
+func (s *Set) inCluster(run []shape.Glyph, face *Face, i int, r rune) []shape.Glyph {
+	g, err := face.font.GlyphIndex(&s.buf, r)
+	if err != nil || g == 0 && !joins(r) {
+		return run
+	}
+
+	//nolint:gosec // a glyph index and a text offset
+	return append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
 }
