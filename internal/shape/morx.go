@@ -109,20 +109,16 @@ func readMorx(table, feat data, glyphs int) *morxTable {
 		}
 
 		from := chainHeader + featureSize*features
-		for i := range subtables {
+		for range subtables {
 			n := int(t.u32(from))
 			if n < subtableHeader || from+n > length {
 				return nil
 			}
-			body := t[from+subtableHeader : from+n]
-			if i == subtables-1 {
-				// the last of a chain may read on, as in HarfBuzz: Zapfino's does
-				body = table[at-length+from+subtableHeader:]
-			}
 			c.subtables = append(c.subtables, &morxSubtable{
 				coverage: t.u32(from + 4),
 				flags:    t.u32(from + 8),
-				body:     body,
+				// it may read on past its end, as in HarfBuzz: one of Thonburi's does
+				body: table[at-length+from+subtableHeader:],
 			})
 			from += n
 		}
