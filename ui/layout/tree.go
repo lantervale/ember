@@ -122,6 +122,9 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 			dom.MarkAbove(e)
 		}
 	}
+	if probe.keep != nil {
+		out.Kept = keptForNext{probe.keep}
+	}
 	out.Anchored = out.Anchored[:0]
 	for e := range anchors.of {
 		out.Anchored = append(out.Anchored, e)

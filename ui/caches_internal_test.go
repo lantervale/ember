@@ -27,7 +27,7 @@ func TestADocumentListsItsCachesAndEmptiedTheyLayOutTheSame(t *testing.T) {
 	d.Layout(geom.V2(200, 300))
 	before := boxes(d.tree.Root)
 
-	assert.Equal(t, []string{"measured text", "shaped runs", "glyph atlases"}, names(d.Caches()))
+	assert.Equal(t, []string{"measured text", "shaped runs", "glyph atlases", "kept layout"}, names(d.Caches()))
 	assert.Contains(t, names(caches.Shared), "parsed sheets")
 	assert.Positive(t, d.Caches().Stats()[0].Entries, "the words measured are held")
 
@@ -64,6 +64,28 @@ func TestADocumentsFacesAtlasesAreItsOwnCacheNotTheSharedOnes(t *testing.T) {
 	w.RunFrames(2)
 
 	assert.Positive(t, statsNamed(doc.Caches(), "glyph atlases").Entries, "new text makes the fonts again")
+}
+
+func TestTheKeptLayoutTellsWhatThePageKeepsForTheNextOne(t *testing.T) {
+	d := usualDocument()
+	d.Layout(geom.V2(200, 300))
+	bare := statsNamed(d.Caches(), "kept layout")
+	require.NotNil(t, bare)
+
+	paragraph := P(Text("the quick brown fox jumps over the lazy dog"))
+	d.Body().Append(paragraph)
+	d.Layout(geom.V2(200, 300))
+	filled := statsNamed(d.Caches(), "kept layout")
+
+	assert.Equal(t, bare.Entries+1, filled.Entries)
+	assert.Greater(t, filled.Bytes, bare.Bytes+2000, "nine words and the spaces between them")
+
+	paragraph.Remove()
+	d.Layout(geom.V2(200, 300))
+	gone := statsNamed(d.Caches(), "kept layout")
+
+	assert.Equal(t, bare.Entries, gone.Entries)
+	assert.Less(t, gone.Bytes, filled.Bytes-2000)
 }
 
 func statsNamed(r *caches.Registry, name string) *caches.Stats {
