@@ -1,0 +1,55 @@
+body {
+  margin: 0;
+  background: white;
+  color: #222;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+p {
+  position: absolute;
+  left: 6px;
+  margin: 0;
+  transform-origin: 0 0;
+  white-space: nowrap;
+}
+
+.flat {
+  top: 4px;
+  transform: scale(1.5, 0.8);
+}
+
+.flatter {
+  top: 40px;
+  transform: scale(1, 0.6);
+}
+
+.flattest {
+  top: 76px;
+  transform: scale(1, 0.5);
+}
+
+.low {
+  top: 112px;
+  transform: scale(1, 0.85);
+}
+
+.wide {
+  top: 148px;
+  transform: scale(2, 1);
+}
+
+.narrow {
+  top: 184px;
+  transform: scale(0.6, 1);
+}
+
+.tall {
+  top: 220px;
+  transform: scale(0.7, 1.4);
+}
+
+.taller {
+  top: 256px;
+  transform: scale(1, 1.7);
+}

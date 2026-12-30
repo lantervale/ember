@@ -369,3 +369,30 @@ func TestTextTurnedByLessThanAQuarterIsTheSameLineWhereverItLies(t *testing.T) {
 		assert.InDelta(t, r0[i].Y+moved.Y, r1[i].Y, 1e-3, "glyph %d moved with its line", i)
 	}
 }
+
+func TestTextUnderAnUnevenScaleMovesWithItsFrameByWholePixels(t *testing.T) {
+	stretches := []geom.Vec2{geom.V2(1.25, 0.6), geom.V2(1, 0.5), geom.V2(0.6, 1), geom.V2(0.7, 1.4)}
+	for _, stretch := range stretches {
+		at := func(moved geom.Vec2) ([]geom.Rect, []geom.Vec4) {
+			var c List
+			c.SetTransform(geom.Transform2D{
+				X:      geom.V2(stretch.X, 0),
+				Y:      geom.V2(0, stretch.Y),
+				Origin: geom.V2(20.3, 40.1).Add(moved),
+			})
+			c.Text(geom.V2(3.7, 5.2), "Handgloves", Style{Size: 13, Density: 1})
+
+			return quads(&c)
+		}
+		moved := geom.V2(7, -13)
+		stood, rasters := at(geom.Vec2{})
+		now, others := at(moved)
+
+		require.Len(t, now, len(stood))
+		assert.Equal(t, rasters, others, "%v: the same rasters", stretch)
+		for i, was := range stood {
+			assert.InDelta(t, was.X+moved.X, now[i].X, 1e-3, "%v: glyph %d", stretch, i)
+			assert.InDelta(t, was.Y+moved.Y, now[i].Y, 1e-3, "%v: glyph %d", stretch, i)
+		}
+	}
+}

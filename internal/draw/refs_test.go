@@ -426,3 +426,14 @@ func TestWhatAClipHidesWhollyIsNoDifference(t *testing.T) {
 	_, same = sameTriangles(drawn(open, 1), nil, tol)
 	assert.False(t, same)
 }
+
+func TestAHairlineThatNoClipCutsShows(t *testing.T) {
+	line := triangle{b: Batch{Clipped: true, Clip: geom.Rect{W: 100, H: 100}}}
+	for i, at := range []geom.Vec2{geom.V2(10, 10), geom.V2(30, 10), geom.V2(30, 10.5)} {
+		line.v[i].Pos = at
+	}
+	const tol = 0.504
+
+	_, same := sameTriangles([]triangle{line}, nil, tol)
+	assert.False(t, same, "thinner than the tolerance, and there")
+}

@@ -125,6 +125,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/collapsed-joins", 600, 220, 0.0001},
 		{"./internal/pages/rounded-styles", 520, 150, 0.001},
 		{"./internal/pages/rounded-scaled", 520, 210, 0.0023},
+		{"./internal/pages/text-uneven", 460, 300, 0.0095},
 		{"./internal/pages/transformed-on-a-pixel", 900, 220, 0.0085},
 		{"./internal/pages/rounded-dashes", 560, 160, 0.0012},
 		{"./internal/pages/outline-styles", 520, 160, 0.001},

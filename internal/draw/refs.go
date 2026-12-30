@@ -319,16 +319,19 @@ func (t triangle) bounds() geom.Rect {
 	return geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}
 }
 
-// showing keeps the triangles of ts that their clips leave more than tol of: one that shows
-// nothing, as a line of text that ends at the edge of its clip, a paint may draw or not.
+// showing keeps the triangles of ts but those that their clips leave no more than tol of: one that
+// shows nothing, as a line of text that ends at the edge of its clip, a paint may draw or not. A
+// hairline that no clip cuts is thin by itself, and shows.
 func showing(ts []triangle, tol float32) []triangle {
 	return slices.DeleteFunc(ts, func(t triangle) bool {
 		if !t.b.Clipped {
 			return false
 		}
-		seen := intersect(t.bounds(), t.b.Clip)
+		own := t.bounds()
+		seen := intersect(own, t.b.Clip)
+		lost := func(seen, own float32) bool { return seen <= tol && (seen < own || own == 0) }
 
-		return seen.W <= tol || seen.H <= tol
+		return lost(seen.W, own.W) || lost(seen.H, own.H)
 	})
 }
 
