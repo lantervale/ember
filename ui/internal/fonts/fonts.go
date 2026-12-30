@@ -89,6 +89,8 @@ type Set struct {
 	// picked is the face plainFace chose for each font, by its key, until the faces
 	// change (forget).
 	picked map[chainKey]*Face
+	// behind are the families namedBehind found for each list, until the same.
+	behind map[chainKey]string
 	buf    sfnt.Buffer
 	// shapedRuns are the widths of runs shaped so far; run and key are
 	// the glyphs of the run being measured.
@@ -310,6 +312,7 @@ func (s *Set) pickRead(f computed.Font) *Face {
 func (s *Set) forget() {
 	s.advances.forget()
 	clear(s.picked)
+	clear(s.behind)
 }
 
 func (s *Set) pick(f computed.Font) *Face {
