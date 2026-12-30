@@ -505,7 +505,7 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 // and not, and those an atlas full refused.
 func (f *Face) Stats() caches.Stats {
 	out := caches.Stats{Name: "glyph atlas", Owner: f.name}
-	for _, fnt := range f.fonts() {
+	for _, fnt := range f.Fonts() {
 		out.Entries++
 		out.Bytes += fnt.held()
 		out.Hits += fnt.hits
@@ -523,8 +523,8 @@ func (f *Face) Empty() {
 	f.exactSizes, f.pixelSizes, f.strokes = nil, nil, nil
 }
 
-// fonts is every font the face holds.
-func (f *Face) fonts() []*Font {
+// Fonts is every font the face holds.
+func (f *Face) Fonts() []*Font {
 	var out []*Font
 	for _, fnt := range f.sizes {
 		out = append(out, fnt)

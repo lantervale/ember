@@ -29,10 +29,12 @@ func (a pageAtlases) Stats() caches.Stats {
 	return out
 }
 
+// Empty lets go of the letters drawn, and of the last paint, which holds them too.
 func (a pageAtlases) Empty() {
 	for _, f := range a.faces() {
 		f.Empty()
 	}
+	a.d.dropPaint()
 }
 
 // faces is every face the Document draws with, each once, fallbacks included.
