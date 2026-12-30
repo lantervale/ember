@@ -31,7 +31,7 @@ const emptyLine = "\u00a0"
 const textareaCaret = 1
 
 func controlOf(e *dom.Node) controlKind {
-	if dom.Data(e).Shadow() == nil {
+	if dom.Data(e).Shadow() == nil || dom.ImageButton(e) {
 		return noControl
 	}
 	switch dom.BehaviourOf(e) { //nolint:exhaustive // the others have no text of their own
