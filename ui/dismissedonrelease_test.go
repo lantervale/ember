@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
 )
@@ -89,6 +90,65 @@ func TestAPagesPopoverShownInTheClickStays(t *testing.T) {
 
 	assert.True(t, l.doc.PopoverOpen(menu), "it was shown again")
 	assert.True(t, l.doc.PopoverOpen(inner), "it was not open yet")
+}
+
+// TestAPressInAFrameDismissesNoPopoverOfThePageAround goes down and comes up in an iframe or on the
+// page around it, as in Chrome 158.
+func TestAPressInAFrameDismissesNoPopoverOfThePageAround(t *testing.T) {
+	inFrame, onPage := geom.V2(50, 50), geom.V2(50, 150)
+	for name, c := range map[string]struct {
+		down, up geom.Vec2
+		stays    bool
+	}{
+		"in the frame":            {inFrame, inFrame, true},
+		"from the frame":          {inFrame, onPage, true},
+		"into the frame":          {onPage, inFrame, true},
+		"on the page around only": {onPage, onPage, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			child := usual.Document(ui.ScrollingViewport())
+			frame := html.Iframe(child, css.Style("position: absolute; top: 0; left: 0; width: 100px; height: 100px"))
+			menu := html.Div(ui.Attr("popover", ""), ui.Text("menu"))
+			l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(), ui.ScrollingViewport()}, frame, menu)
+			l.doc.ShowPopover(menu, nil)
+			l.frames(2)
+
+			l.press(c.down)
+			l.moveTo(c.up)
+			l.up()
+
+			assert.Equal(t, c.stays, l.doc.PopoverOpen(menu))
+		})
+	}
+}
+
+// TestWhatHoldsThePointerHasTheReleaseThatDismisses presses outside of the menus and lets go there or
+// in a menu, with the pointer held by one or the other.
+func TestWhatHoldsThePointerHasTheReleaseThatDismisses(t *testing.T) {
+	outside, inMenu := geom.V2(50, 10), geom.V2(50, 120)
+	for name, c := range map[string]struct {
+		byMenu bool
+		up     geom.Vec2
+		stays  bool
+	}{
+		"by the menu, let go of outside":     {true, outside, true},
+		"by the page, let go of in the menu": {false, inMenu, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			l, menu, _ := menusPage(t, ui.BrowserSheets(), ui.ScrollingViewport())
+			holder := l.doc.Body()
+			if c.byMenu {
+				holder = menu
+			}
+
+			l.press(outside)
+			l.doc.SetPointerCapture(holder)
+			l.moveTo(c.up)
+			l.up()
+
+			assert.Equal(t, c.stays, l.doc.PopoverOpen(menu))
+		})
+	}
 }
 
 // TestAPreventedClickDismissesNoPopover has the program answer for the release itself, as light does

@@ -240,6 +240,10 @@ type popoverPress struct {
 }
 
 func (d *Document) popoverPressAt(hovered []*Node) popoverPress {
+	if d.inFrame(hovered) {
+		return popoverPress{}
+	}
+
 	in := d.popoverPressedAt(hovered)
 	outside := map[*Node]*popover{}
 	for _, p := range d.popovers[slices.Index(d.popovers, in)+1:] {
@@ -252,10 +256,14 @@ func (d *Document) popoverPressAt(hovered []*Node) popoverPress {
 // dismissOnRelease hides what the press was outside of where it comes up in the popover it went
 // down in, or outside of all as it was. One that the page showed since, or showed again, stays, and so
 // do all where the program prevented the click: it heard of the release first, and answers for it.
+// What holds the pointer has the release wherever it comes up.
 func (d *Document) dismissOnRelease(hovered []*Node) {
 	press := d.popoverPress
 	d.popoverPress = popoverPress{}
-	if d.clickPrevented || d.popoverPressedAt(hovered) != press.in {
+	if d.capture != nil {
+		hovered = chain(d.capture)
+	}
+	if d.clickPrevented || d.inFrame(hovered) || d.popoverPressedAt(hovered) != press.in {
 		return
 	}
 
@@ -297,3 +305,8 @@ func (d *Document) PopoverSource(n *Node) *Node { return d.implicitAnchor(n) }
 // backFromTop hides the newest popover, else closes the newest modal
 // dialog, on Escape, reporting whether one took it.
 func (d *Document) backFromTop() bool { return d.backFromPopover() || d.backFromModal() }
+
+// inFrame reports whether hovered is in a Document that an iframe shows, whose presses are its own.
+func (d *Document) inFrame(hovered []*Node) bool {
+	return len(hovered) > 0 && d.Frame(hovered[0]) != nil
+}
