@@ -229,6 +229,57 @@ func TestWhatAUseBorrowsIsDrawnWithoutTheRules(t *testing.T) {
 	}
 }
 
+// TestAUseInWhatItShowsShowsNothing has a drawing that goes round end where it does without the rules:
+// the uses in a shape name what they are in, and those in its second writing name that one.
+func TestAUseInWhatItShowsShowsNothing(t *testing.T) {
+	group := func(id, shows string) *ui.Node {
+		n := ofSVG("g", "id", id)
+		n.Append(ofSVG("path", "d", "M0 0h8v8z"), ofSVG("use", "href", "#"+shows))
+
+		return n
+	}
+	for _, c := range []struct {
+		name string
+		held []*ui.Node
+		want string
+	}{
+		{
+			name: "itself",
+			held: []*ui.Node{group("a", "a")},
+			want: `<g id="a">RED<use href="#a"></use></g>` +
+				`<defs><g id="a-of-use">PLAIN<use href="#a-of-use"></use></g></defs>`,
+		},
+		{
+			name: "each other",
+			held: []*ui.Node{group("a", "b"), group("b", "a")},
+			want: `<g id="a">RED<use href="#b"></use></g><g id="b">RED<use href="#a"></use></g>` +
+				`<defs><g id="b-of-use">PLAIN<use href="#a-of-use"></use></g>` +
+				`<g id="a-of-use">PLAIN<use href="#b-of-use"></use></g></defs>`,
+		},
+		{
+			name: "one after the other, which ends",
+			held: []*ui.Node{group("a", "b"), group("b", "none")},
+			want: `<g id="a">RED<use href="#b-of-use"></use></g><g id="b">RED<use href="#none"></use></g>` +
+				`<defs><g id="b-of-use">PLAIN<use href="#none"></use></g></defs>`,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			icon := ofSVG("svg", "class", "icon")
+			icon.Append(c.held...)
+			d := usual.Document(css.CSS(".icon path { fill: red }"))
+			d.Body().Append(html.Div(icon))
+
+			d.Layout(geom.V2(200, 200))
+
+			paths := strings.NewReplacer(
+				"RED", `<path d="M0 0h8v8z" style="fill: rgba(255,0,0,1)"></path>`,
+				"PLAIN", `<path d="M0 0h8v8z"></path>`,
+			)
+			assert.Contains(t, drawnFrom(t, icon), paths.Replace(c.want))
+		})
+	}
+}
+
 // TestAPageIsExportedWithTheShapesOfItsTree has a browser apply the rules itself: what ember's rules
 // came to is of ember's picture alone.
 func TestAPageIsExportedWithTheShapesOfItsTree(t *testing.T) {

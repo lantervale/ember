@@ -235,7 +235,7 @@ func (l *refList) addUsed(id string) {
 func (l *refList) addOf(n *Node) {
 	for _, a := range n.attrs {
 		if a.Name == hrefAttr || a.Name == xlinkHrefAttr {
-			id, inPage := strings.CutPrefix(strings.TrimSpace(a.Value), "#")
+			id, inPage := idIn(a.Value)
 			if inPage && n.TagName() != "a" {
 				l.add(id)
 			}

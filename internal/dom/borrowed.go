@@ -25,6 +25,8 @@ type uses struct {
 	again map[string]bool
 	// second is the one whose second writing is under way.
 	second *Node
+	// round are the uses that show, in the end, what they stand in.
+	round map[*Node]bool
 }
 
 // content is what the svg n holds, as XML, and what that refers to.
@@ -34,21 +36,25 @@ func (n *Node) content() (string, *refList) {
 		return text, refs
 	}
 
-	shown := uses{alone: map[*Node]bool{}, again: map[string]bool{}}
+	ids := map[string]*Node{}
+	n.nameIn(ids)
+	shown := uses{alone: map[*Node]bool{}, again: map[string]bool{}, round: map[*Node]bool{}}
 	var again []*Node
-	for id := range refs.used {
-		from := n.holds(id)
-		switch {
-		case from == nil:
-		case from.showsByUseAlone(n):
-			shown.alone[from] = true
-		default:
-			shown.again[id] = true
-		}
-	}
 	for _, id := range refs.ids {
-		if shown.again[id] {
-			again = append(again, n.holds(id))
+		from := ids[id]
+		if from == nil || !refs.used[id] {
+			continue
+		}
+		if from.showsByUseAlone(n) {
+			shown.alone[from] = true
+			continue
+		}
+		shown.again[id] = true
+		again = append(again, from)
+	}
+	for _, from := range again {
+		for use := range from.usesIn {
+			shown.round[use] = use.comesRound(use, ids, map[*Node]bool{})
 		}
 	}
 
@@ -86,22 +92,76 @@ func (n *Node) writeAlone(b *strings.Builder, parent *Node, refs *refList) {
 	refs.isAlone = within
 }
 
-// holds is the first element under n of that id, nil for none.
-func (n *Node) holds(id string) *Node {
+// nameIn puts the elements under n in ids, of two of an id the first.
+func (n *Node) nameIn(ids map[string]*Node) {
 	for c := range ChildrenOf(n) {
 		if c.IsText() {
 			continue
 		}
-		if c.ID() == id {
-			return c
+		if id := c.ID(); ids[id] == nil {
+			ids[id] = c
 		}
-		if found := c.holds(id); found != nil {
-			return found
+		c.nameIn(ids)
+	}
+}
+
+// usesIn calls yield with n and each element under it that is a use, until it returns false.
+func (n *Node) usesIn(yield func(*Node) bool) {
+	n.eachUse(yield)
+}
+
+func (n *Node) eachUse(yield func(*Node) bool) bool {
+	if n.IsText() {
+		return true
+	}
+	if n.TagName() == useElement && !yield(n) {
+		return false
+	}
+	for c := range ChildrenOf(n) {
+		if !c.eachUse(yield) {
+			return false
 		}
 	}
 
-	return nil
+	return true
 }
+
+// comesRound reports whether what use shows, or what the uses in that show, holds n. The elements in
+// seen were asked before.
+func (n *Node) comesRound(use *Node, ids map[string]*Node, seen map[*Node]bool) bool {
+	from := ids[shownBy(use)]
+	if from == nil || seen[from] {
+		return false
+	}
+	seen[from] = true
+	if n.isIn(from) {
+		return true
+	}
+	for held := range from.usesIn {
+		if n.comesRound(held, ids, seen) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// shownBy is the id of what the use n shows, "" for none in the page.
+func shownBy(n *Node) string {
+	for _, a := range n.attrs {
+		if a.Name != hrefAttr && a.Name != xlinkHrefAttr {
+			continue
+		}
+		if id, inPage := idIn(a.Value); inPage {
+			return id
+		}
+	}
+
+	return ""
+}
+
+// idIn is the id that address names in its own page, and whether it does.
+func idIn(address string) (string, bool) { return strings.CutPrefix(strings.TrimSpace(address), "#") }
 
 // showsByUseAlone reports whether n, in svg, stands where nothing is drawn: it is a symbol, or in
 // one, or in defs.
@@ -116,7 +176,8 @@ func (n *Node) showsByUseAlone(svg *Node) bool {
 }
 
 // written is the value of the attribute a of n in the picture: the id of an element written a second
-// time is another there, which the uses name.
+// time is another there, which the uses name. One that comes round to what it stands in names it as it
+// was, but in a second writing: there the round is of second ones.
 func (l *refList) written(n *Node, a Attribute) string {
 	switch a.Name {
 	case idAttr:
@@ -124,8 +185,9 @@ func (l *refList) written(n *Node, a Attribute) string {
 			return a.Value + ofUse
 		}
 	case hrefAttr, xlinkHrefAttr:
-		id, inPage := strings.CutPrefix(strings.TrimSpace(a.Value), "#")
-		if inPage && l.again[id] && n.TagName() == useElement {
+		id, inPage := idIn(a.Value)
+		round := l.round[n] && l.second == nil
+		if inPage && l.again[id] && n.TagName() == useElement && !round {
 			return "#" + id + ofUse
 		}
 	}
