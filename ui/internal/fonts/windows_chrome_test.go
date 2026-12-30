@@ -27,10 +27,7 @@ func TestWhatNoFontOfATextHasIsInTheFontsOfChromeOnWindows(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("the fonts are Windows'")
 	}
-	set := fonts.Builtin()
-	set.SetSystemFallback(true)
-	set.SetInstalled(fonts.ScanSystem().Wait())
-	set.Await()
+	installed := fonts.ScanSystem().Wait()
 
 	texts := signs()
 	for name, table := range unicode.Scripts {
@@ -52,8 +49,7 @@ func TestWhatNoFontOfATextHasIsInTheFontsOfChromeOnWindows(t *testing.T) {
 			asked, alike := 0, 0
 			for _, family := range []string{"sans-serif", "serif", "monospace", "Georgia", "Verdana, serif"} {
 				chromes := fontsInChrome(t, lang, family, names, texts)
-				set.Advance(fontIn(lang, family), "a")
-				set.Await() // the family itself is read off the frame
+				set := setWith(installed, fontIn(lang, family))
 				for _, name := range names {
 					for _, r := range texts[name] {
 						want := chromes[r]
@@ -74,7 +70,7 @@ func TestWhatNoFontOfATextHasIsInTheFontsOfChromeOnWindows(t *testing.T) {
 				}
 			}
 			t.Logf("%d of %d alike", alike, asked)
-			if share := float64(alike) / float64(asked); share < 0.99 {
+			if share := float64(alike) / float64(asked); share < 0.995 {
 				t.Errorf("%.3f of them in the fonts of Chrome", share)
 			}
 		})
@@ -146,6 +142,17 @@ func fontsInChrome(t *testing.T, lang, family string, names []string, texts map[
 	})
 
 	return drawn
+}
+
+// setWith is a set of the machine's fonts that has read those of f, which it does off the frame.
+func setWith(installed *fonts.Installed, f computed.Font) *fonts.Set {
+	set := fonts.Builtin()
+	set.SetSystemFallback(true)
+	set.SetInstalled(installed)
+	set.Advance(f, "a")
+	set.Await()
+
+	return set
 }
 
 func fontIn(lang, family string) computed.Font {
