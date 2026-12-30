@@ -25,6 +25,7 @@ func TestTheMachinesMorxShapesAsHarfBuzzShapesIt(t *testing.T) {
 	if err != nil {
 		t.Skip("no hb-shape")
 	}
+	files := filesOfTheMac(t)
 	texts := []string{
 		"office fluffy affine flag", "AVATAR To Type fiV flY", "1/2 3/4 2024 (a) [b] --> != ...",
 		"Café naïve façade fíj", "The Quick brown Thirst", "difficult", "ff\u200bi f\u200ci", "Aﬁb",
@@ -35,7 +36,7 @@ func TestTheMachinesMorxShapesAsHarfBuzzShapesIt(t *testing.T) {
 	}
 
 	shaped, taken, faces := 0, 0, 0
-	for _, path := range filesOfTheMac(t) {
+	for _, path := range files {
 		file, readErr := os.ReadFile(path)
 		require.NoError(t, readErr)
 		for index := range max(collectionSize(file), 1) {
@@ -59,11 +60,31 @@ func TestTheMachinesMorxShapesAsHarfBuzzShapesIt(t *testing.T) {
 	t.Logf("%d faces, %d texts, %d of them by morx", faces, shaped, taken)
 }
 
+const geneva = "/System/Library/Fonts/Geneva.ttf"
+
+// TestTheFirstRequestForAFeatureOfMorxWins is Chrome 158's and 159's, whichever hb-shape is there.
+func TestTheFirstRequestForAFeatureOfMorxWins(t *testing.T) {
+	file, err := os.ReadFile(geneva)
+	if err != nil {
+		t.Skip("no Geneva")
+	}
+	src, err := fontAt(file, 0)
+	require.NoError(t, err)
+	f := shape.ParseInstalled(src, file, 0)
+	glyphs := func(features string) int {
+		return len(f.Plan(shape.MakeTag("latn"), features).Shape(run(t, src, "fi")))
+	}
+
+	assert.Equal(t, 1, glyphs("liga"), "a ligature")
+	assert.Equal(t, 2, glyphs("-liga"))
+	assert.Equal(t, 1, glyphs("liga,-liga"))
+	assert.Equal(t, 2, glyphs("-liga,liga"))
+}
+
 // firstRequestWins reports whether hbShape takes the first of two requests for a feature in a face with a morx
 // table, as Chrome 159 does and HarfBuzz 14: 15 takes the last.
 func firstRequestWins(t *testing.T, hbShape string) bool {
 	t.Helper()
-	geneva := "/System/Library/Fonts/Geneva.ttf"
 	shapedWith := func(features string) string {
 		out, err := exec.Command(hbShape, "--features="+features, geneva, "fi").Output()
 		require.NoError(t, err)
@@ -170,6 +191,9 @@ func filesOfTheMac(t *testing.T) []string {
 			require.NoError(t, err)
 			files = append(files, found...)
 		}
+	}
+	if len(files) == 0 {
+		t.Skip("the fonts are the Mac's")
 	}
 
 	return files
