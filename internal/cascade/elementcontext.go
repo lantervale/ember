@@ -18,6 +18,8 @@ type ctx struct {
 	em, rem   float32
 	// font is what its custom properties said of its font (fontReads).
 	font FontReads
+	// refused is why a registered one of them has not its value.
+	refused computed.Refusal
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -264,6 +266,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 			o.apply(x.c)
 		}
 	}
+	held(x.c, over)
 	x.does(over)
 }
 
@@ -284,13 +287,18 @@ var applyEvery = false //nolint:gochecknoglobals // tests swap it to compare the
 func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 	l := &longhands[i]
 	x.apply(l, casc.longhands[i])
+	moved := false
 	for _, o := range over {
 		if o.index == i {
 			if l.inherited {
 				x.c.OwnText()
 			}
 			o.apply(x.c)
+			moved = true
 		}
+	}
+	if moved {
+		l.prop.held(x.c)
 	}
 	switch l.name {
 	case computed.PropColor:

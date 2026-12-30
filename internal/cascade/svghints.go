@@ -7,9 +7,10 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 )
 
-// svgHints are the attributes of an svg element that say of its look what CSS says by the same name:
-// they count under every rule. Their values are CSS text, which the language reads; in a program
-// without it no rule is read either, and the picture shows its attributes as they stand.
+// svgHints are the attributes of an svg element, and of a shape in one, that say of its look what
+// CSS says by the same name: they count under every rule. Their values are CSS text, which the
+// language reads; in a program without it no rule is read either, and the picture shows its
+// attributes as they stand.
 //
 //nolint:gochecknoglobals // a table, never written
 var svgHints = []*rules.Hint{

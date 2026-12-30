@@ -45,7 +45,7 @@ func TestARegisteredPropertyMovesAsItsSyntaxSays(t *testing.T) {
 	require.NoError(t, err)
 	g := &registry{props: map[string]*registration{r.name: r}}
 
-	moved, moves := g.Motion("--gap")("0px", "10px", 0.5, nil, nil)
+	moved, moves := g.Motion("--gap")(computed.CustomEnd{Value: "0px"}, computed.CustomEnd{Value: "10px"}, 0.5)
 
 	assert.True(t, moves)
 	assert.Equal(t, "5px", moved)

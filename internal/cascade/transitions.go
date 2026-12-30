@@ -121,6 +121,10 @@ type Transitions struct {
 	rekey bool
 	// settling is set while settle restyles what the animations set.
 	settling bool
+	// pass counts the Computes, and stopped are what the animations of a node moved until this
+	// one or the Step before it, and move no more (changesOf).
+	pass    uint64
+	stopped map[*dom.Node][]moved
 	// rounds is how many times settle restyled in the last Compute.
 	rounds int
 	// resheeted is set when the sheets are not those Compute last restyled by.
@@ -166,6 +170,8 @@ type nodeAnim struct {
 // run is one transition, between the values of its longhand in two
 // styles.
 type run struct {
+	// pass is the Compute it began in.
+	pass                   uint64
 	from, to, reverseStart *computed.Computed
 	factor                 float32
 	elapsed                float32
@@ -173,6 +179,9 @@ type run struct {
 	easing                 ease.Func
 	// started and ended are set once its events told of them.
 	started, ended bool
+	// passed is the last style that came while an animation moved the same, nil for none. The
+	// run goes on to where it went until another comes, as in Chrome.
+	passed *computed.Computed
 }
 
 func NewTransitions() *Transitions {
@@ -460,6 +469,8 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		return nil
 	}
 	t.SetSheets(sheets)
+	t.pass++
+	defer func() { clear(t.stopped) }() // the map may be made meanwhile
 	t.restyles = Restyles{}
 	t.m.defaults, t.pm.defaults = t.defaultCount, t.defaultCount
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
@@ -654,17 +665,13 @@ func (t *Transitions) Changes() uint64 { return t.changes }
 // still runs.
 func (t *Transitions) Step(dt float32) bool {
 	t.touch()
+	t.moveClocks(dt)
 	running := false
 	for n, a := range t.anims {
 		if !t.live(n) {
 			t.cancel(n, a.list)
 			delete(t.anims, n)
 			continue
-		}
-		for _, an := range a.list {
-			if !an.Paused {
-				an.elapsed += dt
-			}
 		}
 		t.update(n, a)
 		running = running || slices.ContainsFunc(a.list, (*animation).running)
@@ -676,7 +683,6 @@ func (t *Transitions) Step(dt float32) bool {
 			continue
 		}
 		for i, r := range a.runs {
-			r.elapsed += dt
 			t.advanced(n, longhands[i].name, r)
 			switch {
 			case longhands[i].prop.anim.kind != painted:
@@ -688,8 +694,7 @@ func (t *Transitions) Step(dt float32) bool {
 				}
 			}
 		}
-		for _, r := range a.customs {
-			r.elapsed += dt
+		if len(a.customs) > 0 {
 			restyle(n)
 		}
 	}
@@ -698,6 +703,26 @@ func (t *Transitions) Step(dt float32) bool {
 		running = running || len(a.runs) > 0 || len(a.customs) > 0
 	}
 	return running
+}
+
+// moveClocks moves all animations and transitions on by dt seconds before any element is worked
+// out: one may read the colour that another shows (colourShown), and they come in no order.
+func (t *Transitions) moveClocks(dt float32) {
+	for _, a := range t.anims {
+		for _, an := range a.list {
+			if !an.Paused && !an.atEnd {
+				an.elapsed += dt
+			}
+		}
+	}
+	for _, a := range t.nodes {
+		for _, r := range a.runs {
+			r.elapsed += dt
+		}
+		for _, r := range a.customs {
+			r.elapsed += dt
+		}
+	}
 }
 
 // Running reports whether n shows a transition.
@@ -762,7 +787,9 @@ func (t *Transitions) starting(n *dom.Node, next *computed.Computed) (*computed.
 
 // transition starts, retargets or cancels n's transitions as its style
 // goes to next, worked out with its animations and without its
-// transitions, and returns what those running on Style set on it now.
+// transitions, and returns what those running on Style set on it now. What an
+// animation moves meanwhile is as that has it, as in Chrome: a transition of it
+// neither starts nor shows.
 func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []override {
 	old := dom.Data(n).Style
 	a := t.nodes[n]
@@ -786,22 +813,7 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 	if a != nil && a.built {
 		shown = a.shown
 	}
-	var to *computed.Computed
-	for _, i := range moving {
-		if t.animated(n, i) {
-			continue
-		}
-		var r *run
-		if a != nil {
-			r = a.runs[i]
-		}
-		nr, keep := t.retarget(i, r, shown, next, &to)
-		switch {
-		case keep:
-		default:
-			a = t.replace(n, a, i, r, nr)
-		}
-	}
+	a = t.longhandTransitions(n, a, shown, next)
 	a = t.customTransitions(n, a, old, next)
 	if a == nil {
 		return nil
@@ -812,14 +824,19 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 		if r == nil || longhands[i].prop.anim.kind == painted {
 			continue
 		}
-		over = append(over, r.override(i))
+		if !t.animated(n, i) {
+			over = append(over, r.override(i))
+		}
 		if r.over() {
 			t.advanced(n, longhands[i].name, r)
 			delete(a.runs, i)
 		}
 	}
+	colour := func() color.Color { return t.colourShown(n, next, a.runs[colorIndex]) }
 	for name, r := range a.customs {
-		over = append(over, r.customOverride(t, name))
+		if !t.animatedCustom(n, name) {
+			over = append(over, r.customOverride(t, name, colour))
+		}
 		if r.over() {
 			delete(a.customs, name)
 		}
@@ -829,6 +846,28 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 	}
 
 	return a.holding(over, next)
+}
+
+// longhandTransitions starts, retargets or cancels the transitions of n's longhands as they go
+// from shown to next. It returns a, made when a transition starts.
+func (t *Transitions) longhandTransitions(n *dom.Node, a *nodeAnim, shown, next *computed.Computed) *nodeAnim {
+	var to *computed.Computed
+	for _, i := range moving {
+		var r *run
+		if a != nil {
+			r = a.runs[i]
+		}
+		sameAs := func(s *computed.Computed) bool { return t.same(i, s, next) }
+		if t.leaves(n, moved{index: i}, r, next, sameAs) {
+			continue
+		}
+		nr, keep := t.retarget(i, r, shown, next, &to)
+		if !keep {
+			a = t.replace(n, a, i, r, nr)
+		}
+	}
+
+	return a
 }
 
 // replace puts nr in r's place as the transition of the longhand at
@@ -845,6 +884,7 @@ func (t *Transitions) replace(n *dom.Node, a *nodeAnim, i int, r, nr *run) *node
 		a = &nodeAnim{runs: map[int]*run{}}
 		t.nodes[n] = a
 	}
+	nr.pass = t.pass
 	a.runs[i] = nr
 	t.tell(n, name, nr, TransitionRun)
 
@@ -876,6 +916,70 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed
 // all too, which starts none here. It returns a, made when a
 // transition starts.
 func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *computed.Computed) *nodeAnim {
+	for _, name := range a.customsNamed(next) {
+		var r *run
+		if a != nil {
+			r = a.customs[name]
+		}
+		tr, ok := transitionFor(next.Transitions, name, properties.Flow{})
+		toCustom, toOK := next.Customs.Get(name)
+		to, toTainted := toCustom.Value, toCustom.Tainted
+		sameAs := func(s *computed.Computed) bool { return sameVar(s, name, to, toOK, toTainted) }
+		switch {
+		case t.leaves(n, moved{index: -1, custom: name}, r, next, sameAs):
+			continue
+		case r != nil && sameVar(r.to, name, to, toOK, toTainted):
+			continue
+		case r == nil && sameVar(old, name, to, toOK, toTainted):
+			continue
+		}
+		fromCustom, fromOK := old.Customs.Get(name)
+		from, fromTainted := fromCustom.Value, fromCustom.Tainted
+		if r != nil {
+			o := r.customOverride(t, name, nil)
+			from, fromOK, fromTainted = o.value, !o.unset, o.tainted
+		}
+		moves := false
+		if fromOK && toOK {
+			start, end := computed.CustomEnd{Value: from, On: old}, computed.CustomEnd{Value: to, On: next}
+			_, moves = t.customMotion(name)(start, end, 0.5)
+		}
+		if !ok || !moves && !tr.Discrete {
+			if a != nil {
+				delete(a.customs, name)
+			}
+			continue
+		}
+		start := old.Clone()
+		start.Customs = computed.NewCustoms(map[string]any{}, nil)
+		if fromOK {
+			start.Customs = computed.NewCustoms(map[string]any{name: from}, taintedName(name, fromTainted))
+		}
+		end := next.Clone()
+		nr := &run{
+			from:   start,
+			to:     end,
+			factor: 1,
+			delay:  tr.Delay,
+			length: tr.Duration,
+			easing: tr.Easing.Func(),
+			pass:   t.pass,
+		}
+		if a == nil {
+			a = &nodeAnim{runs: map[int]*run{}}
+			t.nodes[n] = a
+		}
+		if a.customs == nil {
+			a.customs = map[string]*run{}
+		}
+		a.customs[name] = nr
+	}
+	return a
+}
+
+// customsNamed are the custom properties next's transition list names, and those a runs that it
+// names by all; a's others end.
+func (a *nodeAnim) customsNamed(next *computed.Computed) []string {
 	var names []string
 	for _, tr := range next.Transitions {
 		if strings.HasPrefix(tr.Property, "--") && !slices.Contains(names, tr.Property) {
@@ -894,53 +998,8 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			}
 		}
 	}
-	for _, name := range names {
-		var r *run
-		if a != nil {
-			r = a.customs[name]
-		}
-		tr, ok := transitionFor(next.Transitions, name, properties.Flow{})
-		toCustom, toOK := next.Customs.Get(name)
-		to, toTainted := toCustom.Value, toCustom.Tainted
-		switch {
-		case r != nil && sameVar(r.to, name, to, toOK, toTainted):
-			continue
-		case r == nil && sameVar(old, name, to, toOK, toTainted):
-			continue
-		}
-		fromCustom, fromOK := old.Customs.Get(name)
-		from, fromTainted := fromCustom.Value, fromCustom.Tainted
-		if r != nil {
-			o := r.customOverride(t, name)
-			from, fromOK, fromTainted = o.value, !o.unset, o.tainted
-		}
-		moves := false
-		if fromOK && toOK {
-			_, moves = t.customMotion(name)(from, to, 0.5, old, next)
-		}
-		if !ok || !moves && !tr.Discrete {
-			if a != nil {
-				delete(a.customs, name)
-			}
-			continue
-		}
-		start := old.Clone()
-		start.Customs = computed.NewCustoms(map[string]any{}, nil)
-		if fromOK {
-			start.Customs = computed.NewCustoms(map[string]any{name: from}, taintedName(name, fromTainted))
-		}
-		end := next.Clone()
-		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: tr.Easing.Func()}
-		if a == nil {
-			a = &nodeAnim{runs: map[int]*run{}}
-			t.nodes[n] = a
-		}
-		if a.customs == nil {
-			a.customs = map[string]*run{}
-		}
-		a.customs[name] = nr
-	}
-	return a
+
+	return names
 }
 
 // sameVar reports whether s's custom property name is v, or unset as v,
@@ -950,14 +1009,18 @@ func sameVar(s *computed.Computed, name string, v any, ok, tainted bool) bool {
 	return has == ok && computed.SameCustom(w.Value, v) && w.Tainted == tainted
 }
 
-// customOverride is what r, a transition of the custom property name,
+// customOverride is what r, a transition of the custom property name on an element that shows
+// colour, nil for that of the two styles,
 // sets on Style now: its start while it waits out its delay.
-func (r *run) customOverride(t *Transitions, name string) override {
+func (r *run) customOverride(t *Transitions, name string, colour func() color.Color) override {
 	e := float32(0)
 	if r.elapsed >= r.delay {
 		e = r.easing(r.progress())
 	}
-	return t.customOverride(name, r.from, r.to, e)
+	from, to := customOf(name, r.from).showing(colour), customOf(name, r.to).showing(colour)
+	given, _ := t.customOverride(name, from, to, e)
+
+	return given
 }
 
 // after is the style n's transitions on Style run to, nil while none
@@ -1000,6 +1063,10 @@ func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to
 	}
 	if *to == nil {
 		*to = next.Clone()
+	}
+	if r == nil {
+		// what is shown now is written anew each frame
+		from = shown.Clone()
 	}
 	nr := &run{from: from, to: *to, reverseStart: from, factor: 1,
 		delay: tr.Delay, length: tr.Duration, easing: tr.Easing.Func()}
@@ -1080,6 +1147,7 @@ func (t *Transitions) refresh() {
 			setShown(n, dom.Data(n).Style)
 		}
 	}
+	t.drawShapes()
 }
 
 // shows reports whether a has something on Shown, which Style does not have.
@@ -1129,8 +1197,13 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 			p.on(a.shown, current)
 		}
 	}
+	for _, p := range paints {
+		if p.index != colorIndex {
+			longhands[p.index].prop.held(a.shown)
+		}
+	}
 	for i, r := range a.runs {
-		if i != colorIndex && longhands[i].prop.anim.kind == painted {
+		if i != colorIndex && longhands[i].prop.anim.kind == painted && !t.animated(n, i) {
 			r.on(a.shown, i)
 		}
 	}
@@ -1178,7 +1251,8 @@ func (t *Transitions) showColor(n *dom.Node, a *nodeAnim, paints []paintValue) b
 				p.on(a.shown, nil)
 			}
 		}
-		if r, ok := a.runs[colorIndex]; ok {
+		longhands[colorIndex].prop.held(a.shown)
+		if r, ok := a.runs[colorIndex]; ok && !t.animated(n, colorIndex) {
 			r.on(a.shown, colorIndex)
 		}
 	case a.tinted:
@@ -1261,6 +1335,7 @@ func (r *run) on(dst *computed.Computed, i int) {
 		return
 	}
 	p.blend(dst, r.from, r.to, r.easing(r.progress()))
+	p.held(dst)
 }
 
 // now is under with the value r gives the longhand i now.

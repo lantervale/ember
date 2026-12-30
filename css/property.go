@@ -708,6 +708,7 @@ func (r reader) registered(registered *registration, v []Component, ok bool) (st
 			return out, true, anyTainted(v)
 		}
 		kw = kwUnset
+		r.refused = computed.WrongType
 	}
 	if kw == kwUnset && registered.inherits || kw == kwInherit {
 		if r.on.IsRoot() {
@@ -811,38 +812,38 @@ func readOne(kind syntaxKind, c Component) (typedValue, bool) {
 	return tv, true
 }
 
-// current is v, a computed value of r, with currentcolor the colour of
-// s, as an interpolation of a <color> reads it.
-func (r *registration) current(v string, s *computed.Computed) string {
-	if r == nil || v != kwCurrentColor {
+// current is v, a computed value of r, with currentcolor the colour e
+// has it be, as an interpolation of a <color> reads it, or of a list of them.
+func (r *registration) current(v string, e computed.CustomEnd) string {
+	if r == nil || !strings.Contains(v, kwCurrentColor) {
 		return v
 	}
-	rgb := s.Color.SRGB()
-	return rgbText(Color{R: float64(rgb[0]), G: float64(rgb[1]), B: float64(rgb[2]), A: float64(s.Color.A)})
-}
+	ofColours := func(p syntaxPart) bool { return p.kind == synColor }
+	if !slices.ContainsFunc(r.syntax.parts, ofColours) {
+		return v
+	}
 
-// lerp is interpolate where a and b move, false where they flip.
-func (r *registration) lerp(a, b string, t float32) (string, bool) {
-	if r == nil {
-		return "", false
+	colour := e.On.Color
+	if e.Colour != nil {
+		colour = e.Colour()
 	}
-	pa, va, okA := readTyped(r.syntax, a)
-	pb, vb, okB := readTyped(r.syntax, b)
-	if !okA || !okB || pa != pb || len(va) != len(vb) {
-		return "", false
-	}
-	out := make([]string, len(va))
-	for i := range va {
-		var ok bool
-		if out[i], ok = lerpTyped(va[i], vb[i], float64(t)); !ok {
-			return "", false
+	rgb := colour.SRGB()
+	shown := componentsOf(rgbText(Color{
+		R: float64(rgb[0]),
+		G: float64(rgb[1]),
+		B: float64(rgb[2]),
+		A: float64(colour.A),
+	}))
+	var items []Component
+	for _, c := range componentsOf(v) {
+		if isWord(c, kwCurrentColor) {
+			items = append(items, shown...)
+			continue
 		}
+		items = append(items, c)
 	}
-	sep := " "
-	if r.syntax.parts[pa].mult == '#' {
-		sep = ", "
-	}
-	return strings.Join(out, sep), true
+
+	return tokensText(items)
 }
 
 func lerpTyped(a, b typedValue, t float64) (string, bool) {
@@ -884,7 +885,8 @@ func lerpTyped(a, b typedValue, t float64) (string, bool) {
 	case synPercentage:
 		return cssNum(f(a.pct, b.pct)) + "%", true
 	case synLengthPercentage:
-		return writeLP(f(a.num, b.num), f(a.pct, b.pct), a.hasPx || b.hasPx, a.hasPct || b.hasPct), true
+		px, hasPct := f(a.num, b.num), a.hasPct || b.hasPct
+		return writeLP(px, f(a.pct, b.pct), px != 0, hasPct), true
 	case synLength, synAngle, synTime, synResolution:
 		return cssNum(f(a.num, b.num)) + a.text, true
 	case synKeyword, synImage, synURL, synCustomIdent, synTransformList, synString:

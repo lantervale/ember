@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"math"
 	"slices"
 	"sync"
 
@@ -760,7 +761,8 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
 		since := move.Add(by).Sub(node.moved)
 		cut := node.short && since != (geom.Vec2{}) || p.pastAhead(since) || by != (geom.Vec2{}) && !p.uncut(node, by)
-		if cut {
+		between := straight(node.part.xf) && !p.onPixels(move.Sub(node.moved))
+		if cut || between {
 			p.rebuilt(set, k)
 			return
 		}
@@ -863,6 +865,27 @@ func (p *painter) insideNow(b *box.Box) geom.Transform2D {
 func (l *LiveSet) Placed() bool { return l.placed }
 
 func wholePixels(by geom.Vec2) bool { return by == geom.V2(float32(int(by.X)), float32(int(by.Y))) }
+
+// pixelNoise is how far from a whole pixel a move by whole ones may come out, computed in floats.
+const pixelNoise = 1.0 / 256
+
+// onPixels reports whether by, how far a box moved with the scroll, is of whole pixels of the
+// screen. A sticky box in a smaller or larger one is held back by parts of them, and its text,
+// which stands on steps of a pixel, is not moved by as much.
+func (p *painter) onPixels(by geom.Vec2) bool {
+	if p.scale <= 0 {
+		return true
+	}
+
+	pixels := p.screenPixels()
+	off := func(v float32) float64 {
+		moved := float64(v * pixels)
+
+		return math.Abs(moved - math.Round(moved))
+	}
+
+	return off(by.X) <= pixelNoise && off(by.Y) <= pixelNoise
+}
 
 // uncut reports whether all that k's box draws lies in the window and in every clip round
 // it, where it was drawn and moved from there by by. The recording holds those clips, which

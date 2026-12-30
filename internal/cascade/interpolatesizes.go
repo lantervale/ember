@@ -38,7 +38,7 @@ func sizeProp(get func(*computed.Computed) *computed.Length) engineProp {
 func lerpSizes(a, b computed.Length, t float32, keywords bool) (computed.Length, bool) {
 	fixed := a.Kind == computed.Fixed && b.Kind == computed.Fixed
 	if fixed || !a.Sized && !b.Sized {
-		if l, ok := lerpLength(a, b, t, true); ok || fixed || !keywords {
+		if l, ok := lerpLength(a, b, t, false); ok || fixed || !keywords {
 			return l, ok
 		}
 	}

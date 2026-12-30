@@ -38,6 +38,10 @@ func Compute(root *dom.Node, look, sheets []*rules.Sheet) []rules.Warning {
 
 type restyler struct {
 	sheets []*rules.Sheet
+	// drawing counts the svgs around the element visited, and shape is what the rules say of that
+	// element that its picture reads (shapes.go).
+	drawing int
+	shape   computed.ShapeSet
 	// hintings are what attributes say by the hints of sheets.
 	hintings []*hinting
 	// env is what lengths are measured against besides font sizes.
@@ -340,15 +344,15 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		return r.visitOther(n, data, parent)
 	}
 	dirty := r.dirtyOf(n, data)
-	hid := hidesBelow(n, data.Style)
+	hid := hidBelow(n, data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
 		force, deep = true, true
 	}
-	inherits := false
-	recontained := false
+	inherits, recontained := false, false
 	var passed *customsChange
-	if own := r.unstyled(n, data, moved); force || deep || own {
+	anew, own := data.Style == nil, r.unstyled(n, data, moved)
+	if force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
@@ -366,7 +370,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
-	if hidesBelow(n, data.Style) {
+	if r.hides(n, data.Style, anew || dirty != 0 || r.mayReach(false, deep)) {
 		r.hide(n, data, hid && dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0)
 
 		return data.Dirty&dom.DirtyLayout != 0
@@ -386,10 +390,12 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if moved&r.treeStates != 0 {
 		r.reaches(n, moved, false)
 	}
-	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
+	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !r.mayReach(force, false) {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
 	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted || turned, func() bool {
+		defer r.entering(n)()
+
 		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
 	})
 	r.reach = r.reach[:reach]
@@ -620,6 +626,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	}
 	s := r.compute(n, parent, rem)
 	*r.computed++
+	if r.drawing > 0 {
+		dom.SetShape(n, r.shape, computed.ShapeText(s, r.shape))
+	}
 	if r.again != nil {
 		r.again(n)
 	}
@@ -779,6 +788,10 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	}
 	casc = r.baseSelect(x, n, casc, inline, parent)
 	r.overKeyframe(&casc)
+	r.shape = 0
+	if r.drawing > 0 {
+		r.shape = shapeSet(casc, r.m.hints)
+	}
 	if r.over != nil {
 		x.over = r.over(n)
 	}
@@ -939,7 +952,7 @@ func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules
 
 // transitOf has x tell r's transit of n's style.
 func (r *restyler) transitOf(x *ctx, n *dom.Node) {
-	if r.transit != nil {
+	if r.transit != nil && r.drawing == 0 {
 		x.transit, x.moving, x.transits = r.transit, n, r.transits(n)
 		if p := dom.ParentOf(n); p != nil && r.afterChange != nil {
 			x.afterParent = r.afterChange(p)

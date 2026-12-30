@@ -59,6 +59,9 @@ func NewElement(tag Tag) *Node {
 // OfHTML reports an element of HTML. An svg is of SVG.
 func OfHTML(n *Node) bool { return IsElement(n) && n.is == inHTML }
 
+// OfSVG reports whether n is an element of SVG: an svg, or a shape in one.
+func OfSVG(n *Node) bool { return n.is == inSVG }
+
 // NewNamedElement is an element of a tag ui has none for, as a page's
 // unknown or custom element: of tag Unknown, carrying name in lower
 // case, matched by a type selector of that name.

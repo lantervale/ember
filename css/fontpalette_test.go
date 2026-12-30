@@ -47,6 +47,6 @@ func TestColourTechsAreReadButSVGs(t *testing.T) {
 	for tech, reads := range map[string]bool{"color-COLRv0": true, "color-colrv1": true, "color-sbix": true,
 		"color-CBDT": true, "color-SVG": false} {
 		assert.Equal(t, reads, fontfaces.Reads(fontfaces.Source{URL: "f.ttf", Tech: []string{tech}}), tech)
-		assert.Equal(t, reads, supported(componentsOf("font-tech("+tech+")")), tech)
+		assert.Equal(t, reads, undeclared().supported(componentsOf("font-tech("+tech+")")), tech)
 	}
 }

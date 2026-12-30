@@ -278,9 +278,7 @@ func (c *List) SameDrawingInside(a, b, end Mark, within float32, inside geom.Rec
 // cutTo keeps the triangles of ts whose bounds come within tol of r, so
 // that one on its edge is kept whichever way it rounds, each clipped to r
 // and its vertices brought into r: a solid drawn past r on one side and
-// further on the other shows the same in r. One that r and its own clip leave
-// nothing of, as a line of text that ends at their edge, is left out: a
-// paint may draw it or not. What a vertex carries besides
+// further on the other shows the same in r. What a vertex carries besides
 // its position stays, so a shade or a picture reaching differently past r
 // still differs.
 func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
@@ -295,7 +293,9 @@ func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
 		} else {
 			t.b.Clip, t.b.Clipped = r, true
 		}
-		if seen := intersect(t.bounds(), t.b.Clip); seen.W <= tol || seen.H <= tol {
+		if t.hidden(tol) {
+			// asked before its corners are brought into r, which leaves one that touches r a
+			// hairline
 			continue
 		}
 		for i := range t.v {
@@ -324,8 +324,28 @@ func (t triangle) bounds() geom.Rect {
 	return geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}
 }
 
-// sameTriangles holds got to want, each within points of the other.
+// showing keeps the triangles of ts that are not hidden.
+func showing(ts []triangle, tol float32) []triangle {
+	return slices.DeleteFunc(ts, func(t triangle) bool { return t.hidden(tol) })
+}
+
+// hidden reports whether t's clip leaves no more than tol of it: it shows nothing, as a line of text
+// that ends at the edge of its clip, and a paint may draw it or not. A hairline that no clip cuts is
+// thin by itself, and shows.
+func (t triangle) hidden(tol float32) bool {
+	if !t.b.Clipped {
+		return false
+	}
+	own := t.bounds()
+	seen := intersect(own, t.b.Clip)
+	lost := func(seen, own float32) bool { return seen <= tol && (seen < own || own == 0) }
+
+	return lost(seen.W, own.W) || lost(seen.H, own.H)
+}
+
+// sameTriangles holds got to want, each within points of the other, as far as they show.
 func sameTriangles(got, want []triangle, within float32) (string, bool) {
+	got, want = showing(got, within), showing(want, within)
 	if len(got) != len(want) {
 		for i := range min(len(got), len(want)) {
 			if !got[i].within(want[i], within) {
@@ -373,7 +393,17 @@ func (t triangle) within(o triangle, tol float32) bool {
 		}
 	}
 
+	if t.uncut() && o.uncut() {
+		t.b.Clip = o.b.Clip
+	}
+
 	return t.b.within(o.b, tol)
+}
+
+// uncut reports whether t's clip takes nothing off it. A box that moves with its clips, as none
+// of them cuts it, shows the same as one drawn again under clips that stay.
+func (t triangle) uncut() bool {
+	return t.b.Clipped && intersect(t.bounds(), t.b.Clip) == t.bounds()
 }
 
 // sameColor reports whether no channel of a and b is apart by more than a hundredth of what a
@@ -402,19 +432,37 @@ func measured(v Vertex) bool {
 func (b Batch) within(o Batch, tol float32) bool {
 	near := closeRect(b.Clip, o.Clip, tol) &&
 		sameRound(b.Round, o.Round, tol) &&
-		closeTo(b.Cut.ToMask.Origin, o.Cut.ToMask.Origin, tol) &&
-		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol) &&
-		sameMask(b.Cut.Mask, o.Cut.Mask)
+		sameCut(b.Cut, o.Cut, tol) &&
+		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol)
 	if !near {
 		return false
 	}
 	b.Clip = o.Clip
 	b.Round = o.Round
-	b.Cut.ToMask.Origin = o.Cut.ToMask.Origin
-	b.Cut.Mask = o.Cut.Mask
+	b.Cut = o.Cut
 	b.ToBackdrop.Origin = o.ToBackdrop.Origin
 
 	return b == o
+}
+
+// sameCut reports whether a and b cut the same, the corners of their masks at most tol apart on
+// the surface.
+func sameCut(a, b Cut, tol float32) bool {
+	if a.Mask == nil || b.Mask == nil {
+		return a == b
+	}
+	if a.Inverted != b.Inverted || !sameMask(a.Mask, b.Mask) {
+		return false
+	}
+
+	fromA, fromB := a.ToMask.Inverse(), b.ToMask.Inverse()
+	for _, corner := range cornersOf(geom.Rect{W: 1, H: 1}) {
+		if !closeTo(fromA.Xform(corner), fromB.Xform(corner), tol) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // sameMask reports whether a and b cut the same: one mask, or two of the same pixels, each a
