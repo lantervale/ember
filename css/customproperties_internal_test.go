@@ -35,7 +35,9 @@ func customsDeclared(t *testing.T, written string, parent map[string]string) (co
 		inherited = inherited.With(name, computed.Custom{Value: text})
 	}
 
-	return declaredCustoms(answered{customs: parent}, customs, font, inherited)
+	own, reads, _ := declaredCustoms(answered{customs: parent}, customs, font, inherited)
+
+	return own, reads
 }
 
 func TestDeclaredCustomsNeedNoContext(t *testing.T) {

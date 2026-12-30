@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestAnUnregisteredCustomPropertyFlipsHalfway(t *testing.T) {
@@ -13,8 +15,8 @@ func TestAnUnregisteredCustomPropertyFlipsHalfway(t *testing.T) {
 	tr := NewTransitions()
 
 	move := tr.customMotion("--free")
-	early, moves := move("a", "b", 0.25, nil, nil)
-	late, _ := move("a", "b", 0.75, nil, nil)
+	early, moves := move(computed.CustomEnd{Value: "a"}, computed.CustomEnd{Value: "b"}, 0.25)
+	late, _ := move(computed.CustomEnd{Value: "a"}, computed.CustomEnd{Value: "b"}, 0.75)
 
 	assert.Equal(t, "a", early)
 	assert.False(t, moves)

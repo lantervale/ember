@@ -208,8 +208,9 @@ func (f FontReads) inCycle(name string) bool {
 func (x *ctx) ownVars(casc cascaded, decls []*rules.Declaration) {
 	perNodeBefore, from := x.perNode, len(x.reads)
 	if left := x.setVariables(casc, decls); len(left) > 0 {
-		customs, font := CustomsWorkerPlug.Declared(x, left, x.fontDeclared(casc), x.c.Customs)
+		customs, font, refused := CustomsWorkerPlug.Declared(x, left, x.fontDeclared(casc), x.c.Customs)
 		x.font = x.font.with(font)
+		x.refused = refused
 		x.c.Customs = customs
 	}
 	x.keepVars(decls, perNodeBefore, x.c.Customs, slices.Clone(x.reads[from:]))

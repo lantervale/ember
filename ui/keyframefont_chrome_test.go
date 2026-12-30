@@ -108,10 +108,6 @@ func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 	const near = 0.1
 	for i, n := range d.Body().Children() {
 		for _, p := range props {
-			adds := !strings.HasSuffix(names[i], "replace")
-			if adds && p == "--length" {
-				continue // a registered custom property does not add yet (#2108)
-			}
 			want := points(t, styles[i+2][p])
 			got, _ := css.ComputedValue(d, n, p)
 			assert.InDelta(t, want, points(t, got), near, "%s: %s", names[i], p)
