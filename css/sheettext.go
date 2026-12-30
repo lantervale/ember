@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // sheetText is what a sheet keeps of the text it was read from, for the
@@ -22,6 +23,8 @@ type sheetText struct {
 	// whole: a style rule whose selector is none, or a malformed @function or
 	// @import.
 	refused bool
+	// declares are the namespaces its @namespace rules declare, in their order.
+	declares []selectors.Space
 	// written is the rule as CSSOM writes it, for an @import whose url() has
 	// modifiers; "" for one written as it was.
 	written string
@@ -51,8 +54,7 @@ func sourceText(s *Sheet) *sheetText {
 }
 
 // Refused reports whether the one rule of a sheet ParseRules read is one a browser
-// refuses whole, a malformed @function or @import or a style rule whose selector is none: a
-// selector naming an element ui has none of is no reason.
+// refuses whole, a malformed @function, @import or @namespace, or a style rule whose selector is none.
 func Refused(s *Sheet) bool { return sourceText(s).refused }
 
 // RuleSource is the text of a sheet ParseRules read: its one rule, as it was
@@ -120,6 +122,7 @@ func SheetText(s *Sheet) string {
 		return kept.src
 	}
 	var b strings.Builder
+	b.WriteString(namespaceRules(kept.declares))
 	b.WriteString(paletteRules(s.Palettes))
 	nested := make([]bool, len(kept.nests))
 	for _, r := range s.Rules {

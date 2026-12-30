@@ -28,7 +28,7 @@ func (p *parser) scope(t Token, in scope) {
 		cs = cs[1:]
 	}
 	if ok && len(cs) == 2 && isWord(cs[0], "to") && cs[1].Kind == LParen {
-		parts.End, ok = p.scopeSelectors(cs[1], inScope())
+		parts.End, ok = p.scopeSelectors(cs[1], inScope(p.names))
 		cs = cs[2:]
 	}
 	switch {
@@ -41,7 +41,7 @@ func (p *parser) scope(t Token, in scope) {
 		return
 	}
 	outer := in
-	in.scoped, in.nest = rules.NewScope(parts), inScope()
+	in.scoped, in.nest = rules.NewScope(parts), inScope(p.names)
 	if p.holding > 0 {
 		p.block(in)
 		return
@@ -54,16 +54,10 @@ func (p *parser) scope(t Token, in scope) {
 }
 
 // scopeSelectors reads the selector list of an @scope's start or end,
-// relative to n; a browser's sheet drops a list naming only namespaces
-// ui reads no @namespace for without a word.
+// relative to n.
 func (p *parser) scopeSelectors(c Component, n *nesting) ([]Selector, bool) {
 	list := n.resolve(trim(c.Args))
-	if p.browser {
-		if list = matched(list); list == nil {
-			return nil, false
-		}
-	}
-	sels, err := parseSelectors(list)
+	sels, err := p.names.parseSelectors(list)
 	if err == nil {
 		for _, s := range sels {
 			if s.PseudoElement() != "" {

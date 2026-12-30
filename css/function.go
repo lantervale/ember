@@ -173,7 +173,7 @@ func (p *parser) functionBody(f *customFunction, body []Component, media []*cond
 					q := mediaParser{warn: p.warnf}
 					p.functionBody(f, body[end].Args, append(media[:len(media):len(media)], q.list(prelude)))
 				case atSupports:
-					if supported(prelude) {
+					if p.names.supported(prelude) {
 						p.functionBody(f, body[end].Args, media)
 					}
 				default:

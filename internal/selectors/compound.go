@@ -20,6 +20,8 @@ type Compound struct {
 	// everywhere is set for a type selector that asks for its name in every namespace, as
 	// a sheet's does.
 	everywhere bool
+	// space is the namespace c asks for, nil for any.
+	space *Space
 	// nesting is set when & stands in the compound: the nesting selector,
 	// read to write a nested rule's selectors as CSSOM does; the rule
 	// matches by its resolved selectors, this compound nothing.
@@ -27,11 +29,13 @@ type Compound struct {
 }
 
 // Parts are what a compound selector is made of. Type is the element's name,
-// empty for any, of HTML alone unless Everywhere is set. Written is the compound as CSSOM writes it, which the parts
-// can't give back: their order, a vendor's name.
+// empty for any, of HTML alone unless Everywhere is set. Space is the
+// namespace asked for, nil for any. Written is the compound as CSSOM writes
+// it, which the parts can't give back: their order, a vendor's name.
 type Parts struct {
 	Type          string
 	Everywhere    bool
+	Space         *Space
 	IDs, Classes  []string
 	Attributes    []Attribute
 	PseudoClasses []PseudoClass
@@ -48,6 +52,7 @@ func NewCompound(p Parts) Compound {
 		pseudos:    p.PseudoClasses,
 		written:    p.Written,
 		nesting:    p.Nesting,
+		space:      p.Space,
 	}
 	if p.Type != "" {
 		c.setType(p.Type)
@@ -134,7 +139,7 @@ func (c *Compound) namesUnknown(e *dom.Node) bool {
 // Names reports whether e has c's type, ids, classes and attributes: all
 // of c but its pseudo-classes, so what no state of e changes.
 func Names(c *Compound, e *dom.Node) bool {
-	if c.nesting {
+	if c.nesting || !c.space.holds(e) {
 		return false
 	}
 	if c.tag != dom.TextTag {
