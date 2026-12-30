@@ -52,6 +52,8 @@ func TestWhatNoFontOfATextHasIsInTheFontsOfChromeOnWindows(t *testing.T) {
 			asked, alike := 0, 0
 			for _, family := range []string{"sans-serif", "serif", "monospace", "Georgia", "Verdana, serif"} {
 				chromes := fontsInChrome(t, lang, family, names, texts)
+				set.Advance(fontIn(lang, family), "a")
+				set.Await() // the family itself is read off the frame
 				for _, name := range names {
 					for _, r := range texts[name] {
 						want := chromes[r]
@@ -146,10 +148,14 @@ func fontsInChrome(t *testing.T, lang, family string, names []string, texts map[
 	return drawn
 }
 
+func fontIn(lang, family string) computed.Font {
+	return computed.Font{Family: strings.Split(family, ", "), Size: 16, Weight: 400, Lang: lang}
+}
+
 // fontOf is the family of the machine that set draws r with in family and lang, "" where a font of family
 // has it, or none has.
 func fontOf(set *fonts.Set, lang, family string, r rune) string {
-	f := computed.Font{Family: strings.Split(family, ", "), Size: 16, Weight: 400, Lang: lang}
+	f := fontIn(lang, family)
 	set.Advance(f, string(r))
 	for _, fallback := range set.SystemFaces(f) {
 		for _, drawn := range fallback.Ranges {

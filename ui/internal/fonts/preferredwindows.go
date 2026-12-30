@@ -111,7 +111,8 @@ var (
 	// windowsLast are those that draw what no other table has: Chrome's own last one, and then what
 	// Windows is seen to choose.
 	windowsLast = []string{
-		"Lucida Sans Unicode", msPGothic, tahoma, segoe, segoeHistoric, "Sans Serif Collection",
+		"Lucida Sans Unicode", msPGothic, "SimSun", tahoma, "Microsoft Sans Serif", segoe, segoeHistoric,
+		"Sans Serif Collection",
 	}
 
 	// kanaMarks are the marks of no script that go with the kana.
@@ -133,7 +134,7 @@ var (
 	// signs are the symbols, and the emoji that are text where nothing asks for more.
 	signs = ranges(
 		0x203C, 0x203C, 0x2049, 0x2049, 0x2122, 0x2122, 0x2139, 0x2139, 0x2194, 0x2199, 0x21A9, 0x21AA,
-		0x25AA, 0x25AB, 0x25B6, 0x25B6, 0x25C0, 0x25C0, 0x25FB, 0x25FE, 0x2600, 0x27BF, 0x2B00, 0x2BFF, 0x3297, 0x3297, 0x3299, 0x3299,
+		0x25AA, 0x25AB, 0x25B6, 0x25B6, 0x25C0, 0x25C0, 0x25FB, 0x25FE, 0x2600, 0x27BF, 0x2934, 0x2935, 0x2B00, 0x2BFF, 0x3297, 0x3297, 0x3299, 0x3299,
 		0x1F0A0, 0x1F0FF, 0x1F100, 0x1F1FF, 0x1F300, 0x1F5FF, 0x1F600, 0x1F64F, 0x1F680, 0x1F77F,
 	)
 
@@ -170,7 +171,7 @@ func preferredWindows(r rune, loc locale, class fallbackClass) []preferredFamily
 
 	names = append(names, windowsByLocale[loc].of(class)...)
 	names = append(names, windowsSign(r)...)
-	names = append(names, windowsScript(r, loc)...)
+	names = append(names, windowsScript(r, loc, class)...)
 	names = append(names, windowsLast...)
 
 	return families(w400700, names...)
@@ -204,13 +205,15 @@ func windowsSign(r rune) []string {
 }
 
 // windowsScript are the families for the script of r.
-func windowsScript(r rune, loc locale) []string {
+func windowsScript(r rune, loc locale, class fallbackClass) []string {
 	const (
 		beyondFirstPlane = 0x10000
 		secondPlane      = 0x20000
 		extensionI       = 0x2EBF0
 	)
 	switch {
+	case class == classMono && unicode.In(r, unicode.Arabic, unicode.Hebrew):
+		return []string{"Courier New"}
 	case r >= extensionI:
 		return []string{"SimSun-ExtG", "SimSun-ExtB"}
 	case r >= secondPlane:
@@ -221,13 +224,13 @@ func windowsScript(r rune, loc locale) []string {
 			return known.families
 		}
 	}
-	if r < beyondFirstPlane && (unicode.Is(unicode.Han, r) || cjkCommon(r) && !halfWidth(r)) {
+	if r < beyondFirstPlane && (unicode.Is(unicode.Han, r) || cjkCommon(r) && !namedByNoTable(r)) {
 		return windowsHan[loc]
 	}
 
 	return nil
 }
 
-// halfWidth reports whether r is one of the narrow marks beside the narrow kana, or a sign as wide as Han
-// that is not punctuation: no table of Chrome has them.
-func halfWidth(r rune) bool { return r >= 0xFF5F && r <= 0xFFEF }
+// namedByNoTable reports whether r, which Chinese, Japanese and Korean share, is in no table of Chrome's: the
+// enclosed letters and squared words, and the narrow marks beside the narrow kana.
+func namedByNoTable(r rune) bool { return r >= 0x3200 && r <= 0x33FF || r >= 0xFF5F && r <= 0xFFEF }

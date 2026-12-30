@@ -39,7 +39,7 @@ func TestWindowsAsksTheFontsOfTheLanguageThenThoseOfTheScript(t *testing.T) {
 	}{
 		{'ب', localeNone, classSans, []string{"Arial", "Times New Roman", "Tahoma"}},
 		{'ب', localeNone, classSerif, []string{"Times New Roman", "Times New Roman", "Tahoma"}},
-		{'ب', localeNone, classMono, []string{"Consolas", "Times New Roman", "Tahoma"}},
+		{'ب', localeNone, classMono, []string{"Consolas", "Times New Roman", "Courier New"}},
 		{'ب', localeNone, classNamedAlone, []string{"Times New Roman", "Tahoma"}},
 		{'ก', localeJa, classSans, []string{"Yu Gothic", "Yu Gothic", "Tahoma"}},
 		{'漢', localeZhHans, classSerif, []string{"SimSun", "Microsoft YaHei"}},
@@ -48,6 +48,8 @@ func TestWindowsAsksTheFontsOfTheLanguageThenThoseOfTheScript(t *testing.T) {
 		{'क', localeNone, classNamedAlone, []string{"Times New Roman", "Nirmala UI"}},
 		{'ᚠ', localeNone, classNamedAlone, []string{"Times New Roman", "Segoe UI Historic"}},
 		{'∀', localeNone, classNamedAlone, []string{"Times New Roman", "Cambria Math", "Segoe UI Symbol"}},
+		{'⤴', localeNone, classNamedAlone, []string{"Times New Roman", "Segoe UI Symbol"}},
+		{'㈱', localeNone, classNamedAlone, []string{"Times New Roman", "Lucida Sans Unicode", "MS PGothic"}},
 		{'✓', localeNone, classNamedAlone, []string{"Times New Roman", "Segoe UI Symbol"}},
 		{'▶', localeNone, classNamedAlone, []string{"Times New Roman", "Segoe UI Symbol"}},
 		{'😀', localeJa, classSans, []string{"Segoe UI Emoji"}},
