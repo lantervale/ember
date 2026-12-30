@@ -22,6 +22,18 @@ func (p *painter) large(at geom.Rect) bool {
 	return p.hosted && (at.W > p.window.W || at.H > p.window.H) && p.slant() == 0
 }
 
+// backgroundInTiles draws v, a background's one picture over at, in tiles cut to view. It reports false for
+// one that is drawn whole, having drawn nothing.
+func (p *painter) backgroundInTiles(v Vector, at, view geom.Rect, radius radii, tint color.Color) bool {
+	if !p.large(at) {
+		return false
+	}
+	p.clipTo(view, radius, insideAll(corners(at), view, radius))
+	defer p.s.PopClip()
+
+	return p.shapesInTiles(v, at, view, tint)
+}
+
 // shapesInTiles draws v over at, of which within alone may show, in tiles: each in its own clip, so that
 // the pixels of one outside the window are never drawn. It reports false for a picture that has no tiles,
 // having drawn nothing.

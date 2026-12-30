@@ -3205,6 +3205,7 @@ svg: func (*FormatError) Error() string
 svg: func (*FormatError) Unwrap() error
 svg: func (*Picture) CurrentColor() color.NRGBA
 svg: func (*Picture) Draw(dst *image.RGBA, r image.Rectangle)
+svg: func (*Picture) DrawScaled(dst *image.RGBA, r image.Rectangle, scale float64)
 svg: func (*Picture) ElementAt(at Point, w, h float64) (int, bool)
 svg: func (*Picture) Filter(id string, bbox Box) (*Filter, bool)
 svg: func (*Picture) Height() (float64, bool)
@@ -4949,6 +4950,8 @@ ui/paint: type Surface method TrianglesColored(points []geom.Vec2, colors []colo
 ui/paint: type Vector interface
 ui/paint: type Vector method Intrinsic() box.Intrinsic
 ui/paint: type Vector method Texture(w, h int, scale float32) *twod.Texture
+ui/paint: type Vector method Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture
+ui/paint: type Vector method TileSize(w, h int, scale float32) (tw, th int, ts float32, ok bool)
 ui/selector: const AtEnd
 ui/selector: const AtStart
 ui/selector: const CaseByName

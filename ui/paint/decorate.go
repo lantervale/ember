@@ -806,10 +806,10 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 	}
 	first = p.snapped(first, area, rep)
 	alone := rep == computed.NoRepeat
-	inTiles := false
+	if vec != nil && alone && !shape && p.backgroundInTiles(vec, first, view, radius, tint) {
+		return
+	}
 	switch {
-	case vec != nil && alone && !shape && p.large(first):
-		inTiles = true
 	case vec != nil:
 		if tex = p.drawn(vec, geom.V2(first.W, first.H)); tex == nil {
 			return
@@ -817,20 +817,8 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 	case g == nil:
 		p.drew(l.Image.Source, tex, st, geom.V2(first.W, first.H))
 	}
-	if radius.zero() || alone && insideAll(corners(first), view, radius) {
-		p.s.PushClip(view)
-	} else {
-		p.s.PushClipRounded(view, radius)
-	}
+	p.clipTo(view, radius, alone && insideAll(corners(first), view, radius))
 	defer p.s.PopClip()
-	if inTiles && p.shapesInTiles(vec, first, view, tint) {
-		return
-	}
-	if inTiles {
-		if tex = p.drawn(vec, geom.V2(first.W, first.H)); tex == nil {
-			return
-		}
-	}
 	if shape {
 		tex = silhouette(tex)
 	}
@@ -851,6 +839,16 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 			p.s.Image(tile, tex, texels(tex), tint)
 		}
 	})
+}
+
+// clipTo cuts to view, its corners rounded unless inside says that what is drawn stays clear of them.
+func (p *painter) clipTo(view geom.Rect, radius radii, inside bool) {
+	if radius.zero() || inside {
+		p.s.PushClip(view)
+		return
+	}
+
+	p.s.PushClipRounded(view, radius)
 }
 
 // tilePlace is where a background's picture goes in its area: its first

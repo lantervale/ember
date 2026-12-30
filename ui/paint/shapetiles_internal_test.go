@@ -25,7 +25,7 @@ func TestTilesAreThoseWithSomethingShown(t *testing.T) {
 
 func TestATileIsAsWideAsTheWindowAndAQuarterAsHighInSteps(t *testing.T) {
 	assert.Equal(t, image.Pt(2304, 384), tileFor(geom.Rect{W: 1024, H: 595}, 2))
-	assert.Equal(t, tileFor(geom.Rect{W: 1024, H: 595}, 2), tileFor(geom.Rect{W: 1060, H: 610}, 2), "a window resized a little")
+	assert.Equal(t, image.Pt(2304, 384), tileFor(geom.Rect{W: 1060, H: 610}, 2), "a window resized a little")
 }
 
 func TestABackgroundOfShapesLargerThanTheWindowIsPaintedInTilesInView(t *testing.T) {
