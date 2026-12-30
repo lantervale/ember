@@ -37,18 +37,18 @@ func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 		"stroke":         {"none", "blue", "currentcolor", "url(#a) blue", "inherit", "initial", "bogus"},
 		"fill-opacity":   {"0", "0.5", "50%", "2", "-1", "calc(0.25 * 2)", "bogus"},
 		"stroke-opacity": {"0.25", "inherit"},
-		"stroke-width":   {"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin"},
+		"stroke-width":   {"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin", "calc(-1px)", "calc(1px - 50%)"},
 		"text-anchor":    {"start", "middle", "end", "inherit", "bogus"},
 		fontSize:         {"10", "10px", "2em", "large", "50%"},
 
 		"stroke-linecap":    {"butt", "round", "SQUARE", "flat", "inherit"},
 		"stroke-linejoin":   {"miter", "round", "bevel", "arcs", "miter-clip"},
-		"stroke-miterlimit": {"4", "1", "0.5", "0", "-1", "4px", "calc(1 + 1)", "50%"},
+		"stroke-miterlimit": {"4", "1", "0.5", "0", "-1", "4px", "calc(1 + 1)", "50%", "calc(-2)"},
 		"stroke-dasharray": {
 			"none", "5", "5px 2px", "5, 2", "5 , 2 3", "5,,2", "5 2,", ", 5", "50%", "1em 2vw", "-1", "3 -1", "0",
-			"calc(1px + 2px) 3", "none 2", "5px 10% 2", "calc(1px + 50%) 2", "inherit", "5 / 2", "5 red", "",
+			"calc(1px + 2px) 3", "none 2", "5px 10% 2", "calc(1px + 50%) 2", "inherit", "5 / 2", "5 red", "", "calc(-1px) 40px", "calc(1px - 1em) 3",
 		},
-		"stroke-dashoffset": {"3", "3px", "-2", "10%", "1em", "calc(1px + 50%)", "auto", "1 2"},
+		"stroke-dashoffset": {"3", "3px", "-2", "10%", "1em", "calc(1px + 50%)", "auto", "1 2", "calc(-3px)"},
 		"fill-rule":         {"nonzero", "evenodd", "EvenOdd", "winding", "inherit"},
 		"clip-rule":         {"nonzero", "evenodd", "none"},
 		"paint-order": {

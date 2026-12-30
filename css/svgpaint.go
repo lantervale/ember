@@ -113,6 +113,25 @@ func checkPaintOrder(v []Component) error {
 	return nil
 }
 
+var _ = specifiedForm(computed.PropPaintOrder, func(v []Component) string {
+	order, read := readPaintOrder(items(v))
+	if !read {
+		return specifiedText(computed.PropPaintOrder, v)
+	}
+
+	return order.String()
+})
+
+var _ = specifiedForm(computed.PropStrokeDasharray, func(v []Component) string {
+	dashes, _ := dashesOf(items(v))
+	var parts []string
+	for _, dash := range dashes {
+		parts = append(parts, specifiedText(computed.PropStrokeDasharray, []Component{dash}))
+	}
+
+	return strings.Join(parts, ", ")
+})
+
 // readPaintOrder reads which of fill, stroke and markers comes first, and next: those not named come
 // after, in that order.
 func readPaintOrder(v []Component) (computed.PaintOrder, bool) {

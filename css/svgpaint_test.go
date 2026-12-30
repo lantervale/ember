@@ -42,3 +42,24 @@ func TestAnAttributeOfAnSvgSaysItsOwnPropertyAlone(t *testing.T) {
 		}
 	}
 }
+
+// TestTheWrittenDashesAndOrderAreAsShortAsChromes reads back what a style says of the two properties that
+// are written in more than one way.
+func TestTheWrittenDashesAndOrderAreAsShortAsChromes(t *testing.T) {
+	for _, c := range [][3]string{
+		{"stroke-dasharray", "5 2px", "5, 2px"},
+		{"stroke-dasharray", "5 , 2 3%", "5, 2, 3%"},
+		{"stroke-dasharray", "none", "none"},
+		{"stroke-dasharray", "inherit", "inherit"},
+		{"paint-order", "markers stroke fill", "markers stroke"},
+		{"paint-order", "Stroke  fill", "stroke"},
+		{"paint-order", "fill markers", "fill markers"},
+		{"paint-order", "normal", "normal"},
+		{"paint-order", "inherit", "inherit"},
+	} {
+		name, written, want := c[0], c[1], c[2]
+		declarations, _ := css.ParseInline(name + ": " + written)
+
+		assert.Equal(t, want, css.SpecifiedOf(declarations[0]), "%s: %s", name, written)
+	}
+}

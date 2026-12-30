@@ -599,7 +599,7 @@ var engineProps = func() map[string]engineProp {
 		).engine(),
 		computed.PropStrokeWidth: describedInk(
 			func(ink *computed.SvgInk) *computed.Length { return &ink.StrokeWidth },
-			(*ctx).resolveLength,
+			(*ctx).resolvePositive,
 		).engine(),
 		computed.PropTextAnchor: describedInk(
 			func(ink *computed.SvgInk) *computed.TextAnchor { return &ink.Anchor },
@@ -627,7 +627,7 @@ var engineProps = func() map[string]engineProp {
 		).engine(),
 		computed.PropStrokeMiterlimit: describedInk(
 			func(ink *computed.SvgInk) *float32 { return &ink.MiterLimit },
-			(*ctx).resolveNumber,
+			(*ctx).resolvePositiveNumber,
 		).engine(),
 		computed.PropStrokeDasharray: describedInk(
 			func(ink *computed.SvgInk) *[]computed.Length { return &ink.Dashes },
