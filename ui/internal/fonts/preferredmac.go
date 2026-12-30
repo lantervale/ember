@@ -2,6 +2,9 @@ package fonts
 
 import "github.com/lantervale/ember/internal/shape"
 
+// helvetica is the Mac's sans-serif.
+const helvetica = "Helvetica"
+
 // macFamilies are the families macOS falls back to for a script, in order: beside a sans-serif font,
 // a serif one and a monospaced one. One left out is the sans-serif's.
 type macFamilies struct {
@@ -13,20 +16,20 @@ type macFamilies struct {
 // Tamil: the sans-serif ones stand for them. Where a Mac lacks the first of a list, the next is another
 // of its own for the script, then one that bears its name, then the first installed that has the letter.
 //
-//nolint:gochecknoglobals // a table, never written
+//nolint:gochecknoglobals,goconst // a table, never written
 var macByScript = map[shape.Tag]macFamilies{
 	shape.MakeTag("latn"): {
-		sans:  []string{"Helvetica", "Lucida Grande"},
+		sans:  []string{helvetica, "Lucida Grande"},
 		serif: []string{"Times", "Times New Roman"},
 		mono:  []string{"Menlo", "Courier New"},
 	},
 	shape.MakeTag("grek"): {
-		sans:  []string{"Helvetica", "Lucida Grande"},
+		sans:  []string{helvetica, "Lucida Grande"},
 		serif: []string{"Times", "Times New Roman"},
 		mono:  []string{"Menlo", "Monaco"},
 	},
 	shape.MakeTag("cyrl"): {
-		sans:  []string{"Helvetica", "Lucida Grande"},
+		sans:  []string{helvetica, "Lucida Grande"},
 		serif: []string{"Times", "Times New Roman"},
 		mono:  []string{"Menlo", "Courier New"},
 	},
@@ -110,7 +113,7 @@ var macByScript = map[shape.Tag]macFamilies{
 		serif: []string{"Songti SC", "Noto Sans Yi"},
 	},
 	shape.MakeTag("geor"): {
-		sans: []string{"Helvetica", "Arial Unicode MS"},
+		sans: []string{helvetica, "Arial Unicode MS"},
 		mono: []string{"Menlo", "Arial Unicode MS"},
 	},
 	shape.MakeTag("ethi"): {

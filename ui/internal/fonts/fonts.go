@@ -411,7 +411,7 @@ var appleAscent = runtime.GOOS == goosDarwin
 const goosDarwin = "darwin"
 
 //nolint:gochecknoglobals // a lookup table
-var widenedAscent = [...]string{"Times", "Helvetica", "Courier"}
+var widenedAscent = [...]string{"Times", helvetica, "Courier"}
 
 // Advance is the width of text in f, kerning included; a character f's
 // face lacks takes the Fallback face's advance.
