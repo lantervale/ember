@@ -65,8 +65,9 @@ type replay struct {
 	// frame (movesUnder).
 	movedUnder bool
 	// hit and pick are the last hit tests' answers.
-	hit  *box.Box
-	pick paint.Pick
+	hit   *box.Box
+	hitOn *Node
+	pick  paint.Pick
 	// restyled is how many elements css had styled when the tree's ink
 	// was last known to stand (inked).
 	restyled int

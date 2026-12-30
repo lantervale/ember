@@ -1161,16 +1161,15 @@ func (d *Document) leftHeld(at geom.Vec2) {
 }
 
 // hitAt is the box under at and the innermost element holding it, the
-// element of a generated box under it, the replay's own while the frame
-// replays quietly.
+// element of a generated box under it or the shape an svg shows there, the
+// replay's own while the frame replays quietly.
 func (d *Document) hitAt(at geom.Vec2) (*box.Box, *Node) {
-	hit := d.replay.hit
 	if !d.replay.quiet {
-		hit = d.boxAt(at)
-		d.replay.hit = hit
+		hit := d.boxAt(at)
+		d.replay.hit, d.replay.hitOn = hit, d.shapeAt(hit, hitNode(hit))
 	}
 
-	return hit, hitNode(hit)
+	return d.replay.hit, d.replay.hitOn
 }
 
 // boxAt is the innermost box at at, in the Document's points, nil for none.
@@ -1179,13 +1178,15 @@ func (d *Document) boxAt(at geom.Vec2) *box.Box {
 		return nil
 	}
 
-	return paint.HitTest(
-		d.inked(),
-		at,
+	return paint.HitTest(d.inked(), at, d.pointerOptions()...)
+}
+
+func (d *Document) pointerOptions() []paint.Option {
+	return []paint.Option{
 		paint.Controls(d.machine),
 		paint.Viewport(d.viewport),
 		paint.Scale(d.fonts.Scale()),
-	)
+	}
 }
 
 // hitNode is the element hit is of, a ::before or ::after box its element's to the pointer.

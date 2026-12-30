@@ -28,6 +28,8 @@ type node struct {
 	text string
 	// chars marks a run of characters, which has no name.
 	chars bool
+	// place is its place among the elements of the file, in the order they start.
+	place int
 }
 
 // entities are the <!ENTITY name "value"> declarations of a DOCTYPE,
@@ -134,13 +136,16 @@ type reader struct {
 	ent      entities
 	stack    []*node
 	elements int
+	// started counts the elements alone, without the runs of characters.
+	started int
 }
 
 func (r *reader) start(t xml.StartElement) error {
 	if r.elements++; r.elements > MaxElements || len(r.stack) >= MaxDepth {
 		return ErrTooComplex
 	}
-	n := &node{attr: make(map[string]string, len(t.Attr))}
+	n := &node{attr: make(map[string]string, len(t.Attr)), place: r.started}
+	r.started++
 	space, err := r.ent.expand(t.Name.Space)
 	if err != nil {
 		return err
@@ -262,7 +267,9 @@ func readDocument(data []byte) (*document, error) {
 	data, wide := utf16(data)
 	// The decoder is given no entity and follows no reference: it reads
 	// these bytes and nothing else.
-	d := xml.NewDecoder(bytes.NewReader(data)) //nolint:gosec // untrusted on purpose: bounded by the limits of svg.go
+	//
+	//nolint:gosec,nolintlint // untrusted on purpose, bounded by the limits of svg.go; gosec sees it or not by chance
+	d := xml.NewDecoder(bytes.NewReader(data))
 	d.Strict = false
 	d.CharsetReader = func(charset string, in io.Reader) (io.Reader, error) {
 		switch strings.ToLower(charset) {

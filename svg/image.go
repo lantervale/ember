@@ -172,6 +172,10 @@ func (b *builder) image(props map[string]string, st *style, m Matrix, out *[]Ite
 	if !(w > 0) || !(h > 0) || natural.Empty() {
 		return nil
 	}
+	if b.pointed != nil {
+		b.pointed.room(rectPath(x, y, w, h, 0, 0), m)
+		return nil
+	}
 	aspect := parseAspect(props["preserveAspectRatio"])
 	place := m.Mul(translate(x, y)).Mul(fit(natural, aspect, w, h))
 	if pic != nil {

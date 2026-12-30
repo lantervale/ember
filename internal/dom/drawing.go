@@ -17,6 +17,8 @@ type drawing struct {
 	text string
 	// refs are the ids it refers to.
 	refs []string
+	// lentElements is how many elements stood ahead of it when it was last drawn.
+	lentElements int
 	// had has each of refs, true for what a use shows as it stands, without a copy.
 	had map[string]bool
 	// borrowed is what it was last drawn with of the rest of the page.
