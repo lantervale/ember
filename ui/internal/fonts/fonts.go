@@ -90,8 +90,11 @@ type Set struct {
 	// change (forget).
 	picked map[chainKey]*Face
 	// behind are the families namedBehind found for each list, until the same.
-	behind map[chainKey]string
-	buf    sfnt.Buffer
+	behind     map[chainKey]*familyList
+	lastBehind lastBehind
+	// lists are the familyLists in use, by their names, kept as long as the set.
+	lists map[string]*familyList
+	buf   sfnt.Buffer
 	// shapedRuns are the widths of runs shaped so far; run and key are
 	// the glyphs of the run being measured.
 	shapedRuns shapedRuns
@@ -313,6 +316,7 @@ func (s *Set) forget() {
 	s.advances.forget()
 	clear(s.picked)
 	clear(s.behind)
+	s.lastBehind = lastBehind{}
 }
 
 func (s *Set) pick(f computed.Font) *Face {
