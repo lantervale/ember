@@ -296,7 +296,8 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 
 // choose is the face drawing r in cx, settled false while the coverage
 // of the machine's fonts it needs is read: the first face of the
-// platform's families for r's script and cx that has r; for a character
+// platform's families for r's script and cx that has r, or of those named
+// after the script; for a character
 // of no script, one already chosen in cx; then the first installed
 // family, by name, that has it.
 func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
@@ -305,7 +306,8 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	if !ok {
 		script = 0
 	}
-	for _, p := range preferred(script, cjk, cx.locale, cx.class) {
+	named := slices.Concat(preferred(script, cjk, cx.locale, cx.class), familiesNamedAfter(r))
+	for _, p := range named {
 		fam := s.installed.family(p.name)
 		if fam == nil {
 			continue
@@ -341,6 +343,19 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 		}
 	}
 	return nil, true
+}
+
+// familiesNamedAfter are the families that bear the name of r's script, as Noto Sans Tifinagh: the one
+// made for it, where the platform names none.
+func familiesNamedAfter(r rune) []preferredFamily {
+	for name, table := range unicode.Scripts {
+		if unicode.Is(table, r) && table != unicode.Common && table != unicode.Inherited {
+			script := strings.ReplaceAll(name, "_", " ")
+			return families(w400700, "Noto Sans "+script, "Noto Serif "+script)
+		}
+	}
+
+	return nil
 }
 
 // fallbackFace is f, of fam, parsed once, when its cmap has r and ember

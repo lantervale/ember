@@ -77,6 +77,13 @@ var scripts = func() []script {
 	}
 	out = append(out, script{table: unicode.Khmer, tag: MakeTag("khmr"), shaper: khmerShaper},
 		script{table: unicode.Myanmar, tag: mymr, newer: MakeTag("mym2"), shaper: myanmarShaper})
+	for name, tag := range map[string]string{
+		"Armenian": "armn", "Bopomofo": "bopo", "Canadian_Aboriginal": "cans", "Cherokee": "cher", "Coptic": "copt",
+		"Deseret": "dsrt", "Ethiopic": "ethi", "Georgian": "geor", "Lisu": "lisu", "Ogham": "ogam", "Runic": "runr",
+		"Shavian": "shaw", "Vai": "vai", "Yi": "yi",
+	} {
+		out = append(out, script{table: unicode.Scripts[name], tag: MakeTag(tag)})
+	}
 	for _, s := range [...]struct{ name, tag string }{
 		{"Tibetan", "tibt"}, {"Mongolian", "mong"}, {"Sinhala", "sinh"}, {"Buhid", "buhd"}, {"Hanunoo", "hano"},
 		{"Tagalog", "tglg"}, {"Tagbanwa", "tagb"}, {"Limbu", "limb"}, {"Tai_Le", "tale"}, {"Buginese", "bugi"},
