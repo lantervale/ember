@@ -4,6 +4,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/color"
 )
 
 // TestAnAnimationTakesTheSumUnderItWhole has a second animation take its share of what
@@ -36,4 +39,39 @@ func TestAnAnimationTakesTheSumUnderItWhole(t *testing.T) {
 
 	assert.InDelta(t, 0.66, shown(d).Opacity, 1e-4)
 	assert.InDelta(t, 0.45, shown(d).Color.A, 1e-4)
+}
+
+// TestAListOfColoursAddedThenFlippedIsHeld has two lists that add up and do not
+// interpolate: the sum is shown as it is.
+func TestAListOfColoursAddedThenFlippedIsHeld(t *testing.T) {
+	tr, _, d, _ := animationPage(t, `
+		@keyframes flip {
+			from {
+				column-rule-color: red, blue;
+			}
+
+			to {
+				column-rule-color: red, repeat(auto, blue);
+			}
+		}
+
+		div {
+			column-rule-color: black, black;
+			animation: flip 10s linear -2s paused;
+			animation-composition: add;
+		}
+	`)
+	tr.Step(0)
+
+	want := []color.Color{color.RGB(1, 0, 0), color.RGB(0, 0, 1)}
+	got := shown(d).ColumnRuleColors.Leading
+	require.Len(t, got, len(want))
+
+	for i, c := range got {
+		assert.InDeltaSlice(t, channels(want[i]), channels(c), 1e-5)
+	}
+}
+
+func channels(c color.Color) []float32 {
+	return []float32{c.R, c.G, c.B, c.A}
 }
