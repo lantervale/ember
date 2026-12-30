@@ -471,6 +471,7 @@ func (r *webgpu2D) mask(t *render.Texture) *wgpu.Texture {
 	usage := wgpu.UsageTextureBinding | wgpu.UsageCopyDst
 	g := r.dev.CreateTexture(alpha.Rect.Dx(), alpha.Rect.Dy(), wgpu.R8Unorm, usage)
 	r.dev.WriteTexture(g, alpha.Pix, alpha.Stride)
+	t.Uploaded()
 	r.masks.set(t, gpuTexture{gpu: g, version: t.Version()})
 
 	return g

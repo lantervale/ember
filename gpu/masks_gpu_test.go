@@ -83,3 +83,22 @@ func TestAMaskOfOneChannelCutsAsAPictureDoes(t *testing.T) {
 	assert.Equal(t, 1, apart)
 	assert.Equal(t, size+4*size, told.Bytes, "the mask, and what is drawn as a picture")
 }
+
+// TestAMaskTouchedIsUploadedAgain changes a mask by a rectangle, as a program that draws in one does.
+func TestAMaskTouchedIsUploadedAgain(t *testing.T) {
+	r := &webgpu2D{}
+	r.listCaches(&caches.Registry{})
+	require.NoError(t, r.init(device(t)))
+	alone, _ := slope()
+	mask := twod.NewTexture(alone)
+	first := r.mask(&mask.Texture)
+	assert.Same(t, first, r.mask(&mask.Texture))
+
+	mask.TouchRect(image.Rect(0, 0, 4, 4))
+	require.NoError(t, wgpu.TakeError())
+
+	assert.NotSame(t, first, r.mask(&mask.Texture))
+	waiting, _ := mask.Changes()
+	assert.Empty(t, waiting, "what was touched is on the GPU")
+	assert.Equal(t, 1, r.masks.len())
+}
