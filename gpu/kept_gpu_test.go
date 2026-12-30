@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
@@ -27,6 +28,7 @@ import (
 func TestThePicturesOfSpritesRemovedLeaveTheRenderer(t *testing.T) {
 	d := device(t)
 	r := &webgpu2D{}
+	r.listCaches(&caches.Registry{})
 	if err := r.init(d); err != nil {
 		t.Fatal(err)
 	}
@@ -66,6 +68,13 @@ func TestThePicturesOfSpritesRemovedLeaveTheRenderer(t *testing.T) {
 	}
 	if got := r.images.len(); got > held+1 {
 		t.Fatalf("the renderer holds %d pictures after %d sprites came and went, want the %d it had", got, sizes, held)
+	}
+	bytes := 0
+	for _, picture := range r.images.live {
+		bytes += picture.gpu.Width * picture.gpu.Height * 4
+	}
+	if told := r.pictures.Stats(); told.Entries != r.images.len() || told.Bytes != bytes {
+		t.Fatalf("told as %d pictures of %d bytes, and %d of %d are held", told.Entries, told.Bytes, r.images.len(), bytes)
 	}
 	runtime.KeepAlive(stays)
 }

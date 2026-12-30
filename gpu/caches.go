@@ -29,14 +29,19 @@ func (h *heldCache) Stats() caches.Stats {
 	}
 }
 
-// Empty lets go of nothing yet: that comes with a limit (ember#2101).
+// Empty lets go of nothing yet: that comes with a limit (ember#2101 for letters, ember#2103 for
+// pictures).
 func (h *heldCache) Empty() {}
 
-// listCaches has what r holds in registry for as long as r lives. The letters are copies of the fonts'
-// atlases, whose own bytes in Go the cache of their face tells.
+// listCaches has what r holds in registry for as long as r lives. Both are copies: of the fonts'
+// atlases, whose own bytes in Go the cache of their face tells, and of the pictures that were drawn, a
+// Document's among them, which lists those itself.
 func (r *webgpu2D) listCaches(registry *caches.Registry) {
 	r.letters = &heldCache{name: "glyph atlases on the GPU"}
+	r.pictures = &heldCache{name: "pictures on the GPU"}
 
-	unlist := registry.Add(r.letters)
-	runtime.AddCleanup(r, func(unlist func()) { unlist() }, unlist)
+	for _, held := range []*heldCache{r.letters, r.pictures} {
+		unlist := registry.Add(held)
+		runtime.AddCleanup(r, func(unlist func()) { unlist() }, unlist)
+	}
 }
