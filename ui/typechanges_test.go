@@ -39,6 +39,30 @@ func TestAFieldMadeATextFieldIsTypedIn(t *testing.T) {
 	}
 }
 
+// TestATextFieldMadeASearchIsTypedInWhereItWas has the reader type on over what was selected, as in
+// Chrome 158.
+func TestATextFieldMadeASearchIsTypedInWhereItWas(t *testing.T) {
+	for _, c := range []struct{ was, now string }{
+		{"text", "search"}, {"search", "text"}, {"tel", "search"}, {"search", "password"},
+	} {
+		t.Run(c.was+" to "+c.now, func(t *testing.T) {
+			field := inputOf(c.was)
+			l := liveDoc(t, field)
+			l.clickAt(field)
+			l.typed("cats")
+			l.doc.SetSelectionRange(field, 1, 3)
+
+			field.SetAttr("type", c.now)
+			l.frames(1)
+
+			from, to := l.doc.SelectionRange(field)
+			assert.Equal(t, []int{1, 3}, []int{from, to})
+			l.typed("ub")
+			assert.Equal(t, "cubs", l.doc.Value(field))
+		})
+	}
+}
+
 func TestATextFieldMadeACheckboxIsTicked(t *testing.T) {
 	for _, kind := range []string{"checkbox", "radio"} {
 		t.Run(kind, func(t *testing.T) {

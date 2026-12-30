@@ -24,19 +24,16 @@ func (d *Document) retype(n *Node, was any) any {
 	return now
 }
 
-// retyped is the control of the input n, whose type changed since was was made. One of the same
-// kind stays, with its text, caret, selection and undo: a password that is shown is still the
+// retyped is the control of the input n, whose type changed since was was made. A line of text
+// stays one, with its text, caret, selection and undo: a password that is shown is still the
 // field it was. Another is made anew from n's attributes, and takes over what both kinds hold:
 // a tick, or a value, as HTML has it.
 func (d *Document) retyped(n *Node, was any) any {
 	now := newMachine(n)
 	line, wasLine := was.(*control.Text)
 	asked, isLine := now.(*control.Text)
-	if wasLine && isLine && line.Search() == asked.Search() {
-		line.Editor.Password = asked.Editor.Password
-		d.holdRead(n, line)
-
-		return line
+	if wasLine && isLine {
+		return d.retypedLine(n, line, asked)
 	}
 
 	d.leaveKind(n, was)
@@ -59,6 +56,22 @@ func (d *Document) retyped(n *Node, was any) any {
 			now.SetValue(d.heldValue(n, valueLeftIn(was)))
 		}
 	}
+
+	return now
+}
+
+// retypedLine is the line of text was, of the field n, as the kind of line that asked is. A search
+// is a control of its own, which takes over the editor.
+func (d *Document) retypedLine(n *Node, was, asked *control.Text) *control.Text {
+	was.Editor.Password = asked.Editor.Password
+	now := was
+	if was.Search() != asked.Search() {
+		d.dropComposed(was)
+		now = asked
+		now.Editor = was.Editor
+		now.Focus()
+	}
+	d.holdRead(n, now)
 
 	return now
 }
