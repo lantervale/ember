@@ -38,12 +38,13 @@ func (d *Document) submit(form, submitter *Node) {
 	d.events = append(d.events, Submitted{form})
 }
 
+// sendsForm reports whether n is a submit button of a form.
+func sendsForm(n *Node) bool { return submits(n) && dom.FormOf(n) != nil }
+
 // submitClick is a click on n: a submit button submits its form.
 func (d *Document) submitClick(n *Node) {
-	if submits(n) && !disabledField(n) {
-		if f := dom.FormOf(n); f != nil {
-			d.submit(f, n)
-		}
+	if sendsForm(n) && !disabledField(n) {
+		d.submit(dom.FormOf(n), n)
 	}
 }
 
