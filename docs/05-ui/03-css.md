@@ -811,7 +811,7 @@ What ui refuses on purpose is below; what it does not do yet is in [What is miss
 | `filter: url()`, `backdrop-filter: url()` to another file | a `filter` element in an `svg` element of the page, named `url(#id)` |
 | `mix-blend-mode: plus-darker`, as Chrome refuses it | the other blend modes |
 | `initial-letter-align`, as Chrome refuses it | the drop cap aligned on its capitals, as `initial-letter` sets it |
-| at-rules but `@import`, `@font-face`, `@media`, `@container`, `@scope`, `@keyframes`, `@starting-style`, `@counter-style` and `@position-try` | not supported |
+| at-rules but `@import`, `@namespace`, `@font-face`, `@media`, `@container`, `@scope`, `@keyframes`, `@starting-style`, `@counter-style` and `@position-try` | not supported |
 
 ## Anchor positioning
 
@@ -1281,7 +1281,7 @@ doc := ui.NewDocument(
 - `@import url(x.css)`, `@import "x.css"`, then `layer` or `layer(name)`, `supports(condition)` and a media query list, as CSS has them. `layer()` and `supports()` need `ui.BrowserSheets()`; without it they are warnings and the import goes.
 - The imported rules stand where the `@import` is: before the importing sheet's own, in order, so a later rule wins at equal specificity; under the import's media query list, answered for the viewport as it is resized; in its layer, the imported sheet's layers inside it, or named where the import stands when it has none. An import whose `supports()` fails is not fetched.
 - An imported sheet's own imports are followed from its address. An import of a sheet it is imported through (`a.css` importing `b.css` importing `a.css`) stops there with a warning, as Chrome stops it.
-- An `@import` after any rule but `@charset` and `@layer` statements, or inside a block, is ignored with a warning, as browsers ignore it.
+- An `@import` after any rule but `@charset` and `@layer` statements, or inside a block, is ignored with a warning, as browsers ignore it; after an `@namespace` too.
 - A sheet's bytes, a `Stylesheet`'s, an imported one's, are decoded as CSS Syntax decodes them (`css.Decode`): its byte order mark, then its `@charset "…";` (UTF-16 read as UTF-8), then the encoding of the sheet that imports it, then UTF-8, by the Encoding Standard's labels. `ui.Encoding(label)` names the encoding a sheet given as text was decoded from (a linked sheet's, or the page's of a style element), which its imports fall back to. A fetcher that got a charset with a sheet gives it back as UTF-8 behind a byte order mark, which wins ([decision 0230](../99-decisions/0230-a-sheet-is-decoded-as-css-syntax-decodes-bytes.md)).
 - A sheet is fetched once per Document, however many imports name it, and stands in each of their places. Until it lands the Document shows without it, then styles again, once a frame for all that landed. Its warnings, its `@font-face` rules and a failed fetch are the Document's, each with the sheet's address, and `css.MatchedRules` names an imported rule by the sheet it came from.
 - Without `css.FetchSheets`, an `@import` no file system holds is a warning, and the sheet shows without it.
@@ -1325,7 +1325,7 @@ A sheet written for browsers holds what a game's sheet never does: prefixes of f
 
 | With `ui.BrowserSheets()` | |
 |---|---|
-| `@supports` | answered: a declaration is supported when ui reads it without a warning, `selector()` when ui reads the selector; `not`, `and`, `or` as in CSS. The rules of a condition that fails go without a word |
+| `@supports` | answered: a declaration is supported when ui reads it without a warning, `selector()` when ui reads the selector, one and not a list; `not`, `and`, `or` as in CSS. The rules of a condition that fails go without a word |
 | `@layer` | real cascade layers: statements, blocks, nested and dotted names, anonymous layers; a later layer wins, unlayered rules win over every layer, and `!important` turns the order round. `@property` and `@function` rules of one name follow the same order. Layers are the Document's, shared by its sheets in order |
 | `user-select` | `auto` on the root, so the page's text is selected and copied as in a browser ([Selecting text](#selecting-text)) |
 | `box-sizing` | `content-box` unless the sheet says otherwise, as in a browser's own sheet. Sized by their border as in Chrome: `button`, `select`, `table`, `progress`, `meter`, and `input` of type checkbox, radio, button, submit, reset, search and color (`TestChromeSizesTheSameBoxesByTheirBorder`) |
@@ -1334,12 +1334,31 @@ A sheet written for browsers holds what a game's sheet never does: prefixes of f
 | `font`, `line-height` and `white-space` of a control | Chrome's small control font on `button`, `input`, `select` and `textarea`, `13.333333px Arial` (a `textarea`'s `monospace`) at a `normal` line height; a text field takes its parent's `white-space`, a button input and a `select` `pre`, a listbox `select` (`multiple` or a `size` above 1) and an `option` `nowrap` (`TestChromeFontsTheControlsAsABrowsersSheetDoes`); without the option a control takes its parent's font and keeps its text on one line. Arial is drawn by the machine's own once `ui.SystemFonts()` is on, else by Go |
 | an element ui has none of in a selector (`applet`, `final`, a custom element) | matches the elements of that name, which a page builds with `ui.Element` and a game may too, none when there are none, as in Chrome; no warning ([decision 0278](../99-decisions/0278-an-element-of-a-tag-ui-has-none-for-carries-its-name.md)) |
 | the `base`, `head`, `link`, `meta`, `script`, `style`, `template` and `title` of a web page (`dom.NewElementNS`, in HTML's namespace) | in the tree and never drawn, with no style and no box; an app's own `ui.Element("title")` is drawn. Selectors match them and count them (`:nth-child`, `+`, `:empty`, `:has()`), and a program that asks for the style of one is told what its rules say |
-| an element of another namespace (`dom.NewElementNS`), as an `a` or a `title` of SVG | a sheet names it as HTML's: `a { }` asks for both, in any case, and so does `linearGradient { }`. The look HTML gives its own does not reach it. `[name]` and `attr(name)` ask for an attribute of no namespace, `[*\|name]` for one of any; a sheet's `@namespace` is not read, so `[prefix\|name]` matches nothing |
+| an element of another namespace (`dom.NewElementNS`), as an `a` or a `title` of SVG | a sheet names it as HTML's: `a { }` asks for both, in any case, and so does `linearGradient { }`. The look HTML gives its own does not reach it. `[name]` and `attr(name)` ask for an attribute of no namespace, `[*\|name]` for one of any, `[prefix\|name]` for one of the namespace that the sheet's `@namespace` declares for the prefix ([below](#namespaces)) |
 | vendor prefixes | read as the plain name where Chrome does, dropped without a word where Chrome drops them: the tables below |
 
 Chrome's legacy gradients are read as the plain ones it draws: `-webkit-linear-gradient()` gives where it starts, not where it goes, so `top` is `to bottom`, and its angle turns the other way (`30deg` is `60deg`); `-webkit-radial-gradient(<position>, <shape> <size>, …)` is `radial-gradient(<shape> <size> at <position>, …)`, `contain` and `cover` being `closest-side` and `farthest-corner`. A corner or a centre in a linear one keeps its warning, as Chrome draws it corner to corner of the box (`TestChromeDrawsTheLegacyGradientsAsTheirPlainOnes`).
 
 A prefixed name read as a plain one keeps its place in the cascade, so `-webkit-transform: rotate(3deg); transform: none` ends as `none` and the other order as the rotation. A warning about one names it as it was written.
+
+### Namespaces
+
+`@namespace svg url(http://www.w3.org/2000/svg);` declares a prefix for a namespace, and without a prefix the default, for the selectors of that sheet alone. It stands before any rule but `@import`, `@namespace` and `@layer` statements, and is dropped with a warning elsewhere.
+
+| Selector | Asks for |
+|---|---|
+| `svg\|a`, `svg\|*`, `[svg\|name]` | the namespace the prefix is declared for; a prefix that is not declared drops the rule |
+| `*\|a`, `*\|*`, `[*\|name]` | any |
+| `\|a`, `\|*`, `[\|name]` | none |
+| `a`, `*`, `.item` | the default, and any where the sheet declares none; `[name]` is of none all the same |
+
+As in Chrome:
+
+- The default says of an element without a type too, so `.item` asks for it, but not of what `:is()`, `:where()`, `:not()`, `:has()` or `of` are given, unless that names a type: `*|*:is(.item)` asks for any.
+- A written `&` is under the default as any element without a type, and the one a nested rule goes without is not: under a default of HTML, `svg|svg { svg|a { } }` matches and `svg|svg { & svg|a { } }` does not.
+- `@supports selector()` is false for a selector with a prefix that is not declared, in an `:is()` too.
+
+`css.ParseSelectors` reads a selector out of any sheet: it takes `*|a` and `|a`, and no prefix.
 
 What ui can't do stays a warning with the option too: a property or value Chrome reads and ui doesn't (`columns`, `-webkit-line-clamp`, `display: -webkit-box`, `-webkit-fill-available`, a `-webkit-gradient()`), `@font-face` in a sheet given as text without `ui.FetchFonts`, `@import` without `css.FetchSheets`. A declaration ui refuses whose value holds another engine's word (`transition: opacity 1s, -moz-transform 1s`) goes whole without a word.
 

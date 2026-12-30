@@ -84,7 +84,7 @@ func canvasText() values.ColourValue {
 func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) anim {
 	return anim{kind: interpolated, current: f,
 		lerp: func(dst, a, b *computed.Computed, t float32) bool {
-			*get(dst) = lerpColor(*get(a), *get(b), t)
+			*get(dst) = mixedColor(*get(a), *get(b), 1-t, t)
 			dst.CurrentColor = dst.CurrentColor&^f | a.CurrentColor&b.CurrentColor&f
 			return true
 		},
@@ -93,10 +93,11 @@ func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Comput
 			return ca == cb && (ca || *get(a) == *get(b))
 		},
 		add: func(dst, a, b *computed.Computed, _ bool) bool {
-			*get(dst) = addColor(*get(a), *get(b))
+			*get(dst) = mixedColor(*get(a), *get(b), 1, 1)
 			dst.CurrentColor &^= f
 			return true
 		},
+		hold: colors.holds(get),
 	}
 }
 
@@ -157,7 +158,7 @@ func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed)
 				return false
 			}
 			dc, da := get(dst)
-			*dc, *da = lerpColor(*ca, *cb, t), false
+			*dc, *da = mixedColor(*ca, *cb, 1-t, t), false
 			dst.CurrentColor = dst.CurrentColor&^f | a.CurrentColor&b.CurrentColor&f
 			return true
 		},
@@ -178,10 +179,15 @@ func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed)
 				return false
 			}
 			dc, da := get(dst)
-			*dc, *da = addColor(*ca, *cb), false
+			*dc, *da = mixedColor(*ca, *cb, 1, 1), false
 			dst.CurrentColor &^= f
 			return true
 		},
+		hold: colors.holds(func(c *computed.Computed) *color.Color {
+			of, _ := get(c)
+
+			return of
+		}),
 	}
 }
 

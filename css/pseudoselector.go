@@ -74,9 +74,9 @@ func partTailOf(cs []Component) ([]Component, string) {
 // partClass reports whether a ::part() may have the pseudo-class t names:
 // one ui reads that does not read the tree.
 func partClass(t Component) bool {
-	read := pseudoClass
+	read := undeclared().pseudoClass
 	if t.Kind == Function {
-		read = pseudoFunction
+		read = undeclared().pseudoFunction
 	} else if t.Kind != Ident {
 		return false
 	}

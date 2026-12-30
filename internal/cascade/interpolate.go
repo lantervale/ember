@@ -41,6 +41,26 @@ type anim struct {
 	equal   func(a, b *computed.Computed) bool
 	add     func(dst, a, b *computed.Computed, accumulate bool) bool
 	current computed.CurrentColorFields
+	// hold keeps the value in c to the range of the longhand, which lerp and add may
+	// leave: nil where there is none, or where they stay within it.
+	hold func(c *computed.Computed)
+}
+
+// held has every longhand of over keep to its range in c, once the last of them is laid
+// on: an animation takes the value under it whole, as Chrome does.
+func held(c *computed.Computed, over []override) {
+	for _, o := range over {
+		if o.index >= 0 {
+			longhands[o.index].prop.held(c)
+		}
+	}
+}
+
+// held keeps the value of the longhand in c to its range.
+func (p *engineProp) held(c *computed.Computed) {
+	if p.anim.hold != nil {
+		p.anim.hold(c)
+	}
 }
 
 // moves reports whether the longhand interpolates.
@@ -80,6 +100,25 @@ func (h interp[T]) within(v T) T {
 	return h.hold(v)
 }
 
+// kept is lerp, the value kept to its range: for one of a list, which nothing holds
+// afterwards.
+func (h interp[T]) kept(a, b T, t float32) (T, bool) {
+	v, ok := h.lerp(a, b, t)
+
+	return h.within(v), ok
+}
+
+// holds keeps the field get reads to the range of h, nil where it has none.
+func (h interp[T]) holds(get func(*computed.Computed) *T) func(c *computed.Computed) {
+	if h.hold == nil {
+		return nil
+	}
+
+	return func(c *computed.Computed) {
+		*get(c) = h.hold(*get(c))
+	}
+}
+
 // flips is the interpolation of a value that flips halfway.
 func flips[T any]() interp[T] { return interp[T]{} }
 
@@ -99,6 +138,7 @@ func (h interp[T]) on(get func(*computed.Computed) *T) anim {
 		},
 		equal: func(a, b *computed.Computed) bool { return h.equal(*get(a), *get(b)) },
 		add:   h.adds(get),
+		hold:  h.holds(get),
 	}
 }
 
@@ -121,13 +161,12 @@ func lerpf(a, b, t float32) float32 { return a + (b-a)*t }
 
 func clampf(v, lo, hi float32) float32 { return min(max(v, lo), hi) }
 
-// numbers interpolates numbers, clamped to [lo, hi] as CSS does past the
-// ends of an easing.
+// numbers interpolates numbers, held to [lo, hi].
 func numbers(lo, hi float32) interp[float32] {
 	return interp[float32]{
-		lerp:  func(a, b, t float32) (float32, bool) { return clampf(lerpf(a, b, t), lo, hi), true },
+		lerp:  func(a, b, t float32) (float32, bool) { return lerpf(a, b, t), true },
 		equal: same[float32],
-		add:   func(a, b float32, _ bool) (float32, bool) { return clampf(a+b, lo, hi), true },
+		add:   func(a, b float32, _ bool) (float32, bool) { return a + b, true },
 		hold:  func(v float32) float32 { return clampf(v, lo, hi) },
 	}
 }
@@ -149,11 +188,14 @@ func integers(lo int) interp[int] {
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var weights = interp[float32]{
-	lerp: func(a, b, t float32) (float32, bool) {
-		return float32(math.Trunc(float64(clampf(lerpf(a, b, t), 1, 1000))*4) / 4), true
-	},
+	lerp:  func(a, b, t float32) (float32, bool) { return lerpf(a, b, t), true },
 	equal: same[float32],
-	add:   func(a, b float32, _ bool) (float32, bool) { return clampf(a+b, 1, 1000), true },
+	add:   func(a, b float32, _ bool) (float32, bool) { return a + b, true },
+	hold: func(v float32) float32 {
+		within := clampf(v, 1, 1000)
+
+		return float32(math.Trunc(float64(within)*4) / 4)
+	},
 }
 
 // counts is column-count: integers from 1, auto (0) flipping.
@@ -184,41 +226,75 @@ var strokeWidths = interp[float32]{hold: widths.hold}
 
 //nolint:gochecknoglobals // an interpolation, fixed
 var colors = interp[color.Color]{
-	lerp:  func(a, b color.Color, t float32) (color.Color, bool) { return lerpColor(a, b, t), true },
+	lerp:  func(a, b color.Color, t float32) (color.Color, bool) { return mixedColor(a, b, 1-t, t), true },
 	equal: same[color.Color],
-	add:   func(a, b color.Color, _ bool) (color.Color, bool) { return addColor(a, b), true },
+	add:   func(a, b color.Color, _ bool) (color.Color, bool) { return mixedColor(a, b, 1, 1), true },
+	hold:  heldColor,
 }
 
-// addColor sums two colours in premultiplied sRGB, alpha too, each
-// channel kept to its range.
-func addColor(a, b color.Color) color.Color {
-	sa, sb := a.SRGB(), b.SRGB()
-	alpha := clampf(a.A+b.A, 0, 1)
-	var out [3]float32
-	if alpha > 0 {
-		for i := range out {
-			out[i] = clampf((sa[i]*a.A+sb[i]*b.A)/alpha, 0, 1)
-		}
-	}
-	c := color.FromSRGB(out)
-	c.A = alpha
-	return c
-}
+// addColor sums two colours, kept to their range.
+func addColor(a, b color.Color) color.Color { return heldColor(mixedColor(a, b, 1, 1)) }
 
-// lerpColor interpolates in premultiplied sRGB, as Chrome does for
-// colours given as hex, rgb() or names.
+// lerpColor interpolates two colours, kept to their range.
 func lerpColor(a, b color.Color, t float32) color.Color {
-	sa, sb := a.SRGB(), b.SRGB()
-	alpha := clampf(lerpf(a.A, b.A, t), 0, 1)
+	return heldColor(mixedColor(a, b, 1-t, t))
+}
+
+// mixedColor is ofA of a and ofB of b, in premultiplied sRGB, alpha too, as Chrome mixes
+// colours given as hex, rgb() or names. It may leave their range (heldColor).
+func mixedColor(a, b color.Color, ofA, ofB float32) color.Color {
+	sa, sb := wholeSRGB(a), wholeSRGB(b)
+	alpha := a.A*ofA + b.A*ofB
+	if alpha == 0 {
+		return color.Color{}
+	}
+
 	var out [3]float32
-	if alpha > 0 {
-		for i := range out {
-			out[i] = clampf(lerpf(sa[i]*a.A, sb[i]*b.A, t)/alpha, 0, 1)
-		}
+	for i := range out {
+		out[i] = (sa[i]*a.A*ofA + sb[i]*b.A*ofB) / alpha
 	}
 	c := color.FromSRGB(out)
 	c.A = alpha
+
 	return c
+}
+
+// heldColor is c with its alpha and its channels in their range. What is past an alpha of
+// 1 stays in the channels: they are premultiplied by it.
+func heldColor(c color.Color) color.Color {
+	within := func(v float32) bool { return v >= 0 && v <= 1 }
+	switch {
+	case c.A <= 0:
+		return color.Color{}
+	case within(c.R) && within(c.G) && within(c.B) && within(c.A):
+		return c
+	}
+
+	alpha := min(c.A, 1)
+	channels := wholeSRGB(c)
+	for i, v := range channels {
+		channels[i] = clampf(v*c.A/alpha, 0, 1)
+	}
+	held := color.FromSRGB(channels)
+	held.A = alpha
+
+	return held
+}
+
+// wholeSRGB is the channels of c in sRGB, those past their range as they are, which
+// Color.SRGB cuts to it.
+func wholeSRGB(c color.Color) [3]float32 {
+	whole := c.SRGB()
+	for i, v := range [3]float32{c.R, c.G, c.B} {
+		switch {
+		case v < 0:
+			whole[i] = v * 12.92
+		case v > 1:
+			whole[i] = 1.055*float32(math.Pow(float64(v), 1/2.4)) - 0.055
+		}
+	}
+
+	return whole
 }
 
 // lengths interpolates length-percentages by computed value: px and %
@@ -227,7 +303,7 @@ func lerpColor(a, b color.Color, t float32) color.Color {
 // fr.
 func lengths(nonNegative bool) interp[computed.Length] {
 	how := interp[computed.Length]{
-		lerp:  func(a, b computed.Length, t float32) (computed.Length, bool) { return lerpLength(a, b, t, nonNegative) },
+		lerp:  func(a, b computed.Length, t float32) (computed.Length, bool) { return lerpLength(a, b, t, false) },
 		equal: same[computed.Length],
 		add:   func(a, b computed.Length, _ bool) (computed.Length, bool) { return addLength(a, b) },
 	}
@@ -390,7 +466,7 @@ var backgroundSizes = interp[computed.BackgroundSize]{
 		if a.Scale != computed.ScaleNone || b.Scale != computed.ScaleNone {
 			return a, a == b
 		}
-		s, ok := pairs(sizeLength).lerp(computed.Size[computed.Length]{Width: a.Width, Height: a.Height},
+		s, ok := pairs(sizeLength).kept(computed.Size[computed.Length]{Width: a.Width, Height: a.Height},
 			computed.Size[computed.Length]{Width: b.Width, Height: b.Height}, t)
 		return computed.BackgroundSize{Width: s.Width, Height: s.Height}, ok
 	},
@@ -682,9 +758,9 @@ var lineHeights = interp[computed.LineHeight]{
 		case a.Normal || b.Normal:
 			return a, a == b
 		case a.Factor != 0 && b.Factor != 0:
-			return computed.LineHeight{Factor: max(lerpf(a.Factor, b.Factor, t), 0)}, true
+			return computed.LineHeight{Factor: lerpf(a.Factor, b.Factor, t)}, true
 		case a.Factor == 0 && b.Factor == 0:
-			return computed.LineHeight{Px: max(lerpf(a.Px, b.Px, t), 0)}, true
+			return computed.LineHeight{Px: lerpf(a.Px, b.Px, t)}, true
 		}
 		return a, false
 	},
@@ -713,7 +789,7 @@ var tabSizes = interp[computed.TabSize]{
 		}
 		moved := computed.TabSize{Spaces: lerpf(a.Spaces, b.Spaces, t), Px: lerpf(a.Px, b.Px, t), Length: a.Length}
 
-		return heldTabSize(moved), true
+		return moved, true
 	},
 	add: func(a, b computed.TabSize, _ bool) (computed.TabSize, bool) {
 		sum := computed.TabSize{Spaces: a.Spaces + b.Spaces, Px: a.Px + b.Px, Length: a.Length}
@@ -768,7 +844,7 @@ var imageSlices = sides(interp[computed.ImageSlice]{
 		if a.Pct != b.Pct {
 			return a, false
 		}
-		v, ok := numbers(0, math.MaxFloat32).lerp(a.V, b.V, t)
+		v, ok := numbers(0, math.MaxFloat32).kept(a.V, b.V, t)
 		return computed.ImageSlice{V: v, Pct: a.Pct}, ok
 	},
 	equal: same[computed.ImageSlice],
@@ -795,7 +871,7 @@ var imageWidths = sides(interp[computed.ImageWidth]{
 		if a.Kind != b.Kind || a.Kind == computed.WidthAuto {
 			return a, a == b
 		}
-		return computed.ImageWidth{Kind: a.Kind, V: max(lerpf(a.V, b.V, t), 0)}, true
+		return computed.ImageWidth{Kind: a.Kind, V: lerpf(a.V, b.V, t)}, true
 	},
 	equal: same[computed.ImageWidth],
 	add: func(a, b computed.ImageWidth, _ bool) (computed.ImageWidth, bool) {
