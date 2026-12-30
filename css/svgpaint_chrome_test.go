@@ -37,9 +37,12 @@ func TestTheInkOfAnSvgIsAsInChrome(t *testing.T) {
 		"stroke":         {"none", "blue", "currentcolor", "url(#a) blue", "inherit", "initial", "bogus"},
 		"fill-opacity":   {"0", "0.5", "50%", "2", "-1", "calc(0.25 * 2)", "bogus"},
 		"stroke-opacity": {"0.25", "inherit"},
-		"stroke-width":   {"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin", "calc(-1px)", "calc(1px - 50%)"},
-		"text-anchor":    {"start", "middle", "end", "inherit", "bogus"},
-		fontSize:         {"10", "10px", "2em", "large", "50%"},
+		"stroke-width": {
+			"0", "3", "3px", "2em", "10%", "calc(1px + 1em)", "-1", "bogus", "thin", "calc(-1px)",
+			"calc(1px - 50%)",
+		},
+		"text-anchor": {"start", "middle", "end", "inherit", "bogus"},
+		fontSize:      {"10", "10px", "2em", "large", "50%"},
 
 		"stroke-linecap":    {"butt", "round", "SQUARE", "flat", "inherit"},
 		"stroke-linejoin":   {"miter", "round", "bevel", "arcs", "miter-clip"},
