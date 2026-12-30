@@ -29,7 +29,10 @@ func TestTheMachinesMorxShapesAsHarfBuzzShapesIt(t *testing.T) {
 		"office fluffy affine flag", "AVATAR To Type fiV flY", "1/2 3/4 2024 (a) [b] --> != ...",
 		"Café naïve façade fíj", "The Quick brown Thirst", "difficult", "ff\u200bi f\u200ci", "Aﬁb",
 	}
-	features := []string{"", "-liga", "dlig", "onum", "smcp", "c2sc,smcp", "frac", "-kern", "liga,-liga", "swsh", "aalt=1"}
+	features := []string{"", "-liga", "dlig", "onum", "smcp", "c2sc,smcp", "frac", "-kern", "swsh", "aalt=1"}
+	if firstRequestWins(t, hbShape) {
+		features = append(features, "liga,-liga")
+	}
 
 	shaped, taken, faces := 0, 0, 0
 	for _, path := range filesOfTheMac(t) {
@@ -54,6 +57,21 @@ func TestTheMachinesMorxShapesAsHarfBuzzShapesIt(t *testing.T) {
 		}
 	}
 	t.Logf("%d faces, %d texts, %d of them by morx", faces, shaped, taken)
+}
+
+// firstRequestWins reports whether hbShape takes the first of two requests for a feature in a face with a morx
+// table, as Chrome 159 does and HarfBuzz 14: 15 takes the last.
+func firstRequestWins(t *testing.T, hbShape string) bool {
+	t.Helper()
+	geneva := "/System/Library/Fonts/Geneva.ttf"
+	shapedWith := func(features string) string {
+		out, err := exec.Command(hbShape, "--features="+features, geneva, "fi").Output()
+		require.NoError(t, err)
+
+		return string(out)
+	}
+
+	return shapedWith("liga,-liga") == shapedWith("liga")
 }
 
 // scriptsShaped are texts of the scripts that HarfBuzz has a shaper for, which it leaves aside in a face
