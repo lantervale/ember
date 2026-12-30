@@ -1,0 +1,102 @@
+package ui
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui/internal/kept"
+)
+
+// TestAClipAfterAScrollStandsAsAWholePaintHasIt scrolls the smallest pages whose clips stood
+// beside their place in a frame placed by a scroll, each frame held to a whole paint.
+func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
+	box := func(style string, held ...Arg) *Node {
+		return Div(append([]Arg{Attr("style", style)}, held...)...)
+	}
+
+	for name, c := range map[string]struct {
+		page   []*Node
+		scroll float32
+	}{
+		"a sticky box at the end of the box that cuts it": {
+			page: []*Node{
+				box("overflow: clip; height: 200px",
+					box("height: 30px"),
+					box("position: sticky; bottom: 40px; height: 200px; background: teal"),
+				),
+			},
+			scroll: 102,
+		},
+		"a page with a turned box": {
+			page: []*Node{
+				box("transform: rotate(4deg); height: 400px"),
+				box("height: 200px; background: teal"),
+			},
+			scroll: 249,
+		},
+		"a sticky box in a smaller one": {
+			page: []*Node{
+				box("transform: scale(0.9)",
+					box("position: sticky; top: 90px", Text("a word")),
+					box("height: 200px"),
+				),
+			},
+			scroll: 46,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Cleanup(kept.Set(kept.Check, func(what string) {
+				t.Error("a kept frame is not a whole one: " + what)
+			}))
+
+			doc := usualDocument(ScrollingViewport(), sheetText(`body { margin: 0; }`))
+			doc.Body().Append(c.page...)
+			doc.Body().Append(box("height: 900px"))
+
+			win := platform.NewWindow(platform.Size(300, 260))
+			win.Add(doc)
+			w := ember.New().AddEntities(win)
+			w.RunFrames(3)
+
+			ScrollTo(doc, doc.HTML(), geom.V2(0, c.scroll))
+			w.RunFrames(2)
+		})
+	}
+}
+
+// TestAStickyBoxIsPlacedByHalfAPointOnAScreenOfTwoPixelsAPoint scrolls a page by a whole number
+// of pixels that is no whole number of points: its header, not stuck yet, is moved with it as it
+// was drawn, and nothing is drawn again.
+func TestAStickyBoxIsPlacedByHalfAPointOnAScreenOfTwoPixelsAPoint(t *testing.T) {
+	doc := usualDocument(ScrollingViewport(), sheetText(`
+		body { margin: 0; }
+		.before { height: 90px; }
+		header { position: sticky; top: 0; height: 20px; background: teal; }
+		.after { height: 900px; }
+	`))
+	doc.Body().Append(
+		Div(Class("before")),
+		Header(Text("not stuck yet")),
+		Div(Class("after")),
+	)
+
+	win := platform.NewWindow(platform.Size(300, 260))
+	win.Sync(geom.V2(300, 260), geom.V2(600, 520), true)
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(3)
+	before := repaintsIn(w)
+
+	ScrollTo(doc, doc.HTML(), geom.V2(0, 36.5))
+	w.RunFrames(1)
+
+	const page, header = 3, 1
+	placed := offsets(draw.FrontFor(w, win))
+	assert.Equal(t, map[geom.Vec2]int{geom.V2(0, -36.5): page + header}, placed)
+	assert.Equal(t, before, repaintsIn(w))
+}
