@@ -49,6 +49,7 @@ type webgpu2D struct {
 	// atlases and images are the fonts' atlases and the pictures on the
 	// GPU, each until its font or picture is collected (decision 0100).
 	atlases *kept[draw.Font, gpuTexture]
+	letters *heldCache
 	images  *kept[render.Texture, gpuTexture]
 	// ranges are the recordings' vertices and indices on the GPU, each
 	// until its recording is collected (decision 0286).
@@ -117,6 +118,9 @@ type gpuTexture struct {
 	gpu     *wgpu.Texture
 	version uint64
 }
+
+// atlasSize is the bytes of an atlas, a byte a texel.
+func atlasSize(atlas gpuTexture) int { return atlas.gpu.Width * atlas.gpu.Height }
 
 // passTarget is the texture a pass draws into, in its window.
 type passTarget struct {
@@ -243,6 +247,7 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 	r.pipelines = map[pipelineKey]*wgpu.RenderPipeline{}
 	r.groups = map[groupKey]*wgpu.BindGroup{}
 	r.atlases = newKept[draw.Font, gpuTexture]()
+	r.atlases.told, r.atlases.size = r.letters, atlasSize
 	r.images = newKept[render.Texture, gpuTexture]()
 	r.ranges = newKept[draw.Recording, keptRange]()
 	r.targets = map[*render.Texture]*passTarget{}

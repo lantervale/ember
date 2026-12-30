@@ -21,6 +21,17 @@ func names(r *caches.Registry) []string {
 	return out
 }
 
+func countNamed(r *caches.Registry, name string) int {
+	count := 0
+	for _, listed := range names(r) {
+		if listed == name {
+			count++
+		}
+	}
+
+	return count
+}
+
 func TestADocumentListsItsCachesAndEmptiedTheyLayOutTheSame(t *testing.T) {
 	d := usualDocument(sheetText("p { font-weight: bold; margin: 3px }"))
 	d.Body().Append(P(Text("the quick brown fox jumps over the lazy dog, again and again")))
@@ -42,7 +53,7 @@ func TestADocumentListsItsCachesAndEmptiedTheyLayOutTheSame(t *testing.T) {
 }
 
 func TestADocumentsFacesAtlasesAreItsOwnCacheNotTheSharedOnes(t *testing.T) {
-	shared := len(caches.Shared.List())
+	shared := countNamed(caches.Shared, "glyph atlas")
 	doc := usualDocument(sheetText("p { font-family: monospace } em { font-family: serif }"))
 	doc.Body().Append(P(Text("drawn in a page's faces, "), Em(Text("two of them"))))
 	win := platform.NewWindow(platform.Size(300, 200))
@@ -51,7 +62,7 @@ func TestADocumentsFacesAtlasesAreItsOwnCacheNotTheSharedOnes(t *testing.T) {
 
 	w.RunFrames(2)
 
-	assert.Len(t, caches.Shared.List(), shared, "the page's faces are not the program's")
+	assert.Equal(t, shared, countNamed(caches.Shared, "glyph atlas"), "the page's faces are not the program's")
 	atlases := statsNamed(doc.Caches(), "glyph atlases")
 	require.NotNil(t, atlases, "the Document lists its faces' atlases as one cache")
 	assert.Positive(t, atlases.Entries, "a font a size drawn at")

@@ -7,6 +7,7 @@ package gpu
 import (
 	"os"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/render"
@@ -40,6 +41,7 @@ func (p Plugin) Build(a *world.World) {
 		AddView(&sc.gizmos).
 		AddView(&sc.billboards)
 	a.AddPresenter(ui)
+	ui.listCaches(caches.Shared)
 	wm.OnGone(a, ui.forget)
 }
 
