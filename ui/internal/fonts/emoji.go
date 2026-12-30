@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
+	"github.com/lantervale/ember/internal/varfont"
 )
 
 // drawnAsEmoji are the characters that are pictures where nothing asks for the text form (Unicode's
@@ -50,25 +51,34 @@ func ranges(bounds ...rune) *unicode.RangeTable {
 	return table
 }
 
-// emojiCluster is the last cluster of a text that a font of emoji draws whole, and where it ends.
-type emojiCluster struct {
-	face *Face
-	end  int
-}
-
-// holds reports whether the character r of text at i is of such a cluster: the last one, or one it starts. It is
-// for a text that shape.MayAskForEmoji alone, as f is copied for each character.
-func (e *emojiCluster) holds(s *Set, f computed.Font, text string, i int, r rune) bool {
-	if i < e.end {
-		return true
+// pictureAdvance is the advance of cluster where a picture draws it whole: one of the set's own emoji, an em
+// wide, or a glyph of the font of emoji it asks for; false for any other.
+func (s *Set) pictureAdvance(f computed.Font, cluster string) (float32, bool) {
+	if len(cluster) == 1 {
+		return 0, false
 	}
-	face, end := s.asked(f, text, i, r)
+	if s.emoji != nil && s.emoji(cluster) {
+		return f.Size, true
+	}
+	first, _ := utf8.DecodeRuneInString(cluster)
+	face, _ := s.asked(f, cluster, 0, first)
 	if face == nil {
-		return false
+		return 0, false
 	}
-	e.face, e.end = face, end
 
-	return true
+	// it is counted and tallied as one, by the one who asks
+	counted, tallied := s.counted, s.tallies
+	s.tallies = nil
+	defer func() { s.counted, s.tallies = counted, tallied }()
+
+	var at varfont.Coords
+	if ch := s.chained(f); ch != nil {
+		at = ch.Instance(face)
+	}
+	glyphs := s.clusterGlyphs(face, cluster, 0, len(cluster))
+	units := s.shaped(face, shape.Script(cluster), f, glyphs, at, context{}, all)
+
+	return units * f.Size * face.Look.adjust() / face.upem, true
 }
 
 // asked is the font that draws the character r of text at i where what follows makes an emoji of it, and the end

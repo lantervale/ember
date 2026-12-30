@@ -708,17 +708,7 @@ func (s *Set) chainAdvance(ch *Chain, f computed.Font, text, before, after strin
 		}
 		run = run[:0]
 	}
-	var emoji emojiCluster
-	asks := shape.MayAskForEmoji(text)
 	for i, r := range text {
-		if asks && emoji.holds(s, f, text, i, r) {
-			if emoji.face != of {
-				flush()
-				of = emoji.face
-			}
-			run = s.inCluster(run, of, i, r)
-			continue
-		}
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {
 			flush()
 			script = sc

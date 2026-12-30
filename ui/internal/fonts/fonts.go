@@ -497,7 +497,7 @@ func (s *Set) measureIn(f computed.Font, text, before, after string, own part) f
 		}
 		return w
 	}
-	if s.emoji == nil || isASCII(text) {
+	if (s.emoji == nil || isASCII(text)) && !shape.MayAskForEmoji(text) {
 		return s.advance(f, text, before, after, own)
 	}
 	var w float32
@@ -506,12 +506,12 @@ func (s *Set) measureIn(f computed.Font, text, before, after string, own part) f
 	var c string
 	for at := 0; len(rest) > 0; {
 		c, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		if len(c) > 1 && s.emoji(c) {
+		if width, ok := s.pictureAdvance(f, c); ok {
 			w += s.advance(f, text[start:at], before+text[:start], text[at:]+after, own.in(start))
 			s.measuring(0)
 			if own.has(at) {
-				w += f.Size
-				s.tallyPoints(at, f.Size)
+				w += width
+				s.tallyPoints(at, width)
 			}
 			start = at + len(c)
 			s.measuring(start)
@@ -614,17 +614,7 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 		}
 		run, sys = run[:0], nil
 	}
-	var emoji emojiCluster
-	asks := shape.MayAskForEmoji(text)
 	for i, r := range text {
-		if asks && emoji.holds(s, f, text, i, r) {
-			if emoji.face != sys {
-				flush()
-				sys = emoji.face
-			}
-			run = s.inCluster(run, sys, i, r)
-			continue
-		}
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {
 			flush()
 			script = sc
@@ -634,18 +624,17 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 			continue
 		}
 		if sys != nil && joins(r) {
-			run = s.inCluster(run, sys, i, r)
-			continue
-		}
-		if g != 0 {
-			if sys != nil {
-				flush()
-			}
+			g, _ = sys.font.GlyphIndex(&s.buf, r)
 			//nolint:gosec // a glyph index and a text offset
 			run = append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
 			continue
 		}
-		fc, g, a, apart := s.missing(f, c, r)
+		var fc *Face
+		var a float32
+		apart := false
+		if g == 0 {
+			fc, g, a, apart = s.missing(f, c, r)
+		}
 		if fc != nil {
 			if fc != sys {
 				flush()
