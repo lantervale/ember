@@ -127,3 +127,16 @@ func TestAnImageButtonIsAButtonToAutomation(t *testing.T) {
 	assert.Equal(t, automation.RoleButton, said.Role)
 	assert.Equal(t, "Search", said.Label)
 }
+
+// TestAnImageButtonIsNeitherValidNorInvalid: a browser asks no constraint of it, where a submit button
+// is valid. It is its form's default button as that one is.
+func TestAnImageButtonIsNeitherValidNorInvalid(t *testing.T) {
+	image, submit := html.Input(ui.Type("image")), html.Input(ui.Type("submit"))
+	l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets()}, html.Form(image), html.Form(submit))
+	l.frames(1)
+
+	assert.False(t, dom.StateOf(image).Has(dom.Valid))
+	assert.False(t, dom.StateOf(image).Has(dom.Invalid))
+	assert.True(t, dom.StateOf(image).Has(dom.Default))
+	assert.True(t, dom.StateOf(submit).Has(dom.Valid))
+}
