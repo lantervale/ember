@@ -139,9 +139,9 @@ func (r reader) test(c Component) (bool, bool) {
 	case atSupports:
 		args := trim(c.Args)
 		if len(args) == 1 && args[0].Kind == Function {
-			return supportedIn(args[0]), true
+			return undeclared().supportedIn(args[0]), true
 		}
-		return supportedIn(Component{Token: Token{Kind: LParen}, Args: c.Args}), true
+		return undeclared().supportedIn(Component{Token: Token{Kind: LParen}, Args: c.Args}), true
 	}
 	return false, false
 }

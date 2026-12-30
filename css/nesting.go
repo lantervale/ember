@@ -16,15 +16,17 @@ type nesting struct {
 	// scoped is set in an @scope rule's block: & is :where(:scope) there,
 	// and a selector naming :scope is not relative.
 	scoped bool
+	// defaulted is set where the sheet has a default namespace, which says of the element & is, too.
+	defaulted bool
 }
 
 // inScope is the nesting of an @scope rule's block: its declarations
 // apply to the scope's root, weighing nothing.
-func inScope() *nesting {
+func inScope(names *namespaces) *nesting {
 	written := []Component{{Token: Token{Kind: Colon, Text: ":"}},
 		{Token: Token{Kind: Function, Text: "where"}, Args: scopeClass(Pos{})}}
-	sels, _ := parseSelectors(written)
-	return &nesting{sels: sels, written: written, scoped: true}
+	sels, _ := undeclared().parseSelectors(written)
+	return &nesting{sels: sels, written: written, scoped: true, defaulted: names.ofDefault() != nil}
 }
 
 // resolve is the selector list of a rule nested in n as CSS Nesting
@@ -36,14 +38,25 @@ func (n *nesting) resolve(prelude []Component) []Component {
 	if n == nil && !holdsAmpersand(prelude) {
 		return prelude
 	}
-	return n.substitute(n.relative(prelude))
+	return n.substitute(n.relative(prelude, n.implied()...))
 }
 
-// relative is prelude as a nested rule's selector list is read: an &
+// implied is the & before a selector that has none. It is of any namespace: the default says nothing
+// of it, as it does of one that is written.
+func (n *nesting) implied() []Component {
+	ampersand := delimiter("&")
+	if n == nil || !n.defaulted {
+		return []Component{ampersand}
+	}
+
+	return []Component{delimiter("*"), delimiter("|"), delimiter("*"), ampersand}
+}
+
+// relative is prelude as a nested rule's selector list is read: lead, an &,
 // and a space before each selector without an & (one naming :scope in
 // an @scope rule apart) and before each that begins with a combinator,
 // as CSSOM writes it.
-func (n *nesting) relative(prelude []Component) []Component {
+func (n *nesting) relative(prelude []Component, lead ...Component) []Component {
 	var out []Component
 	for i, part := range splitOn(prelude, func(c Component) bool { return c.Kind == Comma }) {
 		if i > 0 {
@@ -55,8 +68,13 @@ func (n *nesting) relative(prelude []Component) []Component {
 		implicit := n != nil && len(part) > 0 &&
 			(!holdsAmpersand(part) && (!n.scoped || !holdsScope(part)) || combinatorStarts(part[0]))
 		if implicit {
-			lead := Component{Token: Token{Kind: Delim, Text: "&", Pos: part[0].Pos}}
-			part = append([]Component{lead, {Token: Token{Kind: Whitespace, Text: " "}}}, part...)
+			before := make([]Component, 0, len(lead)+1+len(part))
+			for _, c := range lead {
+				c.Pos = part[0].Pos
+				before = append(before, c)
+			}
+			before = append(before, Component{Token: Token{Kind: Whitespace, Text: " "}})
+			part = append(before, part...)
 		}
 		out = append(out, part...)
 	}
@@ -101,7 +119,7 @@ func (n *nesting) ampersand(pos Pos, first bool) []Component {
 // written: one compound, of no pseudo-element, and of no type unless &
 // begins its compound.
 func (n *nesting) inline(first bool) bool {
-	if len(n.sels) != 1 {
+	if len(n.sels) != 1 || n.defaulted {
 		return false
 	}
 	s := n.sels[0]

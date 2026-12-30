@@ -1130,6 +1130,11 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 			p.on(a.shown, current)
 		}
 	}
+	for _, p := range paints {
+		if p.index != colorIndex {
+			longhands[p.index].prop.held(a.shown)
+		}
+	}
 	for i, r := range a.runs {
 		if i != colorIndex && longhands[i].prop.anim.kind == painted {
 			r.on(a.shown, i)
@@ -1179,6 +1184,7 @@ func (t *Transitions) showColor(n *dom.Node, a *nodeAnim, paints []paintValue) b
 				p.on(a.shown, nil)
 			}
 		}
+		longhands[colorIndex].prop.held(a.shown)
 		if r, ok := a.runs[colorIndex]; ok {
 			r.on(a.shown, colorIndex)
 		}
@@ -1262,6 +1268,7 @@ func (r *run) on(dst *computed.Computed, i int) {
 		return
 	}
 	p.blend(dst, r.from, r.to, r.easing(r.progress()))
+	p.held(dst)
 }
 
 // now is under with the value r gives the longhand i now.

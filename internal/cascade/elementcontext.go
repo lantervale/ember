@@ -266,6 +266,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 			o.apply(x.c)
 		}
 	}
+	held(x.c, over)
 	x.does(over)
 }
 
@@ -286,13 +287,18 @@ var applyEvery = false //nolint:gochecknoglobals // tests swap it to compare the
 func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 	l := &longhands[i]
 	x.apply(l, casc.longhands[i])
+	moved := false
 	for _, o := range over {
 		if o.index == i {
 			if l.inherited {
 				x.c.OwnText()
 			}
 			o.apply(x.c)
+			moved = true
 		}
+	}
+	if moved {
+		l.prop.held(x.c)
 	}
 	switch l.name {
 	case computed.PropColor:

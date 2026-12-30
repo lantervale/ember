@@ -89,7 +89,10 @@ func (c Compound) String() string {
 // String is a in the text of CSS: [name="value" i].
 func (a Attribute) String() string {
 	text := Identifier(a.name)
-	if a.everywhere {
+	switch {
+	case a.space != nil:
+		text = Identifier(a.space.Prefix) + "|" + text
+	case a.everywhere:
 		text = "*|" + text
 	}
 	if a.comparison != Present {

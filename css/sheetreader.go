@@ -62,6 +62,9 @@ func optionsOf(how rules.Reading) []ParseOption {
 	if how.Browser {
 		opts = append(opts, Browser())
 	}
+	if len(how.Beside) > 0 {
+		opts = append(opts, besides(how.Beside))
+	}
 
 	return opts
 }
