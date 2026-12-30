@@ -320,6 +320,13 @@ func (t *Transitions) animated(n *dom.Node, i int) bool {
 	return false
 }
 
+// animatedCustom reports whether the animations of n move its custom property name.
+func (t *Transitions) animatedCustom(n *dom.Node, name string) bool {
+	a := t.anims[n]
+
+	return a != nil && slices.ContainsFunc(a.over, func(o override) bool { return o.custom == name })
+}
+
 // animate matches every watched element's animation list to the
 // animations it runs, starting, updating and cancelling them, then works
 // out their values. It reports whether that changed a Style, whose

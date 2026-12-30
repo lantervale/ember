@@ -28,6 +28,8 @@ func TestAPropertyBothAnimatedAndInTransitionIsAsInChrome(t *testing.T) {
 		@keyframes free { from { --free: a; } to { --free: b; } }
 		@keyframes width { from { width: 1px; } to { width: 9px; } }
 		@keyframes to-width { to { width: 9px; } }
+		@keyframes painted { from { color: red; opacity: 0.2; } to { color: blue; opacity: 0.4; } }
+		@keyframes to-painted { to { color: blue; opacity: 0.4; } }
 
 		.changes {
 			--c: rgb(1, 1, 1);
@@ -35,7 +37,8 @@ func TestAPropertyBothAnimatedAndInTransitionIsAsInChrome(t *testing.T) {
 			--free: one;
 			color: rgb(0, 0, 0);
 			width: 100px;
-			transition: color 10s linear, width 10s linear, --c 10s linear, --l 10s linear,
+			opacity: 1;
+			transition: opacity 10s linear, color 10s linear, width 10s linear, --c 10s linear, --l 10s linear,
 				--free 10s linear allow-discrete;
 		}
 
@@ -45,26 +48,38 @@ func TestAPropertyBothAnimatedAndInTransitionIsAsInChrome(t *testing.T) {
 			--free: two;
 			color: rgb(200, 0, 0);
 			width: 500px;
+			opacity: 0.5;
 		}
 	`
-	names := []string{"colour", "to-colour", "length", "free", "width", "to-width", "colour, length, free, width"}
+	names := []string{
+		"colour",
+		"to-colour",
+		"length",
+		"free",
+		"width",
+		"to-width",
+		"painted",
+		"to-painted",
+		"colour, length, free, width, painted",
+	}
 	for _, at := range []float32{2.5, 7.5} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			sheet := page
 			d := usual.Document()
 			for i, name := range names {
-				running := ""
-				for part, one := range strings.Split(name, ", ") {
-					if part > 0 {
-						running += ", "
+				for _, seconds := range []int{10, 5} {
+					var running []string
+					for one := range strings.SplitSeq(name, ", ") {
+						running = append(running, fmt.Sprintf("%s %ds linear", one, seconds))
 					}
-					running += one + " 10s linear"
+					early := fmt.Sprintf("early-%d-%d", i, seconds)
+					late := fmt.Sprintf("late-%d-%d", i, seconds)
+					sheet += fmt.Sprintf(".%s, .%s.on { animation: %s; }\n", early, late, strings.Join(running, ", "))
+					d.Body().Append(
+						html.Div(ui.Class("changes", early)),
+						html.Div(ui.Class("changes", late)),
+					)
 				}
-				sheet += fmt.Sprintf(".early-%d, .late-%d.on { animation: %s; }\n", i, i, running)
-				d.Body().Append(
-					html.Div(ui.Class("changes", fmt.Sprint("early-", i))),
-					html.Div(ui.Class("changes", fmt.Sprint("late-", i))),
-				)
 			}
 			d.Body().Append(html.Div(ui.Class("changes")))
 			css.AddSheet(d, sheet)
@@ -93,6 +108,7 @@ func TestAPropertyBothAnimatedAndInTransitionIsAsInChrome(t *testing.T) {
 			props := varsCompared([]string{"--c", "--l", "--free"})
 			props["color"] = everything["color"]
 			props["width"] = everything["width"]
+			props["opacity"] = everything["opacity"]
 			shown := func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown }
 
 			matchChromeShown(t, d, props, 2, script, then, shown)

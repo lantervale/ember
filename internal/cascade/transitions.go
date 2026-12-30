@@ -776,7 +776,9 @@ func (t *Transitions) starting(n *dom.Node, next *computed.Computed) (*computed.
 
 // transition starts, retargets or cancels n's transitions as its style
 // goes to next, worked out with its animations and without its
-// transitions, and returns what those running on Style set on it now.
+// transitions, and returns what those running on Style set on it now. What an
+// animation moves meanwhile is as that has it, as in Chrome: a transition of it
+// neither starts nor shows.
 func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []override {
 	old := dom.Data(n).Style
 	a := t.nodes[n]
@@ -826,7 +828,9 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 		if r == nil || longhands[i].prop.anim.kind == painted {
 			continue
 		}
-		over = append(over, r.override(i))
+		if !t.animated(n, i) {
+			over = append(over, r.override(i))
+		}
 		if r.over() {
 			t.advanced(n, longhands[i].name, r)
 			delete(a.runs, i)
@@ -834,7 +838,9 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 	}
 	colour := func() color.Color { return t.colourShown(n, next, a.runs[colorIndex]) }
 	for name, r := range a.customs {
-		over = append(over, r.customOverride(t, name, colour))
+		if !t.animatedCustom(n, name) {
+			over = append(over, r.customOverride(t, name, colour))
+		}
 		if r.over() {
 			delete(a.customs, name)
 		}
@@ -910,6 +916,9 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 		}
 	}
 	for _, name := range names {
+		if t.animatedCustom(n, name) {
+			continue
+		}
 		var r *run
 		if a != nil {
 			r = a.customs[name]
@@ -1020,6 +1029,10 @@ func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to
 	}
 	if *to == nil {
 		*to = next.Clone()
+	}
+	if r == nil {
+		// what is shown now is written anew each frame
+		from = shown.Clone()
 	}
 	nr := &run{from: from, to: *to, reverseStart: from, factor: 1,
 		delay: tr.Delay, length: tr.Duration, easing: tr.Easing.Func()}
@@ -1156,7 +1169,7 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 		}
 	}
 	for i, r := range a.runs {
-		if i != colorIndex && longhands[i].prop.anim.kind == painted {
+		if i != colorIndex && longhands[i].prop.anim.kind == painted && !t.animated(n, i) {
 			r.on(a.shown, i)
 		}
 	}
@@ -1205,7 +1218,7 @@ func (t *Transitions) showColor(n *dom.Node, a *nodeAnim, paints []paintValue) b
 			}
 		}
 		longhands[colorIndex].prop.held(a.shown)
-		if r, ok := a.runs[colorIndex]; ok {
+		if r, ok := a.runs[colorIndex]; ok && !t.animated(n, colorIndex) {
 			r.on(a.shown, colorIndex)
 		}
 	case a.tinted:
