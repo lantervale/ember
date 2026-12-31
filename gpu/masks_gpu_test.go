@@ -79,9 +79,20 @@ func TestAMaskOfOneChannelCutsAsAPictureDoes(t *testing.T) {
 	asAlone, told, apart := drawn(alone)
 
 	assert.NotEqual(t, asPicture.RGBAAt(20, 20), asPicture.RGBAAt(50, 40), "the slope shows")
-	assert.Equal(t, asPicture.Pix, asAlone.Pix)
+	assert.LessOrEqual(t, widestGap(asPicture, asAlone), 1, "a GPU may round the two formats apart")
 	assert.Equal(t, 1, apart)
 	assert.Equal(t, size+4*size, told.Bytes, "the mask, and what is drawn as a picture")
+}
+
+// widestGap is the most that one byte of a differs from the same of b.
+func widestGap(a, b *image.RGBA) int {
+	widest := 0
+	for i, value := range a.Pix {
+		gap := int(value) - int(b.Pix[i])
+		widest = max(widest, gap, -gap)
+	}
+
+	return widest
 }
 
 // TestAMaskTouchedIsUploadedAgain changes a mask by a rectangle, as a program that draws in one does.
