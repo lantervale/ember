@@ -69,10 +69,15 @@ func TestAllSetsWhatItSetsInChrome(t *testing.T) {
 	require.NoError(t, json.Unmarshal(found, &want))
 	require.Len(t, want, len(made))
 
+	// a button is of Windows' own grey in Chrome there, and of one grey everywhere in ember
+	const buttonFace, windowsButtonFace = "#efefef", "#f0f0f0"
 	d.Layout(size)
 	for i, element := range made {
 		for k, name := range properties {
 			got, _ := css.ComputedValue(d, element, name)
+			if got == buttonFace && want[i][k] == windowsButtonFace && !sharedColours("light", "ButtonFace") {
+				continue
+			}
 			assert.Equal(t, want[i][k], got, "%s: %s", names[i], name)
 		}
 	}
