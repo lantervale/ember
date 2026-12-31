@@ -8,9 +8,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/shape"
 )
 
 // withPictures is a set of a machine whose font Struck has pictures for its letters, beside Ja and Ar, whose
@@ -103,6 +105,62 @@ func TestWhatNoOtherFontHasIsInTheFontOfEmoji(t *testing.T) {
 	}
 
 	assert.Equal(t, "Struck", drawnBy(s, inList("Ja"), onlyStruck))
+}
+
+func TestASelectorOrATonePutsAClusterInTheFontOfEmoji(t *testing.T) {
+	families := emojiFamilies
+	t.Cleanup(func() { emojiFamilies = families })
+	emojiFamilies = []string{"Struck"}
+	s := withPictures(t)
+	f := inList("Go")
+	plain := s.Advance(f, "A")
+
+	assert.InDelta(t, f.Size, s.Advance(f, "A\ufe0f"), 0.01, "an em, as Struck has it")
+	assert.InDelta(t, 2*plain+f.Size, s.Advance(f, "AA\ufe0fA"), 0.01, "the others stay in the font of the text")
+	assert.InDelta(t, plain, s.Advance(f, "A\ufe0e"), 0.01, "the selector of text")
+
+	faces := s.SystemFaces(f)
+	require.Len(t, faces, 1)
+	assert.Equal(t, "Struck", faces[0].Face.Family)
+	assert.Equal(t, []Range{{Lo: shape.TheMachinesEmoji, Hi: shape.TheMachinesEmoji}}, faces[0].Ranges, "and not for A")
+}
+
+// TestAPagesFontOfPicturesDrawsWhatASelectorMakesAnEmoji is Chrome 159's: the first font of the list that has
+// pictures and the whole cluster, whatever its unicode-range says of the selector, and the machine's after it.
+func TestAPagesFontOfPicturesDrawsWhatASelectorMakesAnEmoji(t *testing.T) {
+	families := emojiFamilies
+	t.Cleanup(func() { emojiFamilies = families })
+	emojiFamilies = []string{"Struck"}
+	of := func(family string, ranges ...Range) Descriptors {
+		return Descriptors{Family: family, Weight: 400, WeightMax: 400, Stretch: 100, StretchMax: 100, Ranges: ranges}
+	}
+	s := withPictures(t)
+	outlines := loaded(t, s, of("Outlines"), goregular.TTF)
+	pictures := loaded(t, s, of("Pictures"), colourtest.CBDT(true))
+	ranged := loaded(t, s, of("Ranged", Range{Lo: 'A', Hi: 'A'}, Range{Lo: 0xFE0F, Hi: 0xFE0F}), colourtest.CBDT(true))
+	asked := func(text string, families ...string) *Face {
+		face, _ := s.asked(inList(families...), text, 0, 'A')
+
+		return face
+	}
+
+	assert.Same(t, pictures, asked("A\ufe0f", "Outlines", "Pictures"), "outlines are passed over")
+	assert.Same(t, ranged, asked("A\ufe0f", "Outlines", "Ranged", "Pictures"))
+	assert.Equal(t, "Struck", asked("A\ufe0f", "Outlines").Family, "the machine's, where the page has none")
+	assert.Equal(t, "Struck", asked("A\ufe0f\u20e3", "Pictures").Family, "Pictures has no frame of a keycap")
+	assert.Nil(t, asked("A", "Pictures"))
+	assert.NotNil(t, outlines)
+}
+
+func TestWhatASelectorMakesAnEmojiAsksForThePagesFont(t *testing.T) {
+	s := withPictures(t)
+	file := &File{}
+	s.AddFace(Descriptors{Family: "Late", Weight: 400, WeightMax: 400, Stretch: 100, StretchMax: 100}, file)
+
+	face, _ := s.asked(inList("Late"), "A\ufe0f", 0, 'A')
+
+	assert.Nil(t, face, "until it has come")
+	assert.Equal(t, []*File{file}, s.Wanted())
 }
 
 func TestTheEmojiThatNoSelectorAsksFor(t *testing.T) {

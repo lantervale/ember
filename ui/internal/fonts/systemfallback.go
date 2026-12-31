@@ -20,6 +20,8 @@ type systemFallback struct {
 	// chosen is the face drawing each character in each context, nil
 	// where the machine has none.
 	chosen map[fallbackKey]*Face
+	// asked is the font of emoji for each character that a selector or a tone made one.
+	asked map[fallbackKey]*Face
 	// read are the installed fonts parsed for it, nil for one that
 	// can't be drawn with.
 	read map[*installedFace]*Face
@@ -52,6 +54,15 @@ type fallbackContext struct {
 
 // familyList is a list of the machine's families, held once by a Set (listOf).
 type familyList struct{ names []string }
+
+// all are its names, none for nil.
+func (l *familyList) all() []string {
+	if l == nil {
+		return nil
+	}
+
+	return l.names
+}
 
 // weight is the weight a face of a family the platform names for no
 // weight of its own is picked closest to.
@@ -453,11 +464,7 @@ func (s *Set) pictureOf(r rune, cx fallbackContext) *Face {
 // inNamedBehind is the first of the families cx's font list names, behind the one text is drawn with, that
 // has r: a font of pictures too, as the list asks for it.
 func (s *Set) inNamedBehind(r rune, cx fallbackContext) *Face {
-	if cx.behind == nil {
-		return nil
-	}
-
-	return s.firstWith(r, cx, slices.Values(cx.behind.names))
+	return s.firstWith(r, cx, slices.Values(cx.behind.all()))
 }
 
 // firstWith is the face of the first of families that has r.

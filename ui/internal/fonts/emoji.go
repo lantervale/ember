@@ -3,6 +3,14 @@ package fonts
 import (
 	"slices"
 	"unicode"
+	"unicode/utf8"
+
+	"github.com/rivo/uniseg"
+
+	"github.com/lantervale/ember/internal/colourfont"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/shape"
+	"github.com/lantervale/ember/internal/varfont"
 )
 
 // drawnAsEmoji are the characters that are pictures where nothing asks for the text form (Unicode's
@@ -41,4 +49,168 @@ func ranges(bounds ...rune) *unicode.RangeTable {
 	}
 
 	return table
+}
+
+// pictureAdvance is the advance of cluster where a picture draws it whole: one of the set's own emoji, an em
+// wide, or a glyph of the font of emoji it asks for; false for any other.
+func (s *Set) pictureAdvance(f computed.Font, cluster string) (float32, bool) {
+	if len(cluster) == 1 {
+		return 0, false
+	}
+	if s.emoji != nil && s.emoji(cluster) {
+		return f.Size, true
+	}
+	first, _ := utf8.DecodeRuneInString(cluster)
+	face, _ := s.asked(f, cluster, 0, first)
+	if face == nil {
+		return 0, false
+	}
+
+	// it is counted and tallied as one, by the one who asks
+	counted, tallied := s.counted, s.tallies
+	s.tallies = nil
+	defer func() { s.counted, s.tallies = counted, tallied }()
+
+	var at varfont.Coords
+	if ch := s.chained(f); ch != nil {
+		at = ch.Instance(face)
+	}
+	glyphs := s.clusterGlyphs(face, cluster, 0, len(cluster))
+	units := s.shaped(face, shape.Script(cluster), f, glyphs, at, context{}, all)
+
+	return units * f.Size * face.Look.adjust() / face.upem, true
+}
+
+// asked is the font that draws the character r of text at i where what follows makes an emoji of it, and the end
+// of its cluster, which that font draws whole; nil for any other. It is the first of f's list that has pictures
+// and the whole cluster, else the machine's font of emoji: one of outlines is passed over, though it has r.
+func (s *Set) asked(f computed.Font, text string, i int, r rune) (*Face, int) {
+	if !shape.AskedAsEmoji(r, text[i+utf8.RuneLen(r):]) {
+		return nil, 0
+	}
+	cluster, _, _, _ := uniseg.FirstGraphemeClusterInString(text[i:], -1)
+	end := i + len(cluster)
+
+	listed, waiting := s.listed(f, r, cluster)
+	if listed != nil {
+		return listed, end
+	}
+	if waiting || !s.fallback.on || s.installed == nil {
+		return nil, 0
+	}
+	if machines := s.machinesEmoji(r, s.contextOf(f)); machines != nil {
+		return machines, end
+	}
+
+	return nil, 0
+}
+
+// listed is the first face f's text is drawn with that has pictures and the whole of cluster, which r starts;
+// waiting is true where the file of one before it is on its way, which it asks for as text does.
+func (s *Set) listed(f computed.Font, r rune, cluster string) (*Face, bool) {
+	ch := s.chained(f)
+	if ch == nil {
+		if c := s.Face(f); c != nil && c.pictured() && s.hasWhole(c, cluster) {
+			return c, false
+		}
+
+		return nil, false
+	}
+	for _, c := range ch.entries {
+		if !c.covers(r) || c.gone() {
+			continue
+		}
+		if c.font == nil {
+			s.Want(c.web)
+
+			return nil, true
+		}
+		if c.pictured() && s.hasWhole(c, cluster) {
+			return c, false
+		}
+	}
+
+	return nil, false
+}
+
+func (s *Set) hasWhole(c *Face, cluster string) bool {
+	for _, r := range cluster {
+		if shape.InCluster(r) && !s.hasGlyph(c, r) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// pictured reports whether c, whose file is read, has glyphs in colour.
+func (c *Face) pictured() bool {
+	if c.font == nil {
+		return false
+	}
+	if c.colour == 0 {
+		c.colour = -1
+		if colourfont.Parse(c.TTF, c.font) != nil {
+			c.colour = 1
+		}
+	}
+
+	return c.colour > 0
+}
+
+// machinesEmoji is the machine's font of emoji that has r, one that the list names before another, kept for each
+// character and context. It is among the faces of the context for shape.TheMachinesEmoji and not for r, which
+// stays in the font of the text where nothing asks for more.
+func (s *Set) machinesEmoji(r rune, cx fallbackContext) *Face {
+	key := fallbackKey{r, cx}
+	if face, ok := s.fallback.asked[key]; ok {
+		return face
+	}
+
+	var pictured []string
+	for _, name := range cx.behind.all() {
+		family := s.installed.family(name)
+		if family != nil && len(family.faces) > 0 && family.faces[0].coverage().pictures {
+			pictured = append(pictured, name)
+		}
+	}
+	face := s.firstWith(r, cx, slices.Values(append(pictured, emojiFamilies...)))
+
+	if s.fallback.asked == nil {
+		s.fallback.asked = map[fallbackKey]*Face{}
+	}
+	s.fallback.asked[key] = face
+	if face != nil && !s.drawsAsked(cx, face) {
+		s.assign(cx, face, shape.TheMachinesEmoji)
+	}
+
+	return face
+}
+
+func (s *Set) drawsAsked(cx fallbackContext, face *Face) bool {
+	d := s.fallback.drawn[cx]
+
+	return d != nil && slices.Contains(d.runes[face], shape.TheMachinesEmoji)
+}
+
+// inCluster appends to run the character r of text at i, one of a cluster that face draws: nothing where
+// face has no glyph for it and its shaping does not read it, as in drawing.
+func (s *Set) inCluster(run []shape.Glyph, face *Face, i int, r rune) []shape.Glyph {
+	g, err := face.font.GlyphIndex(&s.buf, r)
+	if err != nil || g == 0 && !joins(r) {
+		return run
+	}
+
+	//nolint:gosec // a glyph index and a text offset
+	return append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
+}
+
+// clusterGlyphs are the glyphs of face for the cluster of text from start to end.
+func (s *Set) clusterGlyphs(face *Face, text string, start, end int) []shape.Glyph {
+	var glyphs []shape.Glyph
+	for i, r := range text[start:end] {
+		glyphs = s.inCluster(glyphs, face, start+i, r)
+	}
+
+	return glyphs
 }
