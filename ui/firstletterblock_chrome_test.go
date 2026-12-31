@@ -5,6 +5,9 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
@@ -31,8 +34,6 @@ func TestWhatStandsBeforeAFirstLetterAsInChrome(t *testing.T) {
 		html.Br(),
 		html.Span(),
 		html.Span(html.Span()),
-		html.Ruby(html.Rt()),
-		html.Ruby(html.Rt(ui.Text("n"))),
 		html.Span(ui.Text(" ")),
 		styled("height: 5px"),
 		styled("display: none"),
@@ -54,4 +55,36 @@ func TestWhatStandsBeforeAFirstLetterAsInChrome(t *testing.T) {
 	}
 
 	uichrome.MatchScaled(t, d, geom.V2(500, 1600), 1)
+}
+
+// TestARubysAnnotationBeforeAFirstLetterAsInChrome measures the text after annotations, which
+// is wider with a large first letter: Chrome passes an annotation without text.
+func TestARubysAnnotationBeforeAFirstLetterAsInChrome(t *testing.T) {
+	var texts []*ui.Node
+	d := usual.Document(css.CSS(`
+		section { font: 16px Go; }
+		section::first-letter { font-size: 32px; }
+	`))
+	for _, first := range []*ui.Node{
+		html.Rt(),
+		html.Rt(ui.Text("n")),
+		html.Rp(ui.Text("(")),
+	} {
+		text := html.Span(ui.Text("Xe text"))
+		texts = append(texts, text)
+		d.Body().Append(html.Section(html.Ruby(first, text)))
+	}
+	view := geom.V2(500, 400)
+	d.Layout(view)
+
+	srv, _ := uichrome.Serve(t, d, nil, 0)
+	s := uichrome.Open(t, srv.URL, view, 1)
+	var want []float32
+	s.Eval(`document.fonts.ready.then(() => [...document.querySelectorAll("span")].map(
+		text => text.getBoundingClientRect().width))`, &want)
+
+	require.Len(t, want, len(texts))
+	for i, text := range texts {
+		assert.InDelta(t, want[i], d.BorderBox(text).W, 0.1, "text %d", i)
+	}
 }
