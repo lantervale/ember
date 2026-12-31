@@ -473,8 +473,9 @@ func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
 // the annotation's em box's top down to the lower of their bottoms, so
 // the line grows by what the annotation's em box stands past it, its
 // font's line gap left to overflow; its last baseline is its base's. The
-// annotation's margins, borders and padding stand round its em box, and
-// position: relative moves it from there. Any other block's is res.
+// annotation's margins, borders and padding stand round its lines
+// (annotationReach), and position: relative moves it from there. Any
+// other block's is res.
 func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockResult) blockResult {
 	if !stackedRuby(items) {
 		return res
