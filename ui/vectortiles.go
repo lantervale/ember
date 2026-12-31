@@ -16,6 +16,7 @@ import (
 
 // partDrawer is a picture of shapes that can be drawn in part, as ui/svg's can: part, in the pixels of
 // the picture drawn w×h pixels large.
+// Its pixels are in a redrawn.Room, for the next part to have.
 type partDrawer interface {
 	RasterisePart(w, h int, scale float64, part image.Rectangle) (*image.RGBA, error)
 }
@@ -86,7 +87,36 @@ func (v *vector) Tile(w, h int, scale float32, part image.Rectangle) *twod.Textu
 	return v.keepTile(at, pixels)
 }
 
+// Soon has part of the picture drawn off the frame, at a size of TileSize's: a tile beside those in view,
+// which a scroll may show next. It is kept as they are.
+func (v *vector) Soon(w, h int, scale float32, part image.Rectangle) {
+	tex := v.Tile(w, h, scale, part)
+	if tex == nil {
+		return // it is on its way already
+	}
+	if pixels, ok := tex.Image.(*redrawn.Image); ok {
+		v.d.drawSoon(pixels)
+	}
+}
+
+// drawSoon has pixels drawn beside the frame, in one of the fetches' slots.
+func (d *Document) drawSoon(pixels *redrawn.Image) {
+	if pixels.Ready() {
+		return
+	}
+	f := &d.fetching
+	f.open()
+	f.Add(1)
+	go func() {
+		defer f.Done()
+		f.slots <- struct{}{}
+		defer func() { <-f.slots }()
+		pixels.Prepare()
+	}()
+}
+
 func (v *vector) keepTile(at drawnAt, pixels *redrawn.Image) *twod.Texture {
+	pixels.InRoom = true
 	tex := twod.NewTexture(pixels, twod.Encoded())
 	if len(v.tiles) == 0 {
 		v.tiles = map[drawnAt]*vectorTile{}

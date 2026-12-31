@@ -11,15 +11,22 @@ import (
 	"github.com/lantervale/ember/internal/memsize"
 )
 
-// Image is a picture whose pixels are let go of once they are on the GPU (LetGo), and drawn again for
+// Image is a picture whose pixels are let go of once they are on the GPU (Spend), and drawn again for
 // whoever asks for them after that: another window's renderer, or a CPU effect. Its size stays known. It
 // may be asked from any goroutine.
 type Image struct {
+	// InRoom is set for a picture whose draw takes its pixels from Room, which may have them back.
+	InRoom bool
+
 	size image.Rectangle
 	draw func() (*image.RGBA, error)
 
 	mu     sync.Mutex
 	pixels *image.RGBA
+	// lent is set once someone else was given pixels, who may hold them.
+	lent bool
+	// spent is set once the pixels were on the GPU: Prepare has nothing to do then.
+	spent bool
 	// again are pixels drawn again, for as long as someone else holds them.
 	again weak.Pointer[image.RGBA]
 }
@@ -40,26 +47,68 @@ func (m *Image) RGBA() *image.RGBA {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.pixels != nil {
+		m.lent = true
 		return m.pixels
 	}
 	if pixels := m.again.Value(); pixels != nil {
 		return pixels
 	}
 
-	pixels, err := m.draw()
-	if err != nil || pixels == nil || pixels.Rect != m.size {
-		pixels = image.NewRGBA(m.size)
-	}
+	pixels := m.drawn()
 	m.again = weak.Make(pixels)
 
 	return pixels
 }
 
-// LetGo has m hold no pixels.
-func (m *Image) LetGo() {
+// Ready reports whether m has its pixels, was spent, or is being drawn: whether a Prepare is of no use.
+func (m *Image) Ready() bool {
+	if !m.mu.TryLock() {
+		return true
+	}
+	defer m.mu.Unlock()
+
+	return m.pixels != nil || m.spent
+}
+
+// Prepare draws m now, for a Spend to come, where it was never spent and has no pixels. It is for a
+// goroutine beside the frame; a Spend meanwhile waits for it.
+func (m *Image) Prepare() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.pixels = nil
+	if m.pixels == nil && !m.spent {
+		m.pixels = m.drawn()
+	}
+}
+
+// Spend gives use the pixels of m, for as long as it runs, and has m hold none after it: they are on the
+// GPU then. Those in a Room that nobody else was given are used again for the next picture.
+func (m *Image) Spend(use func(pixels *image.RGBA)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	pixels, lent := m.pixels, m.lent
+	if pixels == nil {
+		pixels, lent = m.again.Value(), true
+	}
+	if pixels == nil {
+		pixels, lent = m.drawn(), false
+	}
+
+	use(pixels)
+
+	m.pixels, m.lent, m.spent = nil, false, true
+	if m.InRoom && !lent {
+		giveBack(pixels)
+	}
+}
+
+// drawn is m drawn, or clear pixels where that fails.
+func (m *Image) drawn() *image.RGBA {
+	pixels, err := m.draw()
+	if err != nil || pixels == nil || pixels.Rect != m.size {
+		return image.NewRGBA(m.size)
+	}
+
+	return pixels
 }
 
 // Held is the bytes of the pixels m holds.

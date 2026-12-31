@@ -22,6 +22,7 @@ type icon struct {
 	scales []float32
 	tiled  bool
 	tiles  []image.Rectangle
+	soon   []image.Rectangle
 	none   bool
 }
 
@@ -45,6 +46,8 @@ func (i *icon) Tile(_, _ int, _ float32, part image.Rectangle) *twod.Texture {
 
 	return twod.NewTexture(image.NewRGBA(image.Rectangle{Max: part.Size()}))
 }
+
+func (i *icon) Soon(_, _ int, _ float32, part image.Rectangle) { i.soon = append(i.soon, part) }
 
 // shapesOf paints b once, i its picture of shapes: not also the two times
 // EMBER_UI_CULL=check paints to compare, which would ask i for its texture

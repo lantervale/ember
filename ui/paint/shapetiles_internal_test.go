@@ -2,6 +2,7 @@ package paint
 
 import (
 	"image"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -54,4 +55,16 @@ func TestABackgroundOfShapesLargerThanTheWindowIsPaintedInTilesInView(t *testing
 			}
 		})
 	}
+}
+
+func TestTheRowsBesideThoseInViewAreTheOnesOverAndUnder(t *testing.T) {
+	size, step := image.Pt(1000, 900), image.Pt(512, 256)
+	row := func(y0, y1 int) []image.Rectangle {
+		return []image.Rectangle{image.Rect(0, y0, 512, y1), image.Rect(512, y0, 1000, y1)}
+	}
+
+	assert.Equal(t, slices.Concat(row(0, 256), row(512, 768)), besides(size, row(256, 512), step))
+	assert.Equal(t, row(256, 512), besides(size, row(0, 256), step), "nothing over the first")
+	assert.Equal(t, row(512, 768), besides(size, row(768, 900), step), "nothing under the last")
+	assert.Empty(t, besides(size, nil, step))
 }

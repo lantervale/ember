@@ -17,6 +17,8 @@ type tiled interface {
 	// Tile is part of it drawn at a size of TileSize's, nil while there is none yet. Its pixels are drawn
 	// only once it is in the window.
 	Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture
+	// Soon has such a part drawn beside the frame, for a scroll that may show it next.
+	Soon(w, h int, scale float32, part image.Rectangle)
 }
 
 // maxShapeTiles is how many tiles a picture of shapes is shown in at most: one that would take more, far
@@ -80,15 +82,18 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 		int(math.Ceil(float64((shown.X+shown.W-at.X)/perX))),
 		int(math.Ceil(float64((shown.Y+shown.H-at.Y)/perY))),
 	)
-	tiles := tilesOf(image.Pt(w, h), inPixels, tileFor(p.window, scale))
+	size, step := image.Pt(w, h), tileFor(p.window, scale)
+	tiles := tilesOf(size, inPixels, step)
 	if len(tiles) > maxShapeTiles {
 		return false
 	}
 
-	all := image.Rect(0, 0, w, h)
+	// a pixel more on each side, for a tile that is stretched or stands between two pixels
+	partOf := func(tile image.Rectangle) image.Rectangle {
+		return tile.Inset(-1).Intersect(image.Rectangle{Max: size})
+	}
 	for _, tile := range tiles {
-		// a pixel more on each side, for a tile that is stretched or stands between two pixels
-		part := tile.Inset(-1).Intersect(all)
+		part := partOf(tile)
 		tex := shapes.Tile(w, h, scale, part)
 		if tex == nil {
 			continue
@@ -97,8 +102,24 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 		p.s.SmoothImage(onPage(part), tex, whole, tint)
 		p.s.PopClip()
 	}
+	for _, tile := range besides(size, tiles, step) {
+		shapes.Soon(w, h, scale, partOf(tile))
+	}
 
 	return true
+}
+
+// besides are the rows of tiles over and under those of tiles, as wide as they are, in a picture of size.
+func besides(size image.Point, tiles []image.Rectangle, step image.Point) []image.Rectangle {
+	if len(tiles) == 0 {
+		return nil
+	}
+
+	first, last := tiles[0], tiles[len(tiles)-1]
+	over := image.Rect(first.Min.X, first.Min.Y-step.Y, last.Max.X, first.Min.Y)
+	under := image.Rect(first.Min.X, last.Max.Y, last.Max.X, last.Max.Y+step.Y)
+
+	return append(tilesOf(size, over, step), tilesOf(size, under, step)...)
 }
 
 // tileFor is the size of a tile for a window, as Chrome's: as wide as it and a quarter as high, in steps,

@@ -23,23 +23,25 @@ func sizesOfTiles(v *vector) map[[2]int]int {
 	return sizes
 }
 
-func TestAPictureLargerThanTheWindowHasTilesNobodyDrawsBeforeTheyAreSeen(t *testing.T) {
+func TestAPictureLargerThanTheWindowHasOnlyTheNextRowDrawnBeforeItIsSeen(t *testing.T) {
 	icon := shapesFile("w=10 h=10 r=1 parts")
 	d := shapesDoc("", map[string][]byte{"icon.shapes": icon})
 	img := Img(Attr("src", "icon.shapes"), styleText("width: 400px; height: 3000px"))
 	d.Body().Append(img)
 	frames := shown(d)
+	d.fetching.Wait()
 	v := d.vectors["icon.shapes"]
+	next := [2]int{400, 130}
 
-	assert.NotEmpty(t, v.tiles)
+	assert.Greater(t, len(v.tiles), 1)
 	assert.Empty(t, v.rasters)
-	assert.Empty(t, readShapes(icon).sizes(), "no window of a test shows on a GPU")
-	assert.Zero(t, statsNamed(d.Caches(), "pictures").Bytes)
+	assert.Equal(t, [][2]int{next}, readShapes(icon).sizes(), "no window of a test shows on a GPU, which draws the rest")
+	assert.Equal(t, 4*next[0]*next[1], statsNamed(d.Caches(), "pictures").Bytes)
 
 	img.SetAttr("style", "width: 40px; height: 40px")
 	frames(4)
 	assert.Empty(t, v.tiles, "small, it is one picture again")
-	assert.Equal(t, [][2]int{{40, 40}}, readShapes(icon).sizes())
+	assert.Equal(t, [][2]int{next, {40, 40}}, readShapes(icon).sizes())
 }
 
 func TestAPictureInTilesStretchesThemWhileItsSizeChangesEveryFrame(t *testing.T) {
@@ -122,4 +124,35 @@ func TestAFetchedPictureScrolledByAJumpHasNoHole(t *testing.T) {
 	frames(4)
 	assert.Empty(t, v.drawing)
 	assert.Contains(t, sizesOfTiles(v), [2]int{380, 7000})
+}
+
+// TestTheTilesBesideTheViewAreDrawnBeforeAScrollShowsThem has a picture ten windows high, in a frame, as a page
+// of light's is, which is painted no further than its window.
+func TestTheTilesBesideTheViewAreDrawnBeforeAScrollShowsThem(t *testing.T) {
+	icon := shapesFile("w=10 h=10 parts r=1")
+	page := shapesDoc(
+		"body { margin: 0 } img { display: block }",
+		map[string][]byte{"icon.shapes": icon},
+		ScrollingViewport(),
+	)
+	page.Body().Append(Img(Attr("src", "icon.shapes"), styleText("width: 380px; height: 3000px")))
+	round := usualDocument(sheetText("body { margin: 0 } iframe { border: 0; width: 400px; height: 300px }"))
+	round.Body().Append(Iframe(page))
+	frames := shown(round)
+	page.fetching.Wait()
+	v := page.vectors["icon.shapes"]
+
+	// no test has a GPU, which draws those in view: what was drawn is what was drawn ahead
+	first := len(readShapes(icon).sizes())
+	assert.Equal(t, 1, first, "the row under the view")
+
+	page.SetScroll(page.HTML(), geom.V2(0, 1000))
+	frames(3)
+	page.fetching.Wait()
+	assert.Equal(t, first+2, len(readShapes(icon).sizes()), "one over it and one under")
+	drawn := len(readShapes(icon).sizes())
+	frames(3)
+	page.fetching.Wait()
+	assert.Len(t, readShapes(icon).sizes(), drawn, "once")
+	assert.LessOrEqual(t, len(v.tiles), 6, "those far off are let go of")
 }

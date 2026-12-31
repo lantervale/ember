@@ -35,7 +35,7 @@ func TestAPictureIsDrawnAgainOnceItsPixelsAreLetGoOf(t *testing.T) {
 	assert.Equal(t, red, m.At(1, 1))
 	assert.Zero(t, times, "its first pixels are there")
 
-	m.LetGo()
+	m.Spend(func(*image.RGBA) {})
 
 	assert.Zero(t, m.Held())
 	assert.Equal(t, image.Rect(0, 0, 4, 3), m.Bounds())
@@ -69,7 +69,7 @@ func TestAPictureForLaterIsDrawnAsItIsAskedFor(t *testing.T) {
 func TestAPictureThatCannotBeDrawnAgainIsClear(t *testing.T) {
 	m := redrawn.New(filled(color.RGBA{R: 255, A: 255}), func() (*image.RGBA, error) { return nil, errors.New("gone") })
 
-	m.LetGo()
+	m.Spend(func(*image.RGBA) {})
 
 	assert.Equal(t, filled(color.RGBA{}), m.RGBA())
 }
