@@ -78,7 +78,7 @@ func (s *Set) pictureAdvance(f computed.Font, cluster string) (float32, bool) {
 	glyphs := s.clusterGlyphs(face, cluster, 0, len(cluster))
 	units := s.shaped(face, shape.Script(cluster), f, glyphs, at, context{}, all)
 
-	return units * f.Size * face.Look.adjust() / face.upem, true
+	return units * s.em(face, f.Size) / face.upem, true
 }
 
 // asked is the font that draws the character r of text at i where what follows makes an emoji of it, and the end
@@ -156,6 +156,18 @@ func (c *Face) pictured() bool {
 	}
 
 	return c.colour > 0
+}
+
+// isApples reports whether c, whose file is read, is Apple Color Emoji.
+func (c *Face) isApples() bool {
+	if c.apples == 0 && c.font != nil {
+		c.apples = -1
+		if colourfont.Apples(c.TTF) {
+			c.apples = 1
+		}
+	}
+
+	return c.apples > 0
 }
 
 // machinesEmoji is the machine's font of emoji that has r, one that the list names before another, kept for each

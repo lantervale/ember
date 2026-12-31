@@ -129,7 +129,11 @@ func (in *intercepts) run(c *Face, script shape.Tag, features string, run []shap
 			}
 		}
 	}
-	scale := in.size / c.upem
+	size := in.size
+	if c.isApples() {
+		size = s.em(c, size)
+	}
+	scale := size / c.upem
 	last := run[len(run)-1]
 	end := int(last.Cluster) + utf8.RuneLen(last.Char)
 	for i, g := range glyphs {

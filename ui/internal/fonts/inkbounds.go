@@ -17,7 +17,7 @@ func (s *Set) Ink(f computed.Font, text string, o computed.TextOrientation) (com
 	if c == nil || c.font == nil || c.upem <= 0 {
 		return computed.Ink{}, false
 	}
-	scale := f.Size * c.Look.adjust() / c.upem
+	scale := s.em(c, f.Size) / c.upem
 	ppem := fixed.I(int(c.upem))
 	var pen, lo, hi, above, below float32
 	ok := false
