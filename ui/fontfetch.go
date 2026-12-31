@@ -547,7 +547,7 @@ func (d *Document) chainFace(ch *fonts.Chain) *twod.Face {
 	}
 	var faces []*twod.Face
 	for i, c := range ch.Faces() {
-		df := p.drawFace(c)
+		df := p.drawFace(c, d.fonts.Pixels())
 		if df == nil {
 			continue
 		}
@@ -601,22 +601,29 @@ func drawLook(c *fonts.Face, ch *fonts.Chain) draw.Look {
 	return look
 }
 
-// parseFace is c as twod draws it.
-func parseFace(c *fonts.Face) (*draw.Face, error) {
+// parseFace is c as twod draws it, its text laid out at pixels device pixels a point.
+func parseFace(c *fonts.Face, pixels *float32) (*draw.Face, error) {
+	var df *draw.Face
+	var err error
 	if layout := c.Layout(); layout != nil {
-		return draw.ParseShapedFace(c.Family, c.TTF, layout)
+		df, err = draw.ParseShapedFace(c.Family, c.TTF, layout)
+	} else {
+		df, err = draw.ParseFace(c.Family, c.TTF)
+	}
+	if err != nil {
+		return nil, err
 	}
 
-	return draw.ParseFace(c.Family, c.TTF)
+	return df.LaidOutAt(pixels), nil
 }
 
 // drawFace is c as twod draws it, parsed once: TrueType or CFF
 // outlines, only the characters of its unicode-range.
-func (p *pageFonts) drawFace(c *fonts.Face) *draw.Face {
+func (p *pageFonts) drawFace(c *fonts.Face, pixels *float32) *draw.Face {
 	if df, ok := p.drawn[c]; ok {
 		return df
 	}
-	df, err := parseFace(c)
+	df, err := parseFace(c, pixels)
 	if err != nil {
 		df = nil
 	} else if len(c.Ranges) > 0 {
