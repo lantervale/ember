@@ -2310,7 +2310,8 @@ func (p *painter) textLines(e entry, st *computed.Computed, parts []Selected, al
 			white := color.White
 			p.decorationsIn(e, st, computed.Underline|computed.Overline|computed.LineThrough, 1, geom.Vec2{}, &white)
 		}
-		opts := p.textOptions(p.faceOf(st.Font), st.Font.Size, st.LetterGap(), color.White, smoothingOf(st))
+		// black, as in Chrome: only what the glyphs cover counts, and light ones are heavier in a web page
+		opts := p.textOptions(p.faceOf(st.Font), st.Font.Size, st.LetterGap(), color.Black, smoothingOf(st))
 		for _, f := range b.Lines {
 			p.fragment(geom.V2(e.at.X+f.Rect.X, e.at.Y+f.Baseline), &f, st, opts)
 		}
