@@ -46,7 +46,7 @@ func TestWordsBesideADropCapWithAMarginAsInChrome(t *testing.T) {
 						words = append(words, html.Span(ui.Text("ab")), ui.Text(" "))
 					}
 					d.Body().Append(html.P(words...))
-					uichrome.MatchScaled(t, d, geom.V2(400, 400), 1)
+					uichrome.MatchWithin(t, d, geom.V2(400, 400), capRoom())
 				})
 			}
 		}
