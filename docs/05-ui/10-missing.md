@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 61 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 25 |
-| [Layout](#layout) | 59 |
+| [Text](#text) | 62 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 26 |
+| [Layout](#layout) | 61 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
-| [Styles](#styles) | 114 |
+| [Styles](#styles) | 119 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 19 |
@@ -224,8 +224,9 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
 | an `rb`'s box | as wide as its text, where Chrome stretches it across its column |
 | a line narrower than a ruby's base | the ruby stays whole and runs past it, where Chrome breaks the line inside the base and its annotation |
-| an annotation under a base with nothing in it (`ruby-position: under`), alone on its line | the line grows by what the annotation stands under it, where Chrome's does not |
+| an annotation under a base with nothing in it but boxes (`ruby-position: under`), alone on its line | the line grows by what the annotation stands under it, where Chrome's does not |
 | the annotations of a ruby whose bases differ in height | each stands on its own base, where Chrome sets all of them on the highest |
+| an annotation on a base set by `text-combine-upright: all` | by the em box of its text, up to 3 px from Chrome's in Go at 40 px |
 | `ruby-overhang` | not a property ui knows |
 | `ruby-align` in a right-to-left ruby | the room `space-around` and `center` leave at a base's ends is on both sides, where Chrome puts it all on the left |
 | a right-to-left ruby whose base ends on punctuation | the punctuation goes to the left of the base, where Chrome orders it with the annotation's text and leaves it on the right |
