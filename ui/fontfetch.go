@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -547,7 +548,7 @@ func (d *Document) chainFace(ch *fonts.Chain) *twod.Face {
 	}
 	var faces []*twod.Face
 	for i, c := range ch.Faces() {
-		df := p.drawFace(c, d.fonts.Pixels())
+		df := d.drawFace(c)
 		if df == nil {
 			continue
 		}
@@ -601,8 +602,13 @@ func drawLook(c *fonts.Face, ch *fonts.Chain) draw.Look {
 	return look
 }
 
-// parseFace is c as twod draws it, its text laid out at pixels device pixels a point.
-func parseFace(c *fonts.Face, pixels *float32) (*draw.Face, error) {
+// weighsByTone is whether Chrome draws light text heavier here, as ember does for it: measured on macOS.
+//
+//nolint:gochecknoglobals // the platform's, set apart by tests
+var weighsByTone = runtime.GOOS == "darwin"
+
+// parseFace is c as twod draws it, its text of the room and, in a web page, of the weight that Chrome gives it.
+func (d *Document) parseFace(c *fonts.Face) (*draw.Face, error) {
 	var df *draw.Face
 	var err error
 	if layout := c.Layout(); layout != nil {
@@ -614,16 +620,22 @@ func parseFace(c *fonts.Face, pixels *float32) (*draw.Face, error) {
 		return nil, err
 	}
 
-	return df.LaidOutAt(pixels), nil
+	df = df.LaidOutAt(d.fonts.Pixels())
+	if d.browserSheets && weighsByTone {
+		df = df.WeighedByTone()
+	}
+
+	return df, nil
 }
 
 // drawFace is c as twod draws it, parsed once: TrueType or CFF
 // outlines, only the characters of its unicode-range.
-func (p *pageFonts) drawFace(c *fonts.Face, pixels *float32) *draw.Face {
+func (d *Document) drawFace(c *fonts.Face) *draw.Face {
+	p := &d.pageFonts
 	if df, ok := p.drawn[c]; ok {
 		return df
 	}
-	df, err := parseFace(c, pixels)
+	df, err := d.parseFace(c)
 	if err != nil {
 		df = nil
 	} else if len(c.Ranges) > 0 {

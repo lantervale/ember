@@ -1370,6 +1370,11 @@ func (s Style) Font() *Font {
 	if s.Exact {
 		return face.ExactSize(size)
 	}
+	if face.byTone {
+		if more := toneWeight(s.Color, s.density()); more > 0 {
+			return face.heavierSize(size, more)
+		}
+	}
 	return face.Size(size)
 }
 
