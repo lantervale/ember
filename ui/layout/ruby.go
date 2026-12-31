@@ -395,13 +395,13 @@ func (t *tree) emDescent(f computed.Font) float32 {
 }
 
 // emBox is how far the em box of text of style st reaches over its baseline and under it:
-// half of it on either side of the central one of upright text, up to a whole pixel but not
+// half of it on either side of the central one of upright text, up to a device pixel but not
 // past the font's own line, as Chrome's.
 func (t *tree) emBox(st *computed.Computed) (float32, float32) {
 	if st.Stands() {
 		m := t.fonts.Metrics(st.Font)
 		line := (m.Ascent + m.Descent) / 2
-		half := min(float32(math.Ceil(float64(st.Font.Size/2))), line)
+		half := min(snapUp(st.Font.Size/2, PixelsPerPoint(t.fonts)), line)
 
 		return half, half
 	}
@@ -562,7 +562,7 @@ func (t *tree) roundReach(column *node) (float32, float32) {
 }
 
 // pieceReach is how far the piece p of c reaches over the baseline of its line and under
-// it, false for one that shows no text and is no box with a size.
+// it, in upright text over its true middle and under it, false for one that shows no text and is no box with a size.
 func (t *tree) pieceReach(c *inlineContent, p piece) (float32, float32, bool) {
 	switch p.kind {
 	case word, gap, tab:
@@ -574,7 +574,7 @@ func (t *tree) pieceReach(c *inlineContent, p piece) (float32, float32, bool) {
 	case atomic:
 		run := c.runs[p.run]
 		a := run.atomic
-		over := a.baseline - run.shift
+		over := a.baseline - run.shift - t.pastMiddle(c)
 
 		return over, a.height - over, a.height > 0
 	case edge, breakHere, emergency, softHyphen, marker, anchor, newline:
@@ -606,16 +606,27 @@ func (t *tree) annotationReach(ann *blockItem) (float32, float32) {
 // roundedMiddle is how far the baseline of the lines of base, a whole pixel, lies past the
 // true middle of upright text: nothing in other text.
 func (t *tree) roundedMiddle(base *node) float32 {
-	if base.inline == nil || !base.st.Stands() {
+	if base.inline == nil {
 		return 0
 	}
-	m := t.metricsOf(base.inline, base.inline.rootStyle())
-	past := (m.Ascent - m.Descent) / 2
+	past := t.pastMiddle(base.inline)
 	if base.st.Mode == computed.VerticalLR {
 		return -past
 	}
 
 	return past
+}
+
+// pastMiddle is how far under the true middle of c's upright lines their baseline is, a whole
+// pixel: nothing in other text.
+func (t *tree) pastMiddle(c *inlineContent) float32 {
+	root := c.rootStyle()
+	if !root.Stands() {
+		return 0
+	}
+	m := t.metricsOf(c, root)
+
+	return (m.Ascent - m.Descent) / 2
 }
 
 // annotationBaseline is how far from its top the annotation ann, laid out, has its baseline: in
