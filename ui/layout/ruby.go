@@ -395,10 +395,13 @@ func (t *tree) emDescent(f computed.Font) float32 {
 }
 
 // emBox is how far the em box of text of style st reaches over its baseline and under it:
-// half of it on either side of the central one of vertical text.
+// half of it on either side of the central one of upright text, up to a whole pixel but not
+// past the font's own line, as Chrome's.
 func (t *tree) emBox(st *computed.Computed) (float32, float32) {
 	if st.Stands() {
-		half := st.Font.Size / 2
+		m := t.fonts.Metrics(st.Font)
+		line := (m.Ascent + m.Descent) / 2
+		half := min(float32(math.Ceil(float64(st.Font.Size/2))), line)
 
 		return half, half
 	}
@@ -437,12 +440,13 @@ func stackedRuby(items []*blockItem) bool {
 }
 
 // rubyBase is where the base of a ruby column lies among its laid out items: its top, its
-// height and its baseline from the column's top, and how far it reaches over its baseline
-// and under it for its annotation (baseReach). A column without a base, or whose base has no
-// line, has them of nothing.
+// height and its baseline from the column's top, and how far it reaches for its annotation
+// over its middle and under it (baseReach): its baseline too, but in upright text, whose
+// baseline is a whole pixel. A column without a base, or whose base has no line, has them of
+// nothing.
 type rubyBase struct {
 	top, height, baseline float32
-	over, under           float32
+	middle, over, under   float32
 }
 
 func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
@@ -450,16 +454,18 @@ func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
 		over, under := t.roundReach(items[0].node.parent)
 		at := items[0].final.location.y - relativeOffset(items[0], size{}).y
 
-		return rubyBase{top: at, baseline: at, over: over, under: under}
+		return rubyBase{top: at, baseline: at, middle: at, over: over, under: under}
 	}
 
 	base := items[1]
 	over, under := t.baseReach(base)
+	baseline := base.final.location.y + base.baseline
 
 	return rubyBase{
 		top:      base.final.location.y,
 		height:   base.final.size.h,
-		baseline: base.final.location.y + base.baseline,
+		baseline: baseline,
+		middle:   baseline - t.roundedMiddle(base.node),
 		over:     over,
 		under:    under,
 	}
@@ -485,16 +491,16 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	annUp, annDown := t.annotationReach(ann)
 	baseUp, baseDown := inFrame(st, base.over, base.under)
 
-	annBaseline := base.baseline - baseUp - annDown
+	annBaseline := base.middle - baseUp - annDown
 	under := st.RubyPosition == computed.RubyUnder
 	turned := st.Mode == computed.VerticalLR
 	if under != turned {
-		annBaseline = base.baseline + baseDown + annUp
+		annBaseline = base.middle + baseDown + annUp
 	}
 	annTop := annBaseline - annUp
 	top := min(annTop, base.top)
 
-	ann.final.location.y = annBaseline - ann.baseline - top + relativeOffset(ann, size{}).y
+	ann.final.location.y = annBaseline - annotationBaseline(ann) - top + relativeOffset(ann, size{}).y
 	if len(items) == 2 {
 		items[1].final.location.y -= top
 	}
@@ -590,10 +596,40 @@ func (t *tree) annotationReach(ann *blockItem) (float32, float32) {
 		return inFrame(ann.node.st, over, under)
 	}
 
-	up := l.margin.t + ann.baseline
-	down := l.size.h - ann.baseline + l.margin.b
+	baseline := annotationBaseline(ann)
+	up := l.margin.t + baseline
+	down := l.size.h - baseline + l.margin.b
 
 	return max(up, 0), max(down, 0)
+}
+
+// roundedMiddle is how far the baseline of the lines of base, a whole pixel, lies past the
+// true middle of upright text: nothing in other text.
+func (t *tree) roundedMiddle(base *node) float32 {
+	if base.inline == nil || !base.st.Stands() {
+		return 0
+	}
+	m := t.metricsOf(base.inline, base.inline.rootStyle())
+	past := (m.Ascent - m.Descent) / 2
+	if base.st.Mode == computed.VerticalLR {
+		return -past
+	}
+
+	return past
+}
+
+// annotationBaseline is how far from its top the annotation ann, laid out, has its baseline: in
+// upright text the true middle of its lines, where the line's own is a whole pixel.
+func annotationBaseline(ann *blockItem) float32 {
+	if !ann.node.st.Stands() {
+		return ann.baseline
+	}
+
+	l := ann.final
+	start := l.border.t + l.padding.t
+	end := l.size.h - l.border.b - l.padding.b
+
+	return (start + end) / 2
 }
 
 // annotate lays the annotation n out as one: in annotationStyle, and so

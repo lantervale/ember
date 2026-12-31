@@ -1,6 +1,8 @@
 package ui_test
 
 import (
+	"fmt"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -23,6 +25,30 @@ func TestAnAnnotationInVerticalTextIsOnTheRightOfItsBase(t *testing.T) {
 
 		under, base := vertically(mode, "under")
 		assert.InDelta(t, base-30, under, 1, "%s, under", mode)
+	}
+}
+
+// An annotation with a margin stands off its base by the margin and half its whole line, not
+// by half its em box: to half a pixel, where the line is an odd number of them wide.
+func TestAVerticalAnnotationWithAMarginStandsByHalfItsLine(t *testing.T) {
+	t.Parallel()
+
+	for _, size := range []float32{10, 15, 20} {
+		place := func(margin float32) geom.Rect {
+			doc := usual.Document(css.CSS(`div { writing-mode: vertical-lr; font: 40px Go; }`))
+			annotation := html.Rt(
+				css.Style(fmt.Sprintf("font-size: %vpx; margin-left: %vpx", size, margin)),
+				ui.Text("abc"),
+			)
+			doc.Body().Append(html.Div(html.Ruby(ui.Text("X"), annotation)))
+			doc.Layout(geom.V2(500, 400))
+
+			return doc.BorderBox(annotation)
+		}
+		plain, moved := place(0), place(10)
+
+		emBox := 2 * float32(math.Ceil(float64(size/2)))
+		assert.InDelta(t, plain.X+10+(plain.W-emBox)/2, moved.X, 0.01, "%v", size)
 	}
 }
 
