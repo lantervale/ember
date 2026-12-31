@@ -48,8 +48,20 @@ type fallbackContext struct {
 	class        fallbackClass
 	bold, italic bool
 	// behind are the machine's families that the font list names behind the one text is drawn
-	// with, one a line.
-	behind string
+	// with, nil for none: one list for all that name the same, so it is compared as a number is.
+	behind *familyList
+}
+
+// familyList is a list of the machine's families, held once by a Set (listOf).
+type familyList struct{ names []string }
+
+// all are its names, none for nil.
+func (l *familyList) all() []string {
+	if l == nil {
+		return nil
+	}
+
+	return l.names
 }
 
 // weight is the weight a face of a family the platform names for no
@@ -215,27 +227,68 @@ func rangesOf(runes []rune) []Range {
 func (s *Set) contextOf(f computed.Font) fallbackContext {
 	return fallbackContext{
 		locale: localeOf(f.Lang),
-		class:  s.classOf(f),
+		class:  s.classOf(f.Family),
 		bold:   f.Weight >= 600,
 		italic: f.Italic,
-		behind: s.namedBehind(f),
+		behind: s.namedBehind(f.Family),
 	}
 }
 
-// namedBehind are the machine's families f's list names behind the first the set or the machine has,
-// one a line: kept for each list, as every character a font lacks asks for them.
-func (s *Set) namedBehind(f computed.Font) string {
-	if len(f.Family) < 2 {
-		return ""
+// namedBehind are the machine's families that listed names behind the first the set or the machine has,
+// nil for none. It is kept for each list, and the last one asked for apart: every text drawn and every
+// character a font lacks asks for it, and most of them for the list of the one before.
+func (s *Set) namedBehind(listed []string) *familyList {
+	if len(listed) < 2 {
+		return nil
 	}
-	key := keyOf(f)
-	if behind, ok := s.behind[key]; ok {
-		return behind
+	if s.lastBehind.known && slices.Equal(s.lastBehind.listed, listed) {
+		return s.lastBehind.list
+	}
+	key := keyOf(computed.Font{Family: listed})
+	list, ok := s.behind[key]
+	if !ok {
+		list = s.listOf(s.familiesBehind(listed))
+		if s.behind == nil {
+			s.behind = map[chainKey]*familyList{}
+		}
+		s.behind[key] = list
+	}
+	s.lastBehind = lastBehind{listed: listed, list: list, known: true}
+
+	return list
+}
+
+// lastBehind is the list namedBehind gave last, and the font list it is of.
+type lastBehind struct {
+	listed []string
+	list   *familyList
+	known  bool
+}
+
+// listOf is the one familyList of names, nil for none.
+func (s *Set) listOf(names []string) *familyList {
+	if len(names) == 0 {
+		return nil
+	}
+	key := strings.Join(names, "\n")
+	list, ok := s.lists[key]
+	if !ok {
+		if s.lists == nil {
+			s.lists = map[string]*familyList{}
+		}
+		list = &familyList{names: names}
+		s.lists[key] = list
 	}
 
+	return list
+}
+
+// familiesBehind are the machine's families that listed names behind the first that the set or the machine
+// has.
+func (s *Set) familiesBehind(listed []string) []string {
 	var names []string
 	first := true
-	for _, entry := range f.Family {
+	for _, entry := range listed {
 		family := s.familyOf(entry)
 		if family == "" {
 			continue
@@ -246,20 +299,14 @@ func (s *Set) namedBehind(f computed.Font) string {
 		first = false
 	}
 
-	if s.behind == nil {
-		s.behind = map[chainKey]string{}
-	}
-	behind := strings.Join(names, "\n")
-	s.behind[key] = behind
-
-	return behind
+	return names
 }
 
-// classOf is that of the first of f's list that is a generic family or one the set or
+// classOf is that of the first of listed that is a generic family or one the set or
 // the machine has, with the generic families behind that one, else that of the initial
 // family.
-func (s *Set) classOf(f computed.Font) fallbackClass {
-	for i, entry := range f.Family {
+func (s *Set) classOf(listed []string) fallbackClass {
+	for i, entry := range listed {
 		name, quoted := computed.FamilyName(entry)
 		generic := strings.ToLower(name)
 		if quoted {
@@ -283,7 +330,7 @@ func (s *Set) classOf(f computed.Font) fallbackClass {
 			continue
 		}
 		if s.has(name) || s.hasWeb(name) || s.installed != nil && s.installedFamily(name) != "" {
-			return classNamed(name, f.Family[i+1:])
+			return classNamed(name, listed[i+1:])
 		}
 	}
 	return classNamed(s.initialFamily(), nil)
@@ -420,11 +467,7 @@ func (s *Set) pictureOf(r rune, cx fallbackContext) *Face {
 // inNamedBehind is the first of the families cx's font list names, behind the one text is drawn with, that
 // has r: a font of pictures too, as the list asks for it.
 func (s *Set) inNamedBehind(r rune, cx fallbackContext) *Face {
-	if cx.behind == "" {
-		return nil
-	}
-
-	return s.firstWith(r, cx, strings.SplitSeq(cx.behind, "\n"))
+	return s.firstWith(r, cx, slices.Values(cx.behind.all()))
 }
 
 // firstWith is the face of the first of families that has r.

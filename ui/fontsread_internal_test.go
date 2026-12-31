@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/style"
@@ -34,4 +35,17 @@ func TestTheFontsReadAreToldAsAPageDrawsInOneMore(t *testing.T) {
 	assert.Positive(t, without.Entries, "every page reads some")
 	assert.GreaterOrEqual(t, with.Entries, without.Entries+2, "it is read to measure, and to draw")
 	assert.Greater(t, with.Bytes, without.Bytes+5000, "where each glyph is, at the least")
+}
+
+func TestTheTablesThatMeasuringAndDrawingShareAreCountedOnce(t *testing.T) {
+	d := usualDocument()
+	face := d.fonts.Face(computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400})
+	drawn := d.pageFonts.drawFace(face)
+
+	apart := drawn.Held(nil)
+	shared := drawn.Held(face.Layout())
+
+	assert.Less(t, shared, apart)
+	stats := fontsRead{d}.Stats()
+	assert.Equal(t, d.fonts.Held().Bytes+shared, stats.Bytes)
 }
