@@ -3436,8 +3436,10 @@ func (c *inlineContent) restartFloats() []*lineFloat {
 	}
 	*c.flow.bfc.floats = *from.floats.clone()
 	c.flow.floatHeight = from.floatHeight
-	if c.cap != nil {
-		c.capEnd = c.flow.sideEnd(sideOf(c.cap.st.Float))
+	c.capEnd = none
+	if c.cap != nil && !c.unindented {
+		// the cap was placed last, just before the first lines of its block
+		c.capEnd = c.flow.lastEnd(sideOf(c.cap.st.Float))
 	}
 	for _, f := range c.lineFloats {
 		f.placed, f.first = false, false

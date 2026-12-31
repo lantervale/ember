@@ -48,3 +48,47 @@ func TestAFloatBesideADropCapAsInChrome(t *testing.T) {
 		}
 	}
 }
+
+// TestAFloatBesideADropCapAmongOthersAsInChrome has other floats on the cap's side: a short or
+// a tall one before the paragraph, and a tall one before a block in it, with more text and a
+// float after that.
+func TestAFloatBesideADropCapAmongOthersAsInChrome(t *testing.T) {
+	words := func(n int) []ui.Arg {
+		var said []ui.Arg
+		for range n {
+			said = append(said, html.Span(ui.Text("ab")), ui.Text(" "))
+		}
+
+		return said
+	}
+	for _, tall := range []string{"30px", "150px"} {
+		for _, side := range []string{"left", "right"} {
+			t.Run(tall+" "+side, func(t *testing.T) {
+				d := usual.Document(css.CSS(`
+					body { margin: 0; padding: 20px; }
+					section { height: 300px; }
+					p, div { margin: 0; font: 16px/20px Go; }
+					p::first-letter, div::first-letter { initial-letter: 3; }
+					i { width: 40px; height: ` + tall + `; float: ` + side + `; }
+					b { width: 24px; height: 24px; float: ` + side + `; }
+				`))
+
+				before := append([]ui.Arg{ui.Text("Xe ")}, words(11)...)
+				before = append(before, html.B())
+				before = append(before, words(20)...)
+				d.Body().Append(html.Section(html.I(), html.P(before...)))
+
+				inside := append([]ui.Arg{ui.Text("Xe ")}, words(18)...)
+				inside = append(inside, html.I())
+				inside = append(inside, words(12)...)
+				inside = append(inside, html.Section(css.Style("height: 10px")))
+				inside = append(inside, words(14)...)
+				inside = append(inside, html.B())
+				inside = append(inside, words(20)...)
+				d.Body().Append(html.Div(inside...))
+
+				uichrome.MatchScaled(t, d, geom.V2(300, 700), 1)
+			})
+		}
+	}
+}
