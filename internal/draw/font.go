@@ -58,8 +58,11 @@ type Face struct {
 	// (Blank); hidden those drawn invisible in their room (Hidden).
 	only, blank, hidden []Range
 	// look is how the face is drawn other than as its file has it.
-	look  Look
-	sizes map[float32]*Font
+	look Look
+	// pixels are the device pixels a point has where its text is laid out, nil where nothing lays it out
+	// (LaidOutAt).
+	pixels *float32
+	sizes  map[float32]*Font
 	// pixelSizes are the face's pixelated fonts (PixelSize), apart, so
 	// smoothed text never shares their atlas.
 	pixelSizes map[float32]*Font
@@ -121,12 +124,20 @@ func mustFace(name string, ttf []byte) *Face {
 	return f
 }
 
+// LaidOutAt has f's text take the room layout gave it on a screen of pixels device pixels a point, read as the
+// text is drawn: Apple's emoji take more in small text, by the pixels of the screen (colourfont.ApplesPixels).
+func (f *Face) LaidOutAt(pixels *float32) *Face {
+	f.pixels = pixels
+
+	return f
+}
+
 // With is f drawing what it lacks with fallbacks, in order, and the
 // clusters emoji has as pictures.
 func (f *Face) With(fallbacks []*Face, emoji Emoji) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: fallbacks, emoji: emoji, sizes: map[float32]*Font{}}
+		fallbacks: fallbacks, emoji: emoji, pixels: f.pixels, sizes: map[float32]*Font{}}
 }
 
 // Look is how a face is drawn other than as its file has it, as an
@@ -172,7 +183,7 @@ func (l Look) scale() float32 {
 func (f *Face) Styled(look Look) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, sizes: map[float32]*Font{}}
 }
 
 // Range is the characters from Lo to Hi.
@@ -194,7 +205,7 @@ func Covers(ranges []Range, r rune) bool {
 func (f *Face) Only(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: ranges, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, sizes: map[float32]*Font{}}
 }
 
 // Blank is f drawing nothing, in no room, for a character in ranges
@@ -203,7 +214,7 @@ func (f *Face) Only(ranges []Range) *Face {
 func (f *Face) Blank(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: ranges, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, sizes: map[float32]*Font{}}
 }
 
 // Hidden is f drawing the characters in ranges invisible, in the room
@@ -211,7 +222,7 @@ func (f *Face) Blank(ranges []Range) *Face {
 func (f *Face) Hidden(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: ranges, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, sizes: map[float32]*Font{}}
 }
 
 // Wrap makes the twod.Face of f, for the engine packages that build
@@ -436,10 +447,14 @@ type Font struct {
 	looks        []Look
 	colours      []*colourfont.Font
 	colourGlyphs map[colourKey]colourGlyph
-	emoji        Emoji
-	buf          sfnt.Buffer
-	cell         int
-	penX, penY   int
+	// laidOut are the pixels a point has in the layout of each source's text (Face.LaidOutAt), nil but for
+	// Apple's emoji, and grows whether one is not.
+	laidOut    []*float32
+	grows      bool
+	emoji      Emoji
+	buf        sfnt.Buffer
+	cell       int
+	penX, penY int
 	// tallest is the height of the atlas's row being filled: its tallest
 	// glyph's.
 	tallest    int
@@ -480,6 +495,11 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 		out.faces, out.sources = append(out.faces, face), append(out.sources, src.font)
 		out.only, out.looks = append(out.only, src.only), append(out.looks, src.look)
 		out.layouts, out.colours = append(out.layouts, src.layout), append(out.colours, src.colour)
+		laidOut := src.pixels
+		if !src.colour.Apples() {
+			laidOut = nil
+		}
+		out.laidOut, out.grows = append(out.laidOut, laidOut), out.grows || laidOut != nil
 	}
 	m := out.faces[0].Metrics()
 	out.ascent = float32(m.Ascent.Ceil()) / oversample
@@ -566,11 +586,12 @@ func (f *Font) LineHeight() float32 { return f.lineHeight }
 func (f *Font) Ascent() float32 { return f.ascent }
 
 // Measure returns the size of a single- or multi-line string.
-func (f *Font) Measure(s string) geom.Vec2 { return f.measure(s, "", 0, round{}) }
+func (f *Font) Measure(s string) geom.Vec2 { return f.measure(s, "", 0, 1, round{}) }
 
 // measure is the size of s shaped with features between before and
-// after, with tracking after each cluster it follows (shape.SpacedIn).
-func (f *Font) measure(s, features string, tracking float32, ctx round) geom.Vec2 {
+// after, with tracking after each cluster it follows (shape.SpacedIn),
+// f being k times the size of the text.
+func (f *Font) measure(s, features string, tracking, k float32, ctx round) geom.Vec2 {
 	var w, line float32
 	lines := 1
 	f.items(s, features, false, ctx, func(it item) {
@@ -580,7 +601,7 @@ func (f *Font) measure(s, features string, tracking float32, ctx round) geom.Vec
 			lines++
 			return
 		}
-		line += it.advance + tracking*float32(it.spaced)
+		line += f.room(it, k)*k + tracking*float32(it.spaced)
 	})
 	return geom.V2(max(w, line), float32(lines)*f.lineHeight)
 }

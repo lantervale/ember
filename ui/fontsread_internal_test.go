@@ -40,7 +40,7 @@ func TestTheFontsReadAreToldAsAPageDrawsInOneMore(t *testing.T) {
 func TestTheTablesThatMeasuringAndDrawingShareAreCountedOnce(t *testing.T) {
 	d := usualDocument()
 	face := d.fonts.Face(computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400})
-	drawn := d.pageFonts.drawFace(face)
+	drawn := d.pageFonts.drawFace(face, d.fonts.Pixels())
 
 	apart := drawn.Held(nil)
 	shared := drawn.Held(face.Layout())

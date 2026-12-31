@@ -325,6 +325,42 @@ func (s *Session) Eval(expr string, out any) {
 	}
 }
 
+// Fonts are the families of the installed fonts Chrome draws the text of each element that selector finds
+// with, in the order of the page: "" for one it draws with a web font, or not at all.
+func (s *Session) Fonts(selector string) []string {
+	s.t.Helper()
+	s.call("DOM.enable", nil, nil)
+	s.call("CSS.enable", nil, nil)
+
+	var page struct {
+		Root struct {
+			NodeID int `json:"nodeId"`
+		} `json:"root"`
+	}
+	s.call("DOM.getDocument", nil, &page)
+
+	var found struct {
+		NodeIDs []int `json:"nodeIds"`
+	}
+	s.call("DOM.querySelectorAll", map[string]any{"nodeId": page.Root.NodeID, "selector": selector}, &found)
+
+	families := make([]string, len(found.NodeIDs))
+	for i, id := range found.NodeIDs {
+		var drawn struct {
+			Fonts []struct {
+				FamilyName   string `json:"familyName"`
+				IsCustomFont bool   `json:"isCustomFont"`
+			} `json:"fonts"`
+		}
+		s.call("CSS.getPlatformFontsForNode", map[string]any{"nodeId": id}, &drawn)
+		if len(drawn.Fonts) > 0 && !drawn.Fonts[0].IsCustomFont {
+			families[i] = drawn.Fonts[0].FamilyName
+		}
+	}
+
+	return families
+}
+
 // Resize gives the viewport size points at scale device pixels a point,
 // as moving the window to another screen or resizing it would.
 func (s *Session) Resize(size geom.Vec2, scale float32) {

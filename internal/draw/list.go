@@ -1388,7 +1388,7 @@ func (s Style) over(f *Font) float32 {
 func (s Style) Measure(text string) geom.Vec2 {
 	f := s.Font()
 	k := s.over(f)
-	return f.measure(text, s.Features, s.Tracking*k, s.round()).Scale(1 / k)
+	return f.measure(text, s.Features, s.Tracking*k, k, s.round()).Scale(1 / k)
 }
 
 // round is the text round the text s draws.
@@ -1490,9 +1490,12 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 		at := float64((x+it.offset.X/k)*px) - on.along
 		whole, phase := phased(at, step)
 		whole += on.along
-		if cg := f.colourItem(it, col); cg.tex != nil {
+		if cg := f.colourItem(it, col, k, grid*s.density()); cg.tex != nil {
 			if pictures && s.Stroke == 0 {
-				over := oversample * k
+				if cg.onPixels {
+					whole = nearestPixel(at, step) + on.along
+				}
+				over := cg.over
 				c.Image(
 					geom.Rect{
 						X: float32(whole)/px + cg.at.X/over,
@@ -1505,7 +1508,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 					color.RGBA(1, 1, 1, col.A),
 				)
 			}
-			x += it.advance/k + s.Tracking*float32(it.spaced)
+			x += f.room(it, k) + s.Tracking*float32(it.spaced)
 			return
 		}
 		if gp := f.drawn(it, phaseOf(phase, across)); gp.size.X > 0 {
@@ -1524,7 +1527,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 				c.quad(quad.rect, quad.uv, col, shape, f)
 			}
 		}
-		x += it.advance/k + s.Tracking*float32(it.spaced)
+		x += f.room(it, k) + s.Tracking*float32(it.spaced)
 	})
 	for _, quad := range slices.Backward(backwards) {
 		c.quad(quad.rect, quad.uv, col, shape, f)
@@ -1542,12 +1545,18 @@ type glyphQuad struct {
 // the window spans, the finest step Chrome places a glyph at: one on a
 // screen of two pixels a point or more, two on one of a single pixel.
 func (s Style) phaseStep() int {
-	if s.Density <= 0 {
-		return 1
-	}
-	step := int(math.Round(oversample / float64(s.Density)))
+	step := int(math.Round(oversample / float64(s.density())))
 
 	return min(max(step, 1), phases)
+}
+
+// density is the pixels a point of the window has: those glyphs are rasterized at where it is not known.
+func (s Style) density() float32 {
+	if s.Density <= 0 {
+		return oversample
+	}
+
+	return s.Density
 }
 
 // phased is at, a position in pixels of the grid, as the pixel a glyph's
@@ -1562,6 +1571,11 @@ func phased(at float64, step int) (float64, int) {
 	}
 
 	return whole, phase
+}
+
+// nearestPixel is at, a position in pixels of the grid, at the nearest pixel of the window's, step of the grid's.
+func nearestPixel(at float64, step int) float64 {
+	return math.Floor(at/float64(step)+0.5) * float64(step)
 }
 
 // lineGrid is where the window's grid lies in the frame of a line drawn

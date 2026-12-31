@@ -1,6 +1,7 @@
 package fonts
 
 import (
+	"runtime"
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -56,6 +57,10 @@ var serifNames = map[string]bool{
 // classNamed is the class of the family called name, the first the machine has of a list
 // that goes on with behind.
 func classNamed(name string, behind []string) fallbackClass {
+	if classesByGeneric {
+		return classOfGeneric(behind)
+	}
+
 	serif := serifNames[strings.ToLower(name)]
 	switch {
 	case serif && serifFirst(behind):
@@ -67,6 +72,30 @@ func classNamed(name string, behind []string) fallbackClass {
 	}
 
 	return classSans
+}
+
+// classesByGeneric is whether the platform falls back by the generic family behind a named one, whatever
+// the named one looks like: Windows, where a named family alone has the standard font behind it.
+//
+//nolint:gochecknoglobals // the platform's, set apart by tests
+var classesByGeneric = runtime.GOOS == goosWindows
+
+// classOfGeneric is the class of the first generic family of families, classNamedAlone without one.
+func classOfGeneric(families []string) fallbackClass {
+	for _, entry := range families {
+		name, quoted := computed.FamilyName(entry)
+		switch {
+		case quoted:
+		case strings.EqualFold(name, genericSans):
+			return classSans
+		case strings.EqualFold(name, genericSerif):
+			return classSerif
+		case strings.EqualFold(name, genericMono):
+			return classMono
+		}
+	}
+
+	return classNamedAlone
 }
 
 // serifFirst reports whether the generic serif comes in families before sans-serif does.

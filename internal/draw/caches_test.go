@@ -58,7 +58,7 @@ func TestAFontIsCountedWithWhatGoesWithItsAtlas(t *testing.T) {
 
 	before := liveHeap()
 	for i := range sizes {
-		face.ExactSize(float32(10+i)).measure("some text of its own", "", 0, round{})
+		face.ExactSize(float32(10+i)).measure("some text of its own", "", 0, 1, round{})
 	}
 	grown := liveHeap() - before
 
