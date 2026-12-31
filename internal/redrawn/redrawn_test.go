@@ -82,3 +82,19 @@ func TestOfIsAnyOtherPictureItself(t *testing.T) {
 	assert.Same(t, shapes, redrawn.Of(redrawn.New(shapes, nil)))
 	assert.Nil(t, redrawn.Of(nil))
 }
+
+func TestAPictureLeavesEachGPUOnceAndMayComeBack(t *testing.T) {
+	m := redrawn.New(filled(color.RGBA{R: 255, A: 255}), nil)
+	m.LeaveGPU()
+	left := map[string]int{}
+	m.OnGPU(func() { left["one"]++ })
+	m.OnGPU(func() { left["another"]++ })
+
+	m.LeaveGPU()
+	m.LeaveGPU()
+	assert.Equal(t, map[string]int{"one": 1, "another": 1}, left)
+
+	m.OnGPU(func() { left["one"]++ })
+	m.LeaveGPU()
+	assert.Equal(t, map[string]int{"one": 2, "another": 1}, left)
+}

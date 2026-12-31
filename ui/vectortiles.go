@@ -132,7 +132,12 @@ func (v *vector) keepTile(at drawnAt, pixels *redrawn.Image) *twod.Texture {
 func (d *Document) dropTiles() {
 	d.tiled = slices.DeleteFunc(d.tiled, func(v *vector) bool {
 		maps.DeleteFunc(v.tiles, func(_ drawnAt, tile *vectorTile) bool {
-			return v.shown == d.painted && tile.used < d.painted
+			left := v.shown == d.painted && tile.used < d.painted
+			if pixels, ok := tile.tex.Image.(*redrawn.Image); ok && left {
+				pixels.LeaveGPU()
+			}
+
+			return left
 		})
 
 		return len(v.tiles) == 0

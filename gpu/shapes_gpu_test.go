@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	imagedraw "image/draw"
+	"runtime/debug"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -134,6 +135,37 @@ func TestPicturesOfShapesLargerThanTheWindowHaveThePixelsInViewAlone(t *testing.
 	frame()
 	assert.LessOrEqual(t, r.pictures.Stats().Bytes, inView+inView/2, "one row of tiles more came into view")
 	assert.Greater(t, r.pictures.Stats().Bytes, inView, "and was drawn")
+}
+
+// TestTilesScrolledPastLeaveTheGPUWithoutTheCollector goes down a tall page and back. The collector is off, as
+// good as it is for a page that leaves little for it.
+func TestTilesScrolledPastLeaveTheGPUWithoutTheCollector(t *testing.T) {
+	percent := debug.SetGCPercent(-1)
+	t.Cleanup(func() { debug.SetGCPercent(percent) })
+	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
+	win := platform.NewWindow(platform.Size(shapesW, shapesH))
+	d := pageOfShapes("width: 320px; height: 12000px")
+	win.Add(d)
+	w.AddEntities(win)
+	r, frame := rendererOf(t, w, win)
+	first := frame()
+	const (
+		steps, step = 20, 100
+		// rows are those of the three windows' height a page is painted for, and one of the paint before
+		rows = 7
+	)
+
+	most := 0
+	for i := range 2 * steps {
+		down := min(i+1, 2*steps-i-1)
+		d.SetScroll(d.HTML(), geom.V2(0, float32(down*step)))
+		frame()
+		r.sweep()
+		most = max(most, r.images.len())
+	}
+
+	assert.LessOrEqual(t, most, rows*shapesShown)
+	assert.Equal(t, first.Pix, frame().Pix, "back at the top, those that left are drawn again")
 }
 
 // TestAPictureInTilesIsAsDrawnWhole scrolls a picture larger than the window and holds each frame to the

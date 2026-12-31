@@ -29,6 +29,11 @@ type Image struct {
 	spent bool
 	// again are pixels drawn again, for as long as someone else holds them.
 	again weak.Pointer[image.RGBA]
+
+	// held guards letGo apart from mu, which a draw may hold for long.
+	held sync.Mutex
+	// letGo has each renderer let go of what it holds of m on its GPU.
+	letGo []func()
 }
 
 // New is the picture of pixels, which start at 0, 0 and draw draws again.
@@ -98,6 +103,26 @@ func (m *Image) Spend(use func(pixels *image.RGBA)) {
 	m.pixels, m.lent, m.spent = nil, false, true
 	if m.InRoom && !lent {
 		giveBack(pixels)
+	}
+}
+
+// OnGPU tells m that a renderer holds its pixels on a GPU, and lets go of them by letGo.
+func (m *Image) OnGPU(letGo func()) {
+	m.held.Lock()
+	defer m.held.Unlock()
+	m.letGo = append(m.letGo, letGo)
+}
+
+// LeaveGPU has the renderers let go of m now, where whoever showed it is done with it: the collector, which
+// has them do so otherwise, does not see how much a GPU holds. Shown after all, m is drawn again.
+func (m *Image) LeaveGPU() {
+	m.held.Lock()
+	letGo := m.letGo
+	m.letGo = nil
+	m.held.Unlock()
+
+	for _, one := range letGo {
+		one()
 	}
 }
 

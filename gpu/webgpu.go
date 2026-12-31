@@ -421,6 +421,7 @@ func (r *webgpu2D) image(t *render.Texture) *wgpu.Texture {
 	if shapes, again := t.Image.(*redrawn.Image); again {
 		var g *wgpu.Texture
 		shapes.Spend(func(pixels *image.RGBA) { g = r.upload(t, pixels) })
+		shapes.OnGPU(r.images.letGo(t))
 
 		return g
 	}
