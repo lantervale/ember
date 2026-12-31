@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 61 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 25 |
-| [Layout](#layout) | 59 |
+| [Text](#text) | 65 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 26 |
+| [Layout](#layout) | 60 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
-| [Styles](#styles) | 114 |
+| [Styles](#styles) | 118 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 19 |
@@ -71,6 +71,9 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | a `text-shadow` on stroked text whose fill is transparent | the shadow of the glyphs filled, where Chrome's is the shadow of their stroke |
 | a stroke's mitre at a sharp corner between two short curves of a glyph | the curves are stroked as straight pieces, and the mitre can reach a little further than Chrome's |
 | a drop cap in a centred or right aligned paragraph | at the start of the line, where Chrome aligns it with its first line, and the lines beside it go round it there |
+| a drop cap sunk deeper than its size (`initial-letter: 2 3`) that has a `margin-top` or a `padding-bottom` | its end moves with them, and so may the number of lines beside it, where Chrome 158 counts as many lines as it is sunk |
+| a raised drop cap (`initial-letter: 2 1`) with a `margin-top` so negative that it ends above the first line | no line stands beside it, where Chrome 158 keeps one there |
+| a first word too long for the room beside a drop cap | under the cap, where Chrome 158 sets it some pixels lower, by the cap's margins twice, or across a cap whose sink is not its size |
 | a fractional `initial-letter` beside a Chrome older than 158 | sunk by its size rounded down, as Chrome 158, where 157 and older round it up: the comparison of fractional sizes is skipped below 158 ([decision 0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md)) |
 | an inline element holding a drop cap (`<p><em>Once</em> upon…` with `p::first-letter { initial-letter: 3 }`) | its box, as `getBoundingClientRect` reads it, the union of its lines alone, where Chrome's takes the drop cap in; drawn alike ([decision 0223](../99-decisions/0223-a-vertical-drop-cap-is-the-horizontal-one-turned-and-an-element-is-never-one.md)) |
 | `text-underline-position` and `from-font` on a variable font | the default instance's post and OS/2 values, not the instance's MVAR deltas ([decision 0189](../99-decisions/0189-an-underline-is-placed-by-its-decorating-box-as-chrome-places-it.md)) |
