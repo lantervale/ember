@@ -69,9 +69,9 @@ type Face struct {
 	// exactSizes are its fonts without stem darkening (ExactSize), apart
 	// as well.
 	exactSizes map[float32]*Font
-	// byTone is whether light text is drawn heavier (WeighedByTone), and heavier its fonts for that.
-	byTone  bool
-	heavier map[heavierKey]*Font
+	// weighing is how heavy its text is by its colour (WeighedAs), and toned its fonts for text of a tone.
+	weighing Weighing
+	toned    map[tonedKey]*Font
 	// strokes are its fonts drawing each glyph's outline stroked.
 	strokes map[strokeKey]*Font
 }
@@ -135,9 +135,9 @@ func (f *Face) LaidOutAt(pixels *float32) *Face {
 	return f
 }
 
-// WeighedByTone has f draw light text heavier than dark, as Chrome does on macOS.
-func (f *Face) WeighedByTone() *Face {
-	f.byTone = true
+// WeighedAs has f's text as heavy as how says.
+func (f *Face) WeighedAs(how Weighing) *Face {
+	f.weighing = how
 
 	return f
 }
@@ -147,7 +147,7 @@ func (f *Face) WeighedByTone() *Face {
 func (f *Face) With(fallbacks []*Face, emoji Emoji) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: fallbacks, emoji: emoji, pixels: f.pixels, byTone: f.byTone, sizes: map[float32]*Font{}}
+		fallbacks: fallbacks, emoji: emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Look is how a face is drawn other than as its file has it, as an
@@ -193,7 +193,7 @@ func (l Look) scale() float32 {
 func (f *Face) Styled(look Look) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, byTone: f.byTone, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Range is the characters from Lo to Hi.
@@ -215,7 +215,7 @@ func Covers(ranges []Range, r rune) bool {
 func (f *Face) Only(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: ranges, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, byTone: f.byTone, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Blank is f drawing nothing, in no room, for a character in ranges
@@ -224,7 +224,7 @@ func (f *Face) Only(ranges []Range) *Face {
 func (f *Face) Blank(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: ranges, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, byTone: f.byTone, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Hidden is f drawing the characters in ranges invisible, in the room
@@ -232,7 +232,7 @@ func (f *Face) Blank(ranges []Range) *Face {
 func (f *Face) Hidden(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: ranges, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, byTone: f.byTone, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Wrap makes the twod.Face of f, for the engine packages that build
@@ -476,8 +476,8 @@ type Font struct {
 	// stroke is how wide the glyphs' outlines are stroked, in pixels of
 	// size, 0 for the glyphs filled.
 	stroke float32
-	// tone is how far a darkened glyph's edges are moved out for the tone of
-	// its text, beside its darkening.
+	// tone is how far a glyph's edges are moved out for the tone of its text,
+	// beside its darkening.
 	tone float32
 }
 
@@ -553,7 +553,7 @@ func (f *Face) Stats() caches.Stats {
 // anew, rasterizing the same glyphs; whoever holds a font dropped draws on with it.
 func (f *Face) Empty() {
 	f.sizes = map[float32]*Font{}
-	f.exactSizes, f.pixelSizes, f.heavier, f.strokes = nil, nil, nil, nil
+	f.exactSizes, f.pixelSizes, f.toned, f.strokes = nil, nil, nil, nil
 }
 
 // fonts is every font the face holds.
@@ -568,7 +568,7 @@ func (f *Face) fonts() []*Font {
 	for _, fnt := range f.pixelSizes {
 		out = append(out, fnt)
 	}
-	for _, fnt := range f.heavier {
+	for _, fnt := range f.toned {
 		out = append(out, fnt)
 	}
 	for _, fnt := range f.strokes {
@@ -757,6 +757,7 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 		case darkened:
 			embolden(f.Atlas, dst, darkening(f.size*oversample)+f.tone)
 		case exact:
+			embolden(f.Atlas, dst, f.tone)
 		}
 		f.version++
 		f.added = append(f.added, dst)
