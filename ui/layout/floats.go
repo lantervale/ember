@@ -562,6 +562,17 @@ func (c *blockContext) clearedThreshold(clearing computed.Clear) float32 {
 	return c.bfc.floats.clearedThreshold(clearing) - c.y
 }
 
+// lastEnd is the bottom of the float placed last on side, none without one.
+func (c *blockContext) lastEnd(side floatSide) float32 {
+	placed := c.bfc.floats.floats[side]
+	if len(placed) == 0 {
+		return none
+	}
+	last := placed[len(placed)-1]
+
+	return last.y + last.height - c.y
+}
+
 func (c *blockContext) hasAdjoining(clearing computed.Clear) bool {
 	switch clearing {
 	case computed.ClearLeft:

@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 66 |
+| [Text](#text) | 67 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 26 |
 | [Layout](#layout) | 61 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
@@ -71,6 +71,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | a `text-shadow` on stroked text whose fill is transparent | the shadow of the glyphs filled, where Chrome's is the shadow of their stroke |
 | a stroke's mitre at a sharp corner between two short curves of a glyph | the curves are stroked as straight pieces, and the mitre can reach a little further than Chrome's |
 | a drop cap in a centred or right aligned paragraph | at the start of the line, where Chrome aligns it with its first line, and the lines beside it go round it there |
+| a float after text in the first line beside a drop cap, to the cap's side | after the cap, where Chrome puts it at the start of the line and the cap beside it |
 | a drop cap sunk deeper than its size (`initial-letter: 2 3`) that has a `margin-top` or a `padding-bottom` | its end moves with them, and so may the number of lines beside it, where Chrome 158 counts as many lines as it is sunk |
 | a raised drop cap (`initial-letter: 2 1`) with a `margin-top` so negative that it ends above the first line | no line stands beside it, where Chrome 158 keeps one there |
 | a first word too long for the room beside a drop cap | under the cap, where Chrome 158 sets it some pixels lower, by the cap's margins twice, or across a cap whose sink is not its size |

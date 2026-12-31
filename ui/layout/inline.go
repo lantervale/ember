@@ -110,7 +110,9 @@ type inlineContent struct {
 	// block after other content.
 	unindented bool
 	// cap is the drop cap the lines go round, nil for none: it took the first line's indent.
-	cap *node
+	// capEnd is where it ends, set as the lines are broken round it and floats of their own.
+	cap    *node
+	capEnd float32
 	// reorders is set when the pieces' bidi levels may order a line otherwise than its
 	// text, base is the level of its first paragraph, and bases are those of all.
 	reorders bool
@@ -3409,7 +3411,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 // placeFloats places floats, which stand on line, in c's flow at y.
 func (c *inlineContent) placeFloats(floats []*lineFloat, y float32, line int) {
 	for _, f := range floats {
-		f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+		f.at = c.flow.place(f.box, c.pastCap(f, y), f.side, f.clearing, false)
 		f.placed, f.line = true, line
 	}
 }
@@ -3434,6 +3436,11 @@ func (c *inlineContent) restartFloats() []*lineFloat {
 	}
 	*c.flow.bfc.floats = *from.floats.clone()
 	c.flow.floatHeight = from.floatHeight
+	c.capEnd = none
+	if c.cap != nil && !c.unindented {
+		// the cap was placed last, just before the first lines of its block
+		c.capEnd = c.flow.lastEnd(sideOf(c.cap.st.Float))
+	}
 	for _, f := range c.lineFloats {
 		f.placed, f.first = false, false
 	}
@@ -3474,9 +3481,22 @@ func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line i
 	if used > 0 && used+f.box.w > room+fitTolerance {
 		return false
 	}
+	if line > 0 {
+		y = c.pastCap(f, y)
+	}
 	f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
 	f.placed, f.line, f.first = true, line, line == 0
 	return true
+}
+
+// pastCap is where f, which would start at y, starts: below the drop cap its lines go round
+// where it goes to the same side, as in Chrome.
+func (c *inlineContent) pastCap(f *lineFloat, y float32) float32 {
+	if c.cap == nil || sideOf(c.cap.st.Float) != f.side || !some(c.capEnd) {
+		return y
+	}
+
+	return max(y, c.capEnd)
 }
 
 // brClear is the clear of the br line l ends with, none where it ends otherwise, the end
