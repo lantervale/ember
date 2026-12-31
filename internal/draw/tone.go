@@ -26,7 +26,7 @@ type steps struct{ ofOnePixel, ofTwoPixels float32 }
 //nolint:gochecknoglobals // what was measured
 var (
 	macOSSteps   = steps{ofOnePixel: 0.033, ofTwoPixels: 0.09}
-	windowsSteps = steps{ofOnePixel: 0.025, ofTwoPixels: 0.038}
+	windowsSteps = steps{ofOnePixel: 0.025, ofTwoPixels: 0.045}
 )
 
 // firstHeavierOnWindows is the last of Chrome's eight steps on Windows that is no heavier than black.
