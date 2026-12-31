@@ -211,16 +211,17 @@ func (s *Set) Faces() []*Face {
 
 // The generic families a program can give faces of its own.
 const (
-	genericSerif = "serif"
-	genericSans  = "sans-serif"
-	genericMono  = "monospace"
+	genericSerif  = "serif"
+	genericSans   = "sans-serif"
+	genericSystem = "system-ui"
+	genericMono   = "monospace"
 )
 
 // generic are the generic families and the faces drawing them.
 //
 //nolint:gochecknoglobals // a lookup table
 var generic = [...]struct{ name, face string }{
-	{genericSans, "Go"}, {genericSerif, "Go"}, {"system-ui", "Go"}, {genericMono, goMono},
+	{genericSans, "Go"}, {genericSerif, "Go"}, {genericSystem, "Go"}, {genericMono, goMono},
 }
 
 // Generics are the families a program draws the generic families with,
@@ -444,7 +445,10 @@ func round(v float32) float32 { return float32(int(v + 0.5)) }
 var appleAscent = runtime.GOOS == goosDarwin
 
 // goosDarwin is macOS's GOOS.
-const goosDarwin = "darwin"
+const (
+	goosDarwin  = "darwin"
+	goosWindows = "windows"
+)
 
 //nolint:gochecknoglobals // a lookup table
 var widenedAscent = [...]string{times, helvetica, "Courier"}
