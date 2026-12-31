@@ -85,15 +85,8 @@ func (f *Font) drawSbix(gid uint16, req Request) (*image.RGBA, image.Point, bool
 		em := req.PPEM / f.upem
 		clipTo(out, at, f.outlineBox(gid, scale(em, -em)))
 	}
-	if f.apples {
-		at.Y += lowered(req.PPEM)
-	}
 	return out, at, ok, true
 }
-
-// lowered is how far macOS draws the pictures of Apple Color Emoji under where the font sets them: an eighth
-// of an em, in whole pixels, as Chrome has them at every size.
-func lowered(ppem float32) int { return int(ppem / 8) }
 
 func (f *Font) drawCBDT(gid uint16, req Request) (*image.RGBA, image.Point, bool) {
 	if f.cblc != nil {

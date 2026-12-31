@@ -13,6 +13,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
+	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/fontfile"
@@ -60,6 +61,8 @@ type Face struct {
 	ascii int8
 	// colour is 1 once the face is known to have glyphs in colour, -1 once known not to.
 	colour int8
+	// apples is 1 once the face is known to be Apple Color Emoji, -1 once known not to.
+	apples int8
 	// shaper is the face's layout tables, read when it is first shaped;
 	// han what text-spacing-trim reads of its glyphs, by character, and
 	// pairs what its chws does to two side by side.
@@ -113,8 +116,10 @@ type Set struct {
 	advances advances
 	// uprights are the clusters set upright in vertical lines so far.
 	uprights map[uprightKey]uprightSet
-	// scale is device pixels per point, 0 for 1.
-	scale float32
+	// scale is device pixels per point, 0 for 1, and scaled whether a text measured so far takes room by it:
+	// one with Apple's emoji.
+	scale  float32
+	scaled bool
 	installing
 	webFonts
 	fallback systemFallback
@@ -123,7 +128,26 @@ type Set struct {
 
 // SetScale sets the device pixels per point the text is drawn at, which
 // metrics round to, as Chrome rounds them to device pixels.
-func (s *Set) SetScale(pixels float32) { s.scale = pixels }
+func (s *Set) SetScale(pixels float32) {
+	if s.scaled && s.scale != pixels {
+		s.advances.forget()
+	}
+	s.scale = pixels
+}
+
+// Pixels is where the set has its Scale, for the faces its text is drawn with to follow it.
+func (s *Set) Pixels() *float32 { return &s.scale }
+
+// em is the em that c's advances are of in text of size, scaled by its size-adjust: size, but for Apple's emoji.
+func (s *Set) em(c *Face, size float32) float32 {
+	size *= c.Look.adjust()
+	if !c.isApples() {
+		return size
+	}
+	s.scaled = true
+
+	return colourfont.ApplesEm(size, s.scale)
+}
 
 // Scale is the device pixels per point SetScale set, 0 before it.
 func (s *Set) Scale() float32 { return s.scale }
@@ -382,6 +406,13 @@ func (s *Set) metricsOf(c *Face, size float32) box.Metrics {
 		return box.Metrics{}
 	}
 	size *= c.Look.adjust()
+	px := s.scale
+	if px <= 0 {
+		px = 1
+	}
+	if c.isApples() {
+		size = colourfont.ApplesPixels(size*px) / px
+	}
 	scale := size / c.upem
 	ascent := float32(m.Ascent) / 64 * scale
 	descent := float32(m.Descent) / 64 * scale
@@ -389,10 +420,6 @@ func (s *Set) metricsOf(c *Face, size float32) box.Metrics {
 	ascent = c.Look.Ascent.or(ascent, size)
 	descent = c.Look.Descent.or(descent, size)
 	gap = c.Look.LineGap.or(gap, size)
-	px := s.scale
-	if px <= 0 {
-		px = 1
-	}
 	ascent, descent = round(ascent*px), round(descent*px)
 	if appleAscent && c.file != nil && slices.Contains(widenedAscent[:], c.Family) {
 		ascent += float32(math.Floor(float64((ascent+descent)*0.15 + 0.5)))
@@ -607,10 +634,10 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	flush := func() {
 		if sys == nil {
 			w += s.shaped(c, script, f, run, nil, around(text, run, before, after), own)
-			s.tallyRun(f.Size, c.upem)
+			s.tallyRun(s.em(c, f.Size), c.upem)
 		} else if len(run) > 0 {
-			other += s.shaped(sys, script, f, run, nil, around(text, run, before, after), own) * f.Size / sys.upem
-			s.tallyRun(f.Size, sys.upem)
+			other += s.shaped(sys, script, f, run, nil, around(text, run, before, after), own) * s.em(sys, f.Size) / sys.upem
+			s.tallyRun(s.em(sys, f.Size), sys.upem)
 		}
 		run, sys = run[:0], nil
 	}
@@ -660,7 +687,7 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	}
 	flush()
 	s.run = run
-	return w*f.Size/c.upem + other
+	return w*s.em(c, f.Size)/c.upem + other
 }
 
 // missing is how r, which c, f's face, lacks, is measured: its advance in
