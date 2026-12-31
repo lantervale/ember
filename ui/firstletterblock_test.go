@@ -30,6 +30,7 @@ func TestABlockWithoutTextEndsTheSearchForAFirstLetter(t *testing.T) {
 
 	for name, before := range map[string]*ui.Node{
 		"an empty inline element": html.Span(),
+		"an empty annotation":     html.Ruby(html.Rt()),
 		"a float":                 html.Div(css.Style("float: right")),
 	} {
 		assert.Greater(t, widthAfter(before), plain+5, name)

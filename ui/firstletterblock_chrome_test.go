@@ -31,6 +31,8 @@ func TestWhatStandsBeforeAFirstLetterAsInChrome(t *testing.T) {
 		html.Br(),
 		html.Span(),
 		html.Span(html.Span()),
+		html.Ruby(html.Rt()),
+		html.Ruby(html.Rt(ui.Text("n"))),
 		html.Span(ui.Text(" ")),
 		styled("height: 5px"),
 		styled("display: none"),

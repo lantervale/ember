@@ -317,8 +317,9 @@ func leavesTheFlow(st *computed.Computed) bool {
 
 // letterIn finds the text node n's first letter is in, and where the
 // letter ends in what textOf says it shows, as Chrome looks for it: in
-// the first text of its flow, through inline elements, ::before and the
-// first block inside, past floats and positioned elements; a picture, a
+// the first text of its flow, through inline elements, a ruby's
+// annotations, ::before and the first block inside, past floats and
+// positioned elements; a picture, a
 // control, an inline block, a br or a block without text before any text
 // has none taken. stop is set once the search is over, found or not.
 func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool) {
@@ -340,7 +341,7 @@ func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool)
 		case !laysOutText(k) || st.Display == computed.InlineBlock || st.Display == computed.InlineFlex ||
 			st.Display == computed.InlineGrid:
 			return nil, 0, true
-		case st.Display == computed.Inline || st.Display == computed.Contents:
+		case st.Display == computed.Inline || st.Display == computed.Contents || st.Ruby == computed.RubyText:
 			if t, end, stop := letterIn(k, textOf); stop {
 				return t, end, true
 			}
