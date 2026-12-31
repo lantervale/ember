@@ -3,8 +3,8 @@ package ui
 import "github.com/lantervale/ember/caches"
 
 // fontsRead is what a Document read of font files as one cache of its (caches.Cache): where each
-// glyph is and how text is shaped, once to measure it and once to draw it. The letters drawn are
-// pageAtlases.
+// glyph is, once to measure text and once to draw it, and how text is shaped, once for both. The letters
+// drawn are pageAtlases.
 type fontsRead struct {
 	d *Document
 }
@@ -17,10 +17,10 @@ func (f fontsRead) Stats() caches.Stats {
 		Bytes:   measuring.Bytes,
 	}
 
-	for _, face := range f.d.pageFonts.drawn {
+	for measured, face := range f.d.pageFonts.drawn {
 		if face != nil {
 			stats.Entries++
-			stats.Bytes += face.Held()
+			stats.Bytes += face.Held(measured.Layout())
 		}
 	}
 

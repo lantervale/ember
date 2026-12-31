@@ -193,6 +193,7 @@ With `ui.SystemFonts()`, `font-family` also finds the fonts installed on the mac
 A character that no family of the text has is drawn in the one Chrome falls back to there. On a Mac each script has its own, beside a sans-serif, a serif and a monospaced font (Lao Sangam MN, Lao MN); any other script takes the family that bears its name (Noto Sans Tifinagh), and only then the first installed that has the character. Windows and Linux have such a list for Chinese, Japanese, Korean, Arabic, Hebrew, Thai and Devanagari.
 
 - Installed fonts are read off the frame. Until they land, text shows in the next family of the list.
+- A character the first installed font of a list lacks is looked for in the others that the list names. An emoji is drawn in the machine's own font of them, Apple Color Emoji, Segoe UI Emoji or Noto Color Emoji, whether the list names it or not; flags, skin tones and families too.
 - A character no face of the list has is drawn with an installed face that has it, as Chrome asks the platform for one: Hiragino, Apple SD Gothic Neo, Geeza Pro… on macOS. The face is chosen by script, by the text's `lang` for Han (Japanese, Korean, Simplified or Traditional Chinese), and among serif faces under `serif` ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)).
 
 ### A scrolling viewport
