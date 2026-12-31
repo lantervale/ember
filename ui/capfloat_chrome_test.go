@@ -15,7 +15,8 @@ import (
 )
 
 // TestAFloatBesideADropCapAsInChrome puts a float in the second and third lines beside a drop
-// cap and after them, to the cap's side and to the other.
+// cap and after them, to the cap's side and to the other. The size leaves 3 px after the last
+// word of each line, for the wider letter of Chrome on Linux and Windows (capRoom).
 func TestAFloatBesideADropCapAsInChrome(t *testing.T) {
 	for _, line := range []string{
 		"direction: ltr",
@@ -28,7 +29,7 @@ func TestAFloatBesideADropCapAsInChrome(t *testing.T) {
 				t.Run(fmt.Sprintf("%s, %s, %s", line, side, size), func(t *testing.T) {
 					d := usual.Document(css.CSS(`
 						body { margin: 0; padding: 20px; }
-						p { margin: 0 0 20px; width: 190px; height: 190px; font: 16px/20px Go; ` + line + ` }
+						p { margin: 0 0 20px; width: 194px; height: 194px; font: 16px/20px Go; ` + line + ` }
 						p::first-letter { initial-letter: 3; }
 						b { width: ` + size + `; height: ` + size + `; float: ` + side + `; }
 					`))
@@ -42,7 +43,7 @@ func TestAFloatBesideADropCapAsInChrome(t *testing.T) {
 						}
 						d.Body().Append(html.P(words...))
 					}
-					uichrome.MatchScaled(t, d, geom.V2(300, 700), 1)
+					uichrome.MatchWithin(t, d, geom.V2(300, 700), capRoom())
 				})
 			}
 		}
@@ -51,7 +52,7 @@ func TestAFloatBesideADropCapAsInChrome(t *testing.T) {
 
 // TestAFloatBesideADropCapAmongOthersAsInChrome has other floats on the cap's side: a short or
 // a tall one before the paragraph, and a tall one before a block in it, with more text and a
-// float after that.
+// float after that. The width leaves 3 px after each line too.
 func TestAFloatBesideADropCapAmongOthersAsInChrome(t *testing.T) {
 	words := func(n int) []ui.Arg {
 		var said []ui.Arg
@@ -65,7 +66,7 @@ func TestAFloatBesideADropCapAmongOthersAsInChrome(t *testing.T) {
 		for _, side := range []string{"left", "right"} {
 			t.Run(tall+" "+side, func(t *testing.T) {
 				d := usual.Document(css.CSS(`
-					body { margin: 0; padding: 20px; }
+					body { margin: 0; padding: 20px; width: 266px; }
 					section { height: 300px; }
 					p, div { margin: 0; font: 16px/20px Go; }
 					p::first-letter, div::first-letter { initial-letter: 3; }
@@ -87,7 +88,7 @@ func TestAFloatBesideADropCapAmongOthersAsInChrome(t *testing.T) {
 				inside = append(inside, words(20)...)
 				d.Body().Append(html.Div(inside...))
 
-				uichrome.MatchScaled(t, d, geom.V2(300, 700), 1)
+				uichrome.MatchWithin(t, d, geom.V2(300, 700), capRoom())
 			})
 		}
 	}
