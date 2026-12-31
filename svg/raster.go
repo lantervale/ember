@@ -380,7 +380,8 @@ func (d *drawer) screenStroke(dst *image.RGBA, clip image.Rectangle, s *Shape, m
 	if !(u > 0) {
 		u = 1
 	}
-	lines := d.flat.flatten(s.Path, m.stretch(), s.StrokeWidth/2*u)
+	// not in the room of d.flat: the polylines of the shape are there, for a fill that may come after
+	lines := flatten(s.Path, m.stretch(), s.StrokeWidth/2*u)
 	for i := range lines {
 		pts := make([]Point, len(lines[i].pts))
 		for k, p := range lines[i].pts {

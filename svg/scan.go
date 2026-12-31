@@ -173,7 +173,7 @@ func (c *coverage) straight(first int32, evenOdd bool) bool {
 			if covered {
 				from = stretch{lo: lo, solid: hi}
 			} else if from.lo < c.clip.Dx() {
-				from.hi, from.open = hi, lo
+				from.lo, from.hi, from.open = min(from.lo, lo), max(from.solid, hi), lo
 				at = c.reach(at, from)
 			}
 			inside = covered
@@ -212,17 +212,22 @@ func (c *coverage) side(e *scanEdge, starts bool) (int, int) {
 		c.diff[pixel+1] += sign * subScanlines
 		return pixel, pixel + 2
 	}
+	// the range is of the pixels written: end, which is not summed line by line, may round to one beside them
+	lo, hi := width, 0
 	for range subScanlines {
-		if x < float64(width) {
+		if x >= float64(width) {
+			hi = width + 1
+		} else {
 			from := max(x, 0)
 			pixel := int(from)
+			lo, hi = min(lo, pixel), max(hi, pixel+2)
 			c.acc[pixel] += sign * float32(float64(pixel+1)-from)
 			c.diff[pixel+1] += sign
 		}
 		x += e.dx
 	}
 
-	return int(max(left, 0)), min(int(right)+2, width+1)
+	return lo, hi
 }
 
 // order drops the edges under way that line k is past, and sorts the others along x. Edges cross seldom from

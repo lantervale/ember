@@ -83,6 +83,17 @@ func TestOfIsAnyOtherPictureItself(t *testing.T) {
 	assert.Nil(t, redrawn.Of(nil))
 }
 
+func TestAPictureIsAskedForOnceHoweverLongItWaits(t *testing.T) {
+	m := redrawn.Later(image.Pt(4, 3), func() (*image.RGBA, error) { return filled(color.RGBA{A: 255}), nil })
+
+	assert.True(t, m.Ask())
+	assert.False(t, m.Ask(), "it waits for its turn")
+	m.Prepare()
+	assert.False(t, m.Ask())
+
+	assert.False(t, redrawn.New(filled(color.RGBA{A: 255}), nil).Ask(), "it is there")
+}
+
 func TestAPictureLeavesEachGPUOnceAndMayComeBack(t *testing.T) {
 	m := redrawn.New(filled(color.RGBA{R: 255, A: 255}), nil)
 	m.LeaveGPU()

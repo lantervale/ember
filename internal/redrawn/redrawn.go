@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"sync"
+	"sync/atomic"
 	"weak"
 
 	"github.com/lantervale/ember/internal/memsize"
@@ -20,6 +21,9 @@ type Image struct {
 
 	size image.Rectangle
 	draw func() (*image.RGBA, error)
+
+	// asked is set once Ask was.
+	asked atomic.Bool
 
 	mu     sync.Mutex
 	pixels *image.RGBA
@@ -74,6 +78,9 @@ func (m *Image) Ready() bool {
 
 	return m.pixels != nil || m.spent
 }
+
+// Ask reports whether a Prepare of m is to be started: to one alone, however long that one then waits.
+func (m *Image) Ask() bool { return !m.Ready() && m.asked.CompareAndSwap(false, true) }
 
 // Prepare draws m now, for a Spend to come, where it was never spent and has no pixels. It is for a
 // goroutine beside the frame; a Spend meanwhile waits for it.

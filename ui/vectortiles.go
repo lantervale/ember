@@ -101,7 +101,7 @@ func (v *vector) Soon(w, h int, scale float32, part image.Rectangle) {
 
 // drawSoon has pixels drawn beside the frame, in one of the fetches' slots.
 func (d *Document) drawSoon(pixels *redrawn.Image) {
-	if pixels.Ready() {
+	if !pixels.Ask() {
 		return
 	}
 	f := &d.fetching
