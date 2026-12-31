@@ -26,7 +26,11 @@ func atlasesOf(registry *caches.Registry) (*webgpu2D, func(side int) gpuTexture)
 func TestTheLettersOnTheGPUAreToldAsTheyComeAndGo(t *testing.T) {
 	var registry caches.Registry
 	r, atlas := atlasesOf(&registry)
-	empty := []caches.Stats{{Name: "glyph atlases on the GPU"}, {Name: "pictures on the GPU"}}
+	empty := []caches.Stats{
+		{Name: "glyph atlases on the GPU"},
+		{Name: "pictures on the GPU"},
+		{Name: "masks on the GPU"},
+	}
 	assert.Equal(t, empty, registry.Stats())
 
 	kept, gone := &draw.Font{}, &draw.Font{}
