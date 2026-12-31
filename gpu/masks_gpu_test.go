@@ -55,7 +55,7 @@ func slope() (*image.Alpha, *image.RGBA) {
 func TestAMaskOfOneChannelCutsAsAPictureDoes(t *testing.T) {
 	alone, picture := slope()
 	size := alone.Rect.Dx() * alone.Rect.Dy()
-	drawn := func(mask image.Image) (*image.RGBA, caches.Stats, int) {
+	drawn := func(mask image.Image) (*image.RGBA, *webgpu2D) {
 		d := device(t)
 		r := &webgpu2D{}
 		r.listCaches(&caches.Registry{})
@@ -71,17 +71,20 @@ func TestAMaskOfOneChannelCutsAsAPictureDoes(t *testing.T) {
 		shot, err := d.Read(target)
 		require.NoError(t, err)
 
-		return shot, r.pictures.Stats(), r.masks.len()
+		return shot, r
 	}
 
-	asPicture, _, apart := drawn(picture)
-	assert.Zero(t, apart)
-	asAlone, told, apart := drawn(alone)
+	asPicture, r := drawn(picture)
+	assert.Zero(t, r.coverages.Stats().Entries)
+
+	asAlone, r := drawn(alone)
+	pictures, masks := r.pictures.Stats(), r.coverages.Stats()
 
 	assert.NotEqual(t, asPicture.RGBAAt(20, 20), asPicture.RGBAAt(50, 40), "the slope shows")
 	assert.LessOrEqual(t, widestGap(asPicture, asAlone), 1, "a GPU may round the two formats apart")
-	assert.Equal(t, 1, apart)
-	assert.Equal(t, size+4*size, told.Bytes, "the mask, and what is drawn as a picture")
+	assert.Equal(t, 1, masks.Entries)
+	assert.Equal(t, size, masks.Bytes)
+	assert.Equal(t, 4*size, pictures.Bytes, "what is drawn as a picture")
 }
 
 // widestGap is the most that one byte of a differs from the same of b.

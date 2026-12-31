@@ -53,8 +53,8 @@ type webgpu2D struct {
 	images  *kept[render.Texture, gpuTexture]
 	// masks are the masks of one channel on the GPU (coverageOf), each until its texture is collected.
 	masks *kept[render.Texture, gpuTexture]
-	// letters and pictures tell what those hold.
-	letters, pictures *heldCache
+	// letters, pictures and coverages tell what those hold.
+	letters, pictures, coverages *heldCache
 	// goingOn is whether a pass of the window being drawn goes on in the texture of another (goesOn).
 	goingOn bool
 	// ranges are the recordings' vertices and indices on the GPU, each
@@ -270,7 +270,7 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 	r.images = newKept[render.Texture, gpuTexture]()
 	r.images.told, r.images.size = r.pictures, pictureSize
 	r.masks = newKept[render.Texture, gpuTexture]()
-	r.masks.told, r.masks.size = r.pictures, atlasSize
+	r.masks.told, r.masks.size = r.coverages, atlasSize
 	r.ranges = newKept[draw.Recording, keptRange]()
 	r.targets = map[*render.Texture]*passTarget{}
 	for i, nearest := range [2]bool{false, true} {
