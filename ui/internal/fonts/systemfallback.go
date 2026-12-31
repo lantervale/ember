@@ -321,7 +321,7 @@ func (s *Set) classOf(listed []string) fallbackClass {
 			return classSans
 		case genericSystem:
 			if classesByGeneric {
-				return classOfGeneric(f.Family[i+1:])
+				return classOfGeneric(listed[i+1:])
 			}
 
 			return classSans
