@@ -58,6 +58,8 @@ type Face struct {
 	// ascii is 1 once the face is known to draw every printable ASCII
 	// character, -1 once known not to.
 	ascii int8
+	// colour is 1 once the face is known to have glyphs in colour, -1 once known not to.
+	colour int8
 	// shaper is the face's layout tables, read when it is first shaped;
 	// han what text-spacing-trim reads of its glyphs, by character, and
 	// pairs what its chws does to two side by side.
@@ -89,7 +91,12 @@ type Set struct {
 	// picked is the face plainFace chose for each font, by its key, until the faces
 	// change (forget).
 	picked map[chainKey]*Face
-	buf    sfnt.Buffer
+	// behind are the families namedBehind found for each list, until the same.
+	behind     map[chainKey]*familyList
+	lastBehind lastBehind
+	// lists are the familyLists in use, by their names, kept as long as the set.
+	lists map[string]*familyList
+	buf   sfnt.Buffer
 	// shapedRuns are the widths of runs shaped so far; run and key are
 	// the glyphs of the run being measured.
 	shapedRuns shapedRuns
@@ -310,6 +317,8 @@ func (s *Set) pickRead(f computed.Font) *Face {
 func (s *Set) forget() {
 	s.advances.forget()
 	clear(s.picked)
+	clear(s.behind)
+	s.lastBehind = lastBehind{}
 }
 
 func (s *Set) pick(f computed.Font) *Face {
@@ -488,7 +497,7 @@ func (s *Set) measureIn(f computed.Font, text, before, after string, own part) f
 		}
 		return w
 	}
-	if s.emoji == nil || isASCII(text) {
+	if (s.emoji == nil || isASCII(text)) && !shape.MayAskForEmoji(text) {
 		return s.advance(f, text, before, after, own)
 	}
 	var w float32
@@ -497,12 +506,12 @@ func (s *Set) measureIn(f computed.Font, text, before, after string, own part) f
 	var c string
 	for at := 0; len(rest) > 0; {
 		c, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		if len(c) > 1 && s.emoji(c) {
+		if width, ok := s.pictureAdvance(f, c); ok {
 			w += s.advance(f, text[start:at], before+text[:start], text[at:]+after, own.in(start))
 			s.measuring(0)
 			if own.has(at) {
-				w += f.Size
-				s.tallyPoints(at, f.Size)
+				w += width
+				s.tallyPoints(at, width)
 			}
 			start = at + len(c)
 			s.measuring(start)
@@ -744,7 +753,15 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 		out.Ascent, out.Descent = max(out.Ascent, m.Ascent), max(out.Descent, m.Descent)
 		out.LineGap = max(out.LineGap, m.LineGap)
 	}
-	for _, r := range text {
+	asks := shape.MayAskForEmoji(text)
+	for i, r := range text {
+		if asks {
+			if emoji, _ := s.asked(f, text, i, r); emoji != nil && emoji != seen {
+				add(s.metricsOf(emoji, f.Size))
+				seen = emoji
+				continue
+			}
+		}
 		if g, _ := c.font.GlyphIndex(&s.buf, r); g != 0 {
 			continue
 		}

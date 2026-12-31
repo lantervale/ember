@@ -92,11 +92,10 @@ var (
 // called name in errors.
 func ParseFace(name string, ttf []byte) (*Face, error) { return parseFace(name, ttf, shape.Parse) }
 
-// ParseInstalledFace is ParseFace for a font of the machine's, shaped by its morx table too.
-func ParseInstalledFace(name string, ttf []byte) (*Face, error) {
-	return parseFace(name, ttf, func(f *fontfile.Font, ttf []byte) *shape.Font {
-		return shape.ParseInstalled(f, ttf, 0)
-	})
+// ParseShapedFace is ParseFace for a font whose layout tables are read already, as measuring its text did: what
+// they take to be read, Apple's of a font of emoji above all, is taken once.
+func ParseShapedFace(name string, ttf []byte, layout *shape.Font) (*Face, error) {
+	return parseFace(name, ttf, func(*fontfile.Font, []byte) *shape.Font { return layout })
 }
 
 func parseFace(name string, ttf []byte, layout func(f *fontfile.Font, ttf []byte) *shape.Font) (*Face, error) {

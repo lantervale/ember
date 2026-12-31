@@ -1,6 +1,7 @@
 package fonts
 
 import (
+	"iter"
 	"slices"
 	"strings"
 	"unicode"
@@ -19,6 +20,8 @@ type systemFallback struct {
 	// chosen is the face drawing each character in each context, nil
 	// where the machine has none.
 	chosen map[fallbackKey]*Face
+	// asked is the font of emoji for each character that a selector or a tone made one.
+	asked map[fallbackKey]*Face
 	// read are the installed fonts parsed for it, nil for one that
 	// can't be drawn with.
 	read map[*installedFace]*Face
@@ -44,6 +47,21 @@ type fallbackContext struct {
 	locale       locale
 	class        fallbackClass
 	bold, italic bool
+	// behind are the machine's families that the font list names behind the one text is drawn
+	// with, nil for none: one list for all that name the same, so it is compared as a number is.
+	behind *familyList
+}
+
+// familyList is a list of the machine's families, held once by a Set (listOf).
+type familyList struct{ names []string }
+
+// all are its names, none for nil.
+func (l *familyList) all() []string {
+	if l == nil {
+		return nil
+	}
+
+	return l.names
 }
 
 // weight is the weight a face of a family the platform names for no
@@ -203,12 +221,90 @@ func rangesOf(runes []rune) []Range {
 	return out
 }
 
-// contextOf is f's fallback context: its class is that of the first of its
-// list that is a generic family or one the set or the machine has, with the
-// generic families behind that one, else that of the initial family.
+// contextOf is f's fallback context.
 func (s *Set) contextOf(f computed.Font) fallbackContext {
-	cx := fallbackContext{locale: localeOf(f.Lang), bold: f.Weight >= 600, italic: f.Italic}
-	for i, entry := range f.Family {
+	return fallbackContext{
+		locale: localeOf(f.Lang),
+		class:  s.classOf(f.Family),
+		bold:   f.Weight >= 600,
+		italic: f.Italic,
+		behind: s.namedBehind(f.Family),
+	}
+}
+
+// namedBehind are the machine's families that listed names behind the first the set or the machine has,
+// nil for none. It is kept for each list, and the last one asked for apart: every text drawn and every
+// character a font lacks asks for it, and most of them for the list of the one before.
+func (s *Set) namedBehind(listed []string) *familyList {
+	if len(listed) < 2 {
+		return nil
+	}
+	if s.lastBehind.known && slices.Equal(s.lastBehind.listed, listed) {
+		return s.lastBehind.list
+	}
+	key := keyOf(computed.Font{Family: listed})
+	list, ok := s.behind[key]
+	if !ok {
+		list = s.listOf(s.familiesBehind(listed))
+		if s.behind == nil {
+			s.behind = map[chainKey]*familyList{}
+		}
+		s.behind[key] = list
+	}
+	s.lastBehind = lastBehind{listed: listed, list: list, known: true}
+
+	return list
+}
+
+// lastBehind is the list namedBehind gave last, and the font list it is of.
+type lastBehind struct {
+	listed []string
+	list   *familyList
+	known  bool
+}
+
+// listOf is the one familyList of names, nil for none.
+func (s *Set) listOf(names []string) *familyList {
+	if len(names) == 0 {
+		return nil
+	}
+	key := strings.Join(names, "\n")
+	list, ok := s.lists[key]
+	if !ok {
+		if s.lists == nil {
+			s.lists = map[string]*familyList{}
+		}
+		list = &familyList{names: names}
+		s.lists[key] = list
+	}
+
+	return list
+}
+
+// familiesBehind are the machine's families that listed names behind the first that the set or the machine
+// has.
+func (s *Set) familiesBehind(listed []string) []string {
+	var names []string
+	first := true
+	for _, entry := range listed {
+		family := s.familyOf(entry)
+		if family == "" {
+			continue
+		}
+		if !first && s.installed.family(family) != nil {
+			names = append(names, family)
+		}
+		first = false
+	}
+
+	return names
+}
+
+// classOf is that of the first of listed that is a generic family or one the set or
+// the machine has, with the generic families behind that one, else that of the initial
+// family.
+func (s *Set) classOf(listed []string) fallbackClass {
+	for i, entry := range listed {
 		name, quoted := computed.FamilyName(entry)
 		generic := strings.ToLower(name)
 		if quoted {
@@ -216,24 +312,20 @@ func (s *Set) contextOf(f computed.Font) fallbackContext {
 		}
 		switch generic {
 		case genericSerif:
-			cx.class = classSerif
-			return cx
+			return classSerif
 		case genericMono:
-			cx.class = classMono
-			return cx
+			return classMono
 		case genericSans, "system-ui":
-			return cx
+			return classSans
 		}
 		if !computed.NamesFamily(entry) {
 			continue
 		}
 		if s.has(name) || s.hasWeb(name) || s.installed != nil && s.installedFamily(name) != "" {
-			cx.class = classNamed(name, f.Family[i+1:])
-			return cx
+			return classNamed(name, listed[i+1:])
 		}
 	}
-	cx.class = classNamed(s.initialFamily(), nil)
-	return cx
+	return classNamed(s.initialFamily(), nil)
 }
 
 // fallsBack reports whether r is drawn by a glyph some face may have:
@@ -295,12 +387,20 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 }
 
 // choose is the face drawing r in cx, settled false while the coverage
-// of the machine's fonts it needs is read: the first face of the
+// of the machine's fonts it needs is read: for an emoji, the machine's
+// font of them; the first the font list names that has r; the first face of the
 // platform's families for r's script and cx that has r, or of those named
 // after the script; for a character
 // of no script, one already chosen in cx; then the first installed
-// family, by name, that has it.
+// family, by name, that has it; and the font of emoji for what is in no other, as 🏳.
 func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
+	if c := s.pictureOf(r, cx); c != nil {
+		return c, true
+	}
+	if c := s.inNamedBehind(r, cx); c != nil {
+		return c, true
+	}
+
 	script, ok := scriptOf(r)
 	cjk := cjkCommon(r)
 	if !ok {
@@ -319,14 +419,14 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 		if weight == 0 {
 			weight = cx.weight()
 		}
-		if c := s.fallbackFace(fam, closestFace(fam.faces, weight, cx.italic), r); c != nil {
+		if c := s.outlineFace(fam, closestFace(fam.faces, weight, cx.italic), r); c != nil {
 			return c, true
 		}
 	}
 	if !ok && !cjk {
 		if d := s.fallback.drawn[cx]; d != nil {
 			for _, c := range d.faces {
-				if s.hasGlyph(c, r) {
+				if !c.file.coverage().pictures && s.hasGlyph(c, r) {
 					return c, true
 				}
 			}
@@ -338,11 +438,58 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 		return nil, false
 	}
 	for _, fam := range families {
-		if c := s.fallbackFace(fam, closestFace(fam.faces, cx.weight(), cx.italic), r); c != nil {
+		if c := s.outlineFace(fam, closestFace(fam.faces, cx.weight(), cx.italic), r); c != nil {
 			return c, true
 		}
 	}
-	return nil, true
+
+	return s.firstWith(r, cx, slices.Values(emojiFamilies)), true
+}
+
+// emojiFamilies are the fonts of emoji of macOS, Windows and Linux.
+//
+//nolint:gochecknoglobals // a table, never written
+var emojiFamilies = []string{"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"}
+
+// pictureOf is the machine's font of emoji where r is one that no selector has to ask for, nil
+// for another character or a machine without such a font.
+func (s *Set) pictureOf(r rune, cx fallbackContext) *Face {
+	if !unicode.Is(drawnAsEmoji, r) {
+		return nil
+	}
+
+	return s.firstWith(r, cx, slices.Values(emojiFamilies))
+}
+
+// inNamedBehind is the first of the families cx's font list names, behind the one text is drawn with, that
+// has r: a font of pictures too, as the list asks for it.
+func (s *Set) inNamedBehind(r rune, cx fallbackContext) *Face {
+	return s.firstWith(r, cx, slices.Values(cx.behind.all()))
+}
+
+// firstWith is the face of the first of families that has r.
+func (s *Set) firstWith(r rune, cx fallbackContext, families iter.Seq[string]) *Face {
+	for name := range families {
+		family := s.installed.family(name)
+		if family == nil {
+			continue
+		}
+		if c := s.fallbackFace(family, closestFace(family.faces, cx.weight(), cx.italic), r); c != nil {
+			return c
+		}
+	}
+
+	return nil
+}
+
+// outlineFace is fallbackFace but for a font of pictures: one draws a character that is no emoji, a
+// digit too, only where the font list names it.
+func (s *Set) outlineFace(fam *installedFamily, f *installedFace, r rune) *Face {
+	if f == nil || f.coverage().pictures {
+		return nil
+	}
+
+	return s.fallbackFace(fam, f, r)
 }
 
 // familiesNamedAfter are the families that bear the name of r's script, as Noto Sans Tifinagh: the one

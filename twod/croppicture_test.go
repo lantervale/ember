@@ -100,3 +100,38 @@ func TestAPictureOfWhatIsOffItsSurfaceShowsNothing(t *testing.T) {
 		assert.Empty(t, draw.PassesFor(w, win), "and costs no pass")
 	}
 }
+
+// shownTwice shows a part of what it drew, then all of it, as a page under a backdrop filter is.
+type shownTwice struct {
+	Item
+
+	effects int
+}
+
+func (s *shownTwice) Draw(c *Canvas) {
+	c.BeginPicture()
+	c.Rect(geom.Rect{W: 600, H: 400}, color.White)
+	whole := c.EndPicture(0)
+
+	c.DrawPicture(c.CropPicture(whole, geom.Rect{X: 50, Y: 50, W: 40, H: 20}))
+	var through []*render.Effect
+	for range s.effects {
+		through = append(through, c.Effect(tint))
+	}
+	c.DrawPicture(whole, through...)
+}
+
+func TestAPictureShownTwiceAsItIsIsDrawnOnce(t *testing.T) {
+	for effects, passes := range map[int]int{0: 2, 1: 3} {
+		w, win, front := app()
+		win.Add(Build(&shownTwice{Item: Base(), effects: effects}, "twice"))
+		w.RunFrames(1)
+
+		drawn := draw.PassesFor(w, win)
+		require.Len(t, drawn, passes, "%d effects: the whole and the part, and the whole again where it is another", effects)
+		assert.Len(t, front.Unindexed(), 12, "both are shown")
+		if effects == 0 {
+			assert.Same(t, drawn[0].Target, front.Batches[len(front.Batches)-1].Image(), "from the one it was drawn in")
+		}
+	}
+}
