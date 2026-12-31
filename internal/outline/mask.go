@@ -25,12 +25,12 @@ type crossing struct {
 	dir int
 }
 
-// Mask draws p into a w×h picture of r, white and opaque inside, clear
-// outside, its edges smoothed: each row sampled at subRows scanlines,
+// Mask is how much of each pixel of a w×h picture of r is inside p, all of it
+// at 255 and none at 0, its edges smoothed: each row sampled at subRows scanlines,
 // each scanline covering its pixels by the exact length inside, filled
 // by the even-odd rule or else the non-zero one.
-func (p Path) Mask(r geom.Rect, w, h int, evenOdd bool) *image.RGBA {
-	out := image.NewRGBA(image.Rect(0, 0, w, h))
+func (p Path) Mask(r geom.Rect, w, h int, evenOdd bool) *image.Alpha {
+	out := image.NewAlpha(image.Rect(0, 0, w, h))
 	if !(r.W > 0 && r.H > 0) {
 		return out
 	}
@@ -42,8 +42,7 @@ func (p Path) Mask(r geom.Rect, w, h int, evenOdd bool) *image.RGBA {
 		}
 		row := out.Pix[y*out.Stride:]
 		for x := range w {
-			v := uint8(math.Round(float64(min(s.cover[x]/subRows, 1)) * 255))
-			row[4*x], row[4*x+1], row[4*x+2], row[4*x+3] = v, v, v, v
+			row[x] = uint8(math.Round(float64(min(s.cover[x]/subRows, 1)) * 255))
 		}
 	}
 	return out

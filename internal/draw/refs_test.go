@@ -360,6 +360,13 @@ func TestMasksAreTheSameByTheirPixels(t *testing.T) {
 	assert.False(t, sameMask(mask(200), mask(210)))
 	assert.False(t, sameMask(mask(200), nil))
 	assert.True(t, sameMask(nil, nil))
+
+	alone := func(covered uint8) *render.Texture {
+		return &render.Texture{Image: &image.Alpha{Pix: []uint8{covered}, Stride: 1, Rect: image.Rect(0, 0, 1, 1)}}
+	}
+	assert.True(t, sameMask(alone(200), alone(201)), "one of a single channel")
+	assert.False(t, sameMask(alone(200), alone(210)))
+	assert.False(t, sameMask(alone(200), mask(200)), "one of each kind")
 }
 
 func TestACutIsTheSameWhereItsMaskStandsInOnePlace(t *testing.T) {
