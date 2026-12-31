@@ -394,6 +394,28 @@ func (t *tree) emDescent(f computed.Font) float32 {
 	return f.Size - t.emAscent(f)
 }
 
+// emBox is how far the em box of text of style st reaches over its baseline and under it:
+// half of it on either side of the central one of vertical text.
+func (t *tree) emBox(st *computed.Computed) (float32, float32) {
+	if st.Stands() {
+		half := st.Font.Size / 2
+
+		return half, half
+	}
+
+	return t.emAscent(st.Font), t.emDescent(st.Font)
+}
+
+// inFrame is over and under, reaches of a line of style st, as the frame has them, the one
+// to its top first: a vertical-lr line has its over side at the frame's bottom.
+func inFrame(st *computed.Computed, over, under float32) (float32, float32) {
+	if st.Mode == computed.VerticalLR {
+		return under, over
+	}
+
+	return over, under
+}
+
 // stackedRuby reports whether items are the blocks of a ruby column laid
 // out: its annotation and its base, each placed and with a baseline.
 func stackedRuby(items []*blockItem) bool {
@@ -459,15 +481,17 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	}
 	ann := items[0]
 	base := t.rubyBaseOf(items)
-	f := ann.node.st.Font
-
 	above, below := annotationEdges(ann)
+	annUp, annDown := t.annotationReach(ann)
+	baseUp, baseDown := inFrame(st, base.over, base.under)
 
-	annBaseline := base.baseline - base.over - below - t.emDescent(f)
-	if st.RubyPosition == computed.RubyUnder {
-		annBaseline = base.baseline + base.under + above + t.emAscent(f)
+	annBaseline := base.baseline - baseUp - below - annDown
+	under := st.RubyPosition == computed.RubyUnder
+	turned := st.Mode == computed.VerticalLR
+	if under != turned {
+		annBaseline = base.baseline + baseDown + above + annUp
 	}
-	annTop := annBaseline - t.emAscent(f) - above
+	annTop := annBaseline - annUp - above
 	top := min(annTop, base.top)
 
 	ann.final.location.y = annBaseline - ann.baseline - top + relativeOffset(ann, size{}).y
@@ -475,7 +499,7 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 		items[1].final.location.y -= top
 	}
 
-	annBottom := annBaseline - top + t.emDescent(f) + below
+	annBottom := annBaseline - top + annDown + below
 	baseBottom := base.top - top + base.height
 	res.height = max(annBottom, baseBottom)
 	res.firstBaseline = annBaseline - top
@@ -490,8 +514,9 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 // nothing in it has a size. It never ends on the other side of the baseline.
 func (t *tree) baseReach(base *blockItem) (float32, float32) {
 	over, under := t.roundReach(base.node.parent)
-	over = max(over, base.baseline)
-	under = max(under, base.final.size.h-base.baseline)
+	lineOver, lineUnder := inFrame(base.node.st, base.baseline, base.final.size.h-base.baseline)
+	over = max(over, lineOver)
+	under = max(under, lineUnder)
 	c := base.node.inline
 	if c == nil || len(c.broken) == 0 {
 		return over, under
@@ -537,7 +562,9 @@ func (t *tree) pieceReach(c *inlineContent, p piece) (float32, float32, bool) {
 	case word, gap, tab:
 		run := c.runs[p.run]
 
-		return t.emAscent(run.st.Font) - run.shift, t.emDescent(run.st.Font) + run.shift, true
+		over, under := t.emBox(run.st)
+
+		return over - run.shift, under + run.shift, true
 	case atomic:
 		run := c.runs[p.run]
 		a := run.atomic
@@ -548,6 +575,23 @@ func (t *tree) pieceReach(c *inlineContent, p piece) (float32, float32, bool) {
 	}
 
 	return 0, 0, false
+}
+
+// annotationReach is how far the text of the annotation ann, laid out, reaches from its
+// baseline to the frame's top and to its bottom: by its em box, or by its whole lines where it
+// has a margin, a border or a padding on either side, as in Chrome.
+func (t *tree) annotationReach(ann *blockItem) (float32, float32) {
+	if above, below := annotationEdges(ann); above == 0 && below == 0 {
+		over, under := t.emBox(ann.node.st)
+
+		return inFrame(ann.node.st, over, under)
+	}
+
+	l := ann.final
+	up := ann.baseline - l.border.t - l.padding.t
+	down := l.size.h - ann.baseline - l.border.b - l.padding.b
+
+	return up, down
 }
 
 // annotationEdges is the room the margin, border and padding of the annotation ann,
