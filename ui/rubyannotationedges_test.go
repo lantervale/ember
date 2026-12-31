@@ -47,6 +47,8 @@ func TestALineGrowsByTheEdgesOfARubyAnnotation(t *testing.T) {
 			"margin-top: 11px":                     12,
 			"padding: 0 6px":                       0,
 			"padding-bottom: 5px; border-bottom: 7px solid; margin-bottom: 11px": 24,
+			"padding-top: 5px; margin-top: -5px":                                 1,
+			"margin-bottom: -5px":                                                -1,
 		} {
 			height, _ := rubyLine(position, edges)
 			assert.InDelta(t, plain+grows, height, 0.01, "%s: %s", position, edges)

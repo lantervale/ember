@@ -482,17 +482,16 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	}
 	ann := items[0]
 	base := t.rubyBaseOf(items)
-	above, below := annotationEdges(ann)
 	annUp, annDown := t.annotationReach(ann)
 	baseUp, baseDown := inFrame(st, base.over, base.under)
 
-	annBaseline := base.baseline - baseUp - below - annDown
+	annBaseline := base.baseline - baseUp - annDown
 	under := st.RubyPosition == computed.RubyUnder
 	turned := st.Mode == computed.VerticalLR
 	if under != turned {
-		annBaseline = base.baseline + baseDown + above + annUp
+		annBaseline = base.baseline + baseDown + annUp
 	}
-	annTop := annBaseline - annUp - above
+	annTop := annBaseline - annUp
 	top := min(annTop, base.top)
 
 	ann.final.location.y = annBaseline - ann.baseline - top + relativeOffset(ann, size{}).y
@@ -500,7 +499,7 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 		items[1].final.location.y -= top
 	}
 
-	annBottom := annBaseline - top + annDown + below
+	annBottom := annBaseline - top + annDown
 	baseBottom := base.top - top + base.height
 	res.height = max(annBottom, baseBottom)
 	res.firstBaseline = annBaseline - top
@@ -578,31 +577,23 @@ func (t *tree) pieceReach(c *inlineContent, p piece) (float32, float32, bool) {
 	return 0, 0, false
 }
 
-// annotationReach is how far the text of the annotation ann, laid out, reaches from its
-// baseline to the frame's top and to its bottom: by its em box, or by its whole lines where it
-// has a margin, a border or a padding on either side, as in Chrome.
+// annotationReach is how far the annotation ann, laid out, reaches from its baseline to the
+// frame's top and to its bottom, its margin, border and padding there with it, as in Chrome:
+// by its em box where it has none of them, by its whole lines where it has one. It never ends
+// on the other side of the baseline.
 func (t *tree) annotationReach(ann *blockItem) (float32, float32) {
-	if above, below := annotationEdges(ann); above == 0 && below == 0 {
+	l := ann.final
+	edges := [...]float32{l.margin.t, l.border.t, l.padding.t, l.margin.b, l.border.b, l.padding.b}
+	if edges == [len(edges)]float32{} {
 		over, under := t.emBox(ann.node.st)
 
 		return inFrame(ann.node.st, over, under)
 	}
 
-	l := ann.final
-	up := ann.baseline - l.border.t - l.padding.t
-	down := l.size.h - ann.baseline - l.border.b - l.padding.b
+	up := l.margin.t + ann.baseline
+	down := l.size.h - ann.baseline + l.margin.b
 
-	return up, down
-}
-
-// annotationEdges is the room the margin, border and padding of the annotation ann,
-// laid out, take above its text and below it.
-func annotationEdges(ann *blockItem) (float32, float32) {
-	l := ann.final
-	above := l.margin.t + l.border.t + l.padding.t
-	below := l.margin.b + l.border.b + l.padding.b
-
-	return above, below
+	return max(up, 0), max(down, 0)
 }
 
 // annotate lays the annotation n out as one: in annotationStyle, and so
