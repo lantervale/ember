@@ -19,6 +19,17 @@ type stroker struct {
 	join  Join
 	miter float64
 	out   [][]Point
+	dirs  []Point
+}
+
+// room is where the next polygon of out goes: that of the one that was there for the stroke before, with room for
+// n points.
+func (s *stroker) room(n int) []Point {
+	if at := len(s.out); at < cap(s.out) {
+		return slices.Grow(s.out[:at+1][at][:0], n)
+	}
+
+	return make([]Point, 0, n)
 }
 
 // arc appends the points of the stroke's disc round c from c+u over
@@ -101,7 +112,8 @@ func (s *stroker) subpath(sub subpath) {
 	if sub.closed {
 		segs = n
 	}
-	dirs := make([]Point, segs)
+	s.dirs = slices.Grow(s.dirs[:0], segs)[:segs]
+	dirs := s.dirs
 	for i := range dirs {
 		d := pts[(i+1)%n].sub(pts[i])
 		dirs[i] = d.mul(1 / d.len())
@@ -131,18 +143,25 @@ func (s *stroker) subpath(sub subpath) {
 		return poly
 	}
 	if sub.closed {
-		s.out = append(s.out, side(make([]Point, 0, 3*segs), 1, true), side(make([]Point, 0, 3*segs), -1, true))
+		s.out = append(s.out, side(s.room(3*segs), 1, true))
+		s.out = append(s.out, side(s.room(3*segs), -1, true))
 		return
 	}
 	last, first := dirs[segs-1], dirs[0].mul(-1)
-	poly := s.end(side(make([]Point, 0, 6*segs+8), 1, false), pts[n-1], last, last.perp().mul(s.hw))
+	poly := s.end(side(s.room(6*segs+8), 1, false), pts[n-1], last, last.perp().mul(s.hw))
 	poly = side(poly, -1, false)
 	s.out = append(s.out, s.end(poly, pts[0], first, first.perp().mul(s.hw)))
 }
 
 // strokeOutline is the outline of the stroke of subs, to fill non-zero.
 func strokeOutline(subs []subpath, shape *Shape, scale float64) [][]Point {
-	s := &stroker{hw: shape.StrokeWidth / 2, scale: scale, cap: shape.Cap, join: shape.Join, miter: shape.MiterLimit}
+	return new(stroker).outline(subs, shape, scale)
+}
+
+// outline is strokeOutline in the room of what s gave last, which is no more then.
+func (s *stroker) outline(subs []subpath, shape *Shape, scale float64) [][]Point {
+	s.hw, s.scale, s.out = shape.StrokeWidth/2, scale, s.out[:0]
+	s.cap, s.join, s.miter = shape.Cap, shape.Join, shape.MiterLimit
 	for _, sub := range subs {
 		if len(sub.pts) > 0 {
 			s.subpath(sub)
