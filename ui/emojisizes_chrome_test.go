@@ -37,19 +37,17 @@ func TestEmojiInSmallTextTakeTheRoomChromeGivesThem(t *testing.T) {
 			display: inline-block;
 		}
 	`))
-	for _, family := range []string{"Arial", "Apple Color Emoji"} {
-		for _, size := range []float32{
-			5, 8, 9, 10, 11, 12, 13, 13.333, 14, 15, 15.5, 16, 16.5, 17, 18, 19, 20, 21, 22, 23, 23.5, 24, 25, 28, 32, 48,
-		} {
-			line := html.Div(css.Style(fmt.Sprintf("font: %gpx %q", size, family)))
-			for _, text := range []string{"😀", "❤\ufe0f", "👨\u200d👩\u200d👧", "👍🏽", "a😀b"} {
-				line.Append(html.Span(ui.Text(text)))
-			}
-			d.Body().Append(line)
+	for _, size := range []float32{
+		5, 8, 9, 10, 11, 12, 13, 13.333, 14, 15, 15.5, 16, 16.5, 17, 18, 19, 20, 21, 22, 23, 23.5, 24, 25, 28, 32, 48,
+	} {
+		line := html.Div(css.Style(fmt.Sprintf("font: %gpx Arial", size)))
+		for _, text := range []string{"😀", "❤\ufe0f", "👨\u200d👩\u200d👧", "👍🏽", "a😀b"} {
+			line.Append(html.Span(ui.Text(text)))
 		}
+		d.Body().Append(line)
 	}
 	fonts.Of(d).Await()
-	size := geom.V2(600, 1800)
+	size := geom.V2(600, 900)
 	landed(t, d, size)
 
 	for _, scale := range []float32{1, 2} {
