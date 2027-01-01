@@ -2073,21 +2073,40 @@ func (c *inlineContent) measured() []line {
 }
 
 // compress takes the pictures and the compressible controls (a select, a textarea, a text
-// input) whose width or max-width is a percentage down to their margins: such a box asks
-// its container for no width at its narrowest, as in CSS Sizing 3 (compressible replaced
-// elements).
+// input) whose width is a share of their container's down to what they ask of it at its
+// narrowest, as in CSS Sizing 3 (compressible replaced elements).
 func (c *inlineContent) compress() {
 	for i := range c.pieces {
 		p := &c.pieces[i]
 		if p.kind != atomic {
 			continue
 		}
+
 		a := c.runs[p.run].atomic
-		compressible := a.node.replaced || compressibleControl(a.node)
-		if st := a.node.st; compressible && (st.Size.Width.IsPercent || st.MaxSize.Width.IsPercent) {
-			c.resize(i, a.margin.horizontal())
+		if asked := a.node.compressedWidth(); some(asked) {
+			c.resize(i, asked+a.margin.horizontal())
 		}
 	}
+}
+
+// compressedWidth is the width n asks for at the narrowest of its container, none for its own. A
+// picture whose width or max-width is a share asks for its edges or its min-width alone; a control
+// whose width is one asks for what the share leaves of it.
+func (n *node) compressedWidth() float32 {
+	st := n.st
+	least := n.leastWidth(none)
+	if n.replaced && (hasPercent(st.Size.Width) || hasPercent(st.MaxSize.Width)) {
+		return least
+	}
+
+	adj := boxSizingAdjustment(st, edges(st.Padding, none).add(n.borders()).sum())
+	asked := compressedSize(n, adj).w
+	if !some(asked) {
+		return none
+	}
+	widest := mAdd(resolve(st.MaxSize.Width, none), adj.w)
+
+	return fmax(mMin(asked, widest), least)
 }
 
 // hangsOnParent reports content whose text-indent is a percentage, or holding an
