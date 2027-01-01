@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,7 +28,7 @@ func wheeledPage(t *testing.T, sheet string, rows int) (*Document, *platform.Win
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(page)
 	w := ember.New().AddEntities(win)
-	win.Input().SetMouse(geom.V2(200, 150))
+	win.Input().SetMouse(geom.V2(350, 150))
 	w.RunFrames(4)
 
 	return page, win, w
@@ -150,4 +151,93 @@ func TestWhatRunsOnAPageRunsAsThePageGlides(t *testing.T) {
 
 	assert.Positive(t, page.Scroll(page.HTML()).Y)
 	assert.Equal(t, before, repaintsIn(w))
+}
+
+func TestAPageThatScrollsUnderThePointerIsPaintedForWhatTheHoverShows(t *testing.T) {
+	for name, tc := range map[string]struct {
+		sheet  string
+		paints bool
+	}{
+		"no rule of it":             {"", false},
+		"a rule of something else":  {"i:hover { color: red; }", false},
+		"a rule that says the same": {"p:hover { height: 30px; }", false},
+		"a colour":                  {"p:hover { color: red; }", true},
+		"what it holds":             {"p:hover b { color: red; }", true},
+		"what stands before it":     {"p::before { content: '-'; } p:hover::before { color: red; }", true},
+		"what comes before it":      {"p:hover::before { content: '-'; position: absolute; }", true},
+		"its marker":                {"p { display: list-item; margin-left: 30px; } p:hover::marker { color: red; }", true},
+		"the row beside it":         {"p:hover + p { color: red; }", true},
+		"one that has it":           {"body:has(p:nth-child(even):hover) { background: red; }", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			checkKept(t)
+			page, win, w := wheeledPage(t, tc.sheet, 60)
+			for _, p := range page.Body().Children() {
+				p.Append(B(Text(" and more")))
+			}
+			w.RunFrames(3)
+			before := repaintsIn(w)
+			under := func() int { return slices.Index(page.Body().Children(), page.hovered[0]) }
+			was := under()
+
+			for range 9 {
+				win.Input().AddPreciseWheel(geom.V2(0, 3))
+				w.RunFrames(1)
+			}
+			w.RunFrames(2)
+
+			assert.NotEqual(t, was, under(), "other rows came under the pointer")
+			if tc.paints {
+				assert.Greater(t, repaintsIn(w), before)
+			} else {
+				assert.Equal(t, before, repaintsIn(w))
+			}
+		})
+	}
+}
+
+// TestTheHoverFollowsAPageThatScrolls has a page scrolled under a pointer that stays.
+func TestTheHoverFollowsAPageThatScrolls(t *testing.T) {
+	for name, scroll := range map[string]func(page *Document, win *platform.Window){
+		"by its program": func(page *Document, _ *platform.Window) { page.SetScroll(page.HTML(), geom.V2(0, 90)) },
+		"by a trackpad":  func(_ *Document, win *platform.Window) { win.Input().AddPreciseWheel(geom.V2(0, 9)) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			checkKept(t)
+			page, win, w := wheeledPage(t, "", 60)
+			under := func() int { return slices.Index(page.Body().Children(), page.hovered[0]) }
+
+			assert.Equal(t, 5, under())
+			scroll(page, win)
+			w.RunFrames(2)
+
+			assert.Equal(t, 8, under())
+		})
+	}
+}
+
+func TestAControlThatScrollsUnderThePointerShowsIt(t *testing.T) {
+	checkKept(t)
+	rules := `
+		input {
+			display: block;
+			margin: 200px 0 0 330px;
+			width: 40px;
+			height: 40px;
+		}
+
+		.room {
+			height: 900px;
+		}
+	`
+	page, win, w := wheeledPage(t, rules, 0)
+	page.Body().Append(Input(Type("checkbox"), Checked(true)), Div(Class("room")))
+	w.RunFrames(3)
+	before := repaintsIn(w)
+
+	win.Input().AddPreciseWheel(geom.V2(0, 7))
+	w.RunFrames(3)
+
+	assert.Equal(t, 0, slices.Index(page.Body().Children(), page.hovered[0]))
+	assert.Greater(t, repaintsIn(w), before, "its accent darkens")
 }

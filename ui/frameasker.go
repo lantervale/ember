@@ -56,7 +56,7 @@ func (d *Document) askFrames(c *twod.Canvas) {
 	switch {
 	case d.replay.animating, d.trans.Active():
 		why = "a transition or an animation"
-	case d.replay.glided, d.scrollsSettling():
+	case d.replay.glided, d.replay.slid, d.scrollsSettling():
 		why = "a scroll"
 	case d.replay.dragged:
 		why = "a drag's scroll"

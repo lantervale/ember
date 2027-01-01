@@ -740,10 +740,10 @@ func (d *Document) style() {
 	if dom.Data(d.top()).Dirty == 0 {
 		return
 	}
-	d.replay.changed = true
 	for _, w := range d.trans.Compute(d.top(), d.sheets) {
 		d.warn(w)
 	}
+	d.replay.changed = d.replay.changed || d.trans.Shows()
 	for _, n := range d.controls {
 		if sh := dom.Data(n).Shadow(); sh != nil {
 			dom.Data(sh).Style = dom.Data(n).Style
@@ -1231,6 +1231,7 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	moved = moved || viewportScrolled || scrollerMoved || len(shifted) > 0
 	asked := d.scrolled
 	d.scrolled = false
+	d.replay.slid = d.replay.slid || moved
 	if !moved && !asked || d.reanchored(size) {
 		return
 	}

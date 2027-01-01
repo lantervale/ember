@@ -45,6 +45,8 @@ type Transitions struct {
 	computed   int
 	recustomed int
 	restyles   Restyles
+	// shows is whether the last Compute may have changed what is drawn.
+	shows bool
 	// stylesQueried is set when a container rule reads style (customspass.go).
 	stylesQueried bool
 	// cache answers an element like one restyled before (stylecache.go),
@@ -476,7 +478,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	t.SetSheets(sheets)
 	t.pass++
 	defer func() { clear(t.stopped) }() // the map may be made meanwhile
-	t.restyles = Restyles{}
+	t.restyles, t.shows = Restyles{}, false
 	t.m.defaults, t.pm.defaults = t.defaultCount, t.defaultCount
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
 	if t.changed == nil {
@@ -533,6 +535,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	t.endReturned()
 	r.learnBelow(root, false)
 	learned := t.registerLearned()
+	before := t.stale || learned || t.rekey
 	// What styles the whole page again, as the medium, a font that landed or
 	// the scale, may be read by any keyframe.
 	t.rekey = t.rekey || t.stale || learned
@@ -542,6 +545,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if len(t.anims) > 0 || t.rekey {
 		t.settle(func() { r.run(root, false) })
 	}
+	t.shows = before || r.shows
 	t.visited += r.visited
 	t.refresh()
 	t.copyUses()
@@ -656,6 +660,10 @@ func (t *Transitions) Restyles() Restyles { return t.restyles }
 // properties their parent passed down, worked out again for nothing else
 // (customspass.go).
 func (t *Transitions) Recustomed() int { return t.recustomed }
+
+// Shows reports whether the last Compute may have changed what is drawn: not where the pointer
+// came over elements, or left them, and no style is another for it.
+func (t *Transitions) Shows() bool { return t.shows }
 
 // Visited counts the nodes Compute has looked at so far, restyled or not.
 func (t *Transitions) Visited() int { return t.visited }
