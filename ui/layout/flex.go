@@ -677,6 +677,10 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 		st := it.node.st
 		crossParent := c.nodeInnerSize.get(d.cross())
 		childParent := noSize.with(d.cross(), crossParent)
+		if d.isRow() {
+			// its padding in percent is a share of the row's width
+			childParent.w = c.nodeInnerSize.w
+		}
 		tMin := it.minSize.withAspectRatio(it.aspectRatio)
 		tMax := it.maxSize.withAspectRatio(it.aspectRatio)
 		minCross, maxCross := tMin.get(d.cross()), tMax.get(d.cross())
