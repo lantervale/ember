@@ -3395,13 +3395,14 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				number: kept,
 				x:      x - c.flowLeft,
 				wide:   room,
+				needed: c.flow.roomToNeed(room+indent, from) - indent,
 				indent: indent,
 				push:   y - bottom,
 				beside: c.besideStart(x-c.flowLeft, room+indent, width),
 			}
 			l, after, ended := b.lineIn(slot, i, 0)
 			last := tries >= 16
-			if !last && !held && lower && some(next) && l.width > room+fitTolerance {
+			if !last && !held && lower && some(next) && l.width > slot.needed+fitTolerance {
 				from, h = c.underCap(next), strut
 				y = max(y, from)
 				continue
@@ -3442,11 +3443,12 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 }
 
 // lineRoom is where a line among floats stands: its number, its start and room in its block,
-// its indent, how far it is pushed below the line before and the room the floats at its start
-// take.
+// the room what it needs is held to, its indent, how far it is pushed below the line before
+// and the room the floats at its start take.
 type lineRoom struct {
 	number          int
-	x, wide, indent float32
+	x, wide, needed float32
+	indent          float32
 	push, beside    float32
 }
 

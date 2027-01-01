@@ -313,7 +313,8 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 
 // lineSlot is the room a line box of that height has at y between the floats and the
 // block's own edges: where it starts and how wide it is, and, when a float narrows it,
-// where the room next changes below y (none otherwise).
+// where the room next changes below y (none otherwise). The room is less than none beside a
+// float that reaches past the block's other edge.
 func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32, float32, float32) {
 	insets := cbInsets
 	next := none
@@ -339,6 +340,20 @@ func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32
 		}
 	}
 	return insets[0], c.width - insets[0] - insets[1], next
+}
+
+// holdsEmptyLine reports whether a line that needs no room stands at y whatever room it has:
+// beside floats of one side alone, as in Chrome, none of the other reaching below y.
+func (c *floatContext) holdsEmptyLine(y float32) bool {
+	return c.reachesBelow(floatLeft, y) != c.reachesBelow(floatRight, y)
+}
+
+// reachesBelow reports whether a float of side reaches below y, one of no height included but
+// none of no width, as Chrome counts them.
+func (c *floatContext) reachesBelow(side floatSide, y float32) bool {
+	return slices.ContainsFunc(c.floats[side], func(f placedFloat) bool {
+		return f.width > 0 && f.y+f.height > y
+	})
 }
 
 // floatWidths sums what a block's floats add to its intrinsic width: side by side under
@@ -594,6 +609,16 @@ func (c *blockContext) slotDown(slot bfcSlot, h float32, margins [2]float32, cle
 func (c *blockContext) lineSlot(y, height float32) (float32, float32, float32) {
 	x, w, next := c.bfc.floats.lineSlot(y+c.y, height, c.contentInsets)
 	return x - c.insets[0], w, next - c.y
+}
+
+// roomToNeed is room, a line's at y, as far as what the line needs is held to it: none rather
+// than less where an empty line stands there.
+func (c *blockContext) roomToNeed(room, y float32) float32 {
+	if room < 0 && c.bfc.floats.holdsEmptyLine(y+c.y) {
+		return 0
+	}
+
+	return room
 }
 
 func (c *blockContext) clearedThreshold(clearing computed.Clear) float32 {
