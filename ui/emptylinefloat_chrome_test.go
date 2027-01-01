@@ -15,7 +15,7 @@ import (
 
 // TestALineWithoutWordsBesideAWideFloatAsInChrome has a first line of nothing but a br, of an
 // empty inline-block and of a word, beside a float narrower than the block, as wide and wider,
-// and between two that leave room, none, and overlap.
+// between two that leave room, none, and overlap, and before one that goes below the first.
 func TestALineWithoutWordsBesideAWideFloatAsInChrome(t *testing.T) {
 	starts := map[string]func() []ui.Arg{
 		"br":    func() []ui.Arg { return []ui.Arg{html.Br()} },
@@ -50,6 +50,17 @@ func TestALineWithoutWordsBesideAWideFloatAsInChrome(t *testing.T) {
 				line = append(line, start()...)
 				line = append(line, html.Span(ui.Text("go on")))
 				d.Body().Append(html.P(line...))
+			}
+			for _, first := range []string{"90px", "100px", "120px"} {
+				for _, sides := range [][2]string{{"left", "right"}, {"right", "left"}, {"left", "left"}} {
+					line := []ui.Arg{
+						html.B(css.Style("float: " + sides[0] + "; width: " + first)),
+						html.B(css.Style("float: " + sides[1] + "; width: 20px")),
+					}
+					line = append(line, start()...)
+					line = append(line, html.Span(ui.Text("go on")))
+					d.Body().Append(html.P(line...))
+				}
 			}
 			uichrome.Match(t, d, geom.V2(600, 400))
 		})

@@ -30,3 +30,23 @@ func TestALineOfABrStaysBesideAFloatWiderThanItsBlock(t *testing.T) {
 		assert.InDelta(t, height, doc.BorderBox(text).H, 0.01, indent)
 	}
 }
+
+// Where a float of the other side stands under the wide one, the line goes under the wide one
+// too; where it stands on the same side, the line stays.
+func TestALineOfABrGoesUnderAWideFloatWithAnotherBelowIt(t *testing.T) {
+	t.Parallel()
+
+	for side, height := range map[string]float32{"right": 52, "left": 40} {
+		doc := usual.Document(css.CSS(`
+			body { margin: 0; }
+			p { margin: 0; width: 100px; font: 16px/20px Go; }
+			b { float: left; width: 120px; height: 12px; }
+			i { float: ` + side + `; width: 20px; height: 12px; }
+		`))
+		text := html.P(html.B(), html.I(), html.Br(), ui.Text("go on"))
+		doc.Body().Append(text)
+		doc.Layout(geom.V2(400, 400))
+
+		assert.InDelta(t, height, doc.BorderBox(text).H, 0.01, side)
+	}
+}
