@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
 )
 
 // Vertical text in a block of no height breaks its lines at the window's height, or at the
@@ -45,5 +46,39 @@ func TestVerticalTextBreaksAtTheMaxHeightOfItsParent(t *testing.T) {
 
 		assert.InDelta(t, c.want.X, box.W, 0.01, c.name)
 		assert.InDelta(t, c.want.Y, box.H, 0.01, c.name)
+	}
+}
+
+// The max-height of a block bounds the lines of vertical text in it, not those of text that an
+// inline element holds or that stands among words beside a block: Chrome has a box of its own
+// round these.
+func TestAMaxHeightDoesNotBoundTextInABoxOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	for name, c := range map[string]struct {
+		inside func(text *ui.Node) []ui.Arg
+		height float32
+	}{
+		"among words": {
+			inside: func(text *ui.Node) []ui.Arg { return []ui.Arg{ui.Text("x"), text} },
+			height: 100,
+		},
+		"among words, beside a block": {
+			inside: func(text *ui.Node) []ui.Arg { return []ui.Arg{ui.Text("x"), text, html.Div()} },
+			height: 120,
+		},
+	} {
+		doc := usual.Document(css.CSS(`
+			body { margin: 0; }
+			section { max-height: 100px; font-size: 0; line-height: 0; }
+			p { float: left; margin: 0; writing-mode: vertical-rl; }
+			b { display: inline-block; vertical-align: top; width: 10px; height: 60px; }
+			b + b { height: 70px; }
+		`))
+		text := html.P(html.B(), html.B())
+		doc.Body().Append(html.Section(c.inside(text)...))
+		doc.Layout(geom.V2(400, 120))
+
+		assert.InDelta(t, c.height, doc.BorderBox(text).H, 0.01, name)
 	}
 }

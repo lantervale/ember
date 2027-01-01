@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -335,7 +337,7 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 
 	length := parent.w
 	if !some(length) {
-		length = t.lengthLeft(n.parent, mode)
+		length = t.lengthLeft(boundingParent(n), mode)
 	}
 	margins := edges(n.st.Margin, parent.h).horizontal()
 	room := fmax(length-margins, 0)
@@ -343,13 +345,43 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 	return def(mClamp(room, lowest, highest))
 }
 
-// lengthLeft is how long lines of mode may be in parent, which has no length of its own along
-// them: as the initial containing block, or as parent's max size where that is less. As in
-// Chrome, neither its min size nor the boxes round it count.
-func (t *tree) lengthLeft(parent *node, mode computed.WritingMode) float32 {
-	for parent != nil && parent.box.Kind == box.AnonymousBlock {
-		parent = parent.parent
+// boundingParent is the box whose max size bounds n's lines: its parent, none where Chrome has
+// an anonymous block between the two, which has no max size. It has one round what stands
+// among words beside a block, and round a block in an inline element.
+func boundingParent(n *node) *node {
+	parent, wrapped := n.parent, false
+	if parent != nil && parent.box.Kind == box.AnonymousBlock {
+		parent, wrapped = parent.parent, true
 	}
+	if parent == nil {
+		return nil
+	}
+
+	amongWords := wrapped || n.inLines != nil
+	inInlineElement := n.box.Node != nil && inFlowBlock(n.box.Node) && inInline(n.box.Node)
+	if amongWords && !holdsLinesAlone(parent) || inInlineElement {
+		return nil
+	}
+
+	return parent
+}
+
+// holdsLinesAlone reports whether n holds no block in its flow: lines, with what stands out
+// of the flow.
+func holdsLinesAlone(n *node) bool {
+	if n.inline != nil {
+		return true
+	}
+
+	return flowsBlocks(n) && !slices.ContainsFunc(n.kids, func(k *node) bool {
+		return inFlow(k) && k.box.Kind != box.AnonymousBlock && k.st.Display != computed.DisplayNone
+	})
+}
+
+// lengthLeft is how long lines of mode may be in parent, which has no length of its own along
+// them, none for no such box: as the initial containing block, or as parent's max size where
+// that is less. As in Chrome, neither its min size nor the boxes round it count.
+func (t *tree) lengthLeft(parent *node, mode computed.WritingMode) float32 {
 	length := t.icbAlong(mode)
 	if parent == nil {
 		return length
