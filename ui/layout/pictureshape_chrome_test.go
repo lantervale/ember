@@ -3,7 +3,6 @@
 package layout_test
 
 import (
-	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -64,7 +63,6 @@ func TestAPictureKeepsItsShapeInAFlexBoxAsInChrome(t *testing.T) {
 			return html.Img(ui.Attr("src", "wide.png"), ui.Attr("height", "30"), css.Style(size))
 		},
 	}
-	const heightAlone = 3 // the last picture, which has its height given and no width
 	fsys := fstest.MapFS{"wide.png": {Data: rectPNG(100, 40)}, "tall.png": {Data: rectPNG(40, 100)}}
 
 	for _, box := range boxes {
@@ -74,16 +72,9 @@ func TestAPictureKeepsItsShapeInAFlexBoxAsInChrome(t *testing.T) {
 				.room { display: flow-root; width: 60px; height: 160px; }
 				.box { display: flex; `+box+`; }
 			`))
-			wrappingColumn := strings.Contains(box, "column; flex-wrap")
 			for _, align := range aligned {
-				if wrappingColumn && (align == "normal" || align == "stretch") {
-					continue // its line is not as wide as Chrome's (ember#2027)
-				}
 				for _, size := range sizes {
-					for i, picture := range pictures {
-						if i == heightAlone && strings.Contains(size, "flex: 1") {
-							continue // its height is held as its smallest (ember#2027)
-						}
+					for _, picture := range pictures {
 						held := html.Div(ui.Class("box"), css.Style("align-items: "+align), picture(size))
 						d.Body().Append(html.Div(ui.Class("room"), held))
 					}

@@ -53,11 +53,21 @@ func resolveMax(s computed.Size[computed.Length], basis size) size {
 
 func edges(s computed.Sides[computed.Length], basis float32) rect {
 	return rect{
-		l: resolveOrZero(s.Left, basis),
-		r: resolveOrZero(s.Right, basis),
-		t: resolveOrZero(s.Top, basis),
-		b: resolveOrZero(s.Bottom, basis),
+		l: sideOn(s.Left, basis),
+		r: sideOn(s.Right, basis),
+		t: sideOn(s.Top, basis),
+		b: sideOn(s.Bottom, basis),
 	}
+}
+
+// sideOn is l, a margin or a padding, against basis. Where that is not known yet its percentage
+// counts as nothing, and a length added to it stays, as in Chrome.
+func sideOn(l computed.Length, basis float32) float32 {
+	if !some(basis) && hasPercent(l) {
+		return l.At(0)
+	}
+
+	return resolveOrZero(l, basis)
 }
 
 func borders(s *computed.Computed) rect {
@@ -124,6 +134,15 @@ func boxSizingAdjustment(s *computed.Computed, paddingBorder size) size {
 
 func scrollContainer(o computed.Overflow) bool {
 	return o == computed.Hidden || o == computed.Scroll || o == computed.OverflowAuto
+}
+
+// leastWidth is the width of a box that asks for none, in a room basis wide: its min-width, else
+// its padding and border.
+func (n *node) leastWidth(basis float32) float32 {
+	edges := edges(n.st.Padding, basis).add(n.borders()).sum()
+	least := mAdd(resolve(n.st.MinSize.Width, basis), boxSizingAdjustment(n.st, edges).w)
+
+	return fmax(or(least, 0), edges.w)
 }
 
 func isScrollContainer(s *computed.Computed) bool {

@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -276,7 +278,9 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	}
 	tin := in
 	tin.known, tin.parent, tin.avail = in.known.across(), in.parent.across(), in.avail.across()
-	tin.knownIsDefinite = bools{in.knownIsDefinite.h, in.knownIsDefinite.w}
+	// the length of its lines is its width in its own frame: what it holds may take a share of
+	// it as soon as it is known
+	tin.knownIsDefinite = bools{in.knownIsDefinite.h || some(tin.known.w), in.knownIsDefinite.w}
 	switch in.axis {
 	case axisHorizontal:
 		tin.axis = axisVertical
@@ -285,11 +289,22 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	case axisBoth:
 	}
 	tin.collapsible, tin.clamp = [2]bool{}, clampIn{}
-	tin.avail.w = t.roomAlong(n, tin.parent, tin.avail.w, from)
+	tin.avail.w = t.roomAlong(n, tin.parent, tin.avail.w, from, in.axis != axisHorizontal)
 	if !some(tin.known.h) {
 		// the room its parent's lines leave is no block size it fills: an orthogonal
 		// flow's blocks take their content's, as Chrome's
 		tin.avail.h = maxContentSpace
+	}
+	if in.axis == axisHorizontal && !some(tin.known.w) && !outOfFlow(n.st.Position) {
+		// it is as wide as its lines are at the length they come to, of which what it holds
+		// may take a share
+		tin.known.w = stretchedAlong(n, tin.parent, from)
+		if !some(tin.known.w) {
+			length := tin
+			length.axis = axisHorizontal
+			tin.known.w = t.computeChildIn(n, length, nil).size.w
+		}
+		tin.knownIsDefinite.w = true
 	}
 	out := t.computeChildIn(n, tin, nil)
 	turnedOut := out
@@ -316,11 +331,52 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	return turnedOut
 }
 
+// stretchedAlong is how long the lines of n are where it stretches over its row in a grid, or
+// over the size the grid's style sets, in a container of parent: none for any other box.
+func stretchedAlong(n *node, parent size, mode computed.WritingMode) float32 {
+	if !inGrid(n) || n.st.Size.Width.Kind != computed.Auto {
+		return none
+	}
+	st := n.box.Style
+	align := st.AlignSelf
+	if align == computed.AlignAuto {
+		align = n.parent.box.Style.AlignItems
+	}
+	if normalToStretch(align) != computed.AlignStretch || n.st.Margin.Left.Kind == computed.Auto ||
+		n.st.Margin.Right.Kind == computed.Auto {
+		return none
+	}
+
+	parent.w = or(parent.w, sizeAlong(n.parent, mode))
+	margins := edges(n.st.Margin, parent.h).horizontal()
+	length := mMax(mSub(parent.w, margins), 0)
+	lowest, highest := boundsAlong(n, parent)
+
+	return mClamp(length, lowest, highest)
+}
+
+// inGrid reports an item of a grid in its flow.
+func inGrid(n *node) bool {
+	return n.parent != nil && n.parent.isGrid() && inFlow(n)
+}
+
 // roomAlong is the room for the lines of n, an orthogonal flow of mode, in a container of
 // parent that leaves it avail: what its content asks for where its size along them is a
-// keyword of it, the parent's own length where that leaves none, and the length of the initial
-// containing block when nothing gives them one, as Chrome's, both without n's margins.
-func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.WritingMode) space {
+// keyword of it, else the parent's own length or what its style gives (lengthFor), as
+// Chrome's, without n's margins. measured is set where it is the length of the lines n is
+// asked for, as a grid and a flex column do to share their own out by it.
+func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.WritingMode, measured bool) space {
+	measured = measured && !avail.definite() && inFlow(n)
+	if measured && inFlexColumn(n) && avail.kind == minContent {
+		// the least it shrinks to, whatever length it asks for itself
+		return avail
+	}
+
+	shares := measured && t.sharesByLines(n, parent, mode)
+	length := or(parent.w, t.lengthFor(n, mode))
+	if !some(parent.w) && boundsByShare(n, mode, measured) {
+		parent.w = length
+	}
 	switch n.st.Size.Width.Kind {
 	case computed.MinContent:
 		return t.boundedRoom(n, parent, minContentSpace)
@@ -332,12 +388,138 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 	if avail.definite() {
 		return def(mClamp(avail.v, lowest, highest))
 	}
+	if shares {
+		return askedWithin(avail, highest)
+	}
 
-	length := or(parent.w, t.icbAlong(mode))
+	length = or(length, maxAlong(n.parent, mode))
+	if !some(length) {
+		// nothing bounds the lines in a grid of no length
+		return askedWithin(maxContentSpace, highest)
+	}
 	margins := edges(n.st.Margin, parent.h).horizontal()
 	room := fmax(length-margins, 0)
 
 	return def(mClamp(room, lowest, highest))
+}
+
+// sharesByLines reports whether n's container shares its length out by how long n's lines are:
+// a flex column does, but for a fit-content item, and a grid whose rows are not as long as its
+// max size lets them be.
+func (t *tree) sharesByLines(n *node, parent size, mode computed.WritingMode) bool {
+	if n.parent != nil && n.parent.isGrid() {
+		return !some(parent.w) && !some(maxAlong(n.parent, mode))
+	}
+
+	return inFlexColumn(n) && n.st.Size.Width.Kind != computed.FitContent
+}
+
+// lengthFor is how long the lines of n may be by the style of its parent, whose length along
+// them its layout does not know yet: the size it sets, else what lengthLeft gives, but none in
+// a grid.
+func (t *tree) lengthFor(n *node, mode computed.WritingMode) float32 {
+	set := sizeAlong(n.parent, mode)
+	if some(set) || inGrid(n) {
+		return set
+	}
+
+	return t.lengthLeft(boundingParent(n), mode)
+}
+
+// boundsByShare reports whether a bound of n in percent, in a parent of no length its layout
+// knows, is a share of what lengthFor gives, as in Chrome: not for a box out of the flow, nor
+// where the parent's own size is one in percent, nor as a grid shares its rows out.
+func boundsByShare(n *node, mode computed.WritingMode, measured bool) bool {
+	set := n.parent.box.Style.Size.Width
+	if mode.Vertical() {
+		set = n.parent.box.Style.Size.Height
+	}
+
+	if outOfFlow(n.st.Position) || hasPercent(set) {
+		return false
+	}
+
+	return !measured || !n.parent.isGrid()
+}
+
+// askedWithin is asked, what a container asks of the lines of its item, or the item's max size
+// along them where it has one and they are to be as long as they get.
+func askedWithin(asked space, highest float32) space {
+	if asked.kind == maxContent && some(highest) {
+		return def(highest)
+	}
+
+	return asked
+}
+
+// boundingParent is the box whose max size bounds n's lines: its parent, none where Chrome has
+// an anonymous block between the two, which has no max size. It has one round what stands
+// among words beside a block, and round a block in an inline element.
+func boundingParent(n *node) *node {
+	parent, wrapped := n.parent, false
+	if parent != nil && parent.box.Kind == box.AnonymousBlock {
+		parent, wrapped = parent.parent, true
+	}
+	if parent == nil {
+		return nil
+	}
+
+	amongWords := wrapped || n.inLines != nil
+	inInlineElement := n.box.Node != nil && inFlowBlock(n.box.Node) && inInline(n.box.Node)
+	if amongWords && !holdsLinesAlone(parent) || inInlineElement {
+		return nil
+	}
+
+	return parent
+}
+
+// holdsLinesAlone reports whether n holds no block in its flow: lines, with what stands out
+// of the flow.
+func holdsLinesAlone(n *node) bool {
+	if n.inline != nil {
+		return true
+	}
+
+	return flowsBlocks(n) && !slices.ContainsFunc(n.kids, func(k *node) bool {
+		return inFlow(k) && k.box.Kind != box.AnonymousBlock && k.st.Display != computed.DisplayNone
+	})
+}
+
+// lengthLeft is how long lines of mode may be in parent, which has no length of its own along
+// them, none for no such box: as the initial containing block, or as parent's max size where
+// that is less. As in Chrome, neither its min size nor the boxes round it count.
+func (t *tree) lengthLeft(parent *node, mode computed.WritingMode) float32 {
+	length := t.icbAlong(mode)
+	if parent == nil {
+		return length
+	}
+
+	return fmax(mMin(length, maxAlong(parent, mode)), 0)
+}
+
+// sizeAlong and maxAlong are the size and the max size of n's content box along lines of mode,
+// none for no such size or one in percent: what the boxes further out set is no part of what n
+// keeps of its last layout.
+func sizeAlong(n *node, mode computed.WritingMode) float32 {
+	return contentAlong(n, resolveSize(n.box.Style.Size, noSize), mode)
+}
+
+func maxAlong(n *node, mode computed.WritingMode) float32 {
+	return contentAlong(n, resolveMaxSize(n.box.Style, noSize), mode)
+}
+
+// contentAlong is how long n's content box is along lines of mode in a box of styled, as its
+// style's box-sizing counts it.
+func contentAlong(n *node, styled size, mode computed.WritingMode) float32 {
+	st := n.box.Style
+	border := edges(st.Padding, none).add(n.borders()).sum()
+	outside := border.sub(boxSizingAdjustment(st, border))
+	content := styled.mSub(outside)
+	if mode.Vertical() {
+		return content.h
+	}
+
+	return content.w
 }
 
 // boundedRoom is room, what n's content asks for along its lines, or the min or max size that
