@@ -285,11 +285,7 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	case axisBoth:
 	}
 	tin.collapsible, tin.clamp = [2]bool{}, clampIn{}
-	if !tin.avail.w.definite() {
-		// An orthogonal flow's lines are as long as the initial containing block, as
-		// Chrome's when nothing gives them a length.
-		tin.avail.w = def(t.icbAlong(from))
-	}
+	tin.avail.w = t.roomAlong(n.st.Size.Width, tin.avail.w, from)
 	if !some(tin.known.h) {
 		// the room its parent's lines leave is no block size it fills: an orthogonal
 		// flow's blocks take their content's, as Chrome's
@@ -318,6 +314,24 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		turnedOut.area = &oofArea{size: size{r.r - r.l, r.b - r.t}, offset: point{r.l, r.t}}
 	}
 	return turnedOut
+}
+
+// roomAlong is the room for the lines of an orthogonal flow of mode, whose size along them is
+// length, in avail: none or all they want where that is a keyword of their content, and as
+// long as the initial containing block, as Chrome's, when nothing gives them a length.
+func (t *tree) roomAlong(length computed.Length, avail space, mode computed.WritingMode) space {
+	switch length.Kind {
+	case computed.MinContent:
+		return minContentSpace
+	case computed.MaxContent:
+		return maxContentSpace
+	case computed.Auto, computed.Fixed, computed.FitContent, computed.Stretch, computed.Fr, computed.None:
+	}
+	if avail.definite() {
+		return avail
+	}
+
+	return def(t.icbAlong(mode))
 }
 
 // icbAlong is the length of the initial containing block along the lines of mode.
