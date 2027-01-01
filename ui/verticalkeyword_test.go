@@ -16,8 +16,13 @@ import (
 func TestABlockOfVerticalTextIsAsTallAsItsKeyword(t *testing.T) {
 	t.Parallel()
 
+	parents := []string{
+		"display: block",
+		"display: flex; align-items: start",
+		"display: grid; align-items: start",
+	}
 	for height, tall := range map[string]float32{"max-content": 130, "min-content": 70} {
-		for _, parent := range []string{"display: block", "display: flex; align-items: start", "display: grid; align-items: start"} {
+		for _, parent := range parents {
 			doc := usual.Document(css.CSS(`
 			section { height: 100px; ` + parent + `; }
 			p { margin: 0; writing-mode: vertical-rl; font-size: 0; height: ` + height + `; }
