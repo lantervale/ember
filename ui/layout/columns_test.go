@@ -225,6 +225,28 @@ func TestMonolithicBoxesAreNotCut(t *testing.T) {
 	assert.False(t, tr.Of[avoid].Broken)
 }
 
+func TestARowStartsWhereItFitsThoughABoxInItIsTooTallUnderItsMargin(t *testing.T) {
+	tall := el(dom.Div, func(st *computed.Computed) {
+		highBox(120)(st)
+		st.Overflow.Height = computed.Hidden
+		st.BreakBefore = computed.BreakColumn
+		st.Margin.Top = computed.Px(10)
+	})
+	first := el(dom.Div, highBox(20))
+	item := el(dom.Div, func(st *computed.Computed) { st.Display = computed.Block }, first, tall)
+	row := el(dom.Div, func(st *computed.Computed) { st.Display = computed.FlexDisplay }, item, el(dom.Div, highBox(10)))
+	m := multicol(2, func(st *computed.Computed) {
+		st.Size.Height = computed.Px(80)
+		st.ColumnFillAuto = true
+	}, el(dom.Div, highBox(50)), row)
+
+	tr := lay(m, 600)
+
+	assert.Equal(t, float32(0), tr.Of[first].Rect().X)
+	assert.Equal(t, float32(50), tr.Of[first].Rect().Y)
+	assert.Equal(t, float32(210), tr.Of[tall].Rect().X)
+}
+
 func TestForcedAndAvoidedBreaks(t *testing.T) {
 	a := para(1, nil)
 	b := para(3, func(st *computed.Computed) { st.BreakBefore, st.Margin.Top = computed.BreakColumn, computed.Px(5) })
