@@ -501,7 +501,7 @@ func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width, unit flo
 func (t *tree) blockItems(n *node, inner size) []*blockItem {
 	items := n.items[:0]
 	order := uint32(0)
-	for _, k := range n.kids {
+	for i, k := range n.kids {
 		st := k.st
 		if st.Display == computed.DisplayNone {
 			continue
@@ -515,6 +515,9 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		styledSize := ratioThrough(resolveSize(st.Size, inner).mAdd(adj), ratio, through)
 		styledMin := ratioThrough(resolveMinSize(st, inner).mAdd(adj), ratio, through)
 		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
+		if k.raisedRoom && trimsStart(n.kids[i+1:]) {
+			styledSize.h = 0
+		}
 		same := st.Display == computed.Block && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
 			!st.KeepsFloats() && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
@@ -543,6 +546,17 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 	n.items = items
 
 	return n.refsToItems()
+}
+
+// trimsStart reports whether text-box-trim trims the first line of the first of kids, the
+// lines beside a raised drop cap: the room of the raise goes with it, as in Chrome.
+func trimsStart(kids []*node) bool {
+	if len(kids) == 0 {
+		return false
+	}
+	start, _ := trimmed(kids[0])
+
+	return start != nil
 }
 
 // refsToItems is n's items by pointer, in the room of the last call's.
