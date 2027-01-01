@@ -3370,7 +3370,7 @@ func (b *breaker) breakAll(width float32) []line {
 // than its first word.
 func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	b := breaker{c: c}
-	strut, _ := t.lineHeight(c, c.owner.st)
+	strut, over := t.lineHeight(c, c.owner.st)
 	indent := c.indent(width)
 	y, bottom := c.flowTop, c.flowTop
 	floats := c.restartFloats()
@@ -3384,7 +3384,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 		h := strut
 		from := y
 		if kept == 0 {
-			from, y = c.findCap(y, strut)
+			from, y = c.findCap(y, strut-t.trimmedOver(c, over))
 		}
 		for tries := 0; ; tries++ {
 			x, room, next := c.flow.lineSlot(from, h)
@@ -3451,7 +3451,7 @@ func (t *tree) riseAfter(c *inlineContent, l line) float32 {
 }
 
 // findCap notes where the drop cap that c's lines go round ends, and returns where its first
-// line, strut tall, looks for room and where it stands: both y without a cap. As in Chrome it
+// line, strut tall without what is trimmed off it, looks for room and where it stands: both y without a cap. As in Chrome it
 // looks from the cap's top, which is lower where the cap found no room beside another float,
 // and stands under that by what a raised cap pushes it down.
 func (c *inlineContent) findCap(y, strut float32) (float32, float32) {
@@ -4266,15 +4266,41 @@ func (t *tree) trims(c *inlineContent, ls []line) (float32, float32) {
 	st := c.owner.st
 	m := t.metricsOf(c, st)
 	var top, bottom float32
-	if start != nil {
+	if start != nil && !c.startsUnderCap(ls[0]) {
 		_, lb := t.lineBox(c, ls[0])
-		top = lb - overEdge(m, start.st.TextBoxEdge)
+		top = t.trimmedOver(c, lb)
 	}
 	if end != nil {
 		lh, lb := t.lineBox(c, ls[len(ls)-1])
 		bottom = lh - lb - underEdge(m, end.st.TextBoxEdge)
 	}
 	return top, bottom
+}
+
+// trimmedOver is how far text-box-trim moves a first line down whose baseline is over below
+// its top, 0 where nothing trims it.
+func (t *tree) trimmedOver(c *inlineContent, over float32) float32 {
+	start, _ := trimmed(c.owner)
+	if start == nil {
+		return 0
+	}
+
+	return over - overEdge(t.metricsOf(c, c.owner.st), start.st.TextBoxEdge) + c.raise()
+}
+
+// raise is how far the drop cap c's lines go round stands over the first, 0 without one.
+func (c *inlineContent) raise() float32 {
+	if c.cap == nil || c.unindented {
+		return 0
+	}
+
+	return c.cap.st.InitialLetter.Raise
+}
+
+// startsUnderCap reports whether l, c's first line, found no room beside the drop cap and
+// stands under it. Nothing is trimmed off it then, as in Chrome.
+func (c *inlineContent) startsUnderCap(l line) bool {
+	return c.cap != nil && some(c.capEnd) && c.flowTop+l.push >= c.capEnd-fitTolerance
 }
 
 // overEdge is how far above the baseline text-box-edge's edge over the text stands in
@@ -4330,10 +4356,11 @@ func inFlow(n *node) bool {
 	return n.st.Float == computed.FloatNone && !outOfFlow(n.st.Position)
 }
 
-// firstInFlow and lastInFlow are n's first and last children in its flow.
+// firstInFlow and lastInFlow are n's first and last children in its flow, the room of a
+// raised drop cap left out.
 func firstInFlow(n *node) *node {
 	for _, k := range n.kids {
-		if inFlow(k) {
+		if inFlow(k) && !k.raisedRoom {
 			return k
 		}
 	}
