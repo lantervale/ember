@@ -77,7 +77,7 @@ func (t *tree) contentLimits(n *node, in input, w float32) (size, size) {
 	}
 	if contentKeyword(st.MinSize.Height) || contentKeyword(st.MaxSize.Height) {
 		lo.h = t.contentHeight(n, st.MinSize.Height, in, w, adj.h)
-		hi.h = t.contentHeight(n, st.MaxSize.Height, in, w, adj.h)
+		hi.h = t.contentMaxHeight(n, st.MaxSize.Height, in, w, adj.h)
 	}
 	return lo, hi
 }
@@ -123,6 +123,9 @@ func (t *tree) contentHeight(n *node, l computed.Length, in input, w, adjH float
 	if !contentKeyword(l) {
 		return none
 	}
+	if n.across && !n.inside {
+		return t.contentLength(n, l, in.parent, adjH)
+	}
 	width := def(w)
 	if !some(w) {
 		width = maxContentSpace
@@ -131,6 +134,26 @@ func (t *tree) contentHeight(n *node, l computed.Length, in input, w, adjH float
 		vertical, [2]bool{})
 
 	return sizedLength(l, height, adjH, in.parent.h)
+}
+
+// contentMaxHeight is contentHeight for l, n's max height. An orthogonal flow is as long as all
+// its words at most, so that bounds it by nothing but in a flex column, which it may grow in.
+func (t *tree) contentMaxHeight(n *node, l computed.Length, in input, w, adjH float32) float32 {
+	if n.across && !n.inside && l.Kind == computed.MaxContent && !l.Sized && !inFlexColumn(n) {
+		return none
+	}
+
+	return t.contentHeight(n, l, in, w, adjH)
+}
+
+// contentLength is contentHeight for an orthogonal flow, whose height is the length of its
+// lines: its longest word or all its words, as wide as they then are.
+func (t *tree) contentLength(n *node, l computed.Length, parent size, adjH float32) float32 {
+	outer := n.st
+	n.st, n.inside = n.inner, true
+	defer func() { n.st, n.inside = outer, false }()
+
+	return t.contentWidth(n, l, parent.across(), size{adjH, none}, parent.h)
 }
 
 // withContentLimits are lo and hi, an item's min and max sizes as its
@@ -165,7 +188,7 @@ func (t *tree) heightLimitsAt(n *node, lo, hi, parent size, w float32) (size, si
 	adj := boxSizingAdjustment(st, pb)
 	in := input{parent: parent, avail: maxContentSpaces}
 	lo.h = or(t.contentHeight(n, st.MinSize.Height, in, w, adj.h), lo.h)
-	hi.h = or(t.contentHeight(n, st.MaxSize.Height, in, w, adj.h), hi.h)
+	hi.h = or(t.contentMaxHeight(n, st.MaxSize.Height, in, w, adj.h), hi.h)
 
 	return lo, hi
 }
