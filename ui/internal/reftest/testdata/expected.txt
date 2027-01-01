@@ -1542,11 +1542,7 @@ css/CSS2/floats/floats-placement-vertical-004-ref.xht ref chrome
 css/CSS2/floats/floats-placement-vertical-004-ref2.xht ref chrome
 css/CSS2/floats/floats-placement-vertical-004.xht ref chrome
 css/CSS2/floats/floats-rule3-outside-left-001.xht ref chrome
-css/CSS2/floats/floats-rule3-outside-left-002.xht ref
 css/CSS2/floats/floats-rule3-outside-right-001.xht ref chrome
-css/CSS2/floats/floats-rule3-outside-right-002.xht ref
-css/CSS2/floats/floats-rule7-outside-left-001.xht ref
-css/CSS2/floats/floats-rule7-outside-right-001.xht ref
 css/CSS2/floats/floats-wrap-bfc-001-left-overflow.xht ref chrome
 css/CSS2/floats/floats-wrap-bfc-001-left-table.xht ref chrome
 css/CSS2/floats/floats-wrap-bfc-001-right-overflow.xht ref chrome
