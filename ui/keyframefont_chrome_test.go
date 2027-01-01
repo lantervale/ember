@@ -24,6 +24,8 @@ import (
 // TestAKeyframesUnitsAreOfTheFontItsElementShows has keyframes move an element's font and
 // lengths in units of it: each is of the font as it stands, not of its keyframe's. A keyframe that
 // adds does so to the element's own length, which is of its font without the animation.
+//
+// The font is one that the page brings: monospace is another in Chrome on each system.
 func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 	fonts := map[string][2]string{
 		"both":         {"font-size: 10px;", "font-size: 20px;"},
@@ -33,7 +35,7 @@ func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 		"line height":  {"font-size: 10px; line-height: 20px;", "font-size: 20px; line-height: 40px;"},
 		"line in em":   {"font-size: 10px; line-height: 2em;", "font-size: 20px; line-height: 3em;"},
 		"line alone":   {"line-height: 20px;", "line-height: 40px;"},
-		"shorthand":    {"font: 10px/2em monospace;", "font: 20px/30px monospace;"},
+		"shorthand":    {`font: 10px/2em "Go Mono";`, `font: 20px/30px "Go Mono";`},
 		"none":         {"", ""},
 		"flipped font": {"font-weight: 400; font-size: 1em;", "font-weight: 700; font-size: 3em;"},
 	}
@@ -52,7 +54,7 @@ func TestAKeyframesUnitsAreOfTheFontItsElementShows(t *testing.T) {
 	sheet.WriteString(`
 		@property --length { syntax: "<length>"; inherits: false; initial-value: 0px; }
 		@property --inherited { syntax: "<length>"; inherits: true; initial-value: 0px; }
-		body { margin: 0; font: 8px/12px monospace; }
+		body { margin: 0; font: 8px/12px "Go Mono"; }
 		.test { --v: 10em; font-size: 4px; width: 3em; padding-left: 1em; translate: 2em; --length: 5em; }
 	`)
 	names := []string{}

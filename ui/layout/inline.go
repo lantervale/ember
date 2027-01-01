@@ -103,6 +103,10 @@ type inlineContent struct {
 	// the context they are placed from while pending.
 	lineFloats []*lineFloat
 	floatsFrom *floatsFrom
+	// allWide is how wide the lines are where only forced breaks end them, and rows each of
+	// them, by the breaks before it, none kept for a single one.
+	allWide float32
+	rows    []float32
 	// placesCut has placeText gather where the lines hold the spans blocks cut, for their
 	// container's layout to ask (cutEnds).
 	placesCut bool
@@ -110,7 +114,10 @@ type inlineContent struct {
 	// block after other content.
 	unindented bool
 	// cap is the drop cap the lines go round, nil for none: it took the first line's indent.
-	cap *node
+	// capEnd is where it ends, set as the lines are broken round it and floats of their own,
+	// and capUnder where a line with no room beside it goes.
+	cap              *node
+	capEnd, capUnder float32
 	// reorders is set when the pieces' bidi levels may order a line otherwise than its
 	// text, base is the level of its first paragraph, and bases are those of all.
 	reorders bool
@@ -2115,9 +2122,7 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 	was := c.useFirst(true)
 	defer c.useFirst(was)
 	t.sizeAtomics(c, maxContentSpace, parent)
-	for _, l := range c.measured() {
-		maxW = max(maxW, l.indent+l.width+l.trail)
-	}
+	maxW = c.measureRows(c.measured())
 	t.sizeAtomics(c, minContentSpace, parent)
 	c.compress()
 	if !c.anyWraps() {
@@ -2127,6 +2132,28 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 		return minW, maxW
 	}
 	return c.minContent(), maxW
+}
+
+// measureRows is the widest of ls, which only forced breaks end, each kept for the floats
+// that stand on it.
+func (c *inlineContent) measureRows(ls []line) float32 {
+	c.allWide, c.rows = 0, c.rows[:0]
+	row, from := 0, 0
+	for _, l := range ls {
+		width := l.indent + l.width + l.trail
+		c.allWide = max(c.allWide, width)
+		if len(ls) == 1 && l.from == 0 {
+			break
+		}
+		row += c.breaksBefore(from, l.from)
+		from = l.from
+		for len(c.rows) <= row {
+			c.rows = append(c.rows, 0)
+		}
+		c.rows[row] = max(c.rows[row], width)
+	}
+
+	return c.allWide
 }
 
 // minContent is the widest unbreakable segment of the content, which wraps.
@@ -3355,8 +3382,12 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			indent = 0
 		}
 		h := strut
+		from := y
+		if kept == 0 {
+			from, y = c.findCap(y, strut)
+		}
 		for tries := 0; ; tries++ {
-			x, room, next := c.flow.lineSlot(y, h)
+			x, room, next := c.flow.lineSlot(from, h)
 			room -= indent
 			b.out = b.out[:kept]
 			b.open(i, x-c.flowLeft+c.startInset(indent), room, y-bottom)
@@ -3365,18 +3396,15 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			was := c.useFirst(b.cur.first)
 			after, ended := b.one(i, room)
 			c.useFirst(was)
-			l := b.cur
-			l.width = b.kept.end()
-			if ended {
-				l = b.out[kept]
-			}
+			l := b.broken(kept, ended)
 			last := tries >= 16
 			if !last && lower && some(next) && l.width > room+fitTolerance {
-				y, h = next, strut
+				from, h = c.underCap(next), strut
+				y = max(y, from)
 				continue
 			}
 			lh, _ := t.lineBox(c, l)
-			if _, taller, _ := c.flow.lineSlot(y, lh); !last && lh > h && taller-indent < room-fitTolerance {
+			if _, taller, _ := c.flow.lineSlot(from, lh); !last && lh > h && taller-indent < room-fitTolerance {
 				h = lh
 				continue
 			}
@@ -3388,10 +3416,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			i = after
 			y += lh
 			if kept == 0 {
-				// The lines after a trimmed first line rise by its trim, the floats beside
-				// it staying where it was laid out, as Chrome's.
-				top, _ := t.trims(c, []line{l})
-				y -= top
+				y -= t.riseAfter(c, l)
 			}
 			c.placeFloats(on, y, kept)
 			floats = floats[len(on):]
@@ -3406,10 +3431,59 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	return c.reshaped(t.styledBeside(c, width, b.close()))
 }
 
+// broken is the line b just broke, the one numbered k, which ended reports a break ended.
+func (b *breaker) broken(k int, ended bool) line {
+	if ended {
+		return b.out[k]
+	}
+	l := b.cur
+	l.width = b.kept.end()
+
+	return l
+}
+
+// riseAfter is how far the lines after l, the first, rise by its trim, the floats beside it
+// staying where it was laid out, as Chrome's.
+func (t *tree) riseAfter(c *inlineContent, l line) float32 {
+	top, _ := t.trims(c, []line{l})
+
+	return top
+}
+
+// findCap notes where the drop cap that c's lines go round ends, and returns where its first
+// line, strut tall, looks for room and where it stands: both y without a cap. As in Chrome it
+// looks from the cap's top, which is lower where the cap found no room beside another float,
+// and stands under that by what a raised cap pushes it down.
+func (c *inlineContent) findCap(y, strut float32) (float32, float32) {
+	c.capEnd, c.capUnder = none, none
+	if c.cap == nil || c.unindented {
+		return y, y
+	}
+	// the cap was placed last, just before the first lines of its block
+	top, end := c.flow.last(sideOf(c.cap.st.Float))
+	letter := c.cap.st.InitialLetter
+	first := top + letter.Raise
+	c.capEnd, c.capUnder = end, end
+	if letter.Sink == 1 {
+		c.capUnder = max(end, first+strut)
+	}
+
+	return top, first
+}
+
+// underCap is where a line that found no room before y goes: under the drop cap where y is.
+func (c *inlineContent) underCap(y float32) float32 {
+	if !some(c.capEnd) || y < c.capEnd {
+		return y
+	}
+
+	return max(y, c.capUnder)
+}
+
 // placeFloats places floats, which stand on line, in c's flow at y.
 func (c *inlineContent) placeFloats(floats []*lineFloat, y float32, line int) {
 	for _, f := range floats {
-		f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+		f.at = c.flow.place(f.box, c.pastCap(f, y), f.side, f.clearing, false)
 		f.placed, f.line = true, line
 	}
 }
@@ -3474,9 +3548,22 @@ func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line i
 	if used > 0 && used+f.box.w > room+fitTolerance {
 		return false
 	}
+	if line > 0 {
+		y = c.pastCap(f, y)
+	}
 	f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
 	f.placed, f.line, f.first = true, line, line == 0
 	return true
+}
+
+// pastCap is where f, which would start at y, starts: below the drop cap its lines go round
+// where it goes to the same side, as in Chrome.
+func (c *inlineContent) pastCap(f *lineFloat, y float32) float32 {
+	if c.cap == nil || sideOf(c.cap.st.Float) != f.side || !some(c.capEnd) {
+		return y
+	}
+
+	return max(y, c.capEnd)
 }
 
 // brClear is the clear of the br line l ends with, none where it ends otherwise, the end

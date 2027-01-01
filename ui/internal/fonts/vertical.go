@@ -113,7 +113,9 @@ type uprightSet struct{ advance, origin float32 }
 func (s *Set) Upright(f computed.Font, text string) (float32, float32, bool) {
 	r, _ := utf8.DecodeRuneInString(text)
 	var c *Face
-	if ch := s.chained(f); ch != nil {
+	if emoji, _ := s.asked(f, text, 0, r); emoji != nil {
+		c = emoji
+	} else if ch := s.chained(f); ch != nil {
 		c, _, _ = ch.glyph(s, r)
 	} else if c = s.Face(f); c != nil && !s.hasGlyph(c, r) {
 		c = nil

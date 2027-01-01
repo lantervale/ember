@@ -440,6 +440,8 @@ type node struct {
 	// floatsAhead is set where a float stands among its kids ahead of lines that hold what
 	// the document has before it.
 	floatsAhead bool
+	// raisedRoom is set on the room a raised drop cap takes above its lines.
+	raisedRoom bool
 	// inLines is the float's place among the lines of the content it is in, nil for a
 	// float before any.
 	inLines *lineFloat
@@ -1041,10 +1043,10 @@ func (n *node) liftFloats(anon *node) {
 			continue
 		}
 		k.parent = n
+		n.kids = append(n.kids, k)
 		if h := k.st.InitialLetter.Raise; h > 0 {
 			n.kids = append(n.kids, raisedRoom(anon, h))
 		}
-		n.kids = append(n.kids, k)
 		n.anonymous, n.floatsAhead = true, true
 	}
 	anon.kids = kept
@@ -1079,7 +1081,9 @@ func (n *node) takePlaced(anon *node) {
 func raisedRoom(anon *node, h float32) *node {
 	s := anon.st.Clone()
 	s.Size.Height = computed.Px(h)
-	return &node{box: &box.Box{Kind: box.AnonymousBlock, Style: s}, st: s, parent: anon.parent, fresh: true}
+	room := &box.Box{Kind: box.AnonymousBlock, Style: s}
+
+	return &node{box: room, st: s, parent: anon.parent, fresh: true, raisedRoom: true}
 }
 
 // onlyCollapsibleSpace reports a run of text nodes that white-space collapses away.

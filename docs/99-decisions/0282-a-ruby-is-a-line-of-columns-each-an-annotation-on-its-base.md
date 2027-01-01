@@ -17,6 +17,8 @@ Merlin's ruling on #383: ruby tags with ruby layout, annotations over their base
 - Amended 28 December 2026 (ember#1844): `ruby-align` places a base and an annotation in their column. Both had been centred. A right-to-left base keeps the same room at both ends, where Chrome leaves it all on one side.
 - The annotation's em box stands on its base's em box, by the fonts' typographic ascent (`ruby-position: under` below it). The column reaches up to the annotation's em box, so the line grows by what the annotation stands above it, its line gap left to overflow, as Chrome measures it.
 - Amended 28 December 2026 (ember#1766): the base's em box is that of each of its texts, in its own font and place, with the border box of each box in its line; over a base in which nothing has a size, or none, the annotation stands on the line the ruby is in, as tall as its block makes it. It had been the ruby's own font's, whatever the base held.
+- Amended 31 December 2026 (ember#1766): in vertical text whose letters may stand upright, an em box reaches half an em to either side of the line's middle, not by the typographic ascent. Over a base is its right side in `vertical-lr` too, where it had been the left.
+- Amended 31 December 2026 (ember#1766): an annotation with a margin, a border or a padding across its line stands by its whole line and those edges, not by its em box, even where they add up to nothing; what it reaches never ends on the other side of its baseline.
 - A line breaks before a ruby with its first column, or between its columns, never between its edge and a column.
 
 ## Alternatives

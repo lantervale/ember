@@ -37,7 +37,9 @@ type kept struct {
 func (u *Canvas) keep() *kept {
 	// A drawing replayed takes the place of kept passes that may be let go of since (dropSpares).
 	for u.keptUsed >= len(u.kept) {
-		u.kept = append(u.kept, &kept{pass: draw.NewPass(), list: &draw.List{}})
+		pass := draw.NewPass()
+		pass.Passing = true
+		u.kept = append(u.kept, &kept{pass: pass, list: &draw.List{}})
 	}
 	k := u.kept[u.keptUsed]
 	u.keptUsed++
@@ -137,6 +139,9 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 		return pic
 	}
 	if r, ok := cropRect(pic.pass, margin); ok {
+		if whole := (geom.Rect{W: pic.pass.Screen.X, H: pic.pass.Screen.Y}); nearlyAll(r, whole) {
+			r = whole
+		}
 		crop(pic.pass, r)
 		pic.rect = r
 	}
@@ -183,11 +188,16 @@ func (u *Canvas) CropPicture(pic *Picture, r geom.Rect) *Picture {
 const worthCutting = 0.5
 
 // showing is the pass that shows pic through effects: its own the first
-// time, another drawing its list after. Through effects, it is named as
+// time, and again while neither time has any effect; else another drawing
+// its list. Through effects, it is named as
 // the pictures are now (NamePictures): what asked for the effects pays
 // for them, as a backdrop filter for the picture under it.
 func (u *Canvas) showing(pic *Picture, effects []*render.Effect) *draw.Pass {
 	p := pic.pass
+	if pic.shown > 0 && len(effects) == 0 && len(p.Effects) == 0 {
+		pic.shown++
+		return p
+	}
 	if pic.shown > 0 {
 		k := u.keep()
 		k.pass.List, k.pass.Width, k.pass.Height, k.pass.Screen = p.List, p.Width, p.Height, p.Screen

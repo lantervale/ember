@@ -647,23 +647,31 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 		}
 		w = fmax(w, it.pbSum.w) + marginX
 		if it.float != computed.FloatNone {
-			floats.add(w, sideOf(it.float), it.clear)
+			floats.add(floatWidth{width: w, side: sideOf(it.float), clearing: it.clear, among: it.node.inLines})
 			continue
 		}
-		if run := floats.leading(); run > 0 && availW.kind != minContent && it.node.inline != nil &&
-			it.node.box.Kind == box.AnonymousBlock {
-			// The floats before text are on its lines, as Chrome's inline formatting
-			// context holds them: side by side with it.
-			wide := w + run
-			if availW.definite() {
-				wide = fmax(fmin(wide, availW.v), w)
-			}
-			w = wide
+		if len(floats.run) > 0 && it.node.inline != nil && it.node.box.Kind == box.AnonymousBlock {
+			w = besideFloats(w, floats.standBeside(it.node.inline), availW)
 		}
-		floats.run = [2]float32{}
+		floats.standAlone()
 		maxW = fmax(maxW, w)
 	}
 	return fmax(maxW, floats.result())
+}
+
+// besideFloats is the width lines w wide ask for in avail, wide with the floats on them: the
+// floats before text and in it are on its lines, as Chrome's inline formatting context holds
+// them.
+func besideFloats(w, wide float32, avail space) float32 {
+	switch avail.kind {
+	case minContent:
+		return w
+	case definite:
+		return fmax(fmin(wide, avail.v), w)
+	case maxContent:
+	}
+
+	return fmax(wide, w)
 }
 
 // sizedContribution is basisW, the width a child's basis gives it, worked
@@ -953,7 +961,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			// sharing the room left; its top is estimated, the margins it collapses
 			// through not known yet.
 			width := fmax(known.w, it.pbSum.w)
-			left := estimatedLeft(st, margin, nonAuto.l, fmax(0, stretchW-width)) + insetL
+			left := estimatedLeft(st, margin, nonAuto.l, room-width) + insetL
 			estimated := committed + active.collapseWithMargin(nonAuto.t).resolve()
 			childY := fmax(estimated, clearPos)
 			child := &it.ctx
@@ -1125,7 +1133,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		if run == performLayout && floats > 0 {
 			t.raiseFloats(items[:i], floats, it.node, finalSize.w)
 		}
-		floats = 0
+		if !it.node.raisedRoom {
+			floats = 0
+		}
 		if in.clamp.lines > 0 {
 			left -= lo.lines
 			if lo.clamped {
@@ -1211,8 +1221,13 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 }
 
 // estimatedLeft is how far right of its room a block with margins margin (left the
-// resolved left one) stands in a container of style st, free being the room it leaves.
-func estimatedLeft(st *computed.Computed, margin rect, left, free float32) float32 {
+// resolved left one) stands in a container of style st, rest being the room it leaves: under
+// zero where it overflows, on the left under direction rtl.
+func estimatedLeft(st *computed.Computed, margin rect, left, rest float32) float32 {
+	if rest < 0 && st.Dir == computed.RTL {
+		return left + rest
+	}
+	free := fmax(rest, 0)
 	switch {
 	case !some(margin.l) && !some(margin.r):
 		return free / 2

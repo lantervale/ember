@@ -10,7 +10,7 @@ import (
 // whose capitals reach from the cap height of the first line to the
 // baseline of the size-th, its own baseline on that of the sink-th line,
 // its content box from its capitals' height down to where its ink has it
-// end (capEnd).
+// end (capEnd). A margin of its own on that side moves it from there.
 // It reads the fonts' capitals, so a font landing styles it again.
 func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	r.env.used |= 1 << values.UnitCap
@@ -56,8 +56,9 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	}
 	firstBaseline := (lh-para.Ascent-para.Descent)/2 + para.Ascent
 	st.InitialLetter.Raise = max(il.Size-float32(il.Sink), 0) * lh
-	top := firstBaseline + float32(il.Sink-1)*lh - own.Cap
-	*side.margin = computed.Px(top - side.padding.Px - *side.border)
+	top := st.InitialLetter.Raise + firstBaseline + float32(il.Sink-1)*lh - own.Cap
+	written := *side.margin
+	*side.margin = written.Plus(computed.Px(top - side.padding.Px - *side.border))
 }
 
 // lineStart is st's margin where the lines of its block start: a drop cap stands after the

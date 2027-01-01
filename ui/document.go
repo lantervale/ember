@@ -929,7 +929,11 @@ func (d *Document) Draw(c *twod.Canvas) {
 // window d is drawn in, repainting where one changed.
 func (d *Document) window(c *twod.Canvas) {
 	if win := c.Window(); win != nil {
-		d.fonts.SetScale(win.ContentScale() * d.Zoom() * d.outerZoom() * d.pixelScale())
+		pixels := win.ContentScale() * d.Zoom() * d.outerZoom() * d.pixelScale()
+		if pixels != d.fonts.Scale() {
+			d.fonts.SetScale(pixels)
+			d.remeasureFields()
+		}
 		if d.inactive != !win.Focused() {
 			d.inactive, d.replay.repaint = !win.Focused(), true
 		}
@@ -1148,7 +1152,7 @@ func (d *Document) face(f computed.Font) *twod.Face {
 		opts = append(opts, twod.Emoji(d.emoji))
 	}
 	tf := twod.Regular()
-	if df, err := parseFace(ff); err == nil {
+	if df, err := d.parseFace(ff); err == nil {
 		if wrapped, ok := draw.Wrap(df.Styled(d.colourLook(ff.Family, f.Palette))).(*twod.Face); ok {
 			tf = wrapped.With(opts...)
 		}
@@ -1165,7 +1169,7 @@ func (d *Document) face(f computed.Font) *twod.Face {
 func (d *Document) systemFaces(f computed.Font) []*twod.Face {
 	var out []*twod.Face
 	for _, sf := range d.fonts.SystemFaces(f) {
-		df := d.pageFonts.drawFace(sf.Face)
+		df := d.drawFace(sf.Face)
 		if df == nil {
 			continue
 		}

@@ -30,7 +30,8 @@ rt { ` + edges + ` }`))
 	return held.H, at.Y - held.Y
 }
 
-// The growths are Chrome 158's.
+// The growths are Chrome 158's: a pixel more than the edges, as the annotation then takes its
+// whole line of 11px, and not its em box of 10px.
 func TestALineGrowsByTheEdgesOfARubyAnnotation(t *testing.T) {
 	t.Parallel()
 
@@ -38,23 +39,25 @@ func TestALineGrowsByTheEdgesOfARubyAnnotation(t *testing.T) {
 		plain, plainTop := rubyLine(position, "")
 
 		for edges, grows := range map[string]float32{
-			"padding-bottom: 5px":                  5,
-			"padding-top: 5px":                     5,
-			"border-bottom: 7px solid transparent": 7,
-			"border-top: 7px solid transparent":    7,
-			"margin-bottom: 11px":                  11,
-			"margin-top: 11px":                     11,
+			"padding-bottom: 5px":                  6,
+			"padding-top: 5px":                     6,
+			"border-bottom: 7px solid transparent": 8,
+			"border-top: 7px solid transparent":    8,
+			"margin-bottom: 11px":                  12,
+			"margin-top: 11px":                     12,
 			"padding: 0 6px":                       0,
-			"padding-bottom: 5px; border-bottom: 7px solid; margin-bottom: 11px": 23,
+			"padding-bottom: 5px; border-bottom: 7px solid; margin-bottom: 11px": 24,
+			"padding-top: 5px; margin-top: -5px":                                 1,
+			"margin-bottom: -5px":                                                -1,
 		} {
 			height, _ := rubyLine(position, edges)
 			assert.InDelta(t, plain+grows, height, 0.01, "%s: %s", position, edges)
 		}
 
 		_, below := rubyLine(position, "margin-bottom: 11px")
-		assert.InDelta(t, plainTop, below, 0.01, "%s: a margin below leaves the annotation where it was", position)
+		assert.InDelta(t, plainTop+1, below, 0.01, "%s: a margin below leaves the annotation but for its line", position)
 
 		_, above := rubyLine(position, "margin-top: 11px")
-		assert.InDelta(t, plainTop+11, above, 0.01, "%s: a margin above moves it down", position)
+		assert.InDelta(t, plainTop+12, above, 0.01, "%s: a margin above moves it down", position)
 	}
 }

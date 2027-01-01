@@ -51,8 +51,12 @@ type webgpu2D struct {
 	// GPU, each until its font or picture is collected (decision 0100).
 	atlases *kept[draw.Font, gpuTexture]
 	images  *kept[render.Texture, gpuTexture]
-	// letters and pictures tell what those hold.
-	letters, pictures *heldCache
+	// masks are the masks of one channel on the GPU (coverageOf), each until its texture is collected.
+	masks *kept[render.Texture, gpuTexture]
+	// letters, pictures and coverages tell what those hold.
+	letters, pictures, coverages *heldCache
+	// goingOn is whether a pass of the window being drawn goes on in the texture of another (goesOn).
+	goingOn bool
 	// ranges are the recordings' vertices and indices on the GPU, each
 	// until its recording is collected (decision 0286).
 	ranges *kept[draw.Recording, keptRange]
@@ -96,7 +100,8 @@ type drawUniforms struct {
 	HDR, Exposure float32
 	Masked, Blend float32
 	Targets       uint32
-	_             uint32
+	// MaskInRed is 1 when the batch's mask is a coverage (coverageOf).
+	MaskInRed uint32
 	// Offset moves every vertex, in points: where a referred recording is
 	// placed (decision 0286).
 	Offset [2]float32
@@ -121,7 +126,7 @@ type gpuTexture struct {
 	version uint64
 }
 
-// atlasSize is the bytes of an atlas, a byte a texel.
+// atlasSize is the bytes of an atlas or of a mask of one channel, a byte a texel.
 func atlasSize(atlas gpuTexture) int { return atlas.gpu.Width * atlas.gpu.Height }
 
 // pictureSize is the bytes of a picture, four a texel.
@@ -137,9 +142,18 @@ type passTarget struct {
 	drawn  passStamp
 	held   bool
 	result uint64
+	// from, when set, is the target whose texture this one goes on in (goesOn): gpu is that one's.
+	from *passTarget
 }
 
 func (t *passTarget) release() {
+	if t.from != nil {
+		// what it went on in is another's, and holds more than that one drew
+		for before := t.from; before != nil; before = before.from {
+			before.held = false
+		}
+		return
+	}
 	t.gpu.Release()
 	if t.spare != nil {
 		t.spare.Release()
@@ -255,6 +269,8 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 	r.atlases.told, r.atlases.size = r.letters, atlasSize
 	r.images = newKept[render.Texture, gpuTexture]()
 	r.images.told, r.images.size = r.pictures, pictureSize
+	r.masks = newKept[render.Texture, gpuTexture]()
+	r.masks.told, r.masks.size = r.coverages, atlasSize
 	r.ranges = newKept[draw.Recording, keptRange]()
 	r.targets = map[*render.Texture]*passTarget{}
 	for i, nearest := range [2]bool{false, true} {
@@ -430,6 +446,48 @@ func (r *webgpu2D) image(t *render.Texture) *wgpu.Texture {
 	return g
 }
 
+// coverageOf is the picture of t where it is an alpha alone: as a mask it needs one channel on the GPU. It
+// is nil for any other texture, and for one that a device does not take as it is.
+func coverageOf(t *render.Texture) *image.Alpha {
+	if t == nil {
+		return nil
+	}
+	alpha, is := t.Image.(*image.Alpha)
+	if !is || alpha.Rect.Min != (image.Point{}) || alpha.Rect.Empty() {
+		return nil
+	}
+	if max(alpha.Rect.Dx(), alpha.Rect.Dy()) > maxTextureSide {
+		return nil
+	}
+
+	return alpha
+}
+
+// mask is t on the GPU for a batch to be cut by. One that is an alpha alone is held apart from the
+// pictures: drawn as one of those, it is white with that alpha.
+func (r *webgpu2D) mask(t *render.Texture) *wgpu.Texture {
+	alpha := coverageOf(t)
+	if alpha == nil {
+		return r.image(t)
+	}
+	held, ok := r.masks.get(t)
+	if ok && held.version == t.Version() {
+		return held.gpu
+	}
+	if ok {
+		r.forgetGroups()
+		held.gpu.Release()
+	}
+
+	usage := wgpu.UsageTextureBinding | wgpu.UsageCopyDst
+	g := r.dev.CreateTexture(alpha.Rect.Dx(), alpha.Rect.Dy(), wgpu.R8Unorm, usage)
+	r.dev.WriteTexture(g, alpha.Pix, alpha.Stride)
+	t.Uploaded()
+	r.masks.set(t, gpuTexture{gpu: g, version: t.Version()})
+
+	return g
+}
+
 // maxTextureSide is the longest side of a texture every WebGPU device
 // takes; the device is asked for no more, and no glyph atlas grows past it.
 const maxTextureSide = draw.MaxAtlasSide
@@ -530,9 +588,9 @@ func (r *webgpu2D) patchAtlas(f *draw.Font, g *wgpu.Texture) bool {
 // since the last frame.
 func (r *webgpu2D) sweep() {
 	release := func(g gpuTexture) { g.gpu.Release() }
-	atlases, images := r.atlases.sweep(release), r.images.sweep(release)
+	atlases, images, masks := r.atlases.sweep(release), r.images.sweep(release), r.masks.sweep(release)
 	r.ranges.sweep(keptRange.release)
-	if atlases || images {
+	if atlases || images || masks {
 		r.forgetGroups()
 	}
 }
@@ -558,9 +616,9 @@ func (r *webgpu2D) group(b draw.Batch) (*wgpu.BindGroup, uint32) {
 	k.views[1], k.samplers[1] = r.blank.View(), r.samplers[0][0]
 	switch {
 	case b.Mask != nil:
-		k.views[1], k.samplers[1] = r.image(b.Mask).View(), r.sampler(b.Mask)
+		k.views[1], k.samplers[1] = r.mask(b.Mask).View(), r.sampler(b.Mask)
 	case !b.Cut.IsZero():
-		k.views[1], k.samplers[1] = r.image(b.Cut.Mask).View(), r.sampler(b.Cut.Mask)
+		k.views[1], k.samplers[1] = r.mask(b.Cut.Mask).View(), r.sampler(b.Cut.Mask)
 	}
 	for i := range draw.MaxImages {
 		k.views[2+i], k.samplers[2+i] = r.blank.View(), r.samplers[0][0]
@@ -605,6 +663,8 @@ type span struct {
 	// written is set once the list is in the buffers, written with
 	// others by writeAll, so record leaves it.
 	written bool
+	// goesOn is set for a list whose first batch is in the texture already (goesOn).
+	goesOn bool
 }
 
 // writeAll writes the lists of spans into the buffers in one write each
@@ -729,6 +789,12 @@ func (r *webgpu2D) record(pass *wgpu.Pass, s span, size, fb geom.Vec2, t target2
 	own := r.ownRange(s)
 	ref := 0
 	for n := range s.part.batches {
+		if n == 0 && s.goesOn {
+			// the texture holds what it draws. Its slot is passed all the same: another pass may draw this
+			// list too, through an effect, by the same slots
+			d.slot++
+			continue
+		}
 		for ref < len(c.Refs) && c.Refs[ref].Batch <= n {
 			r.drawKept(&d, c.Refs[ref].Rec, c.Refs[ref].Placement)
 			ref++
@@ -755,9 +821,13 @@ func scissor(b *draw.Batch, fb geom.Vec2, sx, sy float32) (int, int, int, int) {
 // batchUniforms are batch b's uniforms drawn into t, for a screen of size
 // points scaled by sx.
 func batchUniforms(b *draw.Batch, t target2D, size geom.Vec2, sx, time float32, targets uint32) drawUniforms {
-	masked := float32(0)
+	masked, mask := float32(0), b.Cut.Mask
 	if b.Mask != nil {
-		masked = 1
+		masked, mask = 1, b.Mask
+	}
+	inRed := uint32(0)
+	if coverageOf(mask) != nil {
+		inRed = 1
 	}
 	hdr, exposure := float32(0), float32(1)
 	if t.exposure > 0 {
@@ -785,22 +855,23 @@ func batchUniforms(b *draw.Batch, t target2D, size geom.Vec2, sx, time float32, 
 		backU, backV = [4]float32{m.X.X, m.Y.X, m.Origin.X, float32(b.Mix)}, [4]float32{m.X.Y, m.Y.Y, m.Origin.Y, 0}
 	}
 	return drawUniforms{
-		Screen:   [2]float32{max(size.X, 1), max(size.Y, 1)},
-		Scale:    sx,
-		Time:     time,
-		HDR:      hdr,
-		Exposure: exposure,
-		Masked:   masked,
-		Blend:    float32(b.Blend),
-		Targets:  targets,
-		Round:    [4]float32{b.Round.Rect.X, b.Round.Rect.Y, b.Round.Rect.W, b.Round.Rect.H},
-		Radii:    b.Round.Radii,
-		CutU:     cutU,
-		CutV:     cutV,
-		BackU:    backU,
-		BackV:    backV,
-		RoundU:   roundU,
-		RoundV:   roundV,
+		Screen:    [2]float32{max(size.X, 1), max(size.Y, 1)},
+		Scale:     sx,
+		Time:      time,
+		HDR:       hdr,
+		Exposure:  exposure,
+		Masked:    masked,
+		Blend:     float32(b.Blend),
+		Targets:   targets,
+		MaskInRed: inRed,
+		Round:     [4]float32{b.Round.Rect.X, b.Round.Rect.Y, b.Round.Rect.W, b.Round.Rect.H},
+		Radii:     b.Round.Radii,
+		CutU:      cutU,
+		CutV:      cutV,
+		BackU:     backU,
+		BackV:     backV,
+		RoundU:    roundU,
+		RoundV:    roundV,
 	}
 }
 
@@ -873,22 +944,23 @@ func (r *webgpu2D) window(
 	if li := draw.LightingFor(w, win); li != nil {
 		r.bakeStatic(li.Static)
 	}
-	passes = r.prepare(win, passes)
-	lists := make([]*draw.List, 0, len(passes)+3)
-	for _, p := range passes {
-		lists = append(lists, p.List)
-	}
 	li := draw.LightingFor(w, win)
 	var occluders, emissive, ambient, debug *draw.List
 	if li != nil {
 		occluders, emissive, ambient, debug = li.Occluders, li.Emissive, li.AmbientMap, li.Debug
 	}
-	planned := slices.Concat(lists, []*draw.List{back, front, occluders, emissive, ambient, debug})
+	others := []*draw.List{back, front, occluders, emissive, ambient, debug}
 	if li != nil {
 		for _, s := range li.Silhouettes {
-			planned = append(planned, s.List)
+			others = append(others, s.List)
 		}
 	}
+	passes = r.prepare(win, passes, others)
+	planned := make([]*draw.List, 0, len(passes)+len(others))
+	for _, p := range passes {
+		planned = append(planned, p.List)
+	}
+	planned = append(planned, others...)
 	spans := r.plan(planned)
 	at := func(c *draw.List) (span, bool) {
 		for _, s := range spans {
@@ -944,18 +1016,31 @@ func (r *webgpu2D) drawPasses(
 	at func(*draw.List) (span, bool),
 	timers *wgpu.Timers,
 ) {
-	for _, p := range passes {
+	var anew []bool
+	if r.goingOn {
+		anew = r.stale(passes)
+	}
+	for i, p := range passes {
 		held := r.targets[p.Target]
 		stamped := r.stampOf(p, &r.stamp)
-		if stamped && held.held && held.drawn.same(&r.stamp) {
+		kept := stamped && held.held && held.drawn.same(&r.stamp)
+		if anew != nil {
+			kept = !anew[i]
+		}
+		if kept {
 			if r.stats != nil {
 				r.stats.PassesKept2D++
 			}
 			continue
 		}
 		t := held.gpu
-		pass := e.BeginPass(t.View(), &wgpu.Color{}, timers.Span("pass "+p.Name))
+		clearTo := &wgpu.Color{}
+		if held.from != nil {
+			clearTo = nil
+		}
+		pass := e.BeginPass(t.View(), clearTo, timers.Span("pass "+p.Name))
 		if s, ok := at(p.List); ok {
+			s.goesOn = held.from != nil
 			r.record(
 				pass,
 				s,
@@ -1033,17 +1118,26 @@ func (r *webgpu2D) timer(w *world.World, win *platform.Window) *wgpu.Timers {
 // prepare gives each of win's passes a texture of its size, and lets go of
 // the textures of passes win no longer draws; it gives the passes there
 // is something to draw for.
-func (r *webgpu2D) prepare(win *platform.Window, passes []*draw.Pass) []*draw.Pass {
+func (r *webgpu2D) prepare(win *platform.Window, passes []*draw.Pass, others []*draw.List) []*draw.Pass {
 	out := passes[:0:0]
 	for _, p := range passes {
-		if p.Width <= 0 || p.Height <= 0 {
-			continue
+		if p.Width > 0 && p.Height > 0 {
+			out = append(out, p)
 		}
+	}
+	on := goesOn(out, others)
+	r.goingOn = len(on) > 0
+	for _, p := range out {
+		from := r.targets[on[p.Target]]
 		t := r.targets[p.Target]
-		if t != nil && (t.gpu.Width != p.Width || t.gpu.Height != p.Height) {
+		if t != nil && (t.from != from || t.gpu.Width != p.Width || t.gpu.Height != p.Height) {
 			r.forgetGroups()
 			t.release()
 			t = nil
+		}
+		if t == nil && from != nil {
+			t = &passTarget{gpu: from.gpu, win: win, from: from}
+			r.targets[p.Target] = t
 		}
 		if t == nil {
 			t = &passTarget{
@@ -1058,7 +1152,6 @@ func (r *webgpu2D) prepare(win *platform.Window, passes []*draw.Pass) []*draw.Pa
 			r.targets[p.Target] = t
 		}
 		t.used = true
-		out = append(out, p)
 	}
 	for tex, t := range r.targets {
 		if t.win != win {

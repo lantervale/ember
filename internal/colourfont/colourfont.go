@@ -43,8 +43,10 @@ type Font struct {
 	cblc, cbdt             table
 	svg                    table
 	numGlyphs              int
-	mu                     sync.Mutex
-	buf                    sfnt.Buffer
+	// apples is whether it is Apple Color Emoji, which macOS draws its own way (ApplesPixels, ApplesDrop).
+	apples bool
+	mu     sync.Mutex
+	buf    sfnt.Buffer
 }
 
 // palette is a CPAL palette and the backgrounds it is for.
@@ -67,6 +69,7 @@ func Parse(ttf []byte, outlines *fontfile.Font) *Font {
 	f.xMin, f.yMin, f.xMax, f.yMax = head.i16(36), head.i16(38), head.i16(40), head.i16(42)
 	f.numGlyphs = int(tables["maxp"].u16(4))
 	f.palettes = readCPAL(tables["CPAL"])
+	f.apples = namedAppleColorEmoji(tables["name"])
 	if len(f.colr) < 14 {
 		f.colr = nil
 	}
