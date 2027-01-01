@@ -784,6 +784,9 @@ func (c *inlineContent) widthBefore(l line, k int) float32 {
 			}
 			continue
 		}
+		if p.kind == edge && p.width == 0 {
+			continue
+		}
 		for ; held >= 0 && held < j; held++ {
 			at.step(c.pieces[held], 0)
 		}
