@@ -237,18 +237,12 @@ jobs:
         with:
           chrome-version: ${{ env.CHROME_VERSION }}
 
-      # A Mac with no trackpad shows classic scroll bars, 15 points wide, and
-      # Chrome sizes a textarea by the Mac's bar; ember follows the overlay
-      # bars of a Mac with one, 16 points (#2193).
+      # With the setting unset, Chrome on GitHub's Mac shows classic scroll
+      # bars, and sizes a textarea by them; ember's width is that of a Mac
+      # with overlay bars, a point more (#2193).
       - name: Overlay scroll bars on macOS
         if: runner.os == 'macOS'
-        run: |
-          style() {
-            osascript -l JavaScript -e 'ObjC.import("AppKit"); ["classic", "overlay"][$.NSScroller.preferredScrollerStyle]'
-          }
-          echo "scroll bars before: $(style), AppleShowScrollBars $(defaults read -g AppleShowScrollBars 2>/dev/null || echo unset)"
-          defaults write -g AppleShowScrollBars -string WhenScrolling
-          echo "scroll bars after: $(style)"
+        run: defaults write -g AppleShowScrollBars -string WhenScrolling
 
       # Ubuntu 24.04 keeps unprivileged user namespaces from the AppArmor
       # profile Chrome's sandbox needs ("No usable sandbox!"): allow them.

@@ -28,7 +28,7 @@ const maxCharFactor = 1.875
 const emptyLine = "\u00a0"
 
 // overlayBarMore is how much wider than a classic scroll bar the overlay bar of a Mac is, which Chrome
-// leaves room for in a textarea's width. Where the Mac shows classic bars, Chrome leaves a point less.
+// leaves room for in a textarea's width. Where Chrome shows classic bars, it leaves a point less.
 const overlayBarMore = 1
 
 func controlOf(e *dom.Node) controlKind {
