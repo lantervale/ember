@@ -919,7 +919,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		justify = sided(justify, it.node, it.node.parent, horizontal)
 		nonStretch := justify != computed.AlignNormal && justify != computed.AlignStretch
 		widthStyle := it.sizeStyle.Width
-		shrinks := nonStretch || it.node.role == roleTable || it.node.replaced || it.node.st.Table || it.node.across ||
+		shrinks := nonStretch || it.node.role == roleTable || it.node.keepsItsSize() || it.node.st.Table || it.node.across ||
 			it.node.formControl()
 		if shrinks && widthStyle.Kind == computed.Auto {
 			widthStyle = computed.Length{Kind: computed.FitContent, Sized: widthStyle.Sized}

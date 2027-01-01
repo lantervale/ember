@@ -391,6 +391,8 @@ type node struct {
 	// natural is the least content it takes, its track's (rangeNatural).
 	replaced bool
 	natural  size
+	// missing is set for an img whose picture Images doesn't find (keepsItsSize).
+	missing bool
 	// shape is what a picture that doesn't ask for a size of pixels asks
 	// for, sized being whether the img has one: natural is then the size
 	// it takes with no other, but with proportions alone (fills), where
