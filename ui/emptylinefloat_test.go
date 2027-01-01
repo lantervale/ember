@@ -32,8 +32,8 @@ func TestALineOfABrStaysBesideAFloatWiderThanItsBlock(t *testing.T) {
 }
 
 // Where a float of the other side stands under the wide one, the line goes under the wide one
-// too, high as the wide one is; where it stands on the same side, the line
-// stays and only the words after it go under.
+// too. Where that float is on the same side, the line stays beside the wide one, and only the
+// words after it go under.
 func TestALineOfABrGoesUnderAWideFloatWithAnotherBelowIt(t *testing.T) {
 	t.Parallel()
 
