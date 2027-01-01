@@ -15,18 +15,23 @@ import (
 
 // TestAFloatTooWideForItsBlockAsInChrome puts a float before a padded block of the same
 // formatting context, which it stands beside, touches or reaches into, and floats of several
-// widths in the block, some too wide for it.
+// widths in the block, some too wide for it. The block is narrower than that context, or wider.
 func TestAFloatTooWideForItsBlockAsInChrome(t *testing.T) {
-	outers := []string{"22px", "30px", "31px", "60px"}
+	outers := []string{"0; display: none", "22px", "30px", "31px", "60px"}
 	inners := []string{"20px", "60px", "61px", "80px", "140px", "300px"}
 	sides := []string{"left", "right"}
-	for _, line := range []string{"direction: ltr", "direction: rtl", "writing-mode: vertical-rl"} {
-		t.Run(line, func(t *testing.T) {
+	blocks := map[string]string{
+		"padded": "padding-inline: 30px; inline-size: 120px",
+		"wider":  "inline-size: 260px",
+		"pulled": "margin-inline: -40px -25px",
+	}
+	test := func(line, block string) {
+		t.Run(line+", "+block, func(t *testing.T) {
 			d := usual.Document(css.CSS(`
 				body { margin: 0; }
 				main { width: 400px; ` + line + `; }
 				section { overflow: hidden; inline-size: 200px; block-size: 90px; font: 16px/20px Go; }
-				p { margin: 0; padding-inline: 30px; inline-size: 120px; }
+				p { margin: 0; ` + blocks[block] + `; }
 				i { block-size: 30px; }
 				b { block-size: 12px; }
 			`))
@@ -44,7 +49,12 @@ func TestAFloatTooWideForItsBlockAsInChrome(t *testing.T) {
 					}
 				}
 			}
-			uichrome.Match(t, d, geom.V2(400, 9000))
+			uichrome.Match(t, d, geom.V2(400, 11000))
 		})
+	}
+	for _, line := range []string{"direction: ltr", "direction: rtl", "writing-mode: vertical-rl"} {
+		for block := range blocks {
+			test(line, block)
+		}
 	}
 }

@@ -136,15 +136,16 @@ func (c *floatContext) segmentFrom(from int, minY float32) int {
 	return len(c.segments)
 }
 
-// floatInsets is how far the floats of s reach from each side, 0 for a side without
-// one: the box that made the segment may have stood further in than the one placed.
+// floatInsets is how far the floats of s reach from each side, past no edge for a side
+// without one: the box that made the segment may have stood further in than the one placed.
 func (s segment) floatInsets() [2]float32 {
-	var in [2]float32
+	in := [2]float32{negInf, negInf}
 	for side := range in {
 		if s.hasFloat[side] {
-			in[side] = fmax(0, s.insets[side])
+			in[side] = s.insets[side]
 		}
 	}
+
 	return in
 }
 
