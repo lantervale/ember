@@ -39,7 +39,8 @@ type Retained struct {
 	gen   uint32
 	unit  float32
 	// escaped are the boxes the last layout marked Escapes, cleared before
-	// the next marks its own, as kept boxes aren't written again.
+	// the next marks its own, as kept boxes aren't written again, and
+	// escapedBefore the room for those.
 	escaped, escapedBefore []*box.Box
 	// replaced and gone are the sweep's lists, kept for their room, as are written and
 	// dropped, the last layout's Written and Dropped: the tree handed back lists them in
@@ -439,6 +440,8 @@ type node struct {
 	// floatsAhead is set where a float stands among its kids ahead of lines that hold what
 	// the document has before it.
 	floatsAhead bool
+	// raisedRoom is set on the room a raised drop cap takes above its lines.
+	raisedRoom bool
 	// inLines is the float's place among the lines of the content it is in, nil for a
 	// float before any.
 	inLines *lineFloat
@@ -1040,10 +1043,10 @@ func (n *node) liftFloats(anon *node) {
 			continue
 		}
 		k.parent = n
+		n.kids = append(n.kids, k)
 		if h := k.st.InitialLetter.Raise; h > 0 {
 			n.kids = append(n.kids, raisedRoom(anon, h))
 		}
-		n.kids = append(n.kids, k)
 		n.anonymous, n.floatsAhead = true, true
 	}
 	anon.kids = kept
@@ -1078,7 +1081,9 @@ func (n *node) takePlaced(anon *node) {
 func raisedRoom(anon *node, h float32) *node {
 	s := anon.st.Clone()
 	s.Size.Height = computed.Px(h)
-	return &node{box: &box.Box{Kind: box.AnonymousBlock, Style: s}, st: s, parent: anon.parent, fresh: true}
+	room := &box.Box{Kind: box.AnonymousBlock, Style: s}
+
+	return &node{box: room, st: s, parent: anon.parent, fresh: true, raisedRoom: true}
 }
 
 // onlyCollapsibleSpace reports a run of text nodes that white-space collapses away.
@@ -2069,6 +2074,7 @@ func (t *tree) markEscapes(root *node) {
 		}
 	}
 	if k := t.keep; k != nil {
-		k.escaped, k.escapedBefore = marked, before
+		clear(before)
+		k.escaped, k.escapedBefore = marked, before[:0]
 	}
 }

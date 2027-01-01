@@ -207,15 +207,12 @@ func countHaving(families []*installedFamily, r rune) int {
 func has(family *installedFamily, r rune) bool {
 	c := family.faces[0].coverage()
 
-	return !skipped(family.name) && c.drawable && c.has(r)
+	return !skipped(family.name) && c.drawable && !c.pictures && c.has(r)
 }
 
 // saysOne reports whether a family with r is among those named for it beside a font of class.
 func saysOne(idx *Installed, r rune, class fallbackClass) bool {
-	script, _ := scriptOf(r)
-	named := slices.Concat(preferred(script, cjkCommon(r), localeNone, class), familiesNamedAfter(r))
-
-	return slices.ContainsFunc(named, func(p preferredFamily) bool {
+	return slices.ContainsFunc(preferred(r, localeNone, class), func(p preferredFamily) bool {
 		family := idx.family(p.name)
 
 		return family != nil && has(family, r)
@@ -249,6 +246,7 @@ func TestTheMacNamesAFamilyBesideEachClassOfFont(t *testing.T) {
 }
 
 func TestAFontStandsOnTheFirstFamilyTheMachineHasElseTheInitialOne(t *testing.T) {
+	byGeneric(t, false)
 	s := fallbackSet(t, true)
 	require.NoError(t, s.Add("Georgia", 400, false, goregular.TTF))
 	in := func(families ...string) fallbackClass {

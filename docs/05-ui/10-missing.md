@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 61 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 25 |
-| [Layout](#layout) | 59 |
+| [Text](#text) | 66 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 26 |
+| [Layout](#layout) | 61 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
-| [Styles](#styles) | 114 |
+| [Styles](#styles) | 118 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 19 |
@@ -71,10 +71,14 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | a `text-shadow` on stroked text whose fill is transparent | the shadow of the glyphs filled, where Chrome's is the shadow of their stroke |
 | a stroke's mitre at a sharp corner between two short curves of a glyph | the curves are stroked as straight pieces, and the mitre can reach a little further than Chrome's |
 | a drop cap in a centred or right aligned paragraph | at the start of the line, where Chrome aligns it with its first line, and the lines beside it go round it there |
+| a float after text in the first line beside a drop cap, to the cap's side | after the cap, where Chrome puts it at the start of the line and the cap beside it |
+| a drop cap sunk deeper than its size (`initial-letter: 2 3`) that has a `margin-top` or a `padding-bottom` | its end moves with them, and so may the number of lines beside it, where Chrome 158 counts as many lines as it is sunk |
+| a first word too long for the room beside a drop cap | under the cap, where Chrome 158 sets it some pixels lower, by the cap's margins twice, or across a cap whose sink is not its size |
 | a fractional `initial-letter` beside a Chrome older than 158 | sunk by its size rounded down, as Chrome 158, where 157 and older round it up: the comparison of fractional sizes is skipped below 158 ([decision 0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md)) |
 | an inline element holding a drop cap (`<p><em>Once</em> upon…` with `p::first-letter { initial-letter: 3 }`) | its box, as `getBoundingClientRect` reads it, the union of its lines alone, where Chrome's takes the drop cap in; drawn alike ([decision 0223](../99-decisions/0223-a-vertical-drop-cap-is-the-horizontal-one-turned-and-an-element-is-never-one.md)) |
 | `text-underline-position` and `from-font` on a variable font | the default instance's post and OS/2 values, not the instance's MVAR deltas ([decision 0189](../99-decisions/0189-an-underline-is-placed-by-its-decorating-box-as-chrome-places-it.md)) |
 | the characters whose ink `text-decoration-skip-ink: auto` leaves whole, outside the blocks measured (CJK, symbols, pictographs, Hangul, Linear B) | skipped as a Latin letter's, where Chrome's table may name more ([decision 0182](../99-decisions/0182-skipped-ink-follows-the-glyphs-drawn-and-chromes-table-of-characters.md)) |
+| the weight of text in a page for browsers, on Linux and in pure colours on Windows | Linux is not measured and has the engine's own. On Windows Chrome weighs red, green and blue apart, and ember by the lightness of the colour: pure red on black is up to a fifth lighter than Chrome's ([ember#2192](https://github.com/lantervale/ember/issues/2192)) |
 | text on a display of one pixel to the point | a glyph's darkened edge shows on its left and top and, as rounding has it, not always on its right and bottom: the last half pixel of its quad has its centre on the quad's edge. Drawn every time (each quad a texel longer right and below), 27 of the 44 pixel pages with text measured further from Chrome at that scale and 2 nearer, none changed at two pixels a point, so it stays; `-webkit-font-smoothing: antialiased` has no such edge |
 
 ### Fonts and fallback faces
@@ -87,7 +91,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | PingFang as a fallback on macOS | passed over: its outlines are Apple's `hvgl`, which no reader but CoreText's draws; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
 | the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans before macOS 26.6, where Chrome's run of Han takes its punctuation into PingFang SC, and from 26.6 to PingFang SC with the kana, as the platform's cascade does, Hiragino Sans GB standing for it with lines of its own height (the Japanese without a language is not compared with Chrome there); a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
 | a fallback face's weight between regular and bold, or in italic | the regular face up to 599, the bold from 600 (Hiragino W3 and W6, Apple SD Gothic Neo Regular and Bold), upright: Chrome on macOS draws 500 in Hiragino W4 or Apple SD Gothic Neo Medium, and slants an italic |
-| the platform fallback on Linux and Windows | tables of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu; Yu Gothic, Microsoft YaHei, Malgun Gothic, Segoe UI…), not compared with Chrome: the comparisons run on macOS, whose runner has Hiragino, Apple SD Gothic Neo, Geeza Pro and Songti; the Ubuntu and Windows runners' fonts are not checked |
+| the platform fallback on Linux | a table of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu…), not compared with Chrome, and none for most scripts (#2153) |
+| `serif`, `sans-serif` and `monospace` in a language with fonts of its own | the same families in every language (`ui.GenericFamilies`), where Chrome on Windows takes others by the page's `lang`: Segoe UI for `sans-serif` in Arabic, Nirmala UI in Hindi, Courier New for `monospace` in Russian and Greek. The font of a letter that those lack does follow the language, as Chrome's |
 | Korean in `serif` | its lines a point taller than Chrome's where `serif` is ember's Go, whose ascent stands above AppleMyungjo's, where Chrome's is Times, whose ascent does not; `ui.GenericFamilies` with Times draws it as Chrome |
 | a space Go and Go Mono lack that Chrome draws in a face of the system (U+3000, U+1680) | a missing glyph's room, where Chrome takes the system face's, and its line grows to that face's height |
 | a space between two Hangul syllables in Noto Sans KR | the face's own space, as `hb-shape` draws it, where Chrome's is 56 units of 1000 wider (the face's proportional space for Korean, which it takes even under `lang="en"`) |
@@ -116,7 +121,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
-| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186 |
+| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186; the `textarea` is 161 in Chrome on a Mac set to always show its scroll bars |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
@@ -223,8 +228,9 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
 | an `rb`'s box | as wide as its text, where Chrome stretches it across its column |
 | a line narrower than a ruby's base | the ruby stays whole and runs past it, where Chrome breaks the line inside the base and its annotation |
-| an annotation under a base with nothing in it (`ruby-position: under`), alone on its line | the line grows by what the annotation stands under it, where Chrome's does not |
+| an annotation under a base with nothing in it but boxes (`ruby-position: under`), alone on its line | the line grows by what the annotation stands under it, where Chrome's does not |
 | the annotations of a ruby whose bases differ in height | each stands on its own base, where Chrome sets all of them on the highest |
+| an annotation on a base set by `text-combine-upright: all` | by the em box of its text, up to 3 px from Chrome's in Go at 40 px |
 | `ruby-overhang` | not a property ui knows |
 | `ruby-align` in a right-to-left ruby | the room `space-around` and `center` leave at a base's ends is on both sides, where Chrome puts it all on the left |
 | a right-to-left ruby whose base ends on punctuation | the punctuation goes to the left of the base, where Chrome orders it with the annotation's text and leaves it on the right |
@@ -321,7 +327,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | what is left of `@font-face` and variable fonts | A variable font's `MVAR` (its metrics stay the default instance's), `font-named-instance`, the `opsz` axis `font-optical-sizing: auto` sets (the property is computed and read back, but draws nothing), and `ital`/`slnt` from `font-style` are not read (an `oblique` angle is computed, animated and read back, but any angle other than 0 draws as `italic`), nor variations of `CFF2` outlines or of the machine's fonts (`ui.SystemFonts()`); a page's text in its block period is checked against ember's own clock, Chrome's timing of it only at its end (which font a late file leaves); `CFF2` outlines are not read, nor a WOFF or WOFF2 packing a collection. Done already: fetched with `ui.FetchFonts` ([decision 0099](../99-decisions/0099-a-pages-fonts-are-fetched-and-woff2-is-read-in-pure-go.md)), its widths, size, metrics and kerning read ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)), variable fonts drawn at their instance and `font-display` timed ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)). |
 | a text shadow of a colour glyph | the glyph's picture cast in its own colours, where Chrome casts its shape in the shadow's colour ([decision 0172](../99-decisions/0172-colour-fonts-are-drawn-in-pure-go-as-pictures-of-their-glyphs.md)) |
-| the machine's emoji font as a fallback | `ui.SystemFonts()` draws Apple Color Emoji, Segoe UI Emoji or Noto Color Emoji where a page names them, but an emoji in text of another family is not looked for there as Chrome does; Apple's pictures are not checked against Chrome, which draws them about a tenth of an em lower than their strike says |
 | `COLR` variations, a palette `palette-mix()` mixes | a variable colour font's paints are drawn at its default instance; a `palette-mix()` is computed and read back, and `font-palette` moves through one in transitions and animations, but the mixed palette is drawn as the normal one |
 | made-up faces | a bold or italic is made up from an `@font-face` family's face as Chrome does, but not from ember's faces nor the machine's (`ui.SystemFonts()`), which draw their closest face as it is; `font-synthesis-position` is read and does nothing (`small-caps` left out draws the letters as they are, [decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)) |
 | `font-stretch` | chooses among a family's `@font-face` faces; the machine's families are not chosen among by width, and no face is stretched |

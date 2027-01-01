@@ -240,8 +240,14 @@ func offerOf(n *Node) *offer {
 }
 
 // buttonLabel is what an input that is a button shows: its value, else
-// what Chrome says of a submit or a reset.
+// what Chrome says of a submit or a reset. An image button shows it only
+// where its picture does not.
 func buttonLabel(n *Node) string {
+	if dom.ImageButton(n) {
+		said, _ := dom.Alternative(n)
+		return said
+	}
+
 	if v, ok := n.Attr("value"); ok {
 		return v
 	}

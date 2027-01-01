@@ -40,7 +40,7 @@ func Hints() []rules.Hint {
 	left, right := style.MarginLeft[style.Size], style.MarginRight[style.Size]
 	above, below := style.MarginTop[style.Size], style.MarginBottom[style.Size]
 
-	return []rules.Hint{
+	return slices.Concat(imageButtonHints(), []rules.Hint{
 		valued(filled, "bgcolor", backgroundOf),
 		valued(filled, "background", pictureOf),
 		valued([]string{"body"}, "text", textColourOf),
@@ -94,6 +94,45 @@ func Hints() []rules.Hint {
 		valued([]string{"ol"}, typeAttribute, numberingOf),
 		valued([]string{"ul"}, typeAttribute, bulletOf),
 		valued([]string{"li"}, typeAttribute, markerOf),
+	})
+}
+
+// imageButtonHints are those of an img that an input of type image takes too.
+func imageButtonHints() []rules.Hint {
+	width, height := style.Width[style.Size], style.Height[style.Size]
+	left, right := style.MarginLeft[style.Size], style.MarginRight[style.Size]
+	above, below := style.MarginTop[style.Size], style.MarginBottom[style.Size]
+
+	return []rules.Hint{
+		ofImageButton(widthAttribute, sized(dimension, width)),
+		ofImageButton(heightAttribute, sized(dimension, height)),
+		ofImageButton("hspace", sized(dimension, left, right)),
+		ofImageButton("vspace", sized(dimension, above, below)),
+		ofImageButton(alignAttribute, pictureAlignOf),
+		ofImageButton(borderAttribute, pictureBorderOf),
+	}
+}
+
+// ofImageButton is the hint of one attribute on an input of type image, which says nothing on another.
+func ofImageButton(attribute string, declares func(value string) []rules.Declaration) rules.Hint {
+	return rules.Hint{
+		Elements:   []string{"input"},
+		Attributes: []string{typeAttribute, attribute},
+		Declares: func(written []rules.Attribute) []rules.Declaration {
+			value, given, image := "", false, false
+			for _, w := range written {
+				if w.Name == typeAttribute {
+					image = strings.EqualFold(w.Value, "image")
+					continue
+				}
+				value, given = w.Value, true
+			}
+			if !given || !image {
+				return nil
+			}
+
+			return declares(value)
+		},
 	}
 }
 

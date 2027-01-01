@@ -114,6 +114,13 @@ func pressedLooks() []rule {
 			),
 			style.BackgroundColor(lightDark(style.Hex("#f5f5f5"), system("buttonface"))),
 		).while(rules.PlainLook),
+		given(inputOf("image"),
+			style.Padding(style.Px(0)),
+			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
+			style.BorderRadius(style.Px(0)),
+			style.BackgroundColor(style.Transparent),
+			style.Cursor(style.CursorPointer),
+		),
 	}
 }
 
@@ -143,6 +150,10 @@ func fieldStates() []rule {
 			style.Color(lightDark(style.Hex("#545454"), style.Hex("#aaa"))),
 			style.BackgroundColor(lightDark(style.RGBA(239, 239, 239, 0.3), style.RGBA(59, 59, 59, 0.3))),
 			style.BorderColor(style.RGBA(118, 118, 118, 0.3)),
+		),
+		given(inputOf("image").Disabled(),
+			style.BackgroundColor(style.Transparent),
+			style.Cursor(style.CursorDefault),
 		),
 		given(choice.Disabled(),
 			style.Color(lightDark(gray, style.Hex("#aaa"))),

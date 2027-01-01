@@ -237,6 +237,13 @@ jobs:
         with:
           chrome-version: ${{ env.CHROME_VERSION }}
 
+      # With the setting unset, Chrome on GitHub's Mac shows classic scroll
+      # bars, and sizes a textarea by them; ember's width is that of a Mac
+      # with overlay bars, a point more (#2193).
+      - name: Overlay scroll bars on macOS
+        if: runner.os == 'macOS'
+        run: defaults write -g AppleShowScrollBars -string WhenScrolling
+
       # Ubuntu 24.04 keeps unprivileged user namespaces from the AppArmor
       # profile Chrome's sandbox needs ("No usable sandbox!"): allow them.
       - name: Chrome's sandbox on Linux

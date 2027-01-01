@@ -474,11 +474,24 @@ func sameMask(a, b *render.Texture) bool {
 	if a == nil || b == nil {
 		return false
 	}
-	p, ok := a.Image.(*image.RGBA)
-	q, too := b.Image.(*image.RGBA)
+	p, ofP := maskPixels(a)
+	q, ofQ := maskPixels(b)
 	near := func(m, n uint8) bool { return max(m, n)-min(m, n) <= 1 }
 
-	return ok && too && p.Rect == q.Rect && slices.EqualFunc(p.Pix, q.Pix, near)
+	return len(p) > 0 && ofP == ofQ && slices.EqualFunc(p, q, near)
+}
+
+// maskPixels are the pixels of a mask and its size, none for one of another kind than ui makes and a
+// program draws: an alpha alone, or a picture.
+func maskPixels(mask *render.Texture) ([]uint8, image.Rectangle) {
+	switch picture := mask.Image.(type) {
+	case *image.Alpha:
+		return picture.Pix, picture.Rect
+	case *image.RGBA:
+		return picture.Pix, picture.Rect
+	}
+
+	return nil, image.Rectangle{}
 }
 
 // sameRound reports whether a and b cut the same rounded rect, at most

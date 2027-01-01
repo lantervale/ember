@@ -9,11 +9,12 @@ import (
 )
 
 // coverage is the characters an installed font's cmap maps to a glyph,
-// in order, and whether ember can draw its glyphs: outlines, glyf or
-// CFF, and no colour bitmaps standing for them.
+// in order, whether ember can draw its glyphs, and whether pictures
+// stand for them, as in a font of emoji.
 type coverage struct {
 	ranges   []Range
 	drawable bool
+	pictures bool
 }
 
 // has reports whether the font maps r to a glyph.
@@ -88,7 +89,8 @@ func (f *installedFace) readCoverage() *coverage {
 		return out
 	}
 	out.ranges = cmapRanges(buf)
-	out.drawable = outlines && !bitmaps && len(out.ranges) > 0
+	out.drawable = (outlines || bitmaps) && len(out.ranges) > 0
+	out.pictures = bitmaps
 	return out
 }
 
