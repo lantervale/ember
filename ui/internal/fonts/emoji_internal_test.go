@@ -83,6 +83,21 @@ func TestAnEmojiIsInTheMachinesFontOfThem(t *testing.T) {
 	assert.Equal(t, "Ar", drawnBy(s, inList("Ja"), 'B'), "B is no emoji")
 }
 
+// TestAFontOfPicturesWithoutOutlinesIsAMachinesToo has the emoji of Linux, whose font has no outline at all.
+func TestAFontOfPicturesWithoutOutlinesIsAMachinesToo(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "emoji.ttf"), colourtest.CBDT(false), 0o600))
+	idx := Scan(dir)
+	require.True(t, idx.Has("Bitmapped"))
+	s := Builtin()
+	s.SetInstalled(idx)
+	bitmapped := computed.Font{Family: []string{"Bitmapped"}, Size: 20, Weight: 400}
+
+	assert.Equal(t, "Bitmapped", s.Face(bitmapped).Family)
+	assert.Empty(t, s.Warnings())
+	assert.Positive(t, s.Advance(bitmapped, "A"))
+}
+
 func TestASignIsNotInTheFontOfTheEmojiBesideIt(t *testing.T) {
 	emoji, families := drawnAsEmoji, emojiFamilies
 	t.Cleanup(func() { drawnAsEmoji, emojiFamilies = emoji, families })
