@@ -634,7 +634,17 @@ func TestBalancedColumnsHoldWhatIsNeverCutAsInChrome(t *testing.T) {
 		.row > div {
 			width: 50px;
 		}
+
+		.item {
+			box-sizing: content-box;
+		}
 	`))
+	item := func(h, below int) *ui.Node {
+		return html.Div(ui.Class("item"), css.Style(fmt.Sprintf("padding-bottom: %dpx", below)), scroller(h))
+	}
+	items := func(h, below, beside, belowBeside int) *ui.Node {
+		return html.Div(ui.Class("row"), item(h, below), item(beside, belowBeside))
+	}
 	for _, columns := range []string{"two", "three"} {
 		for _, boxes := range [][]*ui.Node{
 			{room(60), scroller(80), room(30)},
@@ -650,6 +660,7 @@ func TestBalancedColumnsHoldWhatIsNeverCutAsInChrome(t *testing.T) {
 			{framed(40), room(50), framed(60), room(20)},
 			{room(100), row(40, 30), row(50, 35)},
 			{room(60), row(50, 35), scroller(10), room(70), scroller(50)},
+			{items(87, 5, 64, 16), items(81, 19, 25, 9), room(58), items(38, 7, 74, 11)},
 		} {
 			container := html.Div(ui.Class(columns))
 			container.Append(boxes...)
