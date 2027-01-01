@@ -347,6 +347,9 @@ func (t *tree) flexPreliminary(n *node, in input) output {
 	if !some(in.known.w) && c.widthIsOfItsPictures(items) {
 		return t.flexInWidth(n, in, t.columnWidth(items, in.avail.w, c))
 	}
+	if !some(in.known.w) && c.isColumn && c.isWrap && in.avail.w.kind != maxContent {
+		return t.flexInWidth(n, in, t.wrappingColumnWidth(n, in, items, c))
+	}
 	avail := flexAvailableSpace(in.known, in.avail, c)
 	t.flexBaseSizes(c, avail, items)
 	lines := collectFlexLines(c, avail, items)
@@ -906,6 +909,23 @@ func (t *tree) columnWidth(items []*flexItem, avail space, c *flexConstants) flo
 	return fmax(mClamp(width+inset, c.minSize.w, c.maxSize.w), inset)
 }
 
+// wrappingColumnWidth is the width of n, a column that wraps with no width of its own: its room,
+// between its widest item at its narrowest and what its lines take side by side.
+func (t *tree) wrappingColumnWidth(n *node, in input, items []*flexItem, c *flexConstants) float32 {
+	narrowest := t.columnWidth(items, minContentSpace, c)
+	if in.avail.w.kind == minContent {
+		return narrowest
+	}
+
+	widest := in
+	widest.run = computeSize
+	widest.axis = axisHorizontal
+	widest.avail.w = maxContentSpace
+	lines := t.computeChild(n, widest).size.w
+
+	return fmax(fmin(lines, in.avail.w.v), narrowest)
+}
+
 // widestAsked is the most that an item of a column asks of its width in the room avail, its
 // margins included.
 func (t *tree) widestAsked(items []*flexItem, avail space) float32 {
@@ -1074,7 +1094,8 @@ func fillRoom(c *flexConstants, it *flexItem) (space, bool) {
 
 func collectFlexLines(c *flexConstants, avail spaces, items []*flexItem) []*flexLine {
 	d := c.dir
-	if !c.isWrap || !c.knownMainSizeIsDefinite {
+	breaks := c.knownMainSizeIsDefinite || some(c.maxSize.get(d.main()))
+	if !c.isWrap || !breaks {
 		return []*flexLine{{items: items}}
 	}
 	var mainAvail space
@@ -1089,6 +1110,10 @@ func collectFlexLines(c *flexConstants, avail spaces, items []*flexItem) []*flex
 		mainAvail = maxContentSpace
 	default:
 		mainAvail = avail.get(d.main())
+	}
+	if c.isColumn && mainAvail.kind == minContent {
+		// a column's items stand in one line until a height breaks it
+		mainAvail = maxContentSpace
 	}
 	switch mainAvail.kind {
 	case maxContent:
