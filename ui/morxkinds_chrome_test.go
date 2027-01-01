@@ -41,9 +41,9 @@ func TestTheMacsFacesOfMorxAreAsWideAsInChrome(t *testing.T) {
 		d.Body().Append(html.Div(span))
 		names, spans = append(names, family+": "+text), append(spans, span)
 	}
-	// Baskerville and Hoefler Text are left out: ember has their regular faces wrong otherwise.
-	for _, family := range []string{"Geneva", "Zapfino", "Lucida Grande"} {
+	for _, family := range []string{"Geneva", "Zapfino", "Lucida Grande", "Hoefler Text", "Baskerville"} {
 		add(family, latin)
+		add(family, "The été à Noël, où ça")
 	}
 	for _, family := range []string{
 		"Al Nile", "Al Tarikh", "Al Bayan", "Baghdad", "Beirut", "Damascus", "DecoType Naskh", "Diwan Kufi",

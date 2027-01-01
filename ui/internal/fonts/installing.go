@@ -140,8 +140,7 @@ func (s *Set) read(c *Face) bool {
 }
 
 // parse reads the face's file and checks it draws Latin text, in outlines
-// or, as Noto Color Emoji has its figures, in pictures alone. A font
-// whose kern table can't be read draws without it.
+// or, as Noto Color Emoji has its figures, in pictures alone.
 func (c *Face) parse() error {
 	ttf, err := c.file.read()
 	if err != nil {
@@ -149,14 +148,7 @@ func (c *Face) parse() error {
 	}
 	f, err := fontfile.Parse(ttf)
 	if err != nil {
-		bare, bareErr := c.file.read(tagKern)
-		if bareErr != nil {
-			return err
-		}
-		if f, bareErr = fontfile.Parse(bare); bareErr != nil {
-			return err
-		}
-		ttf = bare
+		return err
 	}
 	var buf sfnt.Buffer
 	ppem := fixed.I(int(f.UnitsPerEm()))
