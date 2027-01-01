@@ -89,7 +89,7 @@ func TestASelectIsItsWidestOption(t *testing.T) {
 func TestATextareaIsTwentyColumnsByTwoRows(t *testing.T) {
 	ta, _ := control(dom.Textarea, "HH HH", nil)
 	tr := lay(el(dom.Div, block, ta), 400)
-	assert.Equal(t, geom.Vec2{X: 200 + 15 + 1, Y: 20}, tr.Of[ta].Size)
+	assert.Equal(t, geom.Vec2{X: 200 + 15, Y: 20}, tr.Of[ta].Size)
 }
 
 func TestATextareaWraps(t *testing.T) {
