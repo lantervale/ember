@@ -647,23 +647,31 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 		}
 		w = fmax(w, it.pbSum.w) + marginX
 		if it.float != computed.FloatNone {
-			floats.add(w, sideOf(it.float), it.clear)
+			floats.add(floatWidth{width: w, side: sideOf(it.float), clearing: it.clear, among: it.node.inLines})
 			continue
 		}
-		if run := floats.leading(); run > 0 && availW.kind != minContent && it.node.inline != nil &&
-			it.node.box.Kind == box.AnonymousBlock {
-			// The floats before text are on its lines, as Chrome's inline formatting
-			// context holds them: side by side with it.
-			wide := w + run
-			if availW.definite() {
-				wide = fmax(fmin(wide, availW.v), w)
-			}
-			w = wide
+		if len(floats.run) > 0 && it.node.inline != nil && it.node.box.Kind == box.AnonymousBlock {
+			w = besideFloats(w, floats.standBeside(it.node.inline), availW)
 		}
-		floats.run = [2]float32{}
+		floats.standAlone()
 		maxW = fmax(maxW, w)
 	}
 	return fmax(maxW, floats.result())
+}
+
+// besideFloats is the width lines w wide ask for in avail, wide with the floats on them: the
+// floats before text and in it are on its lines, as Chrome's inline formatting context holds
+// them.
+func besideFloats(w, wide float32, avail space) float32 {
+	switch avail.kind {
+	case minContent:
+		return w
+	case definite:
+		return fmax(fmin(wide, avail.v), w)
+	case maxContent:
+	}
+
+	return fmax(wide, w)
 }
 
 // sizedContribution is basisW, the width a child's basis gives it, worked
