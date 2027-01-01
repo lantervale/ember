@@ -783,3 +783,87 @@ func TestAColumnNeverEndsInABoxsEdgesAsInChrome(t *testing.T) {
 		})
 	}
 }
+
+// tallBoxes are boxes taller than a column of 100, or with edges that are, by name.
+func tallBoxes() map[string]func() *ui.Node {
+	return map[string]func() *ui.Node{
+		"padding": func() *ui.Node {
+			return styledBlock("padding: 20px 0", styledBlock("height: 170px"))
+		},
+		"padding in a block": func() *ui.Node {
+			return styledBlock("", styledBlock("padding: 20px 0", styledBlock("height: 170px")))
+		},
+		"padding round what is never cut": func() *ui.Node {
+			return styledBlock("padding: 20px 0", styledBlock("height: 170px; overflow: hidden"))
+		},
+		"a margin in a padding": func() *ui.Node {
+			return styledBlock("padding: 10px 0", styledBlock("margin: 10px 0; height: 170px"))
+		},
+		"its own height": func() *ui.Node {
+			return styledBlock("padding: 20px 0; height: 170px", styledBlock("height: 10px; overflow: hidden"))
+		},
+		"content over the bottom padding": func() *ui.Node {
+			return styledBlock("padding: 10px 0 30px; height: 60px", styledBlock("height: 47px"))
+		},
+		"a flex item": func() *ui.Node {
+			return styledBlock("display: flex",
+				styledBlock("padding: 20px 0; width: 30px", styledBlock("height: 170px")),
+				styledBlock("height: 20px; width: 30px"),
+			)
+		},
+		"a grid": func() *ui.Node {
+			return styledBlock("display: grid; padding: 20px 0", styledBlock("height: 170px; width: 30px"))
+		},
+		"a top padding taller than the column": func() *ui.Node {
+			return styledBlock("padding-top: 150px", styledBlock("height: 20px"))
+		},
+		"a bottom padding taller than the column": func() *ui.Node {
+			return styledBlock("padding-bottom: 150px", styledBlock("height: 20px"))
+		},
+		"nothing but a padding taller than the column": func() *ui.Node {
+			return styledBlock("padding-top: 150px")
+		},
+		"nested": func() *ui.Node {
+			return styledBlock("padding: 60px 0", styledBlock("padding: 60px 0", styledBlock("height: 40px")))
+		},
+		"nested, the inner taller than the column": func() *ui.Node {
+			return styledBlock("padding: 10px 0", styledBlock("padding: 120px 0", styledBlock("height: 40px")))
+		},
+	}
+}
+
+// TestABoxTallerThanAColumnKeepsItsEdgesWholeAsInChrome has boxes no column holds at each place down a column:
+// what they hold is cut, their border and their padding go whole to one column, past its end when taller.
+func TestABoxTallerThanAColumnKeepsItsEdgesWholeAsInChrome(t *testing.T) {
+	for name, box := range tallBoxes() {
+		t.Run(name, func(t *testing.T) {
+			d := usual.Document(css.CSS(`
+				body {
+					margin: 0;
+				}
+
+				.columns {
+					columns: 2;
+					column-gap: 20px;
+					width: 420px;
+					margin-bottom: 200px;
+				}
+
+				.filled {
+					column-fill: auto;
+					height: 100px;
+				}
+			`))
+			for before := 15; before <= 95; before += 5 {
+				columns := html.Div(ui.Class("columns", "filled"))
+				columns.Append(styledBlock(fmt.Sprintf("height: %dpx", before)), box(), styledBlock("height: 7px"))
+				d.Body().Append(columns)
+			}
+			balanced := html.Div(ui.Class("columns"))
+			balanced.Append(styledBlock("height: 60px"), box(), styledBlock("height: 30px; overflow: hidden"))
+			d.Body().Append(balanced)
+
+			uichrome.Match(t, d, geom.V2(900, 600))
+		})
+	}
+}
