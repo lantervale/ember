@@ -21,10 +21,17 @@ func TestAMeterAndAProgressShowNothingTheyHoldAsInChrome(t *testing.T) {
 	held := []func() []ui.Arg{
 		func() []ui.Arg { return nil },
 		func() []ui.Arg { return []ui.Arg{ui.Text("words gjy")} },
-		func() []ui.Arg { return []ui.Arg{ui.Text("one"), html.Br(), ui.Text("two"), html.Br(), ui.Text("three")} },
+		func() []ui.Arg { return []ui.Arg{ui.Text("one"), html.Br(), ui.Text("two"), html.Br()} },
 		func() []ui.Arg { return []ui.Arg{html.Div(css.Style("height: 70px; width: 300px"), ui.Text("block"))} },
 	}
-	looks := []string{"", "appearance: none", "display: block", "width: 60px; height: 30px", "float: right", "padding: 4px"}
+	looks := []string{
+		"",
+		"appearance: none",
+		"display: block",
+		"width: 60px; height: 30px",
+		"float: right",
+		"padding: 4px",
+	}
 	for name, control := range controls {
 		for _, font := range []string{"8px/10px Go", "16px/20px Go", "40px/50px Go"} {
 			t.Run(name+" "+font, func(t *testing.T) {
