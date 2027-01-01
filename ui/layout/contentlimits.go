@@ -136,10 +136,10 @@ func (t *tree) contentHeight(n *node, l computed.Length, in input, w, adjH float
 	return sizedLength(l, height, adjH, in.parent.h)
 }
 
-// contentMaxHeight is contentHeight for l, n's max height. That all its words are as long as
-// the lines of an orthogonal flow get bounds them by nothing.
+// contentMaxHeight is contentHeight for l, n's max height. An orthogonal flow is as long as all
+// its words at most, so that bounds it by nothing but in a flex column, which it may grow in.
 func (t *tree) contentMaxHeight(n *node, l computed.Length, in input, w, adjH float32) float32 {
-	if n.across && !n.inside && l.Kind == computed.MaxContent && !l.Sized {
+	if n.across && !n.inside && l.Kind == computed.MaxContent && !l.Sized && !inFlexColumn(n) {
 		return none
 	}
 

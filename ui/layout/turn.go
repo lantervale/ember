@@ -293,7 +293,7 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		// flow's blocks take their content's, as Chrome's
 		tin.avail.h = maxContentSpace
 	}
-	if in.axis == axisHorizontal && !some(tin.known.w) {
+	if in.axis == axisHorizontal && !some(tin.known.w) && !outOfFlow(n.st.Position) {
 		// it is as wide as its lines are at the length they come to, of which what it holds
 		// may take a share
 		tin.known.w = stretchedAlong(n, tin.parent, from)
@@ -329,8 +329,8 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	return turnedOut
 }
 
-// stretchedAlong is how long the lines of n are where it stretches over the size that the style
-// of its grid sets, in a container of parent: none for any other box.
+// stretchedAlong is how long the lines of n are where it stretches over its row in a grid, or
+// over the size the grid's style sets, in a container of parent: none for any other box.
 func stretchedAlong(n *node, parent size, mode computed.WritingMode) float32 {
 	if !inGrid(n) || n.st.Size.Width.Kind != computed.Auto {
 		return none
@@ -345,8 +345,9 @@ func stretchedAlong(n *node, parent size, mode computed.WritingMode) float32 {
 		return none
 	}
 
+	parent.w = or(parent.w, sizeAlong(n.parent, mode))
 	margins := edges(n.st.Margin, parent.h).horizontal()
-	length := mMax(mSub(sizeAlong(n.parent, mode), margins), 0)
+	length := mMax(mSub(parent.w, margins), 0)
 	lowest, highest := boundsAlong(n, parent)
 
 	return mClamp(length, lowest, highest)
