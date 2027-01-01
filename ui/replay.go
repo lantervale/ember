@@ -395,7 +395,7 @@ func (d *Document) refusedNear() bool {
 
 // unclipped reports whether d is drawn under no clip: in its window, or in an iframe that
 // cuts it after (paint's frameCut).
-func (d *Document) unclipped() bool { return !dom.Data(d.html).Clipped() }
+func (d *Document) unclipped() bool { return !dom.Data(d.top()).Clipped() }
 
 // snappedScroll is the viewport's scroll as paint applies it, on device
 // pixels.

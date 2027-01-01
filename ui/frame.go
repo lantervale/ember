@@ -129,7 +129,7 @@ func frameDraw(n *Node) func(c *twod.Canvas) {
 		}
 		prev := c.SetScope(nil)
 		c.SetScope(append(slices.Clone(prev), path...))
-		dom.Data(child.html).SetClipped(dom.Data(n).Clipped())
+		dom.Data(child.top()).SetClipped(dom.Data(n).Clipped())
 		switch {
 		case kept.Holding() && child.drawHeld(c):
 		case dom.Data(n).Guarded():

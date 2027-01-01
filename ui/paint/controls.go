@@ -930,7 +930,7 @@ func (p *painter) canvasElement(e entry, c geom.Rect) {
 // iframe shows is drawn under no clip where it can be (frameCut), and cut after: it moves
 // what it drew as it scrolls, and a clip it was drawn under would move with it.
 func (p *painter) canvasAt(e entry, m *control.Canvas, c geom.Rect) {
-	if e.b.Node.Tag() != dom.Iframe {
+	if dom.TagOf(e.b.Node) != dom.Iframe {
 		p.drawCanvas(m, p.canvasPlacement(e, c))
 		return
 	}
@@ -978,7 +978,7 @@ func (p *painter) frameCut(b *box.Box, c geom.Rect) (geom.Rect, bool) {
 // rootOf is the root element of the page b is in.
 func rootOf(b *box.Box) *dom.Node {
 	n := b.Node
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		n = p
 	}
 
