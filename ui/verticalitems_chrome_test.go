@@ -59,7 +59,7 @@ func TestVerticalItemsShareTheRoomOfTheirContainerAsInChrome(t *testing.T) {
 }
 
 // TestAGridIsAsWideAsItsVerticalItemAsInChrome has a grid as wide as its content, of no height,
-// of a set one and of a share of the box round it.
+// of a set one and of a least one.
 func TestAGridIsAsWideAsItsVerticalItemAsInChrome(t *testing.T) {
 	containers := []string{
 		"display: inline-grid",
@@ -74,7 +74,7 @@ func TestAGridIsAsWideAsItsVerticalItemAsInChrome(t *testing.T) {
 				section > div { ` + container + `; }
 				p { margin: 0; writing-mode: vertical-rl; font: 16px/20px Go; }
 			`))
-			for _, bound := range []string{"", "height: 90px", "height: 300px", "height: 25%", "min-height: 300px"} {
+			for _, bound := range []string{"", "height: 90px", "height: 300px", "min-height: 300px"} {
 				for _, item := range []string{"", "max-height: 60px", "margin: 8px", "height: fit-content"} {
 					long := html.P(css.Style(item), html.Span(ui.Text("words that go on for so long that nothing holds them")))
 					d.Body().Append(html.Section(html.Div(css.Style(bound), long)))
@@ -118,6 +118,48 @@ func TestAShareOfNoHeightBoundsVerticalTextAsInChrome(t *testing.T) {
 			}
 
 			uichrome.Match(t, d, geom.V2(600, 200))
+		})
+	}
+}
+
+// TestKeywordBoundsOfVerticalItemsAsInChrome has vertical items whose least and greatest
+// heights are words, with a child in percent and without, in a grid as wide as its content, in
+// a flex column lower than they are and in a row.
+func TestKeywordBoundsOfVerticalItemsAsInChrome(t *testing.T) {
+	containers := []string{
+		"display: grid; height: 300px; width: max-content",
+		"display: grid; width: max-content",
+		"display: flex; flex-direction: column; max-height: 60px",
+		"display: flex; flex-direction: column; height: 60px",
+		"display: flex; max-height: 100px; width: fit-content",
+	}
+	bounds := []string{
+		"",
+		"min-height: min-content",
+		"min-height: max-content",
+		"max-height: max-content",
+		"max-height: max-content; min-height: min-content",
+	}
+	for _, container := range containers {
+		t.Run(container, func(t *testing.T) {
+			d := usual.Document(css.CSS(`
+				body { margin: 0; }
+				section { display: flow-root; height: 400px; }
+				section > div { ` + container + `; }
+				article { writing-mode: vertical-rl; font: 16px/20px Go; }
+			`))
+			for _, bound := range bounds {
+				for _, share := range []string{"auto", "50%"} {
+					item := html.Article(
+						css.Style(bound),
+						html.Div(ui.Text("some words")),
+						html.Div(css.Style("height: "+share), ui.Text("a few more words that wrap")),
+					)
+					d.Body().Append(html.Section(html.Div(item)))
+				}
+			}
+
+			uichrome.Match(t, d, geom.V2(600, 120))
 		})
 	}
 }

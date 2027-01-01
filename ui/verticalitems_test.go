@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
 )
 
 // A vertical item of a grid or a flex column is as long as all its words where its container
@@ -46,4 +47,31 @@ func TestVerticalItemsShareTheRoomOfTheirContainer(t *testing.T) {
 
 		assert.InDelta(t, c.height, doc.BorderBox(text).H, 0.01, "%s; %s: %s", c.container, c.bound, c.item)
 	}
+}
+
+// A page already laid out is as a new one when only the height of a box further out changes:
+// no width stays that the old height gave.
+func TestVerticalTextFollowsTheHeightOfABoxFurtherOut(t *testing.T) {
+	t.Parallel()
+
+	page := func(height string) (*ui.Document, *ui.Node) {
+		doc := usual.Document(css.CSS(`
+			body { margin: 0; }
+			section { display: grid; width: min-content; }
+			div { height: 50%; }
+			p { margin: 0; writing-mode: vertical-rl; font: 16px/20px Go; }
+		`))
+		grid := html.Section(css.Style("height: "+height), html.Div(html.P(ui.Text("words that go on for so long"))))
+		doc.Body().Append(grid)
+		doc.Layout(geom.V2(400, 400))
+
+		return doc, grid
+	}
+	changed, grid := page("300px")
+	fresh, asNew := page("160px")
+
+	grid.SetAttr("style", "height: 160px")
+	changed.Layout(geom.V2(400, 400))
+
+	assert.Equal(t, fresh.BorderBox(asNew), changed.BorderBox(grid))
 }

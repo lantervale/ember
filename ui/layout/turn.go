@@ -293,6 +293,17 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		// flow's blocks take their content's, as Chrome's
 		tin.avail.h = maxContentSpace
 	}
+	if in.axis == axisHorizontal && !some(tin.known.w) {
+		// it is as wide as its lines are at the length they come to, of which what it holds
+		// may take a share
+		tin.known.w = stretchedAlong(n, tin.parent, from)
+		if !some(tin.known.w) {
+			length := tin
+			length.axis = axisHorizontal
+			tin.known.w = t.computeChildIn(n, length, nil).size.w
+		}
+		tin.knownIsDefinite.w = true
+	}
 	out := t.computeChildIn(n, tin, nil)
 	turnedOut := out
 	turnedOut.size = out.size.across()
@@ -318,6 +329,34 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	return turnedOut
 }
 
+// stretchedAlong is how long the lines of n are where it stretches over the size that the style
+// of its grid sets, in a container of parent: none for any other box.
+func stretchedAlong(n *node, parent size, mode computed.WritingMode) float32 {
+	if !inGrid(n) || n.st.Size.Width.Kind != computed.Auto {
+		return none
+	}
+	st := n.box.Style
+	align := st.AlignSelf
+	if align == computed.AlignAuto {
+		align = n.parent.box.Style.AlignItems
+	}
+	if normalToStretch(align) != computed.AlignStretch || n.st.Margin.Left.Kind == computed.Auto ||
+		n.st.Margin.Right.Kind == computed.Auto {
+		return none
+	}
+
+	margins := edges(n.st.Margin, parent.h).horizontal()
+	length := mMax(mSub(sizeAlong(n.parent, mode), margins), 0)
+	lowest, highest := boundsAlong(n, parent)
+
+	return mClamp(length, lowest, highest)
+}
+
+// inGrid reports an item of a grid in its flow.
+func inGrid(n *node) bool {
+	return n.parent != nil && n.parent.isGrid() && inFlow(n)
+}
+
 // roomAlong is the room for the lines of n, an orthogonal flow of mode, in a container of
 // parent that leaves it avail: what its content asks for where its size along them is a
 // keyword of it, else the parent's own length or what its style gives (lengthFor), as
@@ -331,9 +370,9 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 	}
 
 	shares := measured && t.sharesByLines(n, parent, mode)
-	if !some(parent.w) {
-		// n's lines go by it, and so does a share of it that bounds them
-		parent.w = t.lengthFor(n, mode)
+	length := or(parent.w, t.lengthFor(n, mode))
+	if !some(parent.w) && boundsByShare(n, mode, measured) {
+		parent.w = length
 	}
 	switch n.st.Size.Width.Kind {
 	case computed.MinContent:
@@ -350,7 +389,7 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 		return askedWithin(avail, highest)
 	}
 
-	length := or(parent.w, maxAlong(n.parent, mode))
+	length = or(length, maxAlong(n.parent, mode))
 	if !some(length) {
 		// nothing bounds the lines in a grid of no length
 		return askedWithin(maxContentSpace, highest)
@@ -377,11 +416,27 @@ func (t *tree) sharesByLines(n *node, parent size, mode computed.WritingMode) bo
 // a grid.
 func (t *tree) lengthFor(n *node, mode computed.WritingMode) float32 {
 	set := sizeAlong(n.parent, mode)
-	if some(set) || n.parent.isGrid() && inFlow(n) {
+	if some(set) || inGrid(n) {
 		return set
 	}
 
 	return t.lengthLeft(boundingParent(n), mode)
+}
+
+// boundsByShare reports whether a bound of n in percent, in a parent of no length its layout
+// knows, is a share of what lengthFor gives, as in Chrome: not for a box out of the flow, nor
+// where the parent's own size is one in percent, nor as a grid shares its rows out.
+func boundsByShare(n *node, mode computed.WritingMode, measured bool) bool {
+	set := n.parent.box.Style.Size.Width
+	if mode.Vertical() {
+		set = n.parent.box.Style.Size.Height
+	}
+
+	if outOfFlow(n.st.Position) || hasPercent(set) {
+		return false
+	}
+
+	return !measured || !n.parent.isGrid()
 }
 
 // askedWithin is asked, what a container asks of the lines of its item, or the item's max size
@@ -439,25 +494,13 @@ func (t *tree) lengthLeft(parent *node, mode computed.WritingMode) float32 {
 	return fmax(mMin(length, maxAlong(parent, mode)), 0)
 }
 
-// sizeAlong is the size n's style sets its content box along lines of mode, none for no such
-// size. One in percent is a share of what the box round it sets.
+// sizeAlong and maxAlong are the size and the max size of n's content box along lines of mode,
+// none for no such size or one in percent: what the boxes further out set is no part of what n
+// keeps of its last layout.
 func sizeAlong(n *node, mode computed.WritingMode) float32 {
-	st := n.box.Style
-	length := st.Size.Width
-	if mode.Vertical() {
-		length = st.Size.Height
-	}
-	round := noSize
-	if hasPercent(length) && n.parent != nil && inFlow(n) {
-		share := sizeAlong(n.parent, mode)
-		round = size{share, share}
-	}
-
-	return contentAlong(n, resolveSize(st.Size, round), mode)
+	return contentAlong(n, resolveSize(n.box.Style.Size, noSize), mode)
 }
 
-// maxAlong is the max size of n's content box along lines of mode, none for no such size or
-// one in percent.
 func maxAlong(n *node, mode computed.WritingMode) float32 {
 	return contentAlong(n, resolveMaxSize(n.box.Style, noSize), mode)
 }
