@@ -130,10 +130,12 @@ func TestTheFontBehindTheGenericFamilyComesBeforeTheLibrarysOrder(t *testing.T) 
 	assert.Equal(t, "Sb", in(classSerif))
 	assert.Equal(t, "Sb", in(classSans), "the standard font, where the sans-serif has none")
 	assert.Equal(t, "Sb", in(classNamedAlone))
+	s.installed.families["noto serif cjk jp"] = s.installed.family("Fa")
 	s.installed.order.in("ja")
 	s.Await()
 	order, _ = s.installed.order.in("ja")
-	assert.Equal(t, "Fa", in(classSerif), "a language with fonts of its own has no standard one")
+	assert.Equal(t, "Fa", in(classSerif), "the font that Chrome names for the language")
+	assert.Equal(t, "Sb", in(classSans), "and another where the machine lacks that")
 }
 
 func TestAFamilyThatTheMachineLacksIsDrawnInItsTwin(t *testing.T) {

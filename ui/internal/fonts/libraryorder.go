@@ -15,6 +15,7 @@ import (
 type libraryOrder struct {
 	library fontLibrary
 	files   map[fontconfig.Font]listedFace
+	family  func(name string) *installedFamily
 
 	mu         sync.Mutex
 	byLanguage map[string]*languageOrder
@@ -50,6 +51,7 @@ func (idx *Installed) orderedBy(library fontLibrary, found []scanned) {
 	idx.order = &libraryOrder{
 		library:    library,
 		files:      files,
+		family:     idx.family,
 		byLanguage: map[string]*languageOrder{},
 	}
 }
@@ -86,9 +88,9 @@ func (o *libraryOrder) sort(lang string, order *languageOrder) {
 	defer close(order.done)
 	order.behind = map[fallbackClass][]listedFace{}
 	for class, families := range linuxGenerics(lang) {
-		for _, family := range families {
-			if font, ok := o.library.match(family, lang); ok {
-				order.behind[class] = o.add(order.behind[class], font)
+		for _, alternatives := range families {
+			if font, ok := o.firstOf(alternatives); ok {
+				order.behind[class] = append(order.behind[class], font)
 			}
 		}
 	}
@@ -107,29 +109,76 @@ func (o *libraryOrder) add(faces []listedFace, font fontconfig.Font) []listedFac
 	return append(faces, listed)
 }
 
+// firstOf is the font for the first of alternatives there is one for: a family that the machine has, or the last
+// of them, for which the library has one of another name.
+func (o *libraryOrder) firstOf(alternatives []string) (listedFace, bool) {
+	last := len(alternatives) - 1
+	for _, name := range alternatives[:last] {
+		if family := o.family(name); family != nil {
+			return listedFace{family, closestFace(family.faces, 400, false)}, true
+		}
+	}
+	font, ok := o.library.match(alternatives[last], "")
+	if !ok {
+		return listedFace{}, false
+	}
+	listed, ok := o.files[font]
+
+	return listed, ok && listed.family != nil
+}
+
 // linuxGenerics are the families that Chrome on Linux tries for a text of each class before it asks the library for
-// a letter, in lang: by the generic one, and then its standard font. The library says which font of the machine each
-// is.
-func linuxGenerics(lang string) map[fallbackClass][]string {
+// a letter, in lang, each with what it takes where the machine lacks it: the generic one of the class, and then its
+// standard font. It asks for them in no language.
+func linuxGenerics(lang string) map[fallbackClass][][]string {
 	written, known := windowsLocale(lang)
 	if !known {
 		written = localeOf(lang)
 	}
 	switch written {
-	case localeJa, localeKo, localeZhHans, localeZhHant, localeUrdu, localeDevanagari:
-		return map[fallbackClass][]string{
-			classSans:  {genericSans},
-			classSerif: {genericSerif},
-			classMono:  {genericMono},
+	case localeJa:
+		generics := notoCJK("JP")
+		generics[classMono] = [][]string{{"Noto Sans Mono CJK JP", genericMono}}
+
+		return generics
+	case localeKo:
+		return notoCJK("KR")
+	case localeZhHans:
+		return notoCJK("SC")
+	case localeZhHant:
+		return notoCJK("TC")
+	case localeUrdu:
+		return map[fallbackClass][][]string{
+			classSans:  {{genericSans}},
+			classSerif: {{genericSerif}},
+			classMono:  {{genericMono}},
+		}
+	case localeDevanagari:
+		return map[fallbackClass][][]string{
+			classSans:  {{"Noto Sans Devanagari", genericSans}},
+			classSerif: {{"Noto Serif Devanagari", genericSerif}},
+			classMono:  {{"Noto Sans Mono", genericMono}},
 		}
 	case localeNone, localeArabic, localeCyrillic:
 	}
 
-	return map[fallbackClass][]string{
-		classSans:       {arial, timesNewRoman},
-		classSerif:      {timesNewRoman},
-		classMono:       {genericMono, timesNewRoman},
-		classNamedAlone: {timesNewRoman},
+	return map[fallbackClass][][]string{
+		classSans:       {{arial}, {timesNewRoman}},
+		classSerif:      {{timesNewRoman}},
+		classMono:       {{genericMono}, {timesNewRoman}},
+		classNamedAlone: {{timesNewRoman}},
+	}
+}
+
+// notoCJK are the families for a language of Chinese, Japanese and Korean, by what Noto calls it.
+func notoCJK(language string) map[fallbackClass][][]string {
+	standard := []string{"Noto Sans CJK " + language, timesNewRoman}
+
+	return map[fallbackClass][][]string{
+		classSans:       {{"Noto Sans CJK " + language, arial}, standard},
+		classSerif:      {{"Noto Serif CJK " + language, timesNewRoman}, standard},
+		classMono:       {{genericMono}, standard},
+		classNamedAlone: {standard},
 	}
 }
 
