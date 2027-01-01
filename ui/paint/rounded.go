@@ -274,8 +274,7 @@ func dashPath(r geom.Rect, w [4]float32, radius radii, side, thick, k float32, d
 	}
 	length := float32(math.Floor(float64(m.total*k))) / k
 	var out outline.Path
-	endless := length > maxRoundDashes*2*side
-	if dotted && side*k > 3 && !endless {
+	if dotted && side*k > 3 && length <= maxRoundDashes*2*side {
 		if length < 2*side {
 			q, _ := m.at(0)
 			return outline.Ellipse(q, side/2, side/2)
@@ -295,7 +294,7 @@ func dashPath(r geom.Rect, w [4]float32, radius radii, side, thick, k float32, d
 		}
 	}
 	switch {
-	case length <= 2*dash || endless:
+	case length <= 2*dash || length > maxRoundDashes*(dash+gap):
 		dash, gap = m.total, 0
 	case length <= 2*dash+2*gap:
 		f := length / (2*dash + 2*gap)

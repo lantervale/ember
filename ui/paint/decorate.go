@@ -1428,15 +1428,20 @@ type mesh struct {
 	indices []int
 }
 
-// shadowMeshes keeps the meshes made, up to maxMeshes, then starts over.
+// shadowMeshes keeps the meshes made, up to maxMeshes and, all told,
+// maxMeshPoints, then starts over with the last; shadowPoints are theirs.
 //
 //nolint:gochecknoglobals // a cache every paint shares, under its mutex
 var (
 	shadowMeshes   = map[shadowKey]*mesh{}
+	shadowPoints   int
 	shadowMeshesMu sync.Mutex
 )
 
-const maxMeshes = 256
+const (
+	maxMeshes     = 256
+	maxMeshPoints = 1 << 21
+)
 
 // shadowMesh is the mesh of k's shadow in its box's own space, made once.
 func shadowMesh(k shadowKey) *mesh {
@@ -1447,12 +1452,17 @@ func shadowMesh(k shadowKey) *mesh {
 	}
 	if len(shadowMeshes) >= maxMeshes {
 		clear(shadowMeshes)
+		shadowPoints = 0
 	}
 	build := buildInsetMesh
 	if k.outer {
 		build = buildOuterMesh
 	}
 	m := build(k)
+	if shadowPoints += len(m.points); shadowPoints > maxMeshPoints {
+		clear(shadowMeshes)
+		shadowPoints = len(m.points)
+	}
 	shadowMeshes[k] = m
 	return m
 }
@@ -1607,9 +1617,21 @@ func buildInsetMesh(k shadowKey) *mesh {
 		k.A = c.A * float32(0.5*math.Erfc(-float64(roundedDistance(q, hole, holeRadii)/sigma)/math.Sqrt2))
 		return k
 	}
+	shows := func(y float32, into []bool) []bool {
+		into = into[:0]
+		for _, x := range xs {
+			into = append(into, shade(geom.V2(x, y)).A > leastAlpha)
+		}
+		return into
+	}
 	m := &mesh{}
-	for j := 0; j+1 < len(ys); j++ {
+	above, below := shows(ys[0], nil), []bool(nil)
+	for j := 0; j+1 < len(ys); j, above, below = j+1, below, above {
+		below = shows(ys[j+1], below)
 		for i := 0; i+1 < len(xs); i++ {
+			if !above[i] && !above[i+1] && !below[i] && !below[i+1] {
+				continue
+			}
 			cell := []geom.Vec2{{X: xs[i], Y: ys[j]}, {X: xs[i+1], Y: ys[j]}, {X: xs[i+1], Y: ys[j+1]}, {X: xs[i], Y: ys[j+1]}}
 			if outsideAll(cell, pad, rounding) {
 				continue
@@ -1631,6 +1653,9 @@ func buildInsetMesh(k shadowKey) *mesh {
 	}
 	return m
 }
+
+// leastAlpha is the alpha under which a shadow shows nothing.
+const leastAlpha = 1.0 / 1024
 
 // inside are the radii of the box edges e inside a box rounded by r: each
 // corner less the wider of the two edges it joins, never below 0.

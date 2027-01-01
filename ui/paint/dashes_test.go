@@ -159,6 +159,7 @@ func TestARoundedBorderOfEndlessDashesIsSolid(t *testing.T) {
 	for _, side := range []float32{1, 4} {
 		for _, dotted := range []bool{false, true} {
 			assert.Greater(t, path(300, side, dotted), 20)
+			assert.Greater(t, path(15_000, side, dotted), 2000, "a long box")
 			assert.Equal(t, 1, path(1e8, side, dotted))
 		}
 	}

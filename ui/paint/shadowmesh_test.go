@@ -53,3 +53,35 @@ func TestACellOutsideARoundCornerHasNoPartInItsMesh(t *testing.T) {
 	assert.False(t, outsideAll(cell(14, 14), box, r), "the arc crosses it")
 	assert.False(t, outsideAll(cell(50, 50), box, r))
 }
+
+// An inset shadow's mesh has nothing in the middle of its box, where the shadow does not reach.
+func TestAnInsetShadowsMeshIsOnlyWhereItShows(t *testing.T) {
+	m := buildInsetMesh(roundShadow(200, false))
+
+	assert.NotEmpty(t, m.indices)
+	for _, q := range m.points {
+		assert.Greater(t, q.Sub(geom.V2(100, 100)).Len(), float32(75), "%v", q)
+	}
+}
+
+// The meshes kept hold a bounded number of points all told, the last one made among them.
+func TestTheMeshesKeptAreBoundedByTheirPoints(t *testing.T) {
+	keep := func(points int) {
+		shadowMeshesMu.Lock()
+		defer shadowMeshesMu.Unlock()
+		clear(shadowMeshes)
+		shadowMeshes[shadowKey{}] = &mesh{points: make([]geom.Vec2, points)}
+		shadowPoints = points
+	}
+
+	keep(100)
+	first := shadowMesh(roundShadow(40, true))
+	assert.Len(t, shadowMeshes, 2, "there is room")
+	assert.Equal(t, 100+len(first.points), shadowPoints)
+
+	keep(maxMeshPoints)
+	last := shadowMesh(roundShadow(40, true))
+	assert.Len(t, shadowMeshes, 1, "there is none, and the last one made is kept")
+	assert.Same(t, last, shadowMeshes[roundShadow(40, true)])
+	assert.Equal(t, len(last.points), shadowPoints)
+}
