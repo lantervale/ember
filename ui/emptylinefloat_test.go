@@ -32,15 +32,16 @@ func TestALineOfABrStaysBesideAFloatWiderThanItsBlock(t *testing.T) {
 }
 
 // Where a float of the other side stands under the wide one, the line goes under the wide one
-// too; where it stands on the same side, the line stays.
+// too, high as the wide one is; where it stands on the same side, the line
+// stays and only the words after it go under.
 func TestALineOfABrGoesUnderAWideFloatWithAnotherBelowIt(t *testing.T) {
 	t.Parallel()
 
-	for side, height := range map[string]float32{"right": 52, "left": 40} {
+	for side, height := range map[string]float32{"right": 70, "left": 50} {
 		doc := usual.Document(css.CSS(`
 			body { margin: 0; }
 			p { margin: 0; width: 100px; font: 16px/20px Go; }
-			b { float: left; width: 120px; height: 12px; }
+			b { float: left; width: 120px; height: 30px; }
 			i { float: ` + side + `; width: 20px; height: 12px; }
 		`))
 		text := html.P(html.B(), html.I(), html.Br(), ui.Text("go on"))

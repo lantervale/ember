@@ -54,7 +54,7 @@ func TestALineWithoutWordsBesideAWideFloatAsInChrome(t *testing.T) {
 			for _, first := range []string{"90px", "100px", "120px"} {
 				for _, sides := range [][2]string{{"left", "right"}, {"right", "left"}, {"left", "left"}} {
 					line := []ui.Arg{
-						html.B(css.Style("float: " + sides[0] + "; width: " + first)),
+						html.B(css.Style("float: " + sides[0] + "; height: 30px; width: " + first)),
 						html.B(css.Style("float: " + sides[1] + "; width: 20px")),
 					}
 					line = append(line, start()...)
