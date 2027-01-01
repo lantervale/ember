@@ -899,6 +899,16 @@ func (an *animation) phaseNow() phase {
 	return active
 }
 
+// countable is rounds, how many of its rounds an animation has made, or 1 where no number says how many:
+// one of no time that repeats without end shows the end of its first round, as Chrome's.
+func countable(rounds float64) float64 {
+	if math.IsInf(rounds, 0) || math.IsNaN(rounds) {
+		return 1
+	}
+
+	return rounds
+}
+
 // progress is an's iteration progress now, directed, as Web Animations
 // works it out; false where it has no effect: in its delay or after its
 // end without a fill.
@@ -917,9 +927,9 @@ func (an *animation) progress() (float32, bool) {
 		if an.Fill != computed.FillForwards && an.Fill != computed.FillBoth {
 			return 0, false
 		}
-		overall = float64(an.Iterations)
+		overall = countable(float64(an.Iterations))
 	case active:
-		overall = local / float64(an.Duration)
+		overall = countable(local / float64(an.Duration))
 		if an.atEnd {
 			overall = 1
 		}
@@ -959,7 +969,7 @@ func (an *animation) advance(n *dom.Node, events []AnimationEvent) []AnimationEv
 	}
 	iteration := 0.0
 	if now == active {
-		iteration = math.Floor(float64(an.elapsed-an.Delay) / float64(an.Duration))
+		iteration = math.Floor(countable(float64(an.elapsed-an.Delay) / float64(an.Duration)))
 	}
 	switch {
 	case now == an.phase:
