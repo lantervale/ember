@@ -260,6 +260,24 @@ func (t *tree) reframe(n *node, mode computed.WritingMode) func() {
 	}
 }
 
+// paddedIn is st with its padding in percent worked out as shares of width, how long the lines
+// of its container are. In its own frame an orthogonal flow sees that as its parent's height.
+func paddedIn(st *computed.Computed, width float32) *computed.Computed {
+	sides := st.Padding
+	if !hasPercent(sides.Top) && !hasPercent(sides.Right) && !hasPercent(sides.Bottom) && !hasPercent(sides.Left) {
+		return st
+	}
+
+	padding := edges(sides, width)
+	padded := st.Clone()
+	padded.Padding.Top = computed.Px(padding.t)
+	padded.Padding.Right = computed.Px(padding.r)
+	padded.Padding.Bottom = computed.Px(padding.b)
+	padded.Padding.Left = computed.Px(padding.l)
+
+	return padded
+}
+
 // turnedLayout lays out n, whose content is in another frame than its parent's: in its
 // own, with its own style, the space it is given and the size it takes turned across
 // when the two frames' lines run on other axes.
@@ -276,6 +294,7 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		out.overflow = t.reframeOverflow(n, out, from, to)
 		return out
 	}
+	n.st = paddedIn(n.inner, in.parent.w)
 	tin := in
 	tin.known, tin.parent, tin.avail = in.known.across(), in.parent.across(), in.avail.across()
 	// the length of its lines is its width in its own frame: what it holds may take a share of
