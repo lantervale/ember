@@ -361,6 +361,29 @@ func TestAFloatTooWideForItsBlockStandsBesideAFloatInThePadding(t *testing.T) {
 	}
 }
 
+// Two floats that add up to the padding end at it, though their sum rounds to more.
+func TestAFloatTooWideForItsBlockStandsBesideFloatsThatFillThePadding(t *testing.T) {
+	for _, pair := range []struct{ first, second, padding float32 }{
+		{0.1, 0.6, 0.7},
+		{7.3, 14.6, 21.9},
+		{29.6, 29.7, 59.3},
+	} {
+		assert.Greater(t, pair.first+pair.second, pair.padding)
+		wide := el(dom.Div, float(computed.FloatLeft, 90, 12))
+		block := el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Size.Width = computed.Px(40)
+			st.Padding.Left = computed.Px(pair.padding)
+		}, wide)
+		first := el(dom.Div, float(computed.FloatLeft, pair.first, 30))
+		second := el(dom.Div, float(computed.FloatLeft, pair.second, 30))
+
+		tr := lay(el(dom.Div, width(200), first, second, block), 600)
+
+		assert.InDelta(t, 0, at(tr.Of[wide]).Y, 0.01, "%v", pair)
+	}
+}
+
 // A float in a block wider than its formatting context goes to the block's own edge, on the
 // side the block overflows too, with a float before the block as without one.
 func TestAFloatInABlockWiderThanItsContextGoesToTheBlocksEdge(t *testing.T) {
