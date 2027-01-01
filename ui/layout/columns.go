@@ -1712,9 +1712,9 @@ func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
 			space:  true,
 			appeal: appealPerfect,
 		}
-		if below > 0 {
+		if below > 0 && end <= bottom-below+columnEpsilon {
 			rest.edges = below
-			rest.seams = []float32{fmax(end, bottom-below)}
+			rest.seams = []float32{bottom - below}
 		}
 		units = append(units, rest)
 	}
@@ -1724,7 +1724,7 @@ func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
 
 	head := units[0]
 	var edges float32
-	if end <= bottom+columnEpsilon {
+	if end <= bottom-below+columnEpsilon {
 		edges = below
 	}
 	w.add(flowUnit{
@@ -1907,10 +1907,8 @@ func (f *filling) unit(i int) int {
 		seam := u.seam(f.s, f.h)
 		f.lacks(u, used)
 		f.takes(seam-f.s, f.h)
-		if seam <= u.top+u.head+columnEpsilon {
-			// balanced columns grow rather than end above what a box holds
-			f.tight = true
-		}
+		// balanced columns grow rather than end between the edges of boxes
+		f.tight = true
 		f.start(i, seam)
 		return i
 	case u.space && !edged && u.top < f.s+f.h-columnEpsilon:
@@ -1919,7 +1917,7 @@ func (f *filling) unit(i int) int {
 		return i
 	case start:
 		f.lacks(u, used)
-		if u.top > f.s+columnEpsilon {
+		if edged || u.top > f.s+columnEpsilon {
 			f.tight = true
 		}
 		f.takes(used, f.h)
