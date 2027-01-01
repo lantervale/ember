@@ -57,3 +57,37 @@ func TestPaddingInPercentOfAnItemAsInChrome(t *testing.T) {
 		})
 	}
 }
+
+// TestTablesInARowAsInChrome has tables with a width of their own as the items of a row, which
+// shrink to their content and no further.
+func TestTablesInARowAsInChrome(t *testing.T) {
+	rows := []string{
+		"display: flex",
+		"display: flex; flex-wrap: wrap",
+		"display: inline-flex",
+		"display: grid; grid-template-columns: auto auto auto",
+	}
+	widths := []string{"width: 100%", "width: 50%", "width: 10%", "padding: 0 10%"}
+	flexes := []string{"0 0 auto", "0 1 auto", "1 1 auto", "0 1 100px", "1 1 0"}
+	for _, row := range rows {
+		t.Run(row, func(t *testing.T) {
+			d := usual.Document(css.CSS(`
+				body { margin: 0; font: 16px/20px Go; }
+				section { display: flow-root; width: 180px; }
+				section > div { ` + row + `; }
+				article { display: table; }
+			`))
+			for _, width := range widths {
+				for _, flex := range flexes {
+					line := html.Div()
+					for _, text := range []string{"ab cd", "ab", "abc"} {
+						line.Append(html.Article(css.Style("flex: "+flex+"; "+width), ui.Text(text)))
+					}
+					d.Body().Append(html.Section(line))
+				}
+			}
+
+			uichrome.Match(t, d, geom.V2(600, 400))
+		})
+	}
+}
