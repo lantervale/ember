@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 67 |
+| [Text](#text) | 66 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 26 |
 | [Layout](#layout) | 61 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
@@ -73,7 +73,6 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | a drop cap in a centred or right aligned paragraph | at the start of the line, where Chrome aligns it with its first line, and the lines beside it go round it there |
 | a float after text in the first line beside a drop cap, to the cap's side | after the cap, where Chrome puts it at the start of the line and the cap beside it |
 | a drop cap sunk deeper than its size (`initial-letter: 2 3`) that has a `margin-top` or a `padding-bottom` | its end moves with them, and so may the number of lines beside it, where Chrome 158 counts as many lines as it is sunk |
-| a raised drop cap (`initial-letter: 2 1`) with a `margin-top` so negative that it ends above the first line | no line stands beside it, where Chrome 158 keeps one there |
 | a first word too long for the room beside a drop cap | under the cap, where Chrome 158 sets it some pixels lower, by the cap's margins twice, or across a cap whose sink is not its size |
 | a fractional `initial-letter` beside a Chrome older than 158 | sunk by its size rounded down, as Chrome 158, where 157 and older round it up: the comparison of fractional sizes is skipped below 158 ([decision 0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md)) |
 | an inline element holding a drop cap (`<p><em>Once</em> upon…` with `p::first-letter { initial-letter: 3 }`) | its box, as `getBoundingClientRect` reads it, the union of its lines alone, where Chrome's takes the drop cap in; drawn alike ([decision 0223](../99-decisions/0223-a-vertical-drop-cap-is-the-horizontal-one-turned-and-an-element-is-never-one.md)) |
@@ -92,7 +91,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans before macOS 26.6, where Chrome's run of Han takes its punctuation into PingFang SC, and from 26.6 to PingFang SC with the kana, as the platform's cascade does, Hiragino Sans GB standing for it with lines of its own height (the Japanese without a language is not compared with Chrome there); a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
 | a fallback face's weight between regular and bold, or in italic | the regular face up to 599, the bold from 600 (Hiragino W3 and W6, Apple SD Gothic Neo Regular and Bold), upright: Chrome on macOS draws 500 in Hiragino W4 or Apple SD Gothic Neo Medium, and slants an italic |
 | the platform fallback on Linux | a table of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu…), not compared with Chrome, and none for most scripts (#2153) |
-| the platform fallback on Windows in a language with fonts of its own | Chrome's for no language, Japanese, Korean and both Chinese; a page in Arabic, Thai, Russian… has the fonts of no language, where Chrome has others (Segoe UI in Arabic) |
+| `serif`, `sans-serif` and `monospace` in a language with fonts of its own | the same families in every language (`ui.GenericFamilies`), where Chrome on Windows takes others by the page's `lang`: Segoe UI for `sans-serif` in Arabic, Nirmala UI in Hindi, Courier New for `monospace` in Russian and Greek. The font of a letter that those lack does follow the language, as Chrome's |
 | Korean in `serif` | its lines a point taller than Chrome's where `serif` is ember's Go, whose ascent stands above AppleMyungjo's, where Chrome's is Times, whose ascent does not; `ui.GenericFamilies` with Times draws it as Chrome |
 | a space Go and Go Mono lack that Chrome draws in a face of the system (U+3000, U+1680) | a missing glyph's room, where Chrome takes the system face's, and its line grows to that face's height |
 | a space between two Hangul syllables in Noto Sans KR | the face's own space, as `hb-shape` draws it, where Chrome's is 56 units of 1000 wider (the face's proportional space for Korean, which it takes even under `lang="en"`) |
@@ -121,7 +120,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
-| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186 |
+| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186; the `textarea` is 161 in Chrome on a Mac set to always show its scroll bars |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |

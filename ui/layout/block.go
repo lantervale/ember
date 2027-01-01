@@ -1133,7 +1133,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		if run == performLayout && floats > 0 {
 			t.raiseFloats(items[:i], floats, it.node, finalSize.w)
 		}
-		floats = 0
+		if !it.node.raisedRoom {
+			floats = 0
+		}
 		if in.clamp.lines > 0 {
 			left -= lo.lines
 			if lo.clamped {

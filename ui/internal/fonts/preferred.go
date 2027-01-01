@@ -154,7 +154,7 @@ func macNamesFace(script shape.Tag, loc locale) bool {
 		return script != tagHang
 	case localeZhHans, localeZhHant:
 		return script != tagHang && script != tagKana
-	case localeNone:
+	case localeNone, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 	}
 	return false
 }
@@ -170,7 +170,7 @@ func macSerifCJK(loc locale) []preferredFamily {
 		return append(families(w400700, "AppleMyungjo"), songti...)
 	case localeZhHant:
 		return append(families(w400700, "Songti TC"), songti...)
-	case localeNone, localeZhHans:
+	case localeNone, localeZhHans, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 	}
 	return songti
 }
@@ -185,7 +185,7 @@ func macSansCJK(loc locale, kana, shared, kanaInPingFang bool) []preferredFamily
 		return append(families(w300600, "Hiragino Kaku Gothic ProN"), hiragino...)
 	case localeKo:
 		return append(families(w400700, "Apple SD Gothic Neo"), simplified...)
-	case localeNone:
+	case localeNone, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 		if shared && !kanaInPingFang {
 			return hiragino
 		}
@@ -220,7 +220,7 @@ func preferredLinux(script shape.Tag, cjk bool, loc locale, class fallbackClass)
 			return append(cjkFamilies("KR"), families(w400700, "NanumGothic", "UnDotum")...)
 		case localeZhHant:
 			return append(cjkFamilies("TC"), families(w400700, "AR PL UMing TW", "WenQuanYi Zen Hei")...)
-		case localeNone, localeZhHans:
+		case localeNone, localeZhHans, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 		}
 		if script == tagKana {
 			return cjkFamilies("JP")
