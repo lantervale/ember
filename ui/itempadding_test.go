@@ -35,3 +35,22 @@ func TestAnItemKeepsItsContentBesideAPaddingInPercent(t *testing.T) {
 		assert.InDelta(t, width, doc.BorderBox(item).W, 0.01, padding)
 	}
 }
+
+// A table that is an item of a row shrinks with the others, whatever width it asks for.
+func TestATableShrinksInARow(t *testing.T) {
+	t.Parallel()
+
+	for _, width := range []string{"100%", "50%", "120px"} {
+		doc := usual.Document(css.CSS(`
+			body { margin: 0; }
+			section { display: flex; width: 90px; }
+			div { display: table; width: ` + width + `; }
+			b { display: block; width: 10px; height: 20px; }
+		`))
+		first := html.Div(html.B())
+		doc.Body().Append(html.Section(first, html.Div(html.B()), html.Div(html.B())))
+		doc.Layout(geom.V2(600, 400))
+
+		assert.InDelta(t, 30, doc.BorderBox(first).W, 0.01, width)
+	}
+}
