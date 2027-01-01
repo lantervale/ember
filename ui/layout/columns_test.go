@@ -247,6 +247,21 @@ func TestARowStartsWhereItFitsThoughABoxInItIsTooTallUnderItsMargin(t *testing.T
 	assert.Equal(t, float32(210), tr.Of[tall].Rect().X)
 }
 
+func TestBalancedColumnsHoldABoxOfNothingButEdgesUnderItsMargin(t *testing.T) {
+	edged := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Margin.Top = computed.Px(9)
+		st.Padding.Top = computed.Px(1)
+		st.Padding.Bottom = computed.Px(9)
+	})
+	m := multicol(3, nil, edged)
+
+	tr := lay(m, 600)
+
+	assert.Equal(t, float32(19), tr.Of[m].Size.Y)
+	assert.False(t, tr.Of[edged].Broken)
+}
+
 func TestForcedAndAvoidedBreaks(t *testing.T) {
 	a := para(1, nil)
 	b := para(3, func(st *computed.Computed) { st.BreakBefore, st.Margin.Top = computed.BreakColumn, computed.Px(5) })

@@ -158,26 +158,54 @@ type flowFrag struct {
 }
 
 // partEnd is where column k, which n at at in the flow and h high goes on from, ends n's part:
-// at the column's end, but where only n's own edges are left for the next, or where its top
-// edges go past it.
-func (f *flowFrag) partEnd(n *node, at point, h float32, k int) float32 {
-	cs := f.cols
+// at the column's end, but where only n's own bottom edges are left for the next, where its
+// top edges go past it, and where the part of a box in n ends so.
+func (c *columnSet) partEnd(n *node, at point, h float32, k int) float32 {
 	l := n.unrounded
-	end := cs.places[k].bottom
-	next := cs.starts[k+1]
-	shift := cs.shift(k).y
+	end := c.places[k].bottom
+	next := c.starts[k+1]
+	shown := next + c.shift(k).y
+	if abs(shown-end) <= columnEpsilon {
+		return end
+	}
 
 	below := l.padding.b + l.border.b
 	if below > 0 && abs(next-(at.y+h-below)) <= columnEpsilon {
-		return next + shift
+		return shown
 	}
 
 	above := l.padding.t + l.border.t
 	if above > 0 && abs(next-(at.y+above)) <= columnEpsilon {
-		return fmax(end, next+shift)
+		return fmax(end, shown)
 	}
 
-	return end
+	return or(c.kidsEnd(n, at, k), end)
+}
+
+// kidsEnd is where the parts in column k of the boxes in n that go on in the next end, the
+// lowest of them, n at at in the flow; none when no box goes on.
+func (c *columnSet) kidsEnd(n *node, at point, k int) float32 {
+	low := none
+	for _, kid := range n.kids {
+		if kid.st.Display == computed.DisplayNone || outOfFlow(kid.st.Position) || !cuttable(kid) {
+			continue
+		}
+
+		cs := c
+		if _, ok := c.lanes[kid]; ok {
+			cs, _ = c.lane(kid)
+		}
+		top := at.y + kid.unrounded.location.y - relativeShift(kid).y
+		h := kid.unrounded.size.h
+		if next := cs.starts[k+1]; next <= top+columnEpsilon || next >= top+h-columnEpsilon {
+			continue
+		}
+
+		end := cs.partEnd(kid, point{at.x, top}, h, k)
+		low = fmax(or(low, end), end)
+	}
+
+	return low
 }
 
 // lineShift is how far a line at y down the node's border box shows from there.
@@ -209,7 +237,7 @@ func (f *flowFrag) cut(n *node, at point, w, h float32, first, last int, origin 
 			bottom = fmin(cs.starts[k+1]+shift.y, cs.places[k].bottom)
 		default:
 			// A box that goes on in the next column fills this one to its end.
-			bottom = f.partEnd(n, at, h, k)
+			bottom = cs.partEnd(n, at, h, k)
 		}
 		f.pieces = append(f.pieces, geom.Rect{X: at.x + shift.x, Y: top, W: w, H: fmax(bottom-top, 0)})
 	}
@@ -1555,10 +1583,13 @@ func (w *unitWalk) box(k *node, y float32) {
 		}
 		return
 	}
-	if k.context() == contextGrid {
+	first := &w.units[before]
+	switch {
+	case k.context() == contextGrid:
 		// Chrome cuts a grid's own top edges
-		first := &w.units[before]
 		first.head = fmin(first.head, top-first.top)
+	case lowersItems(k):
+		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
 	}
 	// Positioned boxes lie beside the rest: the lowest unit ends the content.
 	low := len(w.units) - 1
@@ -1595,6 +1626,27 @@ func ownSeams(top, bottom float32, edges rect) []float32 {
 	}
 
 	return []float32{top + edges.t, bottom - edges.b}
+}
+
+// lowersItems reports a flex container whose items start below its top edges and their margins,
+// as justify-content and align-items put them: columns end in that room.
+func lowersItems(k *node) bool {
+	if k.context() != contextFlex {
+		return false
+	}
+
+	above := k.unrounded.padding.t + k.unrounded.border.t
+	room := none
+	for _, c := range k.kids {
+		if c.st.Display == computed.DisplayNone || outOfFlow(c.st.Position) {
+			continue
+		}
+
+		over := c.unrounded.location.y - c.unrounded.margin.t - above
+		room = fmin(or(room, over), over)
+	}
+
+	return some(room) && room > columnEpsilon
 }
 
 // heldMargin is the margin below the last block in k that k's bottom edges keep in it, where
@@ -1855,6 +1907,10 @@ func (f *filling) unit(i int) int {
 		seam := u.seam(f.s, f.h)
 		f.lacks(u, used)
 		f.takes(seam-f.s, f.h)
+		if seam <= u.top+u.head+columnEpsilon {
+			// balanced columns grow rather than end above what a box holds
+			f.tight = true
+		}
 		f.start(i, seam)
 		return i
 	case u.space && !edged && u.top < f.s+f.h-columnEpsilon:
@@ -1880,7 +1936,8 @@ func (f *filling) unit(i int) int {
 // holds, where more than its bottom edges has none.
 func (f *filling) lacks(u *flowUnit, used float32) {
 	short := used - f.h
-	if held := short - u.edges; held > columnEpsilon {
+	holds := u.bottom-u.top > u.head+u.edges+columnEpsilon
+	if held := short - u.edges; holds && held > columnEpsilon {
 		short = held
 	}
 	f.shortage = fmin(f.shortage, short)
