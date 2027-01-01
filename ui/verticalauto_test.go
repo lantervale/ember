@@ -25,6 +25,7 @@ func TestFloatingVerticalTextBreaksAtTheHeightOfItsParent(t *testing.T) {
 		{height: "300px", margin: "0", want: geom.V2(10, 130)},
 		{height: "auto", margin: "0", want: geom.V2(20, 120)},
 		{height: "140px", margin: "15px 0", want: geom.V2(20, 110)},
+		{height: "auto", margin: "15px 0", want: geom.V2(20, 90)},
 	} {
 		doc := usual.Document(css.CSS(`
 			body { margin: 0; }

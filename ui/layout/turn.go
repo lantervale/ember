@@ -319,7 +319,7 @@ func (t *tree) turnedLayout(n *node, in input) output {
 // roomAlong is the room for the lines of n, an orthogonal flow of mode, in a container of
 // parent that leaves it avail: what its content asks for where its size along them is a
 // keyword of it, the parent's own length where that leaves none, and the length of the initial
-// containing block when nothing gives them one, as Chrome's.
+// containing block when nothing gives them one, as Chrome's, both without n's margins.
 func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.WritingMode) space {
 	switch n.st.Size.Width.Kind {
 	case computed.MinContent:
@@ -331,13 +331,11 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 	if avail.definite() {
 		return avail
 	}
-	if some(parent.w) {
-		margins := edges(n.st.Margin, parent.h).horizontal()
 
-		return def(fmax(parent.w-margins, 0))
-	}
+	length := or(parent.w, t.icbAlong(mode))
+	margins := edges(n.st.Margin, parent.h).horizontal()
 
-	return def(t.icbAlong(mode))
+	return def(fmax(length-margins, 0))
 }
 
 // boundedRoom is room, what n's content asks for along its lines, or the min or max size that
