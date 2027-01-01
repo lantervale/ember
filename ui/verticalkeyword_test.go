@@ -37,3 +37,34 @@ func TestABlockOfVerticalTextIsAsTallAsItsKeyword(t *testing.T) {
 		}
 	}
 }
+
+// The lines of vertical text are as long as its height keyword, held between its min-height
+// and its max-height: they break at the bound, not past it.
+func TestTheLinesOfVerticalTextKeepToTheBoundsOfItsKeyword(t *testing.T) {
+	t.Parallel()
+
+	for style, want := range map[string]geom.Vec2{
+		"height: max-content; max-height: 100px":                   {X: 20, Y: 100},
+		"height: max-content; max-height: 200px":                   {X: 10, Y: 130},
+		"height: min-content; min-height: 150px":                   {X: 10, Y: 150},
+		"height: min-content; min-height: 20px":                    {X: 20, Y: 70},
+		"height: max-content; max-height: 20px; min-height: 150px": {X: 10, Y: 150},
+		"display: grid; height: max-content; max-height: 100px":   {X: 20, Y: 100},
+		"display: flex; height: min-content; min-height: 150px":   {X: 10, Y: 150},
+	} {
+		doc := usual.Document(css.CSS(`
+			body { margin: 0; }
+			p { margin: 0; writing-mode: vertical-rl; font-size: 0; line-height: 0; float: left; }
+			b { display: inline-block; vertical-align: top; width: 10px; height: 60px; }
+			b + b { height: 70px; }
+		`))
+		text := html.P(css.Style(style), html.Span(html.B(), html.B()))
+		doc.Body().Append(text)
+		doc.Layout(geom.V2(400, 400))
+
+		box := doc.BorderBox(text)
+
+		assert.InDelta(t, want.X, box.W, 0.01, style)
+		assert.InDelta(t, want.Y, box.H, 0.01, style)
+	}
+}

@@ -285,7 +285,7 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	case axisBoth:
 	}
 	tin.collapsible, tin.clamp = [2]bool{}, clampIn{}
-	tin.avail.w = t.roomAlong(n.st.Size.Width, tin.avail.w, from)
+	tin.avail.w = t.roomAlong(n, tin.parent, tin.avail.w, from)
 	if !some(tin.known.h) {
 		// the room its parent's lines leave is no block size it fills: an orthogonal
 		// flow's blocks take their content's, as Chrome's
@@ -316,15 +316,16 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	return turnedOut
 }
 
-// roomAlong is the room for the lines of an orthogonal flow of mode, whose size along them is
-// length, in avail: none or all they want where that is a keyword of their content, and as
-// long as the initial containing block, as Chrome's, when nothing gives them a length.
-func (t *tree) roomAlong(length computed.Length, avail space, mode computed.WritingMode) space {
-	switch length.Kind {
+// roomAlong is the room for the lines of n, an orthogonal flow of mode, in a container of
+// parent that leaves it avail: what its content asks for where its size along them is a
+// keyword of it, and as long as the initial containing block, as Chrome's, when nothing gives
+// them a length.
+func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.WritingMode) space {
+	switch n.st.Size.Width.Kind {
 	case computed.MinContent:
-		return minContentSpace
+		return t.boundedRoom(n, parent, minContentSpace)
 	case computed.MaxContent:
-		return maxContentSpace
+		return t.boundedRoom(n, parent, maxContentSpace)
 	case computed.Auto, computed.Fixed, computed.FitContent, computed.Stretch, computed.Fr, computed.None:
 	}
 	if avail.definite() {
@@ -332,6 +333,28 @@ func (t *tree) roomAlong(length computed.Length, avail space, mode computed.Writ
 	}
 
 	return def(t.icbAlong(mode))
+}
+
+// boundedRoom is room, what n's content asks for along its lines, or the min or max size that
+// cuts the size it comes to: the lines break there, as in Chrome.
+func (t *tree) boundedRoom(n *node, parent size, room space) space {
+	st := n.st
+	border := edges(st.Padding, parent.w).add(n.borders()).sum()
+	adj := boxSizingAdjustment(st, border)
+	lowest := resolveMinSize(st, parent).mAdd(adj)
+	highest := resolveMaxSize(st, parent).mAdd(adj)
+	if !some(lowest.w) && !some(highest.w) {
+		return room
+	}
+
+	// a grid or a flex container is measured within its bounds
+	asked := t.contentWidth(n, st.Size.Width, parent, adj, none)
+	bounded := mClamp(asked, lowest.w, highest.w)
+	if bounded == lowest.w || bounded == highest.w {
+		return def(bounded)
+	}
+
+	return room
 }
 
 // icbAlong is the length of the initial containing block along the lines of mode.

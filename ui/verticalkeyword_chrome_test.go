@@ -15,7 +15,8 @@ import (
 
 // TestVerticalTextIsAsTallAsItsKeywordAsInChrome has vertical text as tall as all its words
 // or as its longest one, in parents tall enough for its line, too low for it, and of no
-// height. No item shrinks: this is about the height asked for.
+// height, and between a min-height and a max-height that cut it. No item shrinks: this is
+// about the height asked for.
 func TestVerticalTextIsAsTallAsItsKeywordAsInChrome(t *testing.T) {
 	parents := map[string]string{
 		"block":  "display: block",
@@ -31,16 +32,19 @@ func TestVerticalTextIsAsTallAsItsKeywordAsInChrome(t *testing.T) {
 				section { ` + parent + `; position: relative; }
 				p { margin: 0; writing-mode: vertical-rl; font: 16px/20px Go; flex-shrink: 0; }
 			`))
+			bounds := []string{"", "max-height: 60px", "min-height: 150px", "max-height: 60px; padding: 5px"}
 			for _, room := range []string{"height: 300px", "height: 90px", ""} {
 				for _, height := range []string{"max-content", "min-content"} {
 					for _, kind := range kinds {
-						text := html.P(
-							css.Style("height: "+height+"; "+kind),
-							html.Span(ui.Text("words that")),
-							html.Br(),
-							html.Span(ui.Text("go on for long")),
-						)
-						d.Body().Append(html.Section(css.Style(room), text))
+						for _, bound := range bounds {
+							text := html.P(
+								css.Style("height: "+height+"; "+kind+"; "+bound),
+								html.Span(ui.Text("words that")),
+								html.Br(),
+								html.Span(ui.Text("go on for long")),
+							)
+							d.Body().Append(html.Section(css.Style(room), text))
+						}
 					}
 				}
 			}
