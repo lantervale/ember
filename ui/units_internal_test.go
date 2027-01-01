@@ -17,12 +17,12 @@ func TestLengthsOfTheViewportFollowIt(t *testing.T) {
 	)
 	d.Body().Append(box, plain)
 	d.Layout(geom.V2(400, 300))
-	assert.Equal(t, geom.V2(200, 30), geom.V2(box.Box().W, box.Box().H))
-	assert.InDelta(t, 300, plain.Box().W, 0.001)
+	assert.Equal(t, geom.V2(200, 30), geom.V2(d.BorderBox(box).W, d.BorderBox(box).H))
+	assert.InDelta(t, 300, d.BorderBox(plain).W, 0.001)
 
 	d.Layout(geom.V2(200, 600))
-	assert.Equal(t, geom.V2(100, 60), geom.V2(box.Box().W, box.Box().H))
-	assert.InDelta(t, 200, plain.Box().W, 0.001)
+	assert.Equal(t, geom.V2(100, 60), geom.V2(d.BorderBox(box).W, d.BorderBox(box).H))
+	assert.InDelta(t, 200, d.BorderBox(plain).W, 0.001)
 }
 
 func TestAViewportThatChangesStylesNothingWhereNoLengthReadsIt(t *testing.T) {
@@ -44,12 +44,12 @@ div { font: 20px Landing; width: 10ch; height: 5px; }`))
 	box := Div(Text("0"))
 	d.Body().Append(box)
 	d.Layout(geom.V2(400, 300))
-	before := box.Box().W
+	before := d.BorderBox(box).W
 	require.Positive(t, before)
 
 	close(held)
 	d.pageFonts.Wait()
 	d.Layout(geom.V2(400, 300))
-	assert.InDelta(t, 10*0.6*20, box.Box().W, 0.05, "ten zeros of the font that landed")
-	assert.NotEqual(t, before, box.Box().W)
+	assert.InDelta(t, 10*0.6*20, d.BorderBox(box).W, 0.05, "ten zeros of the font that landed")
+	assert.NotEqual(t, before, d.BorderBox(box).W)
 }

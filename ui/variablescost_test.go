@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -79,12 +80,12 @@ func TestTheVariablesOfAnElementFollowItToAnotherDocument(t *testing.T) {
 	from.Body().Append(held)
 	from.Layout(geom.V2(640, 400))
 	to.Layout(geom.V2(640, 400))
-	require.InDelta(t, 12, box.Box().H, 0.01)
+	require.InDelta(t, 12, dom.BorderBoxOf(box).H, 0.01)
 
 	held.Remove()
 	to.Body().Append(held)
 	to.Layout(geom.V2(640, 400))
 
-	assert.InDelta(t, 12, box.Box().W, 0.01)
-	assert.InDelta(t, 12, box.Box().H, 0.01, "read by a sheet of the document it came to")
+	assert.InDelta(t, 12, dom.BorderBoxOf(box).W, 0.01)
+	assert.InDelta(t, 12, dom.BorderBoxOf(box).H, 0.01, "read by a sheet of the document it came to")
 }

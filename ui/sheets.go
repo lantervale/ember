@@ -193,7 +193,9 @@ func (s *Sheet) insertRule(i int, text string) error {
 		return fmt.Errorf("%w: %d of %d", ErrNoRule, i, len(s.rules))
 	}
 	reader := rules.CurrentReader()
-	parts, warns := reader.Rules(s.name, text, s.reading())
+	how := s.reading()
+	how.Beside = s.rules
+	parts, warns := reader.Rules(s.name, text, how)
 	if trimmed := strings.TrimSpace(text); len(parts) != 1 || !strings.HasSuffix(trimmed, "}") &&
 		(!strings.HasPrefix(trimmed, "@") || !strings.HasSuffix(trimmed, ";")) {
 		return fmt.Errorf("ui: %q is not one rule", text)
@@ -296,5 +298,5 @@ func (d *Document) take() {
 	}
 	d.trans.SetSheets(d.sheets)
 	d.takeFontFaces()
-	dom.Data(d.html).Dirty |= dom.DirtyStyle
+	dom.Data(d.top()).Dirty |= dom.DirtyStyle
 }

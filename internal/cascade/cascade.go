@@ -143,11 +143,11 @@ const (
 )
 
 // bucketAttribute is the name of c's first attribute selector, empty when
-// c has none or when the first is id, class or style, which too many
-// elements have for a bucket to narrow anything.
+// c has none, when the first asks for any namespace, or when it is id, class
+// or style, which too many elements have for a bucket to narrow anything.
 func bucketAttribute(c *selectors.Compound) string {
 	attrs := selectors.Attributes(c)
-	if len(attrs) == 0 {
+	if len(attrs) == 0 || selectors.IsEverywhere(attrs[0]) {
 		return ""
 	}
 	switch name := attrs[0].Name(); name {
@@ -172,10 +172,13 @@ func asksRoot(c *selectors.Compound) bool {
 
 // may reports whether some selector of b can match e, by its bucket.
 func (b *buckets) may(e *dom.Node) bool {
-	if len(b.any) > 0 || len(b.byTag[e.Tag()]) > 0 {
+	if len(b.any) > 0 || len(b.byTag[dom.TagOf(e)]) > 0 {
 		return true
 	}
-	if e.Parent() == nil && len(b.root) > 0 {
+	if named, foreign := dom.TagByName(e); foreign && len(b.byTag[named]) > 0 {
+		return true
+	}
+	if dom.ParentOf(e) == nil && len(b.root) > 0 {
 		return true
 	}
 	if e.ID() != "" && len(b.byID[dom.IDHash(e)]) > 0 {
@@ -234,6 +237,8 @@ type index struct {
 	// selector reads above its subject (:last-child): a child added
 	// after one of those restyles its subtree.
 	lastOn subjects
+	// shapes are what the elements can be of which a rule says what a picture of shapes reads.
+	shapes subjects
 	// reads are the states the selectors read away from their subjects,
 	// aboveStates those read above one and besideStates before one.
 	reads                     []stateRead
@@ -432,6 +437,8 @@ type entry struct {
 	// split is set on the copies of a selector filed under each
 	// alternative of its subject's :is(): an element tries it once.
 	split bool
+	// look is the look the selector holds in (lookOf).
+	look rules.Look
 }
 
 // indexed is what the cascade finds the rules of s by, made once.
@@ -447,8 +454,9 @@ func newIndex(s *rules.Sheet) any {
 		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, countedKeys: map[string]bool{},
 		hinting: newHinting(s.Hints)}
 	for ri, r := range s.Rules {
+		ofShapes := saysOfShapes(&r.Rule)
 		for si, sel := range r.Selectors() {
-			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
+			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel), look: lookOf(sel, r.Look())}
 			x.indexAbove(sel, e.anc)
 			x.places |= selectors.PlacesAbove(sel)
 			selectors.LastAbove(sel, func(c *selectors.Compound) { x.lastOn.add(c, nil) })
@@ -468,6 +476,9 @@ func newIndex(s *rules.Sheet) any {
 				}
 			})
 			into := &x.buckets
+			if ofShapes && sel.PseudoElement() == "" {
+				x.shapes.add(subject, e.anc)
+			}
 			if sel.PseudoElement() != "" {
 				into = x.pseudos[sel.PseudoElement()]
 				if into == nil {
@@ -511,13 +522,17 @@ type applied struct {
 	// element is, higher the closer; 0 out of any @scope.
 	near  int32
 	order int
+	// look is what the control has to look like for the declaration to hold.
+	look rules.Look
 }
 
 // ranked is how a rule's most specific selector matching an element
-// weighs: its specificity, then how near its @scope's root it matched.
+// weighs: its specificity, then how near its @scope's root it matched. look
+// is the look the selector holds in.
 type ranked struct {
 	spec selectors.Specificity
 	near int32
+	look rules.Look
 }
 
 // rankOf is the near of an element n generations under its @scope's
@@ -585,8 +600,14 @@ type matcher struct {
 	// asking for states it is not in holds nothing.
 	part selectors.PartState
 	// bare leaves out the rules of a control's own look, for one whose
-	// appearance is none; native is set once such a rule matched.
-	bare, native bool
+	// appearance is none; native is set once such a rule matched, and mixed
+	// once a rule matched by selectors of two looks.
+	bare, native, mixed bool
+	// matches counts the elements matched against the sheets, for the tests.
+	matches int
+	// reframed leaves out the rules of a control's own frame, for one whose
+	// border or background the page sets.
+	reframed bool
 	// baseSelect takes in the rules of a select of appearance base-select,
 	// left out otherwise.
 	baseSelect bool
@@ -610,7 +631,8 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 		m.best = map[int]ranked{}
 	}
 	m.out, m.groups, m.decls = m.out[:0], m.groups[:0], m.decls[:0]
-	m.self, m.native = pseudo != "", false
+	m.self, m.native, m.mixed = pseudo != "", false, false
+	m.matches++
 	switch pseudo {
 	case rules.PlaceholderPart:
 		m.baseStyles(e, pseudo)
@@ -643,7 +665,8 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]
 			}
-			rank := applied{layer: layer, spec: m.best[r].spec, near: m.best[r].near}
+			best := m.best[r]
+			rank := applied{layer: layer, spec: best.spec, near: best.near, look: best.look}
 			m.groupedByLevel(s.Rules[r].Declarations(), si < m.defaults, rank)
 		}
 	}
@@ -748,8 +771,11 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 			m.try(s, x.byClass[c.Hash], e, off)
 		}
 	}
-	m.try(s, x.byTag[e.Tag()], e, off)
-	if e.Parent() == nil {
+	m.try(s, x.byTag[dom.TagOf(e)], e, off)
+	if named, foreign := dom.TagByName(e); foreign {
+		m.try(s, x.byTag[named], e, off)
+	}
+	if dom.ParentOf(e) == nil {
 		m.try(s, x.root, e, off)
 	}
 	if len(x.byAttr) > 0 {
@@ -764,7 +790,7 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 // most specific matching selector; the rules off are left out, and those
 // whose @container rules don't all hold for e.
 func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
-	filtered := m.anc != nil && e.Parent() == m.anc.top
+	filtered := m.anc != nil && dom.ParentOf(e) == m.anc.top
 	for i := range es {
 		en := &es[i]
 		if off != nil && off[en.rule] || filtered && len(en.anc) > 0 && !m.anc.mayHave(en.anc) {
@@ -775,10 +801,10 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		}
 		r := &s.Rules[en.rule]
 		sel := r.Selectors()[en.sel]
-		if !m.active(sel, r.Look()) {
+		if m.leavesOut(en.look) || !m.active(sel, r.Look()) {
 			continue
 		}
-		rank := ranked{spec: r.Weight(sel)}
+		rank := ranked{spec: r.Weight(sel), look: en.look}
 		if r.Scope() != nil {
 			n, ok := rules.MatchesInScope(r.Scope(), sel, e)
 			if !ok {
@@ -791,10 +817,12 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		if len(r.Containers()) > 0 && !m.contained(&r.Rule, e) {
 			continue
 		}
-		if was, ok := m.best[en.rule]; !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
+		was, ok := m.best[en.rule]
+		if !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
 			m.best[en.rule] = rank
 		}
-		m.native = m.native || r.Look() == rules.NativeLook || selectors.OfNativeLook(sel)
+		m.native = m.native || en.look == rules.NativeLook || en.look == rules.PlainLook
+		m.mixed = m.mixed || ok && was.look != en.look
 	}
 }
 
@@ -829,9 +857,6 @@ func (m *matcher) active(sel selectors.Selector, look rules.Look) bool {
 	if selectors.PartStates(sel)&^m.part != 0 {
 		return false
 	}
-	if m.bare && (look == rules.NativeLook || selectors.OfNativeLook(sel)) {
-		return false
-	}
 	if !m.baseSelect && (look == rules.BaseSelectLook || selectors.OfBaseSelect(sel)) {
 		return false
 	}
@@ -843,6 +868,23 @@ func (m *matcher) active(sel selectors.Selector, look rules.Look) bool {
 	}
 	m.env.inactiveRead = true
 	return m.env.inactive
+}
+
+// lookOf is the look sel holds in, of a rule that holds in look: the narrower of the two.
+func lookOf(sel selectors.Selector, look rules.Look) rules.Look {
+	switch {
+	case look == rules.PlainLook || selectors.OfPlainLook(sel):
+		return rules.PlainLook
+	case look == rules.NativeLook || selectors.OfNativeLook(sel):
+		return rules.NativeLook
+	}
+
+	return look
+}
+
+// leavesOut reports whether what holds in look does not hold for the control matched.
+func (m *matcher) leavesOut(look rules.Look) bool {
+	return m.bare && look == rules.NativeLook || (m.bare || m.reframed) && look == rules.PlainLook
 }
 
 func (m *matcher) contained(r *rules.Rule, e *dom.Node) bool {
@@ -925,7 +967,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 	if reverts {
 		for i, d := range m.long {
 			if d != nil && d.Keyword().RollsBack() {
-				m.long[i] = rolledBack(list, m.at[i], properties.Order[i])
+				m.long[i], m.at[i] = rolledBack(list, m.at[i], properties.Order[i])
 			}
 		}
 	}
@@ -950,7 +992,7 @@ func (m *matcher) rollCustomsBack(list []applied) {
 		}
 
 		m.custom = slices.DeleteFunc(m.custom, func(d *rules.Declaration) bool { return d.Name() == name })
-		left := rolledBack(list, at, name)
+		left, _ := rolledBack(list, at, name)
 		if left != nil {
 			m.custom = append(m.custom, left)
 		}
@@ -999,14 +1041,14 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 
 // rolledBack is the declaration of the longhand name that wins once
 // list[at], a revert or a revert-layer, is rolled back (survives), nil when
-// nothing is left, which leaves the longhand unset.
-func rolledBack(list []applied, at int, name string) *rules.Declaration {
+// nothing is left, which leaves the longhand unset; and its place in list.
+func rolledBack(list []applied, at int, name string) (*rules.Declaration, int) {
 	return rolledBackBy(list, at, name, list[at].Decl.Keyword())
 }
 
 // rolledBackBy is rolledBack for list[at] rolled back by keyword, which it may say
 // itself or come to through a variable.
-func rolledBackBy(list []applied, at int, name string, keyword rules.Keyword) *rules.Declaration {
+func rolledBackBy(list []applied, at int, name string, keyword rules.Keyword) (*rules.Declaration, int) {
 	a := list[at]
 	for k := at - 1; k >= 0; k-- {
 		b := list[k]
@@ -1017,9 +1059,9 @@ func rolledBackBy(list []applied, at int, name string, keyword rules.Keyword) *r
 			a, keyword = b, own
 			continue
 		}
-		return b.Decl
+		return b.Decl, k
 	}
-	return nil
+	return nil, at
 }
 
 // survives reports whether b, ranked under a, is left once keyword rolls a back: what

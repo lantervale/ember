@@ -168,24 +168,28 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString(escape(layout.Translated(n, tr(d))))
 		return
 	}
+	if dom.Undrawn(n) {
+		undrawn(b, d, n)
+		return
+	}
 	tag, name := writtenAs(n), writtenName(n)
 	b.WriteByte('<')
 	b.WriteString(name)
 	attrs(b, d, n)
-	if n.Tag() == dom.Canvas && p.snapshot != nil {
+	if dom.TagOf(n) == dom.Canvas && p.snapshot != nil {
 		if data, ok := p.snapshot(n); ok {
 			fmt.Fprintf(b, ` data-ember-snapshot="data:image/png;base64,%s"`, base64.StdEncoding.EncodeToString(data))
 		}
 	}
-	if n.Tag() == dom.Iframe {
+	if dom.TagOf(n) == dom.Iframe {
 		frame(b, d, n)
 	}
 	b.WriteByte('>')
 	if tag.Void() {
 		return
 	}
-	if n.Tag() == dom.Svg {
-		b.WriteString(n.Markup() + "</svg>")
+	if dom.TagOf(n) == dom.Svg {
+		b.WriteString(dom.SourceOf(n) + "</svg>")
 		return
 	}
 	if ph, ok := n.Attr("placeholder"); ok && tag == dom.Select && !dom.ListBox(n) && d.Selected(n) < 0 {
@@ -206,6 +210,46 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	b.WriteString(name)
 	b.WriteByte('>')
 }
+
+// styleName is the name of the style element, and of the style attribute.
+const styleName = "style"
+
+// undrawn writes n, which is never drawn, as an element that selectors match and that does
+// nothing: no script runs, no sheet applies, nothing is fetched. Of two attributes of a name
+// a parser keeps the first, so what it does it by is written ahead, empty or harmless.
+func undrawn(b *strings.Builder, d *ui.Document, n *dom.Node) {
+	name := n.TagName()
+	b.WriteString("<" + name + stilled[name])
+	attrs(b, d, n)
+	b.WriteByte('>')
+
+	switch name {
+	case "base", "link", "meta":
+		return
+	case "script", styleName:
+		b.WriteString(endsNoScript.Replace(n.Text()))
+	case "title":
+		b.WriteString(escape(n.Text()))
+	}
+	b.WriteString("</" + name + ">")
+}
+
+// stilled are the attributes that keep an element never drawn from doing anything.
+//
+//nolint:gochecknoglobals // a table
+var stilled = map[string]string{
+	"base":    ` href="" target=""`,
+	"link":    ` rel=""`,
+	"meta":    ` http-equiv="" name=""`,
+	"script":  ` type="text/plain"`,
+	styleName: ` type="text/plain"`,
+}
+
+// endsNoScript writes the text of a script without what a parser ends it by, or reads the
+// rest of the page into it by: a comment opened, then a script.
+//
+//nolint:gochecknoglobals // a table
+var endsNoScript = strings.NewReplacer("</", `<\/`, "<!--", `<\!--`)
 
 // frame writes the Document the iframe n shows as its srcdoc, laid out
 // at n's content box when n has one.
@@ -260,7 +304,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	}
 	selectionMarks(d, n, write)
 	if style := liveStyle(d, n); style != "" {
-		write("style", inline(d, style, nil))
+		write(styleName, inline(d, style, nil))
 	}
 	tag := writtenAs(n)
 	typ := typeOf(n)
@@ -276,14 +320,14 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	popoverAttrs(d, n, write)
 	marks(n, write)
 	live := map[string]bool{
-		"open": modal, "style": true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
+		"open": modal, styleName: true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
 		"placeholder": tag == dom.Select, "selected": tag == dom.Option,
 	}
-	for _, a := range n.Attrs() {
+	for _, a := range dom.OtherAttrs(n) {
 		if live[a.Name] {
 			continue
 		}
-		if tag == dom.Img && a.Name == "src" {
+		if (tag == dom.Img || dom.ImageButton(n)) && a.Name == "src" {
 			write("src", dataURL(d, a.Value))
 			continue
 		}
@@ -309,10 +353,10 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 // a field.
 func selectionMarks(d *ui.Document, n *dom.Node, write func(name, value string)) {
 	if sel := d.Selection(); !sel.Empty() {
-		if sel.Anchor.Node.Parent() == n {
+		if dom.ParentOf(sel.Anchor.Node) == n {
 			write("data-ember-anchor", place(d, sel.Anchor))
 		}
-		if sel.Focus.Node.Parent() == n {
+		if dom.ParentOf(sel.Focus.Node) == n {
 			write("data-ember-focus", place(d, sel.Focus))
 		}
 	}
@@ -326,7 +370,7 @@ func standInMarks(n *dom.Node, write func(name, value string)) {
 	if writtenName(n) != n.TagName() {
 		write(nameMark, n.TagName())
 	}
-	if typ := typeOf(n); typ != "" && !hasAttr(n, "type") && writtenAs(n) != n.Tag() {
+	if typ := typeOf(n); typ != "" && !hasAttr(n, "type") && writtenAs(n) != dom.TagOf(n) {
 		write("type", typ)
 	}
 }
@@ -334,7 +378,7 @@ func standInMarks(n *dom.Node, write func(name, value string)) {
 // focusedOnlyByEmber reports an element that takes the focus by the press it was given,
 // which Chrome gives to its own buttons alone.
 func focusedOnlyByEmber(n *dom.Node) bool {
-	if n.Behaviour() != dom.Press || n.Tag() == dom.Button || n.Tag() == dom.Input {
+	if dom.BehaviourOf(n) != dom.Press || dom.TagOf(n) == dom.Button || dom.TagOf(n) == dom.Input {
 		return false
 	}
 
@@ -358,7 +402,7 @@ func popoverAttrs(d *ui.Document, n *dom.Node, write func(name, value string)) {
 // switch's thumb, a bar's fill, a placeholder's colour.
 func liveStyle(d *ui.Document, n *dom.Node) string {
 	before, after := rules.Styled(n)
-	style := css.OwnText(before, n.Style(), after)
+	style := css.OwnText(before, dom.StyleText(n), after)
 	if thumb := switchThumb(d, n); thumb != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+thumb), "; ")
 	}
@@ -421,9 +465,9 @@ func controlState(d *ui.Document, n *dom.Node, typ string) (string, string, bool
 		v := d.Value(n)
 		return "value", v, v != ""
 	case tag == dom.Option:
-		p := n.Parent()
-		if p != nil && p.Tag() == dom.Optgroup {
-			p = p.Parent()
+		p := dom.ParentOf(n)
+		if p != nil && dom.TagOf(p) == dom.Optgroup {
+			p = dom.ParentOf(p)
 		}
 		return "selected", "", p != nil && writtenAs(p) == dom.Select &&
 			slices.Contains(d.SelectedOptions(p), slices.Index(dom.Options(p), n))
@@ -499,6 +543,11 @@ func switchThumb(d *ui.Document, n *dom.Node) string {
 const (
 	nativeClass = "-ember-native"
 	ownLookOn   = ":not([data-ember-bare])"
+
+	// plainClass is the one of a control's own frame, which goes too where the page sets
+	// its border or its background: data-ember-reframed on the page.
+	plainClass = "-ember-plain"
+	ownFrameOn = ":not([data-ember-bare], [data-ember-reframed])"
 )
 
 // marks writes the attributes standing for what ui's sheets read of n
@@ -512,6 +561,9 @@ func marks(n *dom.Node, write func(name, value string)) {
 	}
 	if bare(n) {
 		write("data-ember-bare", "")
+	}
+	if st := dom.Data(n).Style; st != nil && st.Reframed {
+		write("data-ember-reframed", "")
 	}
 	if dom.ListBox(n) {
 		write("data-ember-listbox", "")
@@ -527,7 +579,9 @@ func agentSheet(d *ui.Document) (string, error) {
 		return "", fmt.Errorf("export: the default look: %w", err)
 	}
 
-	sheet := strings.ReplaceAll(look, ":"+nativeClass, ownLookOn) + listTypes
+	look = strings.ReplaceAll(look, ":"+nativeClass, ownLookOn)
+	look = strings.ReplaceAll(look, ":"+plainClass, ownFrameOn)
+	sheet := look + listTypes
 	if !d.BrowserSheets() {
 		sheet += generatedBoxes
 	}
@@ -619,7 +673,7 @@ const ownLook = "</style>\n<style data-ember-own-look>\n" +
 // from its CSS alone.
 func bare(n *dom.Node) bool {
 	st := dom.Data(n).Style
-	t := n.Tag()
+	t := dom.TagOf(n)
 	control := t == dom.Input || t == dom.Button || t == dom.Select || t == dom.Textarea || t == dom.Progress ||
 		t == dom.Meter
 	return control && st != nil && !st.Appearance.Native()
@@ -674,7 +728,7 @@ func barLook(d *ui.Document, n *dom.Node) string {
 	if !isRange && !dom.DrawnAsProgress(n, st) {
 		return ""
 	}
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	pad := func(l computed.Length) float32 { v, _ := l.Resolve(r.W); return v }
 	x0 := st.Border.Left + pad(st.Padding.Left)
 	y0 := st.Border.Top + pad(st.Padding.Top)
@@ -851,7 +905,7 @@ func markStates(write func(name, value string), n *dom.Node) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if dom.StateOf(n).Has(dom.Checked) && n.Behaviour() == dom.Check && writtenAs(n) != dom.Input {
+	if dom.StateOf(n).Has(dom.Checked) && dom.BehaviourOf(n) == dom.Check && writtenAs(n) != dom.Input {
 		// Chrome's :checked is of its own controls alone
 		write(checkedAttribute, "")
 	}
@@ -899,7 +953,7 @@ const (
 // its offset in that node in UTF-16 units.
 func place(d *ui.Document, p ui.Position) string {
 	index, offset, text := 0, 0, false
-	for c := range dom.ChildrenOf(p.Node.Parent()) {
+	for c := range dom.ChildrenOf(dom.ParentOf(p.Node)) {
 		if !c.IsText() {
 			index, offset, text = index+1, 0, false
 			continue
@@ -1040,7 +1094,7 @@ func styledBars(n *ui.Node) bool {
 	if st.Scrollbar != nil || st.ViewportBars != nil {
 		return true
 	}
-	if p := n.Parent(); n.Tag() == dom.Body && p != nil {
+	if p := dom.ParentOf(n); dom.TagOf(n) == dom.Body && p != nil {
 		if ps := dom.Data(p).Style; ps != nil && ps.ViewportBars != nil {
 			return true
 		}

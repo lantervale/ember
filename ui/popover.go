@@ -133,10 +133,14 @@ func (d *Document) implicitAnchor(n *Node) *Node {
 
 // popoverClick is a click on n: a button with popovertarget shows, hides
 // or toggles, as its popovertargetaction says, the popover of that id,
-// itself its implicit anchor.
+// itself its implicit anchor. One that sends its form only does that, and
+// one of a form that is for a command only gives it.
 func (d *Document) popoverClick(n *Node) {
 	id, ok := n.Attr("popovertarget")
-	if !ok || disabledField(n) {
+	if !ok || disabledField(n) || sendsForm(n) {
+		return
+	}
+	if onlyCommands(n) && dom.FormOf(n) != nil {
 		return
 	}
 	target := d.ByID(id)
@@ -176,6 +180,99 @@ func (d *Document) lightDismiss(hovered []*Node) {
 	}
 }
 
+// popoverPressedAt is the newest auto or hint popover open that a press at hovered in a page for
+// browsers belongs to: one that it is in, or that a button there names. It is nil for none.
+func (d *Document) popoverPressedAt(hovered []*Node) *Node {
+	for _, p := range slices.Backward(d.popovers) {
+		belongs := func(n *Node) bool { return n == p || d.popoverNamedBy(n) == p }
+		if slices.ContainsFunc(hovered, belongs) {
+			return p
+		}
+	}
+
+	return nil
+}
+
+// popoverNamedBy is the element that the button n names by its commandfor, whatever its command, or
+// else by its popovertarget, nil for none. A button that sends a form names none, as in Chrome.
+func (d *Document) popoverNamedBy(n *Node) *Node {
+	target, targets := n.Attr("popovertarget")
+	command, commands := n.Attr("commandfor")
+	commands = commands && dom.TagOf(n) == dom.Button
+	if !targets && !commands || !isButton(n) || disabledField(n) || sendsForm(n) {
+		return nil
+	}
+
+	if commands {
+		if commanded := d.ByID(command); commanded != nil {
+			return commanded
+		}
+	}
+	if !targets {
+		return nil
+	}
+
+	return d.ByID(target)
+}
+
+// isButton reports whether n is one of HTML's buttons, whatever else may be pressed.
+func isButton(n *Node) bool {
+	if dom.TagOf(n) != dom.Input {
+		return dom.TagOf(n) == dom.Button
+	}
+
+	switch inputType(n) {
+	case typeButton, typeSubmit, typeReset, typeImage:
+		return true
+	}
+
+	return false
+}
+
+// popoverPress is a press in a page for browsers, which dismisses as it comes up: its scripts hear
+// of the pointer first. in is the popover it went down in, nil for none, and outside are those open
+// then that it was outside of.
+type popoverPress struct {
+	in      *Node
+	outside map[*Node]*popover
+}
+
+func (d *Document) popoverPressAt(hovered []*Node) popoverPress {
+	if d.inFrame(hovered) {
+		return popoverPress{}
+	}
+
+	in := d.popoverPressedAt(hovered)
+	outside := map[*Node]*popover{}
+	for _, p := range d.popovers[slices.Index(d.popovers, in)+1:] {
+		outside[p] = d.openPopovers[p]
+	}
+
+	return popoverPress{in: in, outside: outside}
+}
+
+// dismissOnRelease hides what the press was outside of where it comes up in the popover it went
+// down in, or outside of all as it was. One that the page showed since, or showed again, stays, and so
+// do all where the program prevented the click: it heard of the release first, and answers for it.
+// What holds the pointer has the release wherever it comes up.
+func (d *Document) dismissOnRelease(hovered []*Node) {
+	press := d.popoverPress
+	d.popoverPress = popoverPress{}
+	if d.capture != nil {
+		hovered = chain(d.capture)
+	}
+	if d.clickPrevented || d.inFrame(hovered) || d.popoverPressedAt(hovered) != press.in {
+		return
+	}
+
+	for _, n := range slices.Clone(d.popovers) {
+		shown, was := press.outside[n]
+		if was && d.openPopovers[n] == shown {
+			d.HidePopover(n)
+		}
+	}
+}
+
 // backFromPopover hides the newest auto or hint popover on Escape,
 // reporting whether there was one.
 func (d *Document) backFromPopover() bool {
@@ -206,3 +303,8 @@ func (d *Document) PopoverSource(n *Node) *Node { return d.implicitAnchor(n) }
 // backFromTop hides the newest popover, else closes the newest modal
 // dialog, on Escape, reporting whether one took it.
 func (d *Document) backFromTop() bool { return d.backFromPopover() || d.backFromModal() }
+
+// inFrame reports whether hovered is in a Document that an iframe shows, whose presses are its own.
+func (d *Document) inFrame(hovered []*Node) bool {
+	return len(hovered) > 0 && d.Frame(hovered[0]) != nil
+}

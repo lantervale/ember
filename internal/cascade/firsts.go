@@ -78,7 +78,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 			r.dropFirsts(k)
 		case leavesTheFlow(st):
 			r.firstsOf(k, nil, rem)
-		case k.Tag() != dom.Br && !laysOutText(k) || st.Display == computed.InlineBlock ||
+		case dom.TagOf(k) != dom.Br && !laysOutText(k) || st.Display == computed.InlineBlock ||
 			st.Display == computed.InlineFlex || st.Display == computed.InlineGrid:
 			*open = false
 			r.setLine(k, block, nil)
@@ -89,7 +89,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 				in = r.underLine(n, k, line, rem)
 			}
 			r.setLine(k, block, in)
-			if k.Tag() == dom.Br {
+			if dom.TagOf(k) == dom.Br {
 				*open = false
 			}
 			r.lineContent(k, block, in, rem, open)
@@ -113,7 +113,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 func (r *restyler) annotationFirsts(k, block *dom.Node, line *computed.Computed, rem float32) {
 	var in *computed.Computed
 	if line != nil {
-		in = r.underLine(k.Parent(), k, line, rem)
+		in = r.underLine(dom.ParentOf(k), k, line, rem)
 	}
 	r.setLine(k, block, in)
 	r.backOf(k, dom.Data(k), nil)
@@ -230,7 +230,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 	}
 	var st *computed.Computed
 	if text != nil {
-		in := text.Parent()
+		in := dom.ParentOf(text)
 		parent := dom.Data(in).FirstLine()
 		if parent == nil {
 			parent = dom.Data(in).Style
@@ -244,7 +244,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		return
 	}
 	letter := r.textOf(text)[:end]
-	if dom.Data(text.Parent()).Style.WhiteSpace.Collapse() != computed.Preserve {
+	if dom.Data(dom.ParentOf(text)).Style.WhiteSpace.Collapse() != computed.Preserve {
 		letter = strings.TrimLeft(letter, " \t\n\r\f")
 	}
 	if st.InitialLetter.Size > 0 {
@@ -277,7 +277,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		dom.Data(text).SetLetter(g)
 		dom.Data(text).SetLetterEnd(end)
 		relayout(n)
-		if p := text.Parent(); p != nil {
+		if p := dom.ParentOf(text); p != nil {
 			relayout(p)
 		}
 	}
@@ -289,7 +289,7 @@ func (r *restyler) dropLetter(n *dom.Node, data *dom.Pipeline) {
 	if t := dom.Data(g).Letter(); t != nil && dom.Data(t).Letter() == g {
 		dom.Data(t).SetLetter(nil)
 		dom.Data(t).SetLetterEnd(0)
-		if p := t.Parent(); p != nil {
+		if p := dom.ParentOf(t); p != nil {
 			relayout(p)
 		}
 	}
@@ -317,10 +317,11 @@ func leavesTheFlow(st *computed.Computed) bool {
 
 // letterIn finds the text node n's first letter is in, and where the
 // letter ends in what textOf says it shows, as Chrome looks for it: in
-// the first text of its flow, through inline elements, ::before and the
-// first block inside, past floats and positioned elements; a picture, a
-// control, an inline block or a br before any text has none taken. stop
-// is set once the search is over, found or not.
+// the first text of its flow, through inline elements, a ruby's
+// annotations, ::before and the first block inside, past floats and
+// positioned elements; a picture, a
+// control, an inline block, a br or a block without text before any text
+// has none taken. stop is set once the search is over, found or not.
 func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool) {
 	for k := range dom.Drawn(n) {
 		if k.IsText() {
@@ -340,10 +341,14 @@ func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool)
 		case !laysOutText(k) || st.Display == computed.InlineBlock || st.Display == computed.InlineFlex ||
 			st.Display == computed.InlineGrid:
 			return nil, 0, true
-		case st.Display == computed.Inline || st.Display == computed.Contents || blockContainer(st):
+		case st.Display == computed.Inline || st.Display == computed.Contents || st.Ruby == computed.RubyText:
 			if t, end, stop := letterIn(k, textOf); stop {
 				return t, end, true
 			}
+		case blockContainer(st):
+			t, end, _ := letterIn(k, textOf)
+
+			return t, end, true
 		default:
 			return nil, 0, true
 		}
@@ -409,4 +414,4 @@ func blockContainer(st *computed.Computed) bool {
 // laysOutText reports an element whose content is text laid out in lines:
 // one that takes ::before and ::after, but a checkbox and a radio, which
 // are drawn whole however they generate.
-func laysOutText(n *dom.Node) bool { return generates(n) && n.Tag() != dom.Input }
+func laysOutText(n *dom.Node) bool { return generates(n) && dom.TagOf(n) != dom.Input }

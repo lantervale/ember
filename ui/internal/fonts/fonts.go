@@ -13,6 +13,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
+	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/fontfile"
@@ -58,6 +59,10 @@ type Face struct {
 	// ascii is 1 once the face is known to draw every printable ASCII
 	// character, -1 once known not to.
 	ascii int8
+	// colour is 1 once the face is known to have glyphs in colour, -1 once known not to.
+	colour int8
+	// apples is 1 once the face is known to be Apple Color Emoji, -1 once known not to.
+	apples int8
 	// shaper is the face's layout tables, read when it is first shaped;
 	// han what text-spacing-trim reads of its glyphs, by character, and
 	// pairs what its chws does to two side by side.
@@ -89,7 +94,12 @@ type Set struct {
 	// picked is the face plainFace chose for each font, by its key, until the faces
 	// change (forget).
 	picked map[chainKey]*Face
-	buf    sfnt.Buffer
+	// behind are the families namedBehind found for each list, until the same.
+	behind     map[chainKey]*familyList
+	lastBehind lastBehind
+	// lists are the familyLists in use, by their names, kept as long as the set.
+	lists map[string]*familyList
+	buf   sfnt.Buffer
 	// shapedRuns are the widths of runs shaped so far; run and key are
 	// the glyphs of the run being measured.
 	shapedRuns shapedRuns
@@ -106,8 +116,10 @@ type Set struct {
 	advances advances
 	// uprights are the clusters set upright in vertical lines so far.
 	uprights map[uprightKey]uprightSet
-	// scale is device pixels per point, 0 for 1.
-	scale float32
+	// scale is device pixels per point, 0 for 1, and scaled whether a text measured so far takes room by it:
+	// one with Apple's emoji.
+	scale  float32
+	scaled bool
 	installing
 	webFonts
 	fallback systemFallback
@@ -116,7 +128,26 @@ type Set struct {
 
 // SetScale sets the device pixels per point the text is drawn at, which
 // metrics round to, as Chrome rounds them to device pixels.
-func (s *Set) SetScale(pixels float32) { s.scale = pixels }
+func (s *Set) SetScale(pixels float32) {
+	if s.scaled && s.scale != pixels {
+		s.advances.forget()
+	}
+	s.scale = pixels
+}
+
+// Pixels is where the set has its Scale, for the faces its text is drawn with to follow it.
+func (s *Set) Pixels() *float32 { return &s.scale }
+
+// em is the em that c's advances are of in text of size, scaled by its size-adjust: size, but for Apple's emoji.
+func (s *Set) em(c *Face, size float32) float32 {
+	size *= c.Look.adjust()
+	if !c.isApples() {
+		return size
+	}
+	s.scaled = true
+
+	return colourfont.ApplesEm(size, s.scale)
+}
 
 // Scale is the device pixels per point SetScale set, 0 before it.
 func (s *Set) Scale() float32 { return s.scale }
@@ -180,16 +211,17 @@ func (s *Set) Faces() []*Face {
 
 // The generic families a program can give faces of its own.
 const (
-	genericSerif = "serif"
-	genericSans  = "sans-serif"
-	genericMono  = "monospace"
+	genericSerif  = "serif"
+	genericSans   = "sans-serif"
+	genericSystem = "system-ui"
+	genericMono   = "monospace"
 )
 
 // generic are the generic families and the faces drawing them.
 //
 //nolint:gochecknoglobals // a lookup table
 var generic = [...]struct{ name, face string }{
-	{genericSans, "Go"}, {genericSerif, "Go"}, {"system-ui", "Go"}, {genericMono, goMono},
+	{genericSans, "Go"}, {genericSerif, "Go"}, {genericSystem, "Go"}, {genericMono, goMono},
 }
 
 // Generics are the families a program draws the generic families with,
@@ -310,6 +342,8 @@ func (s *Set) pickRead(f computed.Font) *Face {
 func (s *Set) forget() {
 	s.advances.forget()
 	clear(s.picked)
+	clear(s.behind)
+	s.lastBehind = lastBehind{}
 }
 
 func (s *Set) pick(f computed.Font) *Face {
@@ -373,6 +407,13 @@ func (s *Set) metricsOf(c *Face, size float32) box.Metrics {
 		return box.Metrics{}
 	}
 	size *= c.Look.adjust()
+	px := s.scale
+	if px <= 0 {
+		px = 1
+	}
+	if c.isApples() {
+		size = colourfont.ApplesPixels(size*px) / px
+	}
 	scale := size / c.upem
 	ascent := float32(m.Ascent) / 64 * scale
 	descent := float32(m.Descent) / 64 * scale
@@ -380,10 +421,6 @@ func (s *Set) metricsOf(c *Face, size float32) box.Metrics {
 	ascent = c.Look.Ascent.or(ascent, size)
 	descent = c.Look.Descent.or(descent, size)
 	gap = c.Look.LineGap.or(gap, size)
-	px := s.scale
-	if px <= 0 {
-		px = 1
-	}
 	ascent, descent = round(ascent*px), round(descent*px)
 	if appleAscent && c.file != nil && slices.Contains(widenedAscent[:], c.Family) {
 		ascent += float32(math.Floor(float64((ascent+descent)*0.15 + 0.5)))
@@ -408,10 +445,13 @@ func round(v float32) float32 { return float32(int(v + 0.5)) }
 var appleAscent = runtime.GOOS == goosDarwin
 
 // goosDarwin is macOS's GOOS.
-const goosDarwin = "darwin"
+const (
+	goosDarwin  = "darwin"
+	goosWindows = "windows"
+)
 
 //nolint:gochecknoglobals // a lookup table
-var widenedAscent = [...]string{"Times", "Helvetica", "Courier"}
+var widenedAscent = [...]string{times, helvetica, "Courier"}
 
 // Advance is the width of text in f, kerning included; a character f's
 // face lacks takes the Fallback face's advance.
@@ -488,7 +528,7 @@ func (s *Set) measureIn(f computed.Font, text, before, after string, own part) f
 		}
 		return w
 	}
-	if s.emoji == nil || isASCII(text) {
+	if (s.emoji == nil || isASCII(text)) && !shape.MayAskForEmoji(text) {
 		return s.advance(f, text, before, after, own)
 	}
 	var w float32
@@ -497,12 +537,12 @@ func (s *Set) measureIn(f computed.Font, text, before, after string, own part) f
 	var c string
 	for at := 0; len(rest) > 0; {
 		c, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		if len(c) > 1 && s.emoji(c) {
+		if width, ok := s.pictureAdvance(f, c); ok {
 			w += s.advance(f, text[start:at], before+text[:start], text[at:]+after, own.in(start))
 			s.measuring(0)
 			if own.has(at) {
-				w += f.Size
-				s.tallyPoints(at, f.Size)
+				w += width
+				s.tallyPoints(at, width)
 			}
 			start = at + len(c)
 			s.measuring(start)
@@ -598,10 +638,10 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	flush := func() {
 		if sys == nil {
 			w += s.shaped(c, script, f, run, nil, around(text, run, before, after), own)
-			s.tallyRun(f.Size, c.upem)
+			s.tallyRun(s.em(c, f.Size), c.upem)
 		} else if len(run) > 0 {
-			other += s.shaped(sys, script, f, run, nil, around(text, run, before, after), own) * f.Size / sys.upem
-			s.tallyRun(f.Size, sys.upem)
+			other += s.shaped(sys, script, f, run, nil, around(text, run, before, after), own) * s.em(sys, f.Size) / sys.upem
+			s.tallyRun(s.em(sys, f.Size), sys.upem)
 		}
 		run, sys = run[:0], nil
 	}
@@ -614,7 +654,7 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 		if err != nil {
 			continue
 		}
-		if g == 0 && sys != nil && joins(r) {
+		if sys != nil && joins(r) {
 			g, _ = sys.font.GlyphIndex(&s.buf, r)
 			//nolint:gosec // a glyph index and a text offset
 			run = append(run, shape.Glyph{ID: uint16(g), Cluster: int32(i), Char: r})
@@ -651,7 +691,7 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	}
 	flush()
 	s.run = run
-	return w*f.Size/c.upem + other
+	return w*s.em(c, f.Size)/c.upem + other
 }
 
 // missing is how r, which c, f's face, lacks, is measured: its advance in
@@ -744,7 +784,15 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 		out.Ascent, out.Descent = max(out.Ascent, m.Ascent), max(out.Descent, m.Descent)
 		out.LineGap = max(out.LineGap, m.LineGap)
 	}
-	for _, r := range text {
+	asks := shape.MayAskForEmoji(text)
+	for i, r := range text {
+		if asks {
+			if emoji, _ := s.asked(f, text, i, r); emoji != nil && emoji != seen {
+				add(s.metricsOf(emoji, f.Size))
+				seen = emoji
+				continue
+			}
+		}
 		if g, _ := c.font.GlyphIndex(&s.buf, r); g != 0 {
 			continue
 		}

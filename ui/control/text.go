@@ -15,7 +15,6 @@ type textKind int
 const (
 	plainText textKind = iota
 	searchText
-	passwordText
 	areaText
 )
 
@@ -31,9 +30,11 @@ type Text struct {
 	kind   textKind
 	// committed is the value at the last commit, or when the focus came.
 	committed string
-	// shown is Shown's last string, and shownOf the text it was made for.
-	shown   string
-	shownOf []rune
+	// shown is Shown's last string, shownOf the text it was made for, and shownHidden whether it
+	// was a password's then.
+	shown       string
+	shownOf     []rune
+	shownHidden bool
 	// composing is what an input method has not finished.
 	composing composing
 }
@@ -43,9 +44,10 @@ func NewText(value string) *Text { return newText(textedit.New(value), plainText
 // NewSearch is a search input: Back clears it.
 func NewSearch(value string) *Text { return newText(textedit.New(value), searchText) }
 
-// NewPassword is a password input: it shows bullets and never copies.
+// NewPassword is a password input: it shows bullets and never copies, while its Editor.Password
+// is on.
 func NewPassword(value string) *Text {
-	t := newText(textedit.New(value), passwordText)
+	t := newText(textedit.New(value), plainText)
 	t.Editor.Password = true
 	return t
 }
@@ -77,7 +79,7 @@ func (t *Text) Focus()               { t.committed = t.Value() }
 func (t *Text) Blur() Events         { return t.commit() }
 func (t *Text) Multiline() bool      { return t.kind == areaText }
 func (t *Text) Type(s string) Events { return when(t.Editor.Type(s), Input) }
-func (t *Text) Password() bool       { return t.kind == passwordText }
+func (t *Text) Password() bool       { return t.Editor.Password }
 func (t *Text) Search() bool         { return t.kind == searchText }
 
 // Shown is the text as drawn: a bullet per character for a password, and nothing for a
@@ -85,9 +87,10 @@ func (t *Text) Search() bool         { return t.kind == searchText }
 // is the same string while the text is the same, made only on a change.
 func (t *Text) Shown() string {
 	r := t.Drawn()
-	if t.shownOf != nil && slices.Equal(r, t.shownOf) {
+	if t.shownOf != nil && t.shownHidden == t.Password() && slices.Equal(r, t.shownOf) {
 		return t.shown
 	}
+	t.shownHidden = t.Password()
 	t.shownOf = append(t.shownOf[:0:0], r...)
 	if t.Password() {
 		t.shown = strings.Repeat("•", len(r))
@@ -227,7 +230,8 @@ func (n *Number) Settle() {
 }
 
 // Do steps the number by Up and Down: to the next step that way, or by a
-// step when already on one. An empty or unreadable input counts as 0.
+// step when already on one, and by 1 with a Step of 0. An empty or
+// unreadable input counts as 0, and one with no step left that way stays.
 func (n *Number) Do(i Intent) Events {
 	if i != Up && i != Down {
 		return n.Text.Do(i)
@@ -235,36 +239,51 @@ func (n *Number) Do(i Intent) Events {
 	if n.Editor.ReadOnly {
 		return 0
 	}
-	v, _ := n.Number()
-	step := n.Step
-	if step <= 0 {
-		step = 1
+
+	from, reads := n.Number()
+	to := n.next(from, i == Up)
+	if reads && (i == Up && to <= from || i == Down && to >= from) {
+		return 0
 	}
+	s := strconv.FormatFloat(to, 'f', -1, 64)
+	if s == n.Value() {
+		return 0
+	}
+
+	committed := n.committed
+	n.SetValue(s)
+	n.committed = committed
+
+	return Input
+}
+
+// next is the number a step from v, up or down, within Min and Max.
+func (n *Number) next(v float64, up bool) float64 {
+	if up && v < n.Min {
+		return n.Min
+	}
+
+	way := 1.0
+	if !up {
+		way = -1
+	}
+	if n.Step <= 0 {
+		return snap(decimal(v+way), n.Min, n.Max, 0)
+	}
+
 	base := n.Min
 	if math.IsNaN(base) {
 		base = 0
 	}
-	k := (v - base) / step
-	switch {
-	case math.Abs(k-math.Round(k)) < 1e-9:
-		k = math.Round(k)
-		if i == Up {
-			k++
-		} else {
-			k--
-		}
-	case i == Up:
-		k = math.Ceil(k)
+	steps := (v - base) / n.Step
+	switch whole := math.Round(steps); {
+	case math.Abs(steps-whole) < 1e-9:
+		steps = whole + way
+	case up:
+		steps = math.Ceil(steps)
 	default:
-		k = math.Floor(k)
+		steps = math.Floor(steps)
 	}
-	v = snap(base+k*step, n.Min, n.Max, step)
-	s := strconv.FormatFloat(v, 'f', -1, 64)
-	if s == n.Value() {
-		return 0
-	}
-	committed := n.committed
-	n.SetValue(s)
-	n.committed = committed
-	return Input
+
+	return snap(base+steps*n.Step, n.Min, n.Max, n.Step)
 }

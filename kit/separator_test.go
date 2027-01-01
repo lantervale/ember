@@ -24,14 +24,14 @@ func TestSeparatorsTakeEmberUIsSlots(t *testing.T) {
 	d.Body().Append(col, row)
 	d.Layout(geom.V2(200, 200))
 	assert.Empty(t, d.Warnings())
-	open := col.Children()[0].Box()
-	assert.Equal(t, geom.Rect{X: 6, Y: open.Y + open.H + 4, W: 88, H: 1}, menu.Box(),
+	open := d.BorderBox(col.Children()[0])
+	assert.Equal(t, geom.Rect{X: 6, Y: open.Y + open.H + 4, W: 88, H: 1}, d.BorderBox(menu),
 		"a 1-point line inset 6, in a 9-point slot")
-	save := col.Children()[2].Box()
-	assert.Equal(t, menu.Box().Y+1+4, save.Y)
-	assert.Equal(t, float32(100), divider.Box().W, "a divider runs across")
-	assert.Equal(t, float32(1), vertical.Box().W)
-	assert.Equal(t, float32(15), vertical.Box().H, "a line of the theme's 15-point text tall")
+	save := d.BorderBox(col.Children()[2])
+	assert.Equal(t, d.BorderBox(menu).Y+1+4, save.Y)
+	assert.Equal(t, float32(100), d.BorderBox(divider).W, "a divider runs across")
+	assert.Equal(t, float32(1), d.BorderBox(vertical).W)
+	assert.Equal(t, float32(15), d.BorderBox(vertical).H, "a line of the theme's 15-point text tall")
 }
 
 func TestAVerticalDividerHasNoMarginWhicheverIsGivenFirst(t *testing.T) {

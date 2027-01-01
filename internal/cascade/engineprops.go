@@ -581,6 +581,62 @@ var engineProps = func() map[string]engineProp {
 			computed.StrokeCurrent,
 			func(c *computed.Computed) *color.Color { return &c.TextStroke.Color },
 		).engine().painted(),
+		computed.PropFill: describedInk(
+			func(ink *computed.SvgInk) *computed.SvgPaint { return &ink.Fill },
+			(*ctx).resolvePaint,
+		).engine(),
+		computed.PropStroke: describedInk(
+			func(ink *computed.SvgInk) *computed.SvgPaint { return &ink.Stroke },
+			(*ctx).resolvePaint,
+		).engine(),
+		computed.PropFillOpacity: describedInk(
+			func(ink *computed.SvgInk) *float32 { return &ink.FillOpacity },
+			(*ctx).resolveFraction,
+		).engine(),
+		computed.PropStrokeOpacity: describedInk(
+			func(ink *computed.SvgInk) *float32 { return &ink.StrokeOpacity },
+			(*ctx).resolveFraction,
+		).engine(),
+		computed.PropStrokeWidth: describedInk(
+			func(ink *computed.SvgInk) *computed.Length { return &ink.StrokeWidth },
+			(*ctx).resolvePositive,
+		).engine(),
+		computed.PropTextAnchor: describedInk(
+			func(ink *computed.SvgInk) *computed.TextAnchor { return &ink.Anchor },
+			asGiven[computed.TextAnchor],
+		).engine(),
+		computed.PropStrokeLinecap: describedInk(
+			func(ink *computed.SvgInk) *computed.LineCap { return &ink.Cap },
+			asGiven[computed.LineCap],
+		).engine(),
+		computed.PropStrokeLinejoin: describedInk(
+			func(ink *computed.SvgInk) *computed.LineJoin { return &ink.Join },
+			asGiven[computed.LineJoin],
+		).engine(),
+		computed.PropFillRule: describedInk(
+			func(ink *computed.SvgInk) *computed.WindingRule { return &ink.FillRule },
+			asGiven[computed.WindingRule],
+		).engine(),
+		computed.PropClipRule: describedInk(
+			func(ink *computed.SvgInk) *computed.WindingRule { return &ink.ClipRule },
+			asGiven[computed.WindingRule],
+		).engine(),
+		computed.PropPaintOrder: describedInk(
+			func(ink *computed.SvgInk) *computed.PaintOrder { return &ink.PaintOrder },
+			asGiven[computed.PaintOrder],
+		).engine(),
+		computed.PropStrokeMiterlimit: describedInk(
+			func(ink *computed.SvgInk) *float32 { return &ink.MiterLimit },
+			(*ctx).resolvePositiveNumber,
+		).engine(),
+		computed.PropStrokeDasharray: describedInk(
+			func(ink *computed.SvgInk) *[]computed.Length { return &ink.Dashes },
+			(*ctx).resolveDashes,
+		).engine(),
+		computed.PropStrokeDashoffset: describedInk(
+			func(ink *computed.SvgInk) *computed.Length { return &ink.DashOffset },
+			(*ctx).resolveLength,
+		).engine(),
 		"text-decoration-line": describedPlain(
 			func(c *computed.Computed) *computed.DecorationLine { return &c.TextDecoration.Line },
 			flips[computed.DecorationLine](),

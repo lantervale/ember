@@ -1,6 +1,9 @@
 package svg
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 // stroker turns each subpath into the outline of its stroke, in the
 // path's space: for an open one, a side forward, a cap, the other side
@@ -157,26 +160,44 @@ const maxDashPieces = 1 << 16
 type dasher struct {
 	pattern []float64
 	offset  float64
-	out     []subpath
+	// near is how close to a point of the line a dash or a gap is taken to end there.
+	near float64
+	out  []subpath
 }
 
-// line cuts the polyline pts, the pattern starting anew.
-func (d *dasher) line(pts []Point) {
+// across is how a dash lies over the point where a closed line starts and ends.
+type across struct {
+	// both is set where one is under way at the start, and one at the end.
+	both bool
+	// full is set where the last one is just at its end there, and gap is what would come after it.
+	full bool
+	gap  float64
+}
+
+// start is the dash or the gap that a line begins in, a dash at an even place, and what remains of it.
+func (d *dasher) start() (int, float64) {
 	at, left := 0, d.offset
 	for left > d.pattern[at] || left == d.pattern[at] && left > 0 {
 		left -= d.pattern[at]
 		at = (at + 1) % len(d.pattern)
 	}
-	left = d.pattern[at] - left // what remains of the dash or gap under way
+
+	return at, d.pattern[at] - left
+}
+
+// line cuts the polyline pts, the pattern starting anew.
+func (d *dasher) line(pts []Point) across {
+	at, left := d.start()
 	var cur []Point
-	if at%2 == 0 {
+	starts := at%2 == 0
+	if starts {
 		cur = []Point{pts[0]}
 	}
 	for i := 1; i < len(pts); i++ {
 		a, b := pts[i-1], pts[i]
 		seg := b.sub(a).len()
 		done := 0.0
-		for seg-done > left {
+		for seg-done > left+d.near {
 			done += left
 			p := lerp(a, b, done/seg)
 			if at%2 == 0 {
@@ -191,18 +212,86 @@ func (d *dasher) line(pts []Point) {
 			at = (at + 1) % len(d.pattern)
 			left = d.pattern[at]
 		}
-		left -= seg - done
+		left = max(left-(seg-done), 0)
 		if at%2 == 0 && b != cur[len(cur)-1] {
 			cur = append(cur, b)
 		}
 	}
-	if at%2 == 0 && len(cur) > 0 {
+	ends := at%2 == 0 && len(cur) > 0
+	if ends {
 		d.out = append(d.out, subpath{pts: cur, drawn: true})
 	}
+
+	return across{both: starts && ends, full: left == 0, gap: d.pattern[(at+1)%len(d.pattern)]}
 }
 
-// dash cuts subs into the dashes of pattern, starting offset into it.
-func dash(subs []subpath, pattern []float64, offset float64) []subpath {
+// meet has the last of the dashes from first on go on into the first of them, as the line they are of is
+// closed. Chrome has two cases apart, by whether the path is an upright rectangle and no more: one dash
+// all the way round stays open but there, and dashes with gaps of nothing do not meet there.
+func (d *dasher) meet(first int, over across, upright bool) {
+	last := len(d.out) - 1
+	if last == first {
+		if all := d.out[first].pts; upright {
+			d.out[first] = subpath{pts: all[:len(all)-1], closed: true, drawn: true}
+		}
+
+		return
+	}
+	if upright && over.full && over.gap == 0 {
+		return
+	}
+
+	d.out[last].pts = append(d.out[last].pts, d.out[first].pts[1:]...)
+	d.out = slices.Delete(d.out, first, first+1)
+}
+
+// isUpright reports whether pts go round a rectangle whose sides lie along the axes, back to the first.
+// There may be more points on a side.
+func isUpright(pts []Point) bool {
+	pts = withoutPassed(pts)
+	const corners = 4
+	if len(pts) != corners+1 {
+		return false
+	}
+
+	across := pts[0].Y == pts[1].Y
+	for i := range corners {
+		a, b := pts[i], pts[i+1]
+		along := a.Y == b.Y && a.X != b.X
+		down := a.X == b.X && a.Y != b.Y
+		if across && !along || !across && !down {
+			return false
+		}
+		across = !across
+	}
+
+	return true
+}
+
+// withoutPassed is pts without those that the line goes straight on through.
+func withoutPassed(pts []Point) []Point {
+	var turns []Point
+	for i, p := range pts {
+		if i > 0 && i < len(pts)-1 {
+			before, after := p.sub(pts[i-1]), pts[i+1].sub(p)
+			sideways := before.X*after.Y - before.Y*after.X
+			onward := before.X*after.X + before.Y*after.Y
+			if sideways == 0 && onward > 0 {
+				continue
+			}
+		}
+		turns = append(turns, p)
+	}
+
+	return turns
+}
+
+// isLine reports whether p is one line and no more.
+func (p Path) isLine() bool { return slices.Equal(p.Verbs, []Verb{MoveTo, LineTo}) }
+
+// dash cuts subs, those of path, into the dashes of pattern, starting offset into it. A line of no length
+// is a dash, which its caps make a dot of, where it is all of path and begins with one, as in Chrome.
+func dash(path Path, subs []subpath, pattern []float64, offset float64) []subpath {
 	period := 0.0
 	for _, d := range pattern {
 		period += d
@@ -220,14 +309,23 @@ func dash(subs []subpath, pattern []float64, offset float64) []subpath {
 	if offset < 0 {
 		offset += period
 	}
-	d := &dasher{pattern: pattern, offset: offset}
+	// near is a float's noise: a dash that ends so near a point ends there.
+	near := total * 1e-9
+	d := &dasher{pattern: pattern, offset: offset, near: near}
 	for _, sub := range subs {
 		pts := sub.pts
 		if sub.closed && len(pts) > 1 {
 			pts = append(pts[:len(pts):len(pts)], pts[0])
 		}
-		if len(pts) > 1 {
-			d.line(pts)
+		if len(pts) < 2 {
+			if at, _ := d.start(); at%2 == 0 && path.isLine() {
+				d.out = append(d.out, sub)
+			}
+			continue
+		}
+		first := len(d.out)
+		if over := d.line(pts); over.both && sub.closed {
+			d.meet(first, over, len(subs) == 1 && isUpright(pts))
 		}
 	}
 	return d.out

@@ -227,7 +227,7 @@ func TestThePageIsSnappedAtItsFirstLayoutAsChromes(t *testing.T) {
 
 	var got []float32
 	for _, s := range sections {
-		got = append(got, s.Children()[0].Box().W)
+		got = append(got, d.BorderBox(s.Children()[0]).W)
 	}
 	assert.Equal(t, want, got)
 	assert.Empty(t, d.Warnings())

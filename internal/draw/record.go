@@ -118,6 +118,7 @@ func (r *Recording) Room() int {
 // Forget empties r, keeping its room: it replays nothing.
 func (r *Recording) Forget() {
 	r.ok = false
+	clear(r.batches)
 	r.vertices, r.indices, r.batches = r.vertices[:0], r.indices[:0], r.batches[:0]
 	r.version++
 }

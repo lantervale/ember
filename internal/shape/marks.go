@@ -44,7 +44,7 @@ func combiningClass(r rune) uint8 {
 //
 //nolint:gochecknoglobals // a fixed table
 var modifiedClasses = [...]uint8{
-	22, 15, 16, 17, 23, 18, 19, 20, 21, 14, 24, 12, 25, 25, 10, 11, 26,
+	22, 15, 16, 17, 23, 18, 19, 20, 21, 14, 24, 12, 25, 13, 10, 11, 26,
 	28, 29, 30, 31, 32, 33, 27, 34, 35,
 }
 
@@ -531,19 +531,29 @@ func (b *buffer) mergeClusters(start, end int) {
 }
 
 // hideIgnorables draws default ignorable characters as the font's
-// space, or leaves them out, their clusters merged into their
-// neighbours', when it has none, as HarfBuzz hides them.
+// space, or leaves them out when it has none, as HarfBuzz hides them.
 func (b *buffer) hideIgnorables() {
 	space := b.f.nominal(' ')
+	if space == 0 {
+		b.drop(b.ignorable)
+		return
+	}
+
+	for i := range b.glyphs {
+		// a joiner that a ligature took in is gone, not hidden
+		if g := &b.glyphs[i]; b.ignorable(g) && g.ID != deletedGlyph {
+			g.ID = space
+		}
+	}
+}
+
+// drop takes out the glyphs which names, their clusters merged into
+// their neighbours', as HarfBuzz deletes glyphs.
+func (b *buffer) drop(which func(g *Glyph) bool) {
 	g := b.glyphs
 	out := g[:0]
 	for i := range g {
-		if !b.ignorable(&g[i]) {
-			out = append(out, g[i])
-			continue
-		}
-		if space != 0 {
-			g[i].ID = space
+		if !which(&g[i]) {
 			out = append(out, g[i])
 			continue
 		}

@@ -35,5 +35,5 @@ func TestAPageOnAPhoneHasNoMouseFromItsFirstFrame(t *testing.T) {
 	ember.New().AddEntities(win).RunFrames(1)
 
 	assert.True(t, doc.TouchOnly())
-	assert.InDelta(t, 44, page.Box().H, 0.01)
+	assert.InDelta(t, 44, doc.BorderBox(page).H, 0.01)
 }

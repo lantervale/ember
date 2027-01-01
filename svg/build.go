@@ -115,6 +115,9 @@ type builder struct {
 	nesting int
 
 	visits, shapes, segments int
+
+	// pointed gathers what a pointer finds, in place of what is painted; nil for a picture to draw.
+	pointed *pointed
 }
 
 type useSize struct {
@@ -426,6 +429,9 @@ func build(doc *document, p *Picture) error {
 	if p.ViewBox.Empty() {
 		b.vw, b.vh = p.Size()
 	}
+	if !p.viewport.Empty() {
+		b.vw, b.vh = p.viewport.W, p.viewport.H
+	}
 	b.base = style{
 		fill: paintSpec{kind: paintColor, c: color.NRGBA{A: 255}}, color: p.currentColor,
 		fillOpacity: 1, strokeOpacity: 1, width: 1, miter: 4, fontSize: 16, linearFilters: true,
@@ -436,6 +442,7 @@ func build(doc *document, p *Picture) error {
 			p.transform = tm
 		}
 	}
+	b.pointed = p.pointed
 	if err := b.walk(root, b.base, Identity(), &p.Items, 0); err != nil {
 		return err
 	}
@@ -547,6 +554,9 @@ func (b *builder) walk(n *node, st style, m Matrix, out *[]Item, useDepth int) e
 	}
 	if v := strings.TrimSpace(props["vector-effect"]); v != "" && v != none && v != nonScaling {
 		b.unsupported("vector-effect")
+	}
+	if b.pointed != nil {
+		return b.pointAt(n, props, st, m, out, useDepth)
 	}
 	fx, draw := b.effectsOf(props)
 	if !draw {
@@ -742,8 +752,12 @@ func (b *builder) viewport(n *node, props map[string]string, st style, m Matrix,
 	}
 	savedW, savedH := b.vw, b.vh
 	b.vw, b.vh = vw, vh
+	from := b.pointed.count()
 	err := b.kids(n, st, inner, &group.Items, useDepth)
 	b.vw, b.vh = savedW, savedH
+	if b.pointed != nil {
+		b.pointed.cut(from, group.Clip)
+	}
 	if err != nil || len(group.Items) == 0 {
 		return err
 	}
@@ -852,18 +866,25 @@ func (b *builder) path(n *node, props map[string]string, em float64) Path {
 }
 
 func (b *builder) shape(n *node, props map[string]string, st *style, m Matrix, out *[]Item) error {
-	if st.hidden {
+	if st.hidden && (b.pointed == nil || b.clipping) {
 		return nil
 	}
 	path := b.path(n, props, st.fontSize)
 	if len(path.Verbs) == 0 || !m.finite() || m.det() == 0 {
 		return nil
 	}
+	if said, ok := saidLength(props); ok && len(st.dashes) > 0 {
+		st = st.dashedFor(path, said)
+	}
 	if err := b.count(len(path.Verbs)); err != nil {
 		return err
 	}
 	if b.clipping {
 		*out = append(*out, Item{Shape: b.clipShape(path, st, m)})
+		return nil
+	}
+	if b.pointed != nil {
+		b.pointed.outline(path, st, m, n.name == elemLine, strings.TrimSpace(props["vector-effect"]) == nonScaling)
 		return nil
 	}
 	bounds, _ := path.Bounds()

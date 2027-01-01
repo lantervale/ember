@@ -27,8 +27,10 @@ func TestEachPlatformsKeysMeanTheirMoves(t *testing.T) {
 		{input.KeyRight, textedit.Mods{Super: true}}:          textedit.LineEnd,
 		{input.KeyUp, textedit.Mods{Super: true}}:             textedit.Start,
 		{input.KeyDown, textedit.Mods{Super: true}}:           textedit.End,
-		{input.KeyHome, textedit.Mods{}}:                      textedit.LineStart,
-		{input.KeyEnd, textedit.Mods{}}:                       textedit.LineEnd,
+		{input.KeyHome, textedit.Mods{}}:                      textedit.None,
+		{input.KeyEnd, textedit.Mods{}}:                       textedit.None,
+		{input.KeyHome, textedit.Mods{Shift: true}}:           textedit.Start,
+		{input.KeyEnd, textedit.Mods{Shift: true}}:            textedit.End,
 		{input.KeyA, textedit.Mods{Super: true}}:              textedit.SelectAll,
 		{input.KeyC, textedit.Mods{Super: true}}:              textedit.Copy,
 		{input.KeyX, textedit.Mods{Super: true}}:              textedit.Cut,
@@ -41,7 +43,9 @@ func TestEachPlatformsKeysMeanTheirMoves(t *testing.T) {
 		{input.KeyEnter, textedit.Mods{}}:                     textedit.Newline,
 		{input.KeyA, textedit.Mods{Control: true}}:            textedit.None,
 		{input.KeyLeft, textedit.Mods{Control: true}}:         textedit.Left,
-		{input.KeyPageDown, textedit.Mods{}}:                  textedit.PageDown,
+		{input.KeyPageDown, textedit.Mods{}}:                  textedit.None,
+		{input.KeyPageDown, textedit.Mods{Alt: true}}:         textedit.PageDown,
+		{input.KeyPageUp, textedit.Mods{Shift: true}}:         textedit.PageUp,
 	}
 	others := map[chord]textedit.Action{
 		{input.KeyLeft, textedit.Mods{Control: true}}:           textedit.WordLeft,

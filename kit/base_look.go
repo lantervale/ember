@@ -49,7 +49,7 @@ func baseLook() []rule {
 			style.BackgroundColor(style.Var(AccentColor)),
 			style.BorderColor(style.Var(AccentColor)),
 			style.Color(style.Var(WindowColor)),
-		),
+		).also(checkbox.Indeterminate()),
 		typed(toggle,
 			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
 			style.BackgroundColor(style.Var(SwitchColor)),

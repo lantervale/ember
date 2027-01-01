@@ -12,6 +12,9 @@ import (
 // next sweep.
 type kept[K, V any] struct {
 	live map[weak.Pointer[K]]V
+	// told, when set, is kept up with how many are held and the bytes of each, as size has them.
+	told *heldCache
+	size func(V) int
 	mu   sync.Mutex
 	// gone are the keys collected since the last sweep.
 	gone []weak.Pointer[K]
@@ -32,7 +35,16 @@ func (k *kept[K, V]) set(of *K, g V) {
 	if _, ok := k.live[key]; !ok {
 		runtime.AddCleanup(of, k.collected, key)
 	}
+	k.tell(key, -1)
 	k.live[key] = g
+	k.tell(key, 1)
+}
+
+// tell counts what is held for key in, or out where by is -1.
+func (k *kept[K, V]) tell(key weak.Pointer[K], by int) {
+	if g, ok := k.live[key]; ok && k.told != nil {
+		k.told.changed(by, by*k.size(g))
+	}
 }
 
 // collected runs once a key is, off the frame.
@@ -51,6 +63,7 @@ func (k *kept[K, V]) sweep(drop func(V)) bool {
 	k.mu.Unlock()
 	for _, key := range gone {
 		if g, ok := k.live[key]; ok {
+			k.tell(key, -1)
 			drop(g)
 			delete(k.live, key)
 		}

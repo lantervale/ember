@@ -260,6 +260,9 @@ func unsetColourText(name, text string, s *computed.Computed) string {
 	case kwCurrentColor, properties.Known["color"].Initial:
 		return elementColour(s)
 	}
+	if server, found := strings.CutSuffix(text, " "+kwCurrentColor); found {
+		return server + " " + elementColour(s) // fill: url(#id) currentcolor
+	}
 
 	return text
 }
@@ -517,6 +520,11 @@ func initialText(name string) string {
 	if width, ok := keywordWidth(name, initial); ok {
 		return width
 	}
+	switch name {
+	case computed.PropFontSize, computed.PropFontWeight, computed.PropFontStretch:
+		return movingText[name](computed.Initial())
+	}
+
 	return initial
 }
 

@@ -190,6 +190,97 @@ func TestDashes(t *testing.T) {
 	expect(t, img, "between dots", 40, 50, clearPx, 0)
 }
 
+func TestDashesAreMeasuredByThePathLengthThatIsSaid(t *testing.T) {
+	const line = `<path d="M10 50H90" stroke="red" stroke-width="10" `
+	for name, c := range map[string]struct {
+		body string
+		on   map[int]bool
+	}{
+		"of a hundred, a quarter": {
+			body: line + `pathLength="100" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 28: true, 32: false, 88: false},
+		},
+		"from an offset": {
+			body: line + `pathLength="100" stroke-dasharray="25 75" stroke-dashoffset="-50"/>`,
+			on:   map[int]bool{12: false, 48: false, 52: true, 68: true, 72: false},
+		},
+		"over both parts": {
+			body: `<path d="M10 50H40M60 50H90" stroke="red" stroke-width="10" pathLength="6" stroke-dasharray="1 9"/>`,
+			on:   map[int]bool{12: true, 18: true, 22: false, 62: true, 68: true, 72: false},
+		},
+		"from a style": {
+			body: line + `pathLength="100" style="stroke-dasharray: 25 75"/>`,
+			on:   map[int]bool{12: true, 28: true, 32: false, 88: false},
+		},
+		"below nothing, not said": {
+			body: line + `pathLength="-100" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 33: true, 37: false},
+		},
+		"of nothing, whole": {
+			body: line + `pathLength="0" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 37: true, 88: true},
+		},
+		"no number, as of nothing": {
+			body: line + `pathLength="100px" stroke-dasharray="25 75"/>`,
+			on:   map[int]bool{12: true, 37: true, 88: true},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			img := draw(t, c.body)
+
+			for x, on := range c.on {
+				want := clearPx
+				if on {
+					want = redPx
+				}
+				expect(t, img, name, x, 50, want, 0)
+			}
+		})
+	}
+}
+
+func TestAQuarterOfARingEndsAtItsQuarter(t *testing.T) {
+	img := draw(t, `<circle cx="50" cy="50" r="30" fill="none" stroke="red" stroke-width="10" `+
+		`pathLength="100" stroke-dasharray="25 75"/>`)
+
+	expect(t, img, "after its start", 80, 52, redPx, 0)
+	expect(t, img, "before its end", 52, 80, redPx, 0)
+	expect(t, img, "past its end", 47, 80, clearPx, 0)
+	expect(t, img, "before its start", 80, 47, clearPx, 0)
+}
+
+// TestADashThatEndsWithItsLineGoesOnIntoTheFirst has a triangle whose last dash ends at its start but for
+// a float's noise.
+func TestADashThatEndsWithItsLineGoesOnIntoTheFirst(t *testing.T) {
+	img := draw(t, `<path d="M20 20h40v40z" fill="none" stroke="red" stroke-width="10" `+
+		`pathLength="50" stroke-dasharray="20 10"/>`)
+
+	expect(t, img, "the corner where they meet", 14, 17, redPx, 0)
+}
+
+// TestALineOfNoLengthIsADotInDashesWhereItIsAlone is by Chrome 158: a dash begins there, and the path is that
+// line and no more.
+func TestALineOfNoLengthIsADotInDashesWhereItIsAlone(t *testing.T) {
+	for name, c := range map[string]struct {
+		attributes string
+		want       color.RGBA
+	}{
+		"alone":            {attributes: `d="M50 50h0"`, want: redPx},
+		"in a gap":         {attributes: `d="M50 50h0" stroke-dashoffset="22"`, want: clearPx},
+		"closed":           {attributes: `d="M50 50Z"`, want: clearPx},
+		"a curve":          {attributes: `d="M50 50C50 50 50 50 50 50"`, want: clearPx},
+		"beside another":   {attributes: `d="M50 50h0M40 80h30"`, want: clearPx},
+		"of a length said": {attributes: `d="M50 50Z" pathLength="9"`, want: redPx},
+	} {
+		t.Run(name, func(t *testing.T) {
+			img := draw(t, `<path stroke="red" stroke-width="10" stroke-linecap="round" stroke-dasharray="20 10" `+
+				c.attributes+`/>`)
+
+			expect(t, img, name, 50, 50, c.want, 0)
+		})
+	}
+}
+
 func TestOpacity(t *testing.T) {
 	const two = `<rect x="10" y="10" width="50" height="50" fill="red"/>` +
 		`<rect x="30" y="30" width="50" height="50" fill="blue"/>`
@@ -579,5 +670,71 @@ func TestAPictureWithNoViewBoxKeepsItsUnitACSSPixelOnAScaledScreen(t *testing.T)
 	expect(t, img, "a view box is fitted whatever the scale", 25, 20, clearPx, 0)
 	if _, err = boxed.RasteriseScaled(MaxSide+1, 1, 2); err != ErrTooLarge { //nolint:errorlint // the sentinel itself
 		t.Errorf("over MaxSide: %v", err)
+	}
+}
+
+// TestThePercentagesOfAPictureWithNoSizeAreOfWhatItIsShownAt draws one picture at three sizes,
+// one after another: its parts in percentages are of each.
+func TestThePercentagesOfAPictureWithNoSizeAreOfWhatItIsShownAt(t *testing.T) {
+	const shapes = `<rect width="50%" height="100%" fill="red"/>
+		<circle cx="75%" cy="50%" r="4" fill="red"/>
+		<svg x="90%" width="10%" height="50%"><rect width="100%" height="100%" fill="red"/></svg>`
+	bare, err := NewPicture([]byte(`<svg ` + xmlns + `>` + shapes + `</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, size := range []image.Point{{X: 600, Y: 100}, {X: 80, Y: 200}, {X: 600, Y: 100}} {
+		for _, scale := range []int{1, 2} {
+			w, h := size.X*scale, size.Y*scale
+			img, drawErr := bare.RasteriseScaled(w, h, float64(scale))
+			if drawErr != nil {
+				t.Fatal(drawErr)
+			}
+			expect(t, img, "the rectangle: half of the width", w/2-2, h-2, redPx, 0)
+			expect(t, img, "and no more", w/2+2, h-2, clearPx, 0)
+			expect(t, img, "the circle", w*3/4, h/2, redPx, 0)
+			expect(t, img, "of its own radius", w*3/4, h/2+6*scale, clearPx, 0)
+			expect(t, img, "the svg in it", w-2, h/2-2, redPx, 0)
+			expect(t, img, "half as high", w-2, h/2+2, clearPx, 0)
+		}
+	}
+
+	wide, err := NewPicture([]byte(`<svg ` + xmlns + ` width="200"><rect width="50%" height="50%" fill="red"/></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, _ := wide.Rasterise(400, 80)
+	expect(t, img, "half of a width of its own, stretched", 198, 38, redPx, 0)
+	expect(t, img, "past it", 202, 38, clearPx, 0)
+	expect(t, img, "half of the height it is given", 100, 42, clearPx, 0)
+}
+
+// TestTheDashesOfAClosedLineMeetWhereItStarts has the last dash of a closed line go on into its first,
+// with the join of a corner there. One dash all the way round has none, but on a path that is an upright
+// rectangle and no more, where dashes with gaps of nothing have none in turn: all as Chrome draws them.
+func TestTheDashesOfAClosedLineMeetWhereItStarts(t *testing.T) {
+	const square, slanted = "M30 30H70V70H30Z", "M30 30H70L60 70H20Z"
+	for _, c := range []struct {
+		name, line, dashes string
+		corner             color.RGBA
+	}{
+		{"a dash at both ends", square, `stroke-dasharray="10 5 5 5"`, redPx},
+		{"a dash at both ends, slanted", slanted, `stroke-dasharray="100 3"`, redPx},
+		{"one dash all the way round", square, `stroke-dasharray="500 5"`, redPx},
+		{"one dash all the way round, a point on a side", "M30 30H50H70V70H30Z", `stroke-dasharray="500 5"`, redPx},
+		{"one dash round each of two", square + "M85 85H95V95H85Z", `stroke-dasharray="500 5"`, clearPx},
+		{"one dash round, a line beside", square + "M85 85H95", `stroke-dasharray="500 5"`, clearPx},
+		{"gaps of nothing", square, `stroke-dasharray="10 0"`, clearPx},
+		{"gaps of nothing, on an L", "M30 30H50V50H70V70H30Z", `stroke-dasharray="80 0"`, redPx},
+		{"one dash all the way round, slanted", slanted, `stroke-dasharray="500 5"`, clearPx},
+		{"a gap at the end", square, `stroke-dasharray="10 10"`, clearPx},
+		{"a gap at the start", square, `stroke-dasharray="10 5 5 5" stroke-dashoffset="12"`, clearPx},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			img := draw(t, `<path d="`+c.line+`" fill="none" stroke="red" stroke-width="10" `+c.dashes+`/>`)
+
+			expect(t, img, "outside the corner", 26, 26, c.corner, 0)
+		})
 	}
 }

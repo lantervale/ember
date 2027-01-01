@@ -28,7 +28,7 @@ const noRatio = -1
 func pictured(e *dom.Node) bool {
 	_, replaced := dom.ContentPicture(e)
 
-	return e.Behaviour() == dom.ShowsPicture || e.Tag() == dom.Svg || replaced
+	return dom.ShowsItsPicture(e) || dom.TagOf(e) == dom.Svg || replaced
 }
 
 // buildImage makes an img a replaced box, sized by its picture. One whose picture
@@ -49,16 +49,19 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	if images == nil {
 		return size{}, box.Intrinsic{}, false
 	}
-	if e.Behaviour() == dom.ShowsPicture && dom.AutoSizes(e) {
+	if dom.BehaviourOf(e) == dom.ShowsPicture && dom.AutoSizes(e) {
 		return size{defaultWidth, defaultHeight}, box.Intrinsic{Width: defaultWidth, Height: defaultHeight}, true
 	}
 	src, ok := dom.Picture(e)
-	if !ok {
+	if !ok && !dom.ImageButton(e) {
 		return size{}, box.Intrinsic{Ratio: attributeRatio(e)}, false
 	}
 	density := dom.Density(e)
 	if shapes, has := images.(box.IntrinsicImages); has {
 		if in, found := shapes.ImageIntrinsic(src); found {
+			if dom.TagOf(e) == dom.Svg {
+				in = svgAsks(e, st, fonts, in)
+			}
 			natural, shape := vectorPicture(in, density, st)
 			return natural, shape, true
 		}
@@ -74,7 +77,7 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	if shape.Ratio == 0 {
 		shape.Ratio = noRatio
 	}
-	alt, hasAlt := e.Attr("alt")
+	alt, hasAlt := dom.Alternative(e)
 	switch {
 	case !hasAlt:
 		return size{brokenIcon, brokenIcon}, shape, false
@@ -99,7 +102,11 @@ func vectorPicture(in box.Intrinsic, density float32, st *computed.Computed) (si
 	if in.Width <= 0 || in.Height <= 0 {
 		return size{s.X, s.Y}, in
 	}
-	natural := viewBoxed(size{s.X, s.Y}, st)
+	whole := size{s.X, s.Y}
+	natural := viewBoxed(whole, st)
+	if natural == whole {
+		return size{lengthOf(whole.w), lengthOf(whole.h)}, in
+	}
 
 	return natural, box.Sized(geom.V2(natural.w, natural.h))
 }
@@ -120,7 +127,7 @@ func asStored(images box.Images, src string, st *computed.Computed) bool {
 // while it has no picture, loading or broken, as Chrome's sheet gives them (aspect-ratio:
 // auto w / h): 0 for an element of another kind, or but two numbers above 0.
 func attributeRatio(e *dom.Node) float32 {
-	if e.Tag() != dom.Img {
+	if dom.TagOf(e) != dom.Img && !dom.ImageButton(e) {
 		return 0
 	}
 	w, h := attrNumber(e, "width"), attrNumber(e, "height")
@@ -180,8 +187,8 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 // that box is of, as css flags a change of generated content.
 func relay(e *dom.Node) {
 	dom.Data(e).Dirty |= dom.DirtyLayout
-	p := e.Parent()
-	for ; p != nil && dom.Generated(e); e, p = p, p.Parent() {
+	p := dom.ParentOf(e)
+	for ; p != nil && dom.Generated(e); e, p = p, dom.ParentOf(p) {
 		dom.Data(p).Dirty |= dom.DirtyLayout
 	}
 	dom.MarkAbove(e)
@@ -269,6 +276,10 @@ func ratioOf(n *node, st *computed.Computed) float32 {
 // and adds nothing to its block's own width.
 func (n *node) fills() bool { return n.sized && fillsRoom(n.shape) }
 
+// isSvg reports an svg element, which Chrome lets get narrower than its picture in a row that is
+// too short, unlike an img.
+func (n *node) isSvg() bool { return n.box.Node != nil && dom.TagOf(n.box.Node) == dom.Svg }
+
 // framed reports a replaced box of no natural size whose proportions are its
 // aspect-ratio's: they hold between the boxes box-sizing names.
 func (n *node) framed() bool { return n.fills() && n.styledRatio() == n.shape.Ratio }
@@ -286,9 +297,13 @@ func (n *node) naturalIn(avail space, pb size) size {
 }
 
 // filled is the natural size of an img that fills, in avail less its
-// padding and border. A ratio the box's aspect-ratio gives holds
-// between the boxes box-sizing names.
+// padding and border: with a percentage width it counts as of the default width where its
+// box is at its widest, as Chrome's. A ratio the box's aspect-ratio gives holds between the
+// boxes box-sizing names.
 func (n *node) filled(avail space, pb size) size {
+	if avail.kind == maxContent && hasPercent(n.st.Size.Width) {
+		return size{defaultWidth, defaultWidth / n.shape.Ratio}
+	}
 	if avail.kind != definite {
 		return size{}
 	}

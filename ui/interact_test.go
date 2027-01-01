@@ -81,7 +81,7 @@ func TestAutomationSeesEveryControlUnderItsAncestorsIDs(t *testing.T) {
 	}
 	assert.Equal(t, "rectangle", p.element(t, "shape").Label)
 	assert.Equal(t, "who", p.element(t, "name").Label)
-	assert.Equal(t, p.save.Box(), p.element(t, "save").Bounds)
+	assert.Equal(t, p.doc.BorderBox(p.save), p.element(t, "save").Bounds)
 }
 
 func TestActsChangeControlsAndEmitEvents(t *testing.T) {
@@ -117,7 +117,7 @@ func TestAClickOnASummaryTogglesItsDetails(t *testing.T) {
 	p := newPage(t)
 	in := p.win.Input()
 	click := func() {
-		in.SetMouse(p.summary.Box().Center())
+		in.SetMouse(p.doc.BorderBox(p.summary).Center())
 		p.w.RunFrames(1)
 		in.SetMouseButton(input.MouseLeft, true)
 		p.w.RunFrames(1)
@@ -125,19 +125,19 @@ func TestAClickOnASummaryTogglesItsDetails(t *testing.T) {
 		p.w.RunFrames(1)
 	}
 	inside := p.details.Children()[1]
-	require.Zero(t, inside.Box().H, "closed")
+	require.Zero(t, p.doc.BorderBox(inside).H, "closed")
 	click()
-	assert.Greater(t, inside.Box().H, float32(0), "open")
+	assert.Greater(t, p.doc.BorderBox(inside).H, float32(0), "open")
 	_, open := p.details.Attr("open")
 	assert.True(t, open)
 	click()
-	assert.Zero(t, inside.Box().H)
+	assert.Zero(t, p.doc.BorderBox(inside).H)
 }
 
 func TestTypingGoesToTheFocusedFieldAndTabMovesOn(t *testing.T) {
 	p := newPage(t)
 	in := p.win.Input()
-	in.SetMouse(p.name.Box().Center())
+	in.SetMouse(p.doc.BorderBox(p.name).Center())
 	p.w.RunFrames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	p.w.RunFrames(1)
@@ -176,7 +176,7 @@ func TestAClickPlacesTheCaretAndADragSelects(t *testing.T) {
 	p.doc.SetValue(p.name, "Heron")
 	p.w.RunFrames(1)
 	in := p.win.Input()
-	left := p.name.Box()
+	left := p.doc.BorderBox(p.name)
 	in.SetMouse(geom.V2(left.X+left.W-2, left.Y+left.H/2))
 	p.w.RunFrames(1)
 	in.SetMouseButton(input.MouseLeft, true)

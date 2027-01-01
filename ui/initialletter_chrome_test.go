@@ -116,6 +116,9 @@ p::first-letter { initial-letter: 2; }
 
 // A drop cap stands where its block's text-indent has the first line start, and the text
 // beside it starts after it, on every line, where Chrome starts it.
+//
+// The lines are of a length at which a letter three points wider moves no word to the next: Windows measures it
+// up to two wider.
 func TestAnIndentedDropCapMovesTheTextBesideItAsInChrome(t *testing.T) {
 	const text = "Xe text of some words that go on for lines and lines"
 	const sheet = `
@@ -126,12 +129,12 @@ func TestAnIndentedDropCapMovesTheTextBesideItAsInChrome(t *testing.T) {
 		.raised::first-letter { initial-letter: 3 1; }
 	`
 	blocks := []string{
-		"padding-left: 40px; width: 200px",
-		"padding-right: 40px; width: 200px; direction: rtl",
-		"padding-top: 40px; height: 200px; writing-mode: vertical-rl",
-		"padding-bottom: 40px; height: 200px; writing-mode: vertical-lr; direction: rtl",
-		"padding-left: 40px; width: 200px; text-align: justify",
-		"padding-left: 40px; width: max-content; max-width: 200px",
+		"padding-left: 40px; width: 222px",
+		"padding-right: 40px; width: 222px; direction: rtl",
+		"padding-top: 40px; height: 222px; writing-mode: vertical-rl",
+		"padding-bottom: 40px; height: 222px; writing-mode: vertical-lr; direction: rtl",
+		"padding-left: 40px; width: 222px; text-align: justify",
+		"padding-left: 40px; width: max-content; max-width: 222px",
 	}
 
 	d := usual.Document(css.CSS(sheet))
@@ -165,7 +168,7 @@ func TestAnIndentedDropCapMovesTheTextBesideItAsInChrome(t *testing.T) {
 	require.Len(t, want, len(samples))
 
 	for k, p := range paragraphs {
-		from := p.Box()
+		from := d.BorderBox(p)
 		for i, r := range text {
 			rects := d.TextRects(p.Children()[0], i, i+1)
 			if i == 0 || r == ' ' || len(rects) == 0 {

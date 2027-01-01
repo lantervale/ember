@@ -14,7 +14,7 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 - An element has one behaviour at most. The last one given holds, over its tag's own.
 - A tag asks for its behaviour the same way: `html.Button` is an element that presses, with the look of a button.
 - A behaviour gives no look. The element stays inline, as any element ui has no tag for, until its style says otherwise.
-- `n.Behaviour()` reads it back; its `String()` is its name, `"press"`.
+- `ui.BehaviourOf(n)` reads it back; its `String()` is its name, `"press"`.
 
 | Behaviour | Argument | Tags that have it |
 |---|---|---|
@@ -41,12 +41,12 @@ A click, Enter or Space while it has the focus, the pad's South and automation's
 | `ui.Disabled()` | takes no press and no focus, as in a disabled `fieldset`; `:disabled` |
 | `ui.Type("submit")` | submits its form, and Enter in a field of the form presses it |
 | `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it. An `input` of type `reset` presses and empties nothing |
-| `ui.Attr("popovertarget", id)` | shows or hides that popover |
+| `ui.Attr("popovertarget", id)` | shows or hides that popover, unless it submits its form |
 | `ui.Attr("formmethod", "dialog")` | closes the dialog it is in, with its `ui.Value(v)` |
 
 Two things are a `button`'s alone:
 
-- With no type, a `button` in a form submits it. An element given `ui.Press()` does so only with `ui.Type("submit")`.
+- With no type, a `button` in a form submits it. One with a `command` or a `commandfor` does not: ui leaves both to the program. An element given `ui.Press()` does so only with `ui.Type("submit")`.
 - A `button`'s label stands in the middle of its height. Another element says so with `align-content: center`, or lays its parts out as it likes.
 
 `:enabled` and `:optional` match it, as they do a `button`; `:required` never does.
@@ -64,7 +64,7 @@ torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.OnChange(sa
 )
 ```
 
-A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it.
+A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it. Enter submits the form it is in, as in a text field.
 
 | Attribute | |
 |---|---|
@@ -72,7 +72,7 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 | `ui.Disabled()` | keeps its state and takes no focus, as in a disabled `fieldset`; `:disabled` |
 | `required` | holds its form's submission until it is checked; `:valid`, `:invalid` |
 
-`doc.Checked(n)` reads it and `doc.SetChecked(n, on)` sets it, without events. `doc.SetIndeterminate(n, true)` shows it as neither until its next click. Style it by `:checked` and `:indeterminate`:
+`doc.Checked(n)` reads it and `doc.SetChecked(n, on)` sets it, without events. `doc.SetIndeterminate(n, true)` shows it as neither until its next click: `:checked` leaves it out then, and `doc.Checked(n)` still says whether it is ticked. Style it by `:checked` and `:indeterminate`:
 
 ```css
 .torch:checked .flame {
@@ -166,7 +166,7 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 
 - `overflow: hidden` cuts a line longer than its box and has it follow the caret. `cursor: text` shows the text pointer. Both are an `input`'s own look, so your sheet says them.
 - It shows its value, never its children: an icon or a clear button goes beside it.
-- Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
+- Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container, where an `input` stays as wide as it is inline.
 - `:required`, `:optional`, `:enabled`, `:read-only`, `:read-write` and `:dir()` match it as they match an `input`.
 
 ### A number
@@ -184,6 +184,8 @@ ui.Element("price-tag", ui.EditLine(), ui.Type("number"),
 | `min`, `max` | its bounds, none without them; `:in-range`, `:out-of-range` |
 | `step` | its step (1); `"any"` leaves it free |
 
+In a page for browsers (`ui.BrowserSheets()` with `ui.ScrollingViewport()`) an `input` that asks for a number, a date, a month, a week or a time is empty where the page gives it a value that writes none, as in Chrome. A game's holds what it is given.
+
 It has no arrows to click. Give them to two elements beside it, with `ui.Press()`, and set the number with `doc.SetValue`.
 
 ## Edit text
@@ -198,7 +200,7 @@ page := ui.Element("log-page", ui.EditText(),
 )
 ```
 
-It is [edit line](#edit-line) on several lines, wrapped in its width, as a `textarea`. Enter breaks the line; Up, Down, Page Up and Page Down move between lines. The submit shortcut, Command+Enter on macOS and Control+Enter elsewhere, sends `ui.Submitted`, and submits no form.
+It is [edit line](#edit-line) on several lines, wrapped in its width, as a `textarea`. Enter breaks the line; Up and Down move between lines, and Page Up and Page Down by a page, but on macOS, where [they scroll](05-focus-and-keys.md). The submit shortcut, Command+Enter on macOS and Control+Enter elsewhere, sends `ui.Submitted`, and submits no form.
 
 | Attribute | |
 |---|---|
@@ -303,6 +305,7 @@ Closed, it shows its first `ui.Discloser()` child and nothing else, text include
 | Attribute | |
 |---|---|
 | `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it and sends `ui.Toggled` |
+| `ui.Attr("name", "quests")` | one at most of that name is open: the one that opens closes the other, which sends `ui.Toggled` |
 
 `doc.Open(n)` and `doc.SetOpen(n, on)` read and set it, without events.
 

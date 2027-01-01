@@ -53,8 +53,8 @@ type floatContext struct {
 	placed   int
 	floats   [2][]placedFloat
 	segments []segment
-	// lastPlaced is the segments [start, end) the last float of each side went in.
-	lastPlaced [2][2]int
+	// latest is the lowest segment a float starts in: no later float starts above it.
+	latest int
 	// clearBottoms is the bottom of each side's lowest float, none before its first;
 	// ceiling the top of the lowest-starting float, which no later float goes above.
 	clearBottoms [2]float32
@@ -80,15 +80,18 @@ func (c *floatContext) subdivide(i int, at float32) {
 	c.segments[i+1] = next
 }
 
-// floatFits reports whether a float of that width fits between the insets: from the
-// further-in of the float edge and the containing block's on its own side, it must not
-// reach a float on the other, nor leave its containing block when a float holds its side.
-func floatFits(width float32, side floatSide, bfcWidth float32, floatInsets, cbInsets [2]float32) bool {
-	lead, trail := int(side), 1-int(side)
-	x := fmax(floatInsets[lead], cbInsets[lead])
-	fitsOpposite := floatInsets[trail] == 0 || x+width <= bfcWidth-floatInsets[trail]+fitTolerance
-	fitsBlock := floatInsets[lead] == 0 || x+width <= bfcWidth-cbInsets[trail]+fitTolerance
-	return fitsOpposite && fitsBlock
+// floatFits reports whether a float of that width fits between the insets: in the room the
+// floats leave its containing block, or whatever its width where none of them reaches into
+// the block, as in Chrome.
+func floatFits(width, bfcWidth float32, floatInsets, cbInsets [2]float32) bool {
+	reaches := func(side floatSide) bool { return floatInsets[side] > cbInsets[side]+fitTolerance }
+	if !reaches(floatLeft) && !reaches(floatRight) {
+		return true
+	}
+	left := fmax(floatInsets[0], cbInsets[0])
+	right := fmax(floatInsets[1], cbInsets[1])
+
+	return left+width <= bfcWidth-right+fitTolerance
 }
 
 // clearedThreshold is the bottom of the lowest float clearing goes below, none without one.
@@ -109,20 +112,6 @@ func (c *floatContext) clearedThreshold(clearing computed.Clear) float32 {
 	return none
 }
 
-// clearedSegment is the segment the last float clearing goes below ended at, -1 without one.
-func (c *floatContext) clearedSegment(clearing computed.Clear) int {
-	l, r := c.lastPlaced[0][1], c.lastPlaced[1][1]
-	switch {
-	case clearing == computed.ClearLeft && l > 0:
-		return l
-	case clearing == computed.ClearRight && r > 0:
-		return r
-	case clearing == computed.ClearBoth && (l > 0 || r > 0):
-		return max(l, r)
-	}
-	return -1
-}
-
 // segmentFrom is the first segment from index from on that ends below minY, len(segments)
 // for none.
 func (c *floatContext) segmentFrom(from int, minY float32) int {
@@ -134,15 +123,16 @@ func (c *floatContext) segmentFrom(from int, minY float32) int {
 	return len(c.segments)
 }
 
-// floatInsets is how far the floats of s reach from each side, 0 for a side without
-// one: the box that made the segment may have stood further in than the one placed.
+// floatInsets is how far the floats of s reach from each side, past no edge for a side
+// without one: the box that made the segment may have stood further in than the one placed.
 func (s segment) floatInsets() [2]float32 {
-	var in [2]float32
+	in := [2]float32{negInf, negInf}
 	for side := range in {
 		if s.hasFloat[side] {
-			in[side] = fmax(0, s.insets[side])
+			in[side] = s.insets[side]
 		}
 	}
+
 	return in
 }
 
@@ -169,19 +159,8 @@ func (c *floatContext) placeInner(box size, minY float32, cbInsets [2]float32, s
 	slot := int(side)
 	minY = fmax(minY, fmax(or(c.ceiling, negInf), or(c.clearedThreshold(clearing), negInf)))
 
-	floatStart := max(c.lastPlaced[0][0], c.lastPlaced[1][0])
-	hwm := floatStart
-	switch clearing {
-	case computed.ClearLeft:
-		hwm = max(floatStart, c.lastPlaced[0][1]+1)
-	case computed.ClearRight:
-		hwm = max(floatStart, c.lastPlaced[1][1]+1)
-	case computed.ClearBoth:
-		hwm = max(c.lastPlaced[0][1], c.lastPlaced[1][1]) + 1
-	case computed.ClearNone:
-	}
-
-	start := c.segmentFrom(hwm, minY)
+	// what it clears ends above minY, so the bands from there on are all it may stand in
+	start := c.segmentFrom(c.latest, minY)
 	startY := minY
 	end := start
 	found, foundEnd := false, false
@@ -193,7 +172,7 @@ outer:
 			break
 		}
 		first := c.segments[start]
-		if !floatFits(box.w, side, c.width, first.floatInsets(), cbInsets) {
+		if !floatFits(box.w, c.width, first.floatInsets(), cbInsets) {
 			start++
 			end = max(end, start)
 			continue
@@ -209,7 +188,7 @@ outer:
 			last := c.segments[end]
 			more := last.floatInsets()
 			insets = [2]float32{fmax(insets[0], more[0]), fmax(insets[1], more[1])}
-			if !floatFits(box.w, side, c.width, insets, cbInsets) {
+			if !floatFits(box.w, c.width, insets, cbInsets) {
 				start++
 				end = max(end, start)
 				continue outer
@@ -226,6 +205,15 @@ outer:
 		}
 	}
 
+	lastEnd := negInf
+	if n := len(c.segments); n > 0 {
+		lastEnd = c.segments[n-1].bottom
+	}
+	gap := !found && startY > lastEnd
+	if !found {
+		startY = fmax(lastEnd, startY)
+	}
+
 	// A float without height takes no segment; one without width still does, its edge
 	// one no box that avoids floats goes past.
 	if box.h == 0 {
@@ -233,19 +221,14 @@ outer:
 	}
 
 	if !found {
-		lastEnd := negInf
-		if n := len(c.segments); n > 0 {
-			lastEnd = c.segments[n-1].bottom
-		}
-		if startY > lastEnd {
+		if gap {
 			c.segments = append(c.segments, segment{top: lastEnd, bottom: startY})
 		}
-		startY = fmax(lastEnd, startY)
 		s := segment{top: startY, bottom: startY + box.h, insets: cbInsets}
 		s.insets[slot] += box.w
 		s.hasFloat[slot] = box.w > 0
 		c.segments = append(c.segments, s)
-		c.notePlaced(side, len(c.segments)-1, len(c.segments))
+		c.latest = len(c.segments) - 1
 		return placedFloat{width: box.w, height: box.h, y: startY, inset: cbInsets[slot]}
 	}
 
@@ -258,7 +241,7 @@ outer:
 	}
 	endY := startY + box.h
 	if !foundEnd {
-		if lastEnd := c.segments[len(c.segments)-1].bottom; endY > lastEnd {
+		if endY > lastEnd {
 			c.segments = append(c.segments, segment{top: lastEnd, bottom: endY, insets: cbInsets})
 		}
 		end = len(c.segments) - 1
@@ -274,13 +257,8 @@ outer:
 		c.segments[i].insets[slot] = inset + box.w
 		c.segments[i].hasFloat[slot] = c.segments[i].hasFloat[slot] || box.w > 0
 	}
-	c.notePlaced(side, start, end+1)
+	c.latest = max(c.latest, start)
 	return placedFloat{width: box.w, height: box.h, y: startY, inset: inset}
-}
-
-func (c *floatContext) notePlaced(side floatSide, start, end int) {
-	c.lastPlaced[side][0] = max(c.lastPlaced[side][0], start)
-	c.lastPlaced[side][1] = max(c.lastPlaced[side][1], end)
 }
 
 // bfcSlot is room beside the floats for a box that must not overlap them: one that
@@ -305,7 +283,7 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 		return open
 	}
 	minY = fmax(minY, or(c.clearedThreshold(clearing), negInf))
-	i := c.segmentFrom(max(after+1, c.clearedSegment(clearing)+1), minY)
+	i := c.segmentFrom(after+1, minY)
 	if i >= len(c.segments) {
 		open.y = fmax(c.segments[len(c.segments)-1].bottom, minY)
 		return open
@@ -335,7 +313,8 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 
 // lineSlot is the room a line box of that height has at y between the floats and the
 // block's own edges: where it starts and how wide it is, and, when a float narrows it,
-// where the room next changes below y (none otherwise).
+// where the room next changes below y (none otherwise). The room is less than none beside a
+// float that reaches past the block's other edge.
 func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32, float32, float32) {
 	insets := cbInsets
 	next := none
@@ -363,42 +342,116 @@ func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32
 	return insets[0], c.width - insets[0] - insets[1], next
 }
 
-// floatWidths sums what a block's floats add to its intrinsic width, Taffy's
-// FloatIntrinsicWidthCalculator: side by side under max-content or a width to fit in,
-// the widest alone under min-content. run is the floats since the last block in the flow.
+// holdsEmptyLine reports whether a line that needs no room stands at y whatever room it has:
+// beside floats of one side alone, as in Chrome, none of the other reaching below y.
+func (c *floatContext) holdsEmptyLine(y float32) bool {
+	return c.reachesBelow(floatLeft, y) != c.reachesBelow(floatRight, y)
+}
+
+// reachesBelow reports whether a float of side reaches below y, one of no height included but
+// none of no width, as Chrome counts them.
+func (c *floatContext) reachesBelow(side floatSide, y float32) bool {
+	return slices.ContainsFunc(c.floats[side], func(f placedFloat) bool {
+		return f.width > 0 && f.y+f.height > y
+	})
+}
+
+// floatWidths sums what a block's floats add to its intrinsic width: side by side under
+// max-content or a width to fit in, the widest alone under min-content. run is the floats
+// since the last block in the flow.
 type floatWidths struct {
 	avail        space
-	sides        [2]float32
-	run          [2]float32
+	run          []floatWidth
 	contribution float32
 	widest       float32
 }
 
-func (f *floatWidths) add(width float32, side floatSide, clearing computed.Clear) {
-	if f.avail.kind == minContent {
-		f.contribution = fmax(f.contribution, width)
-	} else {
-		if clearing == computed.ClearLeft || clearing == computed.ClearBoth {
-			f.sides[0], f.run[0] = 0, 0
-		}
-		if clearing == computed.ClearRight || clearing == computed.ClearBoth {
-			f.sides[1], f.run[1] = 0, 0
-		}
-		f.sides[side] += width
-		f.run[side] += width
-		f.contribution = fmax(f.contribution, f.sides[0]+f.sides[1])
-	}
-	f.widest = fmax(f.widest, width)
+// floatWidth is the room a float takes, in the lines after it where among is set.
+type floatWidth struct {
+	width    float32
+	side     floatSide
+	clearing computed.Clear
+	among    *lineFloat
 }
 
-// leading is how wide the floats since the last block in the flow stand side by side.
-func (f *floatWidths) leading() float32 { return f.run[0] + f.run[1] }
+func (f *floatWidths) add(w floatWidth) {
+	w.width = fmax(w.width, 0)
+	f.run = append(f.run, w)
+	f.widest = fmax(f.widest, w.width)
+}
+
+// standAlone ends the run at a block or at the last child: its floats stand beside no line.
+func (f *floatWidths) standAlone() {
+	if f.avail.kind != minContent {
+		f.contribution = fmax(f.contribution, sideBySide(f.run))
+	}
+	f.run = f.run[:0]
+}
+
+// standBeside ends the run at c, whose lines its floats stand on, and returns how wide
+// they are together.
+func (f *floatWidths) standBeside(c *inlineContent) float32 {
+	wide := c.wideWith(f.run)
+	f.run = f.run[:0]
+
+	return wide
+}
 
 func (f *floatWidths) result() float32 {
+	f.standAlone()
 	if f.avail.definite() {
 		return fmax(fmin(f.contribution, f.avail.v), f.widest)
 	}
-	return f.contribution
+
+	return fmax(f.contribution, f.widest)
+}
+
+// sideBySide is how wide floats between blocks stand: a float that clears a side starts
+// that side again.
+func sideBySide(floats []floatWidth) float32 {
+	var sides [2]float32
+	var wide float32
+	for _, f := range floats {
+		if f.clearing == computed.ClearLeft || f.clearing == computed.ClearBoth {
+			sides[floatLeft] = 0
+		}
+		if f.clearing == computed.ClearRight || f.clearing == computed.ClearBoth {
+			sides[floatRight] = 0
+		}
+		sides[f.side] += f.width
+		wide = fmax(wide, sides[floatLeft]+sides[floatRight])
+	}
+
+	return wide
+}
+
+// wideOnLine is how wide floats on one line stand: one that clears the side of the float
+// before it starts a new row, as in Chrome, which does not ask about those further back.
+func wideOnLine(floats []floatWidth) float32 {
+	var row, wide float32
+	for i, f := range floats {
+		if i > 0 && clearsSide(f.clearing, floats[i-1].side) {
+			row = 0
+		}
+		row += f.width
+		wide = fmax(wide, row)
+	}
+
+	return wide
+}
+
+func clearsSide(c computed.Clear, side floatSide) bool {
+	switch c {
+	case computed.ClearBoth:
+		return true
+	case computed.ClearLeft:
+		return side == floatLeft
+	case computed.ClearRight:
+		return side == floatRight
+	case computed.ClearNone:
+	}
+
+	return false
 }
 
 // blockFormattingContext is what the blocks of one formatting context share: its floats.
@@ -558,8 +611,38 @@ func (c *blockContext) lineSlot(y, height float32) (float32, float32, float32) {
 	return x - c.insets[0], w, next - c.y
 }
 
+// roomToNeed is room, a line's at y, as far as what the line needs is held to it: none rather
+// than less where an empty line stands there.
+func (c *blockContext) roomToNeed(room, y float32) float32 {
+	if room < 0 && c.bfc.floats.holdsEmptyLine(y+c.y) {
+		return 0
+	}
+
+	return room
+}
+
 func (c *blockContext) clearedThreshold(clearing computed.Clear) float32 {
 	return c.bfc.floats.clearedThreshold(clearing) - c.y
+}
+
+// pushesDown reports whether a float of that clear would start below y, where it clears a
+// float that reaches lower or follows one that starts there.
+func (c *blockContext) pushesDown(y float32, clearing computed.Clear) bool {
+	floats := c.bfc.floats
+	top := fmax(or(floats.ceiling, negInf), or(floats.clearedThreshold(clearing), negInf))
+
+	return top-c.y > y+fitTolerance
+}
+
+// last is where the float placed last on side starts and ends, none without one.
+func (c *blockContext) last(side floatSide) (float32, float32) {
+	placed := c.bfc.floats.floats[side]
+	if len(placed) == 0 {
+		return none, none
+	}
+	last := placed[len(placed)-1]
+
+	return last.y - c.y, last.y + last.height - c.y
 }
 
 func (c *blockContext) hasAdjoining(clearing computed.Clear) bool {
@@ -632,6 +715,56 @@ func (c *inlineContent) pendingFloats() bool {
 	return c != nil && len(c.lineFloats) > 0 && c.lineFloats[0].pending
 }
 
+// wideWith is how wide c wants to be with floats on its lines: each counts with the line it
+// stands on, up to the next forced break, and those before any content with the first.
+func (c *inlineContent) wideWith(floats []floatWidth) float32 {
+	wide := c.allWide
+	for from := 0; from < len(floats); {
+		row := c.rowOf(floats[from].among)
+		to := from + 1
+		for to < len(floats) && c.rowOf(floats[to].among) == row {
+			to++
+		}
+		wide = fmax(wide, c.rowWidth(row)+wideOnLine(floats[from:to]))
+		from = to
+	}
+
+	return wide
+}
+
+// rowOf is the number of forced breaks before f, none for a float before any content.
+func (c *inlineContent) rowOf(f *lineFloat) int {
+	if f == nil {
+		return 0
+	}
+
+	return c.breaksBefore(0, c.pieceOf(f.run))
+}
+
+// breaksBefore is the number of forced breaks among the pieces from up to to.
+func (c *inlineContent) breaksBefore(from, to int) int {
+	breaks := 0
+	for _, p := range c.pieces[from:to] {
+		if p.kind == newline {
+			breaks++
+		}
+	}
+
+	return breaks
+}
+
+// rowWidth is how wide the line after k forced breaks is where nothing wraps.
+func (c *inlineContent) rowWidth(k int) float32 {
+	switch {
+	case k < len(c.rows):
+		return c.rows[k]
+	case k == 0:
+		return c.allWide
+	}
+
+	return 0
+}
+
 // pieceOf is the first piece of run r or after it, len(pieces) past the last.
 func (c *inlineContent) pieceOf(r int) int {
 	return sort.Search(len(c.pieces), func(i int) bool { return c.pieces[i].run >= r })
@@ -648,6 +781,9 @@ func (c *inlineContent) widthBefore(l line, k int) float32 {
 			if held < 0 {
 				held = j
 			}
+			continue
+		}
+		if p.kind == edge && p.width == 0 {
 			continue
 		}
 		for ; held >= 0 && held < j; held++ {

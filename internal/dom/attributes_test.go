@@ -31,7 +31,7 @@ func TestAttributesAreKeptAsWritten(t *testing.T) {
 	assert.Equal(t, "  one two\n one ", class)
 	_, has := n.Attr("id")
 	assert.True(t, has, "an empty one is there")
-	assert.Equal(t, []dom.Attr{{Name: "title", Value: "a tip"}}, n.Attrs())
+	assert.Equal(t, []dom.Attr{{Name: "title", Value: "a tip"}}, dom.OtherAttrs(n))
 }
 
 func TestAClassAddedOrTakenAwayIsWrittenInTheAttribute(t *testing.T) {
@@ -44,7 +44,7 @@ func TestAClassAddedOrTakenAwayIsWrittenInTheAttribute(t *testing.T) {
 	n.AddClass("three")
 	assert.Equal(t, ` class="one two three"`, written(n))
 	n.RemoveClass("one")
-	assert.Equal(t, []string{"two", "three"}, n.Classes())
+	assert.Equal(t, []string{"two", "three"}, dom.ClassNames(n))
 	assert.Equal(t, ` class="two three"`, written(n))
 }
 
@@ -58,12 +58,12 @@ func TestAnAttributeTakenAwayLeavesNothingOfIt(t *testing.T) {
 		assert.False(t, has, name)
 	}
 
-	n.SetID("x")
-	n.SetID("")
+	n.SetAttr("id", "x")
+	n.RemoveAttr("id")
 
 	assert.Empty(t, written(n))
 	assert.Empty(t, n.ID())
-	assert.Empty(t, n.Classes())
+	assert.Empty(t, dom.ClassNames(n))
 	assert.Zero(t, dom.IDHash(n))
 }
 

@@ -9,19 +9,19 @@ import (
 )
 
 func TestATagAsksForItsBehaviour(t *testing.T) {
-	assert.Equal(t, dom.Press, dom.NewElement(dom.Button).Behaviour())
-	assert.Equal(t, dom.Labels, dom.NewElement(dom.Label).Behaviour())
-	assert.Equal(t, dom.EditText, dom.NewElement(dom.Textarea).Behaviour())
-	assert.Equal(t, dom.OpensModal, dom.NewElement(dom.Dialog).Behaviour())
-	assert.Equal(t, dom.Choice, dom.NewElement(dom.Select).Behaviour())
-	assert.Equal(t, dom.Offered, dom.NewElement(dom.Option).Behaviour())
-	assert.Equal(t, dom.Disclosure, dom.NewElement(dom.Details).Behaviour())
-	assert.Equal(t, dom.Discloser, dom.NewElement(dom.Summary).Behaviour())
-	assert.Equal(t, dom.ShowsProgress, dom.NewElement(dom.Progress).Behaviour())
-	assert.Equal(t, dom.ShowsPicture, dom.NewElement(dom.Img).Behaviour())
-	assert.Equal(t, dom.NoBehaviour, dom.NewElement(dom.Div).Behaviour())
-	assert.Equal(t, dom.NoBehaviour, dom.NewNamedElement("x-card").Behaviour())
-	assert.Equal(t, dom.NoBehaviour, dom.NewText("press").Behaviour())
+	assert.Equal(t, dom.Press, dom.BehaviourOf(dom.NewElement(dom.Button)))
+	assert.Equal(t, dom.Labels, dom.BehaviourOf(dom.NewElement(dom.Label)))
+	assert.Equal(t, dom.EditText, dom.BehaviourOf(dom.NewElement(dom.Textarea)))
+	assert.Equal(t, dom.OpensModal, dom.BehaviourOf(dom.NewElement(dom.Dialog)))
+	assert.Equal(t, dom.Choice, dom.BehaviourOf(dom.NewElement(dom.Select)))
+	assert.Equal(t, dom.Offered, dom.BehaviourOf(dom.NewElement(dom.Option)))
+	assert.Equal(t, dom.Disclosure, dom.BehaviourOf(dom.NewElement(dom.Details)))
+	assert.Equal(t, dom.Discloser, dom.BehaviourOf(dom.NewElement(dom.Summary)))
+	assert.Equal(t, dom.ShowsProgress, dom.BehaviourOf(dom.NewElement(dom.Progress)))
+	assert.Equal(t, dom.ShowsPicture, dom.BehaviourOf(dom.NewElement(dom.Img)))
+	assert.Equal(t, dom.NoBehaviour, dom.BehaviourOf(dom.NewElement(dom.Div)))
+	assert.Equal(t, dom.NoBehaviour, dom.BehaviourOf(dom.NewNamedElement("x-card")))
+	assert.Equal(t, dom.NoBehaviour, dom.BehaviourOf(dom.NewText("press")))
 }
 
 func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
@@ -37,23 +37,23 @@ func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
 		"unheard":  dom.EditLine,
 		"radio":    dom.NoBehaviour,
 		"date":     dom.NoBehaviour,
-		"image":    dom.NoBehaviour,
+		"image":    dom.Press,
 	}
 	for typ, want := range types {
 		n := dom.NewElement(dom.Input)
 		n.SetAttr("type", typ)
 
-		assert.Equal(t, want, n.Behaviour(), typ)
+		assert.Equal(t, want, dom.BehaviourOf(n), typ)
 	}
 
-	assert.Equal(t, dom.EditLine, dom.NewElement(dom.Input).Behaviour(), "no type is text")
+	assert.Equal(t, dom.EditLine, dom.BehaviourOf(dom.NewElement(dom.Input)), "no type is text")
 }
 
 func TestABehaviourGivenHoldsOverTheTags(t *testing.T) {
 	n := dom.NewNamedElement("x-card")
 	dom.SetBehaviour(n, dom.Press)
 
-	assert.Equal(t, dom.Press, n.Behaviour())
-	assert.Equal(t, "press", n.Behaviour().String())
+	assert.Equal(t, dom.Press, dom.BehaviourOf(n))
+	assert.Equal(t, "press", dom.BehaviourOf(n).String())
 	assert.Empty(t, dom.NoBehaviour.String())
 }

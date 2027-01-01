@@ -39,7 +39,8 @@ type Retained struct {
 	gen   uint32
 	unit  float32
 	// escaped are the boxes the last layout marked Escapes, cleared before
-	// the next marks its own, as kept boxes aren't written again.
+	// the next marks its own, as kept boxes aren't written again, and
+	// escapedBefore the room for those.
 	escaped, escapedBefore []*box.Box
 	// replaced and gone are the sweep's lists, kept for their room, as are written and
 	// dropped, the last layout's Written and Dropped: the tree handed back lists them in
@@ -67,6 +68,11 @@ type Retained struct {
 	unpadded map[*computed.Computed]*computed.Computed
 	// tree is the last layout's, whose InkKept the next takes on.
 	tree *box.Tree
+	// rem is the font-size of the root as the last layout read it.
+	rem float32
+	// held is what is kept, as summed after the layout numbered heldAt (gen).
+	held   box.Held
+	heldAt uint32
 }
 
 // Retain lays out reusing r's nodes, and keeps this layout's in r.
@@ -120,6 +126,9 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 			dom.MarkAbove(e)
 		}
 	}
+	if probe.keep != nil {
+		out.Kept = keptForNext{probe.keep}
+	}
 	out.Anchored = out.Anchored[:0]
 	for e := range anchors.of {
 		out.Anchored = append(out.Anchored, e)
@@ -159,6 +168,7 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		if k.unit == unitsPerPoint(fonts) && k.nodes != nil {
 			t.prevNodes, t.nodes, t.out.Of = k.nodes, k.nodes, k.of
 			t.out.InkKept = k.tree != nil && k.tree.InkKept
+			k.relaySvgsInRem(root)
 		} else {
 			t.nodes, t.lost = map[*dom.Node]*node{}, k.of
 		}
@@ -169,6 +179,7 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		clear(k.dropped)
 		t.out.Written, t.out.Dropped = k.written[:0], k.dropped[:0]
 		k.nodes, k.of, k.gen, k.unit = t.nodes, t.out.Of, t.gen, unitsPerPoint(fonts)
+		k.rem = rootFontSize(root)
 		k.tree = t.out
 		defer func() { k.written, k.dropped = t.out.Written, t.out.Dropped }()
 		t.prevTurns = k.turns
@@ -256,8 +267,6 @@ type tree struct {
 	lost     map[*dom.Node]*box.Box
 	// rubyColumns is the style of the columns of each ruby style.
 	rubyColumns map[*computed.Computed]*computed.Computed
-	// rubyColumnStyles marks the styles of rubyColumns, which stackRuby knows them by.
-	rubyColumnStyles map[*computed.Computed]bool
 	// anonymousStyles is the style of the anonymous blocks of each parent style.
 	anonymousStyles map[*computed.Computed]*computed.Computed
 	// labelStyles is the style of the label row of each listbox optgroup style.
@@ -431,6 +440,8 @@ type node struct {
 	// floatsAhead is set where a float stands among its kids ahead of lines that hold what
 	// the document has before it.
 	floatsAhead bool
+	// raisedRoom is set on the room a raised drop cap takes above its lines.
+	raisedRoom bool
 	// inLines is the float's place among the lines of the content it is in, nil for a
 	// float before any.
 	inLines *lineFloat
@@ -547,10 +558,13 @@ func (t *tree) unpaddedTable(st *computed.Computed) *computed.Computed {
 // direction.
 type rootStyles struct{ own, on *computed.Computed }
 
-// bodyOf is root's first body child, nil for none.
+// bodyOf is root's first body child, nil for none, and for a root that is no html.
 func bodyOf(root *dom.Node) *dom.Node {
+	if dom.TagOf(root) != dom.HTML {
+		return nil
+	}
 	for c := range dom.ChildrenOf(root) {
-		if !c.IsText() && c.Tag() == dom.Body {
+		if !c.IsText() && dom.TagOf(c) == dom.Body {
 			return c
 		}
 	}
@@ -592,12 +606,12 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildImage(n, e)
 		return n
 	}
-	if e.Tag() == dom.Canvas {
+	if dom.TagOf(e) == dom.Canvas {
 		buildCanvas(n, e)
 		n.turnPicture()
 		return n
 	}
-	if e.Tag() == dom.Iframe {
+	if dom.TagOf(e) == dom.Iframe {
 		buildFrame(n)
 		n.turnPicture()
 		return n
@@ -606,8 +620,20 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildOptgroup(n)
 		return n
 	}
+	if showsNothingItHolds(e) {
+		t.buildChildren(n, nil)
+		return n
+	}
 	t.buildChildren(n, t.boxed(n, e))
 	return n
+}
+
+// showsNothingItHolds reports a meter or a progress: what it holds is for browsers that do not
+// know it, and is not drawn, as in Chrome.
+func showsNothingItHolds(e *dom.Node) bool {
+	tag := dom.TagOf(e)
+
+	return tag == dom.Meter || tag == dom.Progress
 }
 
 // kept is e's node from the last layout when nothing under e changed since.
@@ -662,7 +688,7 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 // was a scroll container. The root's is the viewport's.
 func (t *tree) place(k *dom.Node, b *box.Box) {
 	data := dom.Data(k)
-	if data.Scroll() != (geom.Vec2{}) && k.Parent() != nil && !isScrollContainer(b.Style) {
+	if data.Scroll() != (geom.Vec2{}) && dom.ParentOf(k) != nil && !isScrollContainer(b.Style) {
 		data.SetScroll(geom.Vec2{})
 	}
 
@@ -892,7 +918,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			i = next - 1
 			continue
 		}
-		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
+		if !inFlexOrGrid && (st.Float != computed.FloatNone || st.Display == computed.DisplayNone) {
 			run = t.floatAmong(n, run, it, inFlow)
 			continue
 		}
@@ -933,8 +959,14 @@ func (n *node) noteFloats() {
 // floatAmong takes the float it among n's inline content, of which run stands before it:
 // before the content, the text going on round it, when run holds no line yet, else in run,
 // placed among its lines. As in Chrome, what run has out of the flow stands before the float
-// once n holds content in the flow, and on the line round it at n's start.
+// once n holds content in the flow, and on the line round it at n's start. An element that
+// shows no box stands before the content too, whose lines go on as if it were not there.
 func (t *tree) floatAmong(n *node, run []item, it item, inFlow bool) []item {
+	if styleOf(it.element).Display == computed.DisplayNone {
+		n.kids = append(n.kids, t.build(it.element, n))
+
+		return run
+	}
 	if !holdsNoLine(run) {
 		return append(run, it)
 	}
@@ -1023,10 +1055,10 @@ func (n *node) liftFloats(anon *node) {
 			continue
 		}
 		k.parent = n
+		n.kids = append(n.kids, k)
 		if h := k.st.InitialLetter.Raise; h > 0 {
 			n.kids = append(n.kids, raisedRoom(anon, h))
 		}
-		n.kids = append(n.kids, k)
 		n.anonymous, n.floatsAhead = true, true
 	}
 	anon.kids = kept
@@ -1061,7 +1093,9 @@ func (n *node) takePlaced(anon *node) {
 func raisedRoom(anon *node, h float32) *node {
 	s := anon.st.Clone()
 	s.Size.Height = computed.Px(h)
-	return &node{box: &box.Box{Kind: box.AnonymousBlock, Style: s}, st: s, parent: anon.parent, fresh: true}
+	room := &box.Box{Kind: box.AnonymousBlock, Style: s}
+
+	return &node{box: room, st: s, parent: anon.parent, fresh: true, raisedRoom: true}
 }
 
 // onlyCollapsibleSpace reports a run of text nodes that white-space collapses away.
@@ -1335,7 +1369,7 @@ func (t *tree) boxed(owner *node, e *dom.Node) []item {
 
 // closed reports a disclosure that shows its summary alone.
 func closed(e *dom.Node) bool {
-	if e.Behaviour() != dom.Disclosure {
+	if dom.BehaviourOf(e) != dom.Disclosure {
 		return false
 	}
 	_, open := e.Attr("open")
@@ -1748,7 +1782,7 @@ type markerContent struct {
 // otherwise.
 func (t *tree) markerOf(n *node) (markerContent, bool) {
 	e := n.box.Node
-	if e == nil || !n.st.ListItem || e.Tag() == dom.Summary || n.st.Display == computed.DisplayNone {
+	if e == nil || !n.st.ListItem || dom.TagOf(e) == dom.Summary || n.st.Display == computed.DisplayNone {
 		return markerContent{}, false
 	}
 	data := dom.Data(e)
@@ -2052,6 +2086,7 @@ func (t *tree) markEscapes(root *node) {
 		}
 	}
 	if k := t.keep; k != nil {
-		k.escaped, k.escapedBefore = marked, before
+		clear(before)
+		k.escaped, k.escapedBefore = marked, before[:0]
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -63,7 +64,7 @@ func TestAVariableIsItsFirstValueUntilSomethingSetsIt(t *testing.T) {
 		style.Rule(inner(), style.Width(style.Var(gap)), style.Color(style.Var(tone))),
 	))
 
-	assert.InDelta(t, 12, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 12, p.doc.BorderBox(p.inner).W, 0.01)
 	assert.Equal(t, "#ffce76", p.computed(p.inner, "color"))
 	assert.Empty(t, p.doc.Warnings())
 }
@@ -77,7 +78,7 @@ func TestAVariableSetInARuleReachesEverythingBelow(t *testing.T) {
 		style.Rule(inner(), style.Width(style.Var(gap))),
 	))
 
-	assert.InDelta(t, 40, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 40, p.doc.BorderBox(p.inner).W, 0.01)
 }
 
 func TestAVariableOfAProgramsSheetStandsWithTheTextOnes(t *testing.T) {
@@ -89,10 +90,10 @@ func TestAVariableOfAProgramsSheetStandsWithTheTextOnes(t *testing.T) {
 	))
 	asText := css.CSS(".outer { --gap: 50px }")
 
-	assert.InDelta(t, 40, newVariablePage(inGo).inner.Box().W, 0.01)
-	assert.InDelta(t, 40, newVariablePage(asText, inGo).inner.Box().W, 0.01, "the later of the two")
-	assert.InDelta(t, 50, newVariablePage(inGo, asText).inner.Box().W, 0.01)
-	assert.InDelta(t, 40, newVariablePage(inGo, asText, inGo).inner.Box().W, 0.01)
+	assert.InDelta(t, 40, dom.BorderBoxOf(newVariablePage(inGo).inner).W, 0.01)
+	assert.InDelta(t, 40, dom.BorderBoxOf(newVariablePage(asText, inGo).inner).W, 0.01, "the later of the two")
+	assert.InDelta(t, 50, dom.BorderBoxOf(newVariablePage(inGo, asText).inner).W, 0.01)
+	assert.InDelta(t, 40, dom.BorderBoxOf(newVariablePage(inGo, asText, inGo).inner).W, 0.01)
 }
 
 func TestAVariableInTheFontWinsOverATextBeforeIt(t *testing.T) {
@@ -104,8 +105,8 @@ func TestAVariableInTheFontWinsOverATextBeforeIt(t *testing.T) {
 	))
 	asText := css.CSS(".outer { --gap: 50px }")
 
-	assert.InDelta(t, 30, newVariablePage(asText, inEms).inner.Box().W, 0.01)
-	assert.InDelta(t, 50, newVariablePage(inEms, asText).inner.Box().W, 0.01)
+	assert.InDelta(t, 30, dom.BorderBoxOf(newVariablePage(asText, inEms).inner).W, 0.01)
+	assert.InDelta(t, 50, dom.BorderBoxOf(newVariablePage(inEms, asText).inner).W, 0.01)
 }
 
 func TestAnElementSetsAVariableOfItsOwnWhileItShows(t *testing.T) {
@@ -118,11 +119,11 @@ func TestAnElementSetsAVariableOfItsOwnWhileItShows(t *testing.T) {
 
 	ui.SetStyled(p.outer, style.Set(gap, style.Px(50)))
 	p.lay()
-	assert.InDelta(t, 50, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 50, p.doc.BorderBox(p.inner).W, 0.01)
 
 	ui.SetStyled(p.outer, style.Set(gap, style.Px(60)))
 	p.lay()
-	assert.InDelta(t, 60, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 60, p.doc.BorderBox(p.inner).W, 0.01)
 }
 
 func TestAVariableIsSettledOnTheElementThatSetsIt(t *testing.T) {
@@ -134,7 +135,7 @@ func TestAVariableIsSettledOnTheElementThatSetsIt(t *testing.T) {
 		style.Rule(inner(), style.FontSize(style.Px(30)), style.Width(style.Var(gap))),
 	))
 
-	assert.InDelta(t, 20, p.inner.Box().W, 0.01, "2em of the outer's 10 pixels, not of the inner's 30")
+	assert.InDelta(t, 20, p.doc.BorderBox(p.inner).W, 0.01, "2em of the outer's 10 pixels, not of the inner's 30")
 	assert.Equal(t, "20px", p.computed(p.inner, "--gap"))
 }
 
@@ -150,7 +151,7 @@ func TestAnElementReadsTheVariableItSetsInItsOwnFont(t *testing.T) {
 		),
 	))
 
-	assert.InDelta(t, 20, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 20, p.doc.BorderBox(p.inner).W, 0.01)
 }
 
 // The cycle @property finds: the font's size is the variable's, whose em is the font's.
@@ -219,7 +220,7 @@ func TestASheetAndGoShareAVariable(t *testing.T) {
 			t.Parallel()
 			p := newVariablePage(c.opts...)
 
-			assert.InDelta(t, c.want, p.inner.Box().W, 0.01)
+			assert.InDelta(t, c.want, p.doc.BorderBox(p.inner).W, 0.01)
 			assert.Empty(t, p.doc.Warnings())
 		})
 	}
@@ -241,15 +242,15 @@ func TestAVariableThatDoesNotBlendFlips(t *testing.T) {
 			p := newVariablePage(sheetOf(style.Rule(inner(), style.Width(style.Var(gap)))), css.CSS(text))
 			w := p.frames()
 			w.RunFrames(1)
-			half := p.outer.Box().W / 2
+			half := p.doc.BorderBox(p.outer).W / 2
 
 			p.outer.AddClass("moving")
 			w.RunFrames(15)
-			assert.InDelta(t, 60, p.inner.Box().W, 0.01, "before the half")
+			assert.InDelta(t, 60, p.doc.BorderBox(p.inner).W, 0.01, "before the half")
 			w.RunFrames(30)
-			assert.InDelta(t, half, p.inner.Box().W, 0.01, "after it")
+			assert.InDelta(t, half, p.doc.BorderBox(p.inner).W, 0.01, "after it")
 			w.RunFrames(60)
-			assert.InDelta(t, half, p.inner.Box().W, 0.01, "once done")
+			assert.InDelta(t, half, p.doc.BorderBox(p.inner).W, 0.01, "once done")
 		})
 	}
 }
@@ -271,7 +272,7 @@ func TestAStyleQueryReadsAVariable(t *testing.T) {
 			t.Parallel()
 			p := newVariablePage(set, css.CSS(".inner { height: 9px } @container "+query+" { .inner { height: 33px } }"))
 
-			assert.InDelta(t, want, p.inner.Box().H, 0.01)
+			assert.InDelta(t, want, p.doc.BorderBox(p.inner).H, 0.01)
 		})
 	}
 }
@@ -285,7 +286,7 @@ func TestAVariableOnlyAnElementNamesIsReadInASheetsText(t *testing.T) {
 	ui.SetStyled(p.inner, style.Width(style.Var(gap)))
 	p.lay()
 
-	assert.InDelta(t, 20, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 20, p.doc.BorderBox(p.inner).W, 0.01)
 }
 
 func TestTheVariableOfAProgramWinsOverASheetsProperty(t *testing.T) {
@@ -297,7 +298,7 @@ func TestTheVariableOfAProgramWinsOverASheetsProperty(t *testing.T) {
 		css.CSS(`@property --gap { syntax: "<color>"; inherits: false; initial-value: red } .outer { --gap: 30px }`),
 	)
 
-	assert.InDelta(t, 30, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 30, p.doc.BorderBox(p.inner).W, 0.01)
 	require.Len(t, p.doc.Warnings(), 1)
 	require.ErrorContains(t, p.doc.Warnings()[0], "--gap")
 
@@ -323,7 +324,7 @@ func TestOfTwoKindsUnderOneNameTheFirstLearnedKeepsIt(t *testing.T) {
 		),
 	))
 
-	assert.InDelta(t, 40, p.inner.Box().W, 0.01)
+	assert.InDelta(t, 40, p.doc.BorderBox(p.inner).W, 0.01)
 	assert.Equal(t, "#ff0000", p.computed(p.inner, "color"), "its own first value")
 	require.Len(t, p.doc.Warnings(), 1)
 	assert.ErrorContains(t, p.doc.Warnings()[0], "--gap")
@@ -342,8 +343,8 @@ func TestTwoVariablesOfOneNameAndKindAreOne(t *testing.T) {
 		css.CSS(".inner { height: var(--gap) }"),
 	)
 
-	assert.InDelta(t, 12, p.inner.Box().W, 0.01, "the first value of the first learned")
-	assert.InDelta(t, 12, p.inner.Box().H, 0.01, "as a sheet reads it")
+	assert.InDelta(t, 12, p.doc.BorderBox(p.inner).W, 0.01, "the first value of the first learned")
+	assert.InDelta(t, 12, p.doc.BorderBox(p.inner).H, 0.01, "as a sheet reads it")
 	assert.Empty(t, p.doc.Warnings())
 }
 
@@ -360,7 +361,7 @@ func TestAPropertyRefusesAVariablesValueAsItsOwn(t *testing.T) {
 	))
 
 	assert.Equal(t, "-5px", p.computed(p.inner, "margin-left"), "a margin takes it")
-	assert.InDelta(t, p.outer.Box().W+5, p.inner.Box().W, 0.01, "a width does not, and is auto")
+	assert.InDelta(t, p.doc.BorderBox(p.outer).W+5, p.doc.BorderBox(p.inner).W, 0.01, "a width does not, and is auto")
 }
 
 func TestCurrentColorInAVariableIsTheReaders(t *testing.T) {
@@ -422,7 +423,7 @@ func TestAVariableMovesInATransitionAndAnAnimation(t *testing.T) {
 			}
 			w.RunFrames(30)
 
-			assert.InDelta(t, 50, p.inner.Box().W, 10)
+			assert.InDelta(t, 50, p.doc.BorderBox(p.inner).W, 10)
 		})
 	}
 }

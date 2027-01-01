@@ -13,7 +13,7 @@ import (
 // element is b as the element tag of id and classes.
 func element(b *box.Box, tag dom.Tag, id string, classes ...string) *box.Box {
 	b.Node = dom.NewElement(tag)
-	b.Node.SetID(id)
+	b.Node.SetAttr("id", id)
 	for _, c := range classes {
 		b.Node.AddClass(c)
 	}

@@ -57,12 +57,12 @@ func shownBar(t *testing.T, model *menu.Menu) *shown {
 func titled(t *testing.T, n *ui.Node, title string) *ui.Node {
 	t.Helper()
 	var found *ui.Node
-	n.Walk(func(c *ui.Node) bool {
-		if label, _ := c.Attr("aria-label"); label == title && found == nil {
+	for c := range n.Descendants() {
+		if label, _ := c.Attr("aria-label"); label == title {
 			found = c
+			break
 		}
-		return found == nil
-	})
+	}
 	require.NotNil(t, found, "no %q", title)
 
 	return found
@@ -72,12 +72,12 @@ func titled(t *testing.T, n *ui.Node, title string) *ui.Node {
 func barItem(t *testing.T, s *shown, title string) *ui.Node {
 	t.Helper()
 	var found *ui.Node
-	s.doc.Body().Walk(func(n *ui.Node) bool {
+	for n := range s.doc.Body().Descendants() {
 		if n.HasClass("kit-menu-bar-item") && n.Children()[0].Text() == title {
 			found = n
+			break
 		}
-		return found == nil
-	})
+	}
 	require.NotNil(t, found, "no bar title %q", title)
 
 	return found
@@ -85,12 +85,11 @@ func barItem(t *testing.T, s *shown, title string) *ui.Node {
 
 func barTitles(s *shown) []string {
 	var out []string
-	s.doc.Body().Walk(func(n *ui.Node) bool {
+	for n := range s.doc.Body().Descendants() {
 		if n.HasClass("kit-menu-bar-item") {
 			out = append(out, n.Children()[0].Text())
 		}
-		return true
-	})
+	}
 	return out
 }
 

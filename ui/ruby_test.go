@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -97,7 +98,7 @@ body {
 	} {
 		got, ok := css.ComputedValue(d, c.n, c.name)
 		require.True(t, ok)
-		assert.Equal(t, c.want, got, "%s of %s", c.name, c.n.Tag())
+		assert.Equal(t, c.want, got, "%s of %s", c.name, dom.TagOf(c.n))
 	}
 	_, shown := d.BoxOf(rp)
 	assert.False(t, shown, "an rp is hidden")

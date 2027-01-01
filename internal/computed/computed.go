@@ -26,9 +26,15 @@ type Computed struct {
 	// unset, currentcolor or no declaration), so a parent's colour
 	// transition carries on to it.
 	ColorInherited bool
+	// SetsCustoms is set when the element's rules or its animations set a custom property, be it
+	// to the value its parent has: Customs may then be the very ones its parent has.
+	SetsCustoms bool
 	// PaintInherited are the longhands that only paint and that come from the parent by
 	// inherit, a bit each as the cascade numbers them: what moves there carries on to them.
 	PaintInherited uint16
+	// MixesCurrent are the longhands that read the element's colour in an expression, as a
+	// color-mix() or a gradient of currentcolor, a bit each as the cascade numbers them.
+	MixesCurrent uint32
 	// CurrentColor marks the colours that are currentColor, so they follow
 	// color, its transitions included.
 	CurrentColor CurrentColorFields
@@ -158,7 +164,9 @@ func (s *Computed) Assign(o *Computed) {
 		s.OwnRare()
 	}
 	s.ColorInherited = o.ColorInherited
+	s.SetsCustoms = o.SetsCustoms
 	s.PaintInherited = o.PaintInherited
+	s.MixesCurrent = o.MixesCurrent
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
 	s.Reads = o.Reads
@@ -205,7 +213,9 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.rare = nil
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
+	s.SetsCustoms = initial.SetsCustoms
 	s.PaintInherited = 0
+	s.MixesCurrent = 0
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
 	s.Reads = nil
@@ -551,6 +561,9 @@ type Box struct {
 	// ScrollbarOverlay is a Document's overlay scrollbars on a box that
 	// shows bars: they take no gutter and draw over its content.
 	ScrollbarOverlay bool
+	// OverlayBars is whether the Document draws every bar over its content,
+	// as its option says, whatever this box asks of its own.
+	OverlayBars bool
 	// Root is set on the root element's box, where some properties act otherwise.
 	Root bool
 	// ViewportBars are the viewport's bars as the rules of this element,
@@ -1599,6 +1612,9 @@ type Text struct {
 	// TextStroke is -webkit-text-stroke: each glyph's outline drawn over
 	// its fill.
 	TextStroke TextStroke
+	// Svg is what an svg element hands to the shapes of its picture, nil for a style that none
+	// of it was given. It is never written: SetInk gives another.
+	Svg *SvgInk
 	// TextShadows is text-shadow: Spread and Inset are unused.
 	TextShadows []Shadow
 	// Decorations are the decorations drawn on the element's text, the
@@ -2101,6 +2117,9 @@ const (
 type Look struct {
 	// Appearance is appearance: whether a control keeps ui's own look.
 	Appearance Appearance
+	// Reframed is a control whose border or background the page sets: it draws no frame
+	// of its own.
+	Reframed bool
 	// Parts are a range's, a progress's or a meter's parts, nil where no
 	// sheet styles any.
 	Parts *ControlParts
@@ -2611,6 +2630,12 @@ func (s *Computed) FollowColor(c color.Color) {
 		if s.CurrentColor&f.field != 0 && *f.p != c {
 			*f.p = c
 		}
+	}
+	if s.AccentAuto && s.AccentColor != c {
+		s.AccentColor = c
+	}
+	if s.CaretAuto && s.CaretColor != c {
+		s.CaretColor = c
 	}
 	if s.CurrentColor&DecorationCurrent != 0 && s.TextFilled {
 		// Chrome draws a decoration of currentColor in the glyphs' fill.

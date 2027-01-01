@@ -18,7 +18,8 @@ type styleText string
 
 func (s styleText) Apply(n *ui.Node) {
 	text := string(s)
-	before := strings.TrimRight(strings.TrimSpace(n.Style()), ";")
+	before, _ := n.Attr("style")
+	before = strings.TrimRight(strings.TrimSpace(before), ";")
 	if before != "" {
 		text = before + "; " + text
 	}

@@ -3,7 +3,6 @@ package cascade
 import (
 	"slices"
 
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
@@ -45,14 +44,16 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 // under it: it is styled whole, and its parent's children changed. Not so in
 // a hidden part, under an element that shows no box: what has no style there
 // may be no newcomer, and turn a :has() above that part or before it. A part whose
-// children changed need not be looked into: flagAround asked every :has() round it.
+// children changed need not be looked into: flagAround asked every :has() round it. An
+// element that is never drawn is such a part, and so is what one covers.
 func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	data := dom.Data(n)
 	dirty := r.dirtyOf(n, data)
+	inHidden = inHidden || dom.Undrawn(n)
 	if data.Style == nil && !inHidden {
 		return
 	}
-	hidden := inHidden || data.Style.Display == computed.DisplayNone
+	hidden := inHidden || hidesBelow(n, data.Style)
 	tree := dirty&dom.DirtyTree != 0
 	turn := turning{moved: movedStates(n)}
 	if tree {
@@ -115,7 +116,7 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 			}
 		}
 	}
-	for x := e; x != nil; x = x.Parent() {
+	for x := e; x != nil; x = dom.ParentOf(x) {
 		if x != e {
 			r.flag(x, false, turn)
 		}
@@ -173,10 +174,10 @@ type lookedAt struct {
 // what changed on e (turn) above or before them.
 func (r *restyler) flagUnder(e *dom.Node, turn turning) {
 	top := e
-	if p := e.Parent(); p != nil {
+	if p := dom.ParentOf(e); p != nil {
 		top = p
 	}
-	top.Walk(func(a *dom.Node) bool {
+	dom.Walk(top, func(a *dom.Node) bool {
 		if a.IsText() || dom.Data(a).Style == nil {
 			return false
 		}
@@ -251,7 +252,7 @@ func (r *restyler) deepFrom(n *dom.Node, data *dom.Pipeline, moved bool) int {
 	if !moved || !r.siblings && r.places == 0 {
 		return -1
 	}
-	return r.movedFrom(n, data.FirstMoved)
+	return r.movedFrom(n, int(data.FirstMoved))
 }
 
 // movesAll reports whether a child of n added or removed can move what
@@ -320,8 +321,8 @@ func (r *restyler) readAbove(changed []string) bool {
 // closedSlot reports whether n is held by a closed details other than as
 // its first summary: Chrome shows none of that, whatever its display.
 func closedSlot(n *dom.Node) bool {
-	p := n.Parent()
-	if p == nil || p.Behaviour() != dom.Disclosure {
+	p := dom.ParentOf(n)
+	if p == nil || dom.BehaviourOf(p) != dom.Disclosure {
 		return false
 	}
 	if _, open := p.Attr("open"); open || dom.StateOf(p).Has(dom.Open) {

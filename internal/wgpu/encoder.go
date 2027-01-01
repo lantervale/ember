@@ -157,6 +157,7 @@ func (p *Pass) End() {
 func (e *Encoder) Submit() {
 	cmd := C.e_wgpuCommandEncoderFinish(e.h, nil)
 	C.e_wgpuQueueSubmit(e.d.q, 1, &cmd) //nolint:gocritic // cgo's own pointer check on &cmd, not this line
+	e.d.frames.sent()
 	C.e_wgpuCommandBufferRelease(cmd)
 	C.e_wgpuCommandEncoderRelease(e.h)
 }
@@ -201,6 +202,7 @@ func (d *Device) readBy(t *Texture, poll func() bool) (*image.RGBA, error) {
 	e.Submit()
 	C.ember_map_read(buf.h, C.size_t(size), w)
 	wait := readWait{
+		what:    "read back",
 		done:    func() bool { return w.done != 0 },
 		poll:    poll,
 		said:    lastErrorText,
@@ -238,14 +240,22 @@ func (d *Device) Poll() {
 	C.e_wgpuInstanceProcessEvents(d.inst.h)
 }
 
+// BeginFrame begins a frame, once fewer than framesUnderWay are with the GPU: it waits for the
+// oldest there, so that frames never queue where the GPU falls behind.
+func (d *Device) BeginFrame() { d.frames.begin() }
+
 // pollOnce polls the device without waiting, runs the callbacks that are
 // due, and says whether the queue is empty.
 func (d *Device) pollOnce() bool {
 	empty := C.e_wgpuDevicePoll(d.h, 0, nil)
 	C.e_wgpuInstanceProcessEvents(d.inst.h)
 
-	return empty != 0
+	return inOneByte(uint32(empty))
 }
+
+// inOneByte is what wgpuDevicePoll answered. wgpu-native returns one byte where its header has a
+// WGPUBool of four, and on x86-64 the other three are what the register held before (#1337).
+func inOneByte(answer uint32) bool { return answer&0xff != 0 }
 
 // lastErrorText is what the device reported since the last TakeError, ""
 // for nothing.

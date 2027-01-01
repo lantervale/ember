@@ -70,8 +70,8 @@ func marked(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
-	does := b.Node.Behaviour()
-	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
+	does := dom.BehaviourOf(b.Node)
+	if does.EditsText() || does == dom.Choice || dom.ShowsItsPicture(b.Node) {
 		return true
 	}
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
@@ -81,14 +81,14 @@ func marked(b *box.Box) bool {
 	if dom.DrawnAsCheck(b.Node, st) || dom.DrawnAsRange(b.Node, st) || dom.DrawnAsProgress(b.Node, st) {
 		return true
 	}
-	t := b.Node.Tag()
+	t := dom.TagOf(b.Node)
 	return t == dom.Input || t == dom.Meter ||
 		t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
 
 // modal reports whether b is a dialog shown modal, with a backdrop.
 func (p *painter) modal(b *box.Box) bool {
-	if b.Kind != box.Element || b.Node == nil || b.Node.Behaviour() != dom.OpensModal {
+	if b.Kind != box.Element || b.Node == nil || dom.BehaviourOf(b.Node) != dom.OpensModal {
 		return false
 	}
 	d, ok := p.machine(b.Node).(*control.Dialog)
@@ -165,14 +165,14 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	if p.culled(e, inkOf(e, st)) {
-		if n.Behaviour() == dom.Choice {
+		if dom.BehaviourOf(n) == dom.Choice {
 			p.open(e)
 		}
 		return
 	}
 	ink := fade(st.Color, alpha)
 	c := content(e)
-	if n.Behaviour() == dom.ShowsPicture {
+	if dom.ShowsItsPicture(n) {
 		p.elementPicture(e, alpha)
 		return
 	}
@@ -181,11 +181,11 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	own := st.Appearance.Native()
-	if n.Behaviour().EditsText() {
+	if dom.BehaviourOf(n).EditsText() {
 		p.caret(e, caretInk(st, alpha))
 		return
 	}
-	if n.Behaviour() == dom.Choice {
+	if dom.BehaviourOf(n) == dom.Choice {
 		p.open(e)
 		return
 	}
@@ -203,7 +203,7 @@ func (p *painter) marks(e entry, alpha float32) {
 		p.progress(e, c, st, alpha)
 		return
 	}
-	switch n.Tag() {
+	switch dom.TagOf(n) {
 	case dom.Input:
 		switch inputType(n) {
 		case "radio":
@@ -245,17 +245,20 @@ func (p *painter) marks(e entry, alpha float32) {
 // it, darker or lighter while hovered or pressed as Chrome shades its
 // accent, and returns the ink of its mark, a radio's dot in the accent, a
 // checkbox's tick white or dark as the accent contrasts more with each;
-// ink where the accent is auto or the control unchecked.
+// ink where the accent is auto, the control unchecked, or disabled. The
+// dash of a checkbox that shows neither is white on any accent but where
+// it is ticked.
 func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink color.Color) color.Color {
 	n := e.b.Node
-	checked := dom.StateOf(n).Has(dom.Checked)
+	checked, mixed := dom.StateOf(n).Has(dom.Checked), false
 	switch m := p.machine(n).(type) {
 	case *control.Checkbox:
-		checked = m.Checked || m.Indeterminate
+		checked, mixed = m.Checked, m.Indeterminate
 	case *control.Radio:
 		checked = m.Checked
 	}
-	if st.AccentAuto || !checked {
+	filled := checked || mixed
+	if st.AccentAuto || !filled || dom.StateOf(n).Has(dom.Disabled) {
 		return ink
 	}
 	light := computed.LightCheck(st.AccentColor)
@@ -267,7 +270,7 @@ func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink co
 	}
 	radius, _ := st.Radius.TopLeft.Width.Resolve(r.W)
 	p.s.RoundRect(r, radius, accent)
-	if light {
+	if light && checked {
 		return fade(darkTick, alpha)
 	}
 	return fade(color.White, alpha)
@@ -341,14 +344,15 @@ func (p *painter) checkbox(n *dom.Node, c geom.Rect, ink color.Color) {
 		checked, mixed = m.Checked, m.Indeterminate
 	}
 	if _, ok := n.Attr("switch"); ok {
-		p.switchThumb(c, checked, ink)
+		p.switchThumb(c, checked && !mixed, ink)
 		return
 	}
 	at := func(x, y float32) geom.Vec2 { return geom.V2(c.X+x*c.W, c.Y+y*c.H) }
 	switch {
 	case mixed:
-		h := max(2, c.H*0.12)
-		p.s.Rect(geom.Rect{X: c.X + 0.2*c.W, Y: c.Y + (c.H-h)/2, W: 0.6 * c.W, H: h}, ink)
+		w, h := c.W*8/11, c.H*2/11
+		dash := geom.Rect{X: c.X + (c.W-w)/2, Y: c.Y + (c.H-h)/2, W: w, H: h}
+		p.s.RoundRect(dash, h/2, ink)
 	case checked:
 		w := max(1.5, c.W/8)
 		p.s.Line(at(0.2, 0.5), at(0.42, 0.72), w, ink)
@@ -438,7 +442,7 @@ func tracked(b *box.Box) bool {
 	if b.Node == nil || b.Style != nil && !b.Style.Appearance.Native() {
 		return false
 	}
-	return b.Node.Tag() == dom.Meter || dom.DrawnAsRange(b.Node, b.Style) || dom.DrawnAsProgress(b.Node, b.Style)
+	return dom.TagOf(b.Node) == dom.Meter || dom.DrawnAsRange(b.Node, b.Style) || dom.DrawnAsProgress(b.Node, b.Style)
 }
 
 // trackInk is a track's colour: the background-color, else the ink
@@ -462,7 +466,7 @@ func accentInk(st *computed.Computed, alpha float32) color.Color {
 // it stands, else its item's. The one b was laid out in may be older, as a change of
 // its colour lays nothing out. A summary's marker is drawn in the summary's.
 func markerShown(b *box.Box) *computed.Computed {
-	if b.Node != nil && b.Node.Tag() != dom.Summary {
+	if b.Node != nil && dom.TagOf(b.Node) != dom.Summary {
 		if own := dom.MarkerShown(b.Node); own != nil {
 			return own
 		}
@@ -516,7 +520,7 @@ func (p *painter) marker(e entry, alpha float32) {
 	disclosure := st.ListStyle == computed.ListDisclosureClosed || st.ListStyle == computed.ListDisclosureOpen
 	switch {
 	case disclosure:
-	case len(e.b.Lines) > 0 && (e.b.Node == nil || e.b.Node.Tag() != dom.Summary):
+	case len(e.b.Lines) > 0 && (e.b.Node == nil || dom.TagOf(e.b.Node) != dom.Summary):
 		// a list item's number, or its ::marker's content
 		for _, f := range e.b.Lines {
 			p.shadows(e, st, p.faceOf(st.Font), f, st.TextShadows, st.Color, alpha)
@@ -1008,7 +1012,7 @@ func (p *painter) drawFrame(m *control.Canvas, c, cut geom.Rect) {
 func (p *painter) canvasPlacement(e entry, c geom.Rect) placement {
 	st := shown(e.b)
 	placedByStyle := st.ObjectFit != computed.FitFill || st.ObjectViewBox.Kind != computed.ViewBoxNone
-	if e.b.Node.Tag() != dom.Canvas || !placedByStyle {
+	if dom.TagOf(e.b.Node) != dom.Canvas || !placedByStyle {
 		return placement{whole: c, clip: c}
 	}
 	place := p.placed(c, canvasSize(e.b.Node), st)

@@ -24,7 +24,9 @@ func (s *Computed) Equal(o *Computed) bool {
 		(s.Text == o.Text || s.Text.equal(o.Text)) &&
 		(s.Look == o.Look || s.Look.equal(o.Look)) &&
 		s.ColorInherited == o.ColorInherited &&
+		s.SetsCustoms == o.SetsCustoms &&
 		s.PaintInherited == o.PaintInherited &&
+		s.MixesCurrent == o.MixesCurrent &&
 		s.CurrentColor == o.CurrentColor &&
 		s.Customs.Equal(o.Customs) &&
 		sameSlice(s.Reads, o.Reads)
@@ -67,6 +69,7 @@ func (b *Box) equal(o *Box) bool {
 		b.ScrollbarNone == o.ScrollbarNone &&
 		b.ScrollbarThin == o.ScrollbarThin &&
 		b.ScrollbarOverlay == o.ScrollbarOverlay &&
+		b.OverlayBars == o.OverlayBars &&
 		b.Root == o.Root &&
 		b.Viewport.Equal(o.Viewport) && b.ViewportBars.Equal(o.ViewportBars) &&
 		b.OverflowPropagated == o.OverflowPropagated &&
@@ -184,6 +187,7 @@ func (t *Text) equal(o *Text) bool {
 		t.EmphasisPosition == o.EmphasisPosition &&
 		t.EmphasisColor == o.EmphasisColor &&
 		t.TextStroke == o.TextStroke &&
+		SameInk(t.Svg, o.Svg) &&
 		sameSlice(t.TextShadows, o.TextShadows) &&
 		sameSliceFunc(t.Decorations, o.Decorations, (*Decoration).equal) &&
 		t.AccentColor == o.AccentColor &&
@@ -262,7 +266,7 @@ func (c *Content) equal(o *Content) bool {
 //nolint:cyclop,gocyclo // one comparison a field
 func (l *Look) equal(o *Look) bool {
 	return l.Background == o.Background &&
-		l.Appearance == o.Appearance &&
+		l.Appearance == o.Appearance && l.Reframed == o.Reframed &&
 		l.Parts.Equal(o.Parts) &&
 		l.Scrollbar.Equal(o.Scrollbar) &&
 		l.Resize == o.Resize && l.Resizer.Equal(o.Resizer) &&
@@ -456,8 +460,9 @@ func sameSliceFunc[T any](a, b []T, equal func(a, b *T) bool) bool {
 // image-orientation: none swaps a turned picture's sides,
 // object-view-box is a picture's natural size, and a range's goes with
 // its appearance. A filter and a perspective are paint's, but for the
-// fixed boxes they make the element hold. The groups are compared by
-// pointer first.
+// fixed boxes they make the element hold. So are the borders' looks, but in
+// a table whose borders collapse, where layout says which border an edge
+// takes. The groups are compared by pointer first.
 func (s *Computed) LayoutEqual(o *Computed) bool {
 	if s == o {
 		return true
@@ -469,7 +474,24 @@ func (s *Computed) LayoutEqual(o *Computed) bool {
 		(s.Flex == o.Flex || *s.Flex == *o.Flex) &&
 		(s.Grid == o.Grid || s.Grid.equal(o.Grid)) &&
 		(s.Text == o.Text || s.Text.layoutEqual(o.Text)) &&
-		(s.Look == o.Look || s.Look.layoutEqual(o.Look) && s.HoldsFixed() == o.HoldsFixed())
+		(s.Look == o.Look || s.Look.layoutEqual(o.Look) && s.HoldsFixed() == o.HoldsFixed() && s.sharedBordersEqual(o))
+}
+
+// sharedBordersEqual reports whether s and o give the edges of their table the same borders to
+// choose from: true for an element that shares none.
+func (s *Computed) sharedBordersEqual(o *Computed) bool {
+	if !s.sharesBorders() {
+		return true
+	}
+
+	return s.BorderColor == o.BorderColor && s.BorderStyle == o.BorderStyle && s.BorderHidden == o.BorderHidden
+}
+
+// sharesBorders reports a table whose borders collapse, or a part of one that has borders.
+func (s *Computed) sharesBorders() bool {
+	isPart := s.TablePart != NoTablePart && s.TablePart != TableCaption
+
+	return s.BorderCollapse && (s.Table || isPart)
 }
 
 // layoutEqual is equal but for the fields paint alone reads.
@@ -487,6 +509,7 @@ func (t *Text) withoutPaint() {
 	t.Color, t.AccentColor, t.CaretColor, t.EmphasisColor = zero, zero, zero, zero
 	t.AccentAuto, t.CaretAuto = false, false
 	t.TextStroke, t.TextFill, t.TextFilled = TextStroke{}, zero, false
+	t.Svg = nil
 	t.TextShadows, t.Decorations = nil, nil
 	t.ColorScheme, t.Dark = 0, false
 	t.Visible, t.PointerNone, t.AppRegion, t.Cursor, t.UserSelect = false, false, 0, "", 0

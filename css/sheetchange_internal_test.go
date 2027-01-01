@@ -34,7 +34,7 @@ func sheetPage(n int) *dom.Node {
 // elements are the elements under root, in tree order.
 func elements(root *dom.Node) []*dom.Node {
 	var all []*dom.Node
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if !n.IsText() {
 			all = append(all, n)
 		}

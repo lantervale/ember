@@ -29,7 +29,7 @@ func TestAProgramWithoutTheLanguageIsToldOfEachStyleAttribute(t *testing.T) { //
 	t.Cleanup(func() { StyleReaderPlug = plugged })
 	StyleReaderPlug = noStyleReader{}
 	item := dom.NewElement(dom.Div)
-	item.SetID("item")
+	item.SetAttr("id", "item")
 	item.SetAttr("style", "width: 40px")
 
 	warnings := Compute(item, nil, nil)

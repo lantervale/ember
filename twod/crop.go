@@ -99,6 +99,14 @@ func span(lo, hi float32, size int) (int, int) {
 	return a, b
 }
 
+// nearlyAll reports whether r is most of whole. A picture of so much keeps its whole surface: the next one,
+// begun on it, is then as large, and goes on in its texture.
+func nearlyAll(r, whole geom.Rect) bool {
+	const most = 0.9
+
+	return r.W*r.H >= most*whole.W*whole.H
+}
+
 // crop makes pass show only r of its surface.
 func crop(pass *draw.Pass, r geom.Rect) {
 	kx, ky := float32(pass.Width)/pass.Screen.X, float32(pass.Height)/pass.Screen.Y

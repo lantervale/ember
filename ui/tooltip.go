@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -51,7 +52,7 @@ func (d *Document) placeTips() bool {
 // placeTip flips or holds the tip t inside the window, reporting whether
 // it set an attribute.
 func (d *Document) placeTip(t *Node) bool {
-	anchor := t.Parent()
+	anchor := dom.ParentOf(t)
 	tb, ab := d.tree.Of[t], d.tree.Of[anchor]
 	if anchor == nil || tb == nil || ab == nil {
 		return false

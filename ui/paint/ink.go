@@ -23,13 +23,16 @@ func inked(t *box.Tree) {
 	} else {
 		bound(t.Root)
 	}
-	t.Grouped = t.Root.Blends || t.Root.Backdrops
+	t.Grouped = readsPage(t.Root)
 	t.Inked, t.InkKept = true, true
 
 	if kept && cull.Now() == cull.Check {
 		checkInk(t)
 	}
 }
+
+// readsPage reports whether something in the tree of root mixes with the page or filters it.
+func readsPage(root *box.Box) bool { return root.Blends || root.Backdrops || root.TopReads }
 
 // fewMoved is how many boxes Reink works out one by one. Each walks what
 // holds it: past some, the whole page once costs less.
@@ -57,7 +60,7 @@ func Reink(t *box.Tree, moved []*box.Box) {
 			reinkBox(part)
 		}
 	}
-	t.Grouped = t.Root.Blends || t.Root.Backdrops
+	t.Grouped = readsPage(t.Root)
 
 	if cull.Now() == cull.Check {
 		checkInk(t)
@@ -76,6 +79,7 @@ func reinkBox(b *box.Box) {
 type inkOfBox struct {
 	ink                                     geom.Rect
 	loose, group, canvas, blends, backdrops bool
+	topReads                                bool
 	rise, heldRise                          uint32
 }
 
@@ -105,6 +109,7 @@ func inkNow(b *box.Box) inkOfBox {
 		canvas:    b.Canvas,
 		blends:    b.Blends,
 		backdrops: b.Backdrops,
+		topReads:  b.TopReads,
 		rise:      b.Rise,
 		heldRise:  b.HeldRise,
 	}
@@ -147,18 +152,26 @@ func boundWritten(b *box.Box) {
 func settle(b *box.Box) {
 	var blends, backdrops bool
 	st := shown(b)
-	b.HeldRise = 0
+	b.HeldRise, b.TopReads = 0, false
 	r, loose := ownInk(b, st), looseItself(b, st)
 	cuts := st.Overflow.Width != computed.Visible && st.Overflow.Height != computed.Visible &&
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
-	canvas := b.Kind == box.Element && b.Node != nil && (b.Node.Tag() == dom.Canvas || b.Node.Tag() == dom.Iframe)
+	drawsItself := func(n *dom.Node) bool { return dom.TagOf(n) == dom.Canvas || dom.TagOf(n) == dom.Iframe }
+	canvas := b.Kind == box.Element && b.Node != nil && drawsItself(b.Node)
 	// a clip widened by overflow-clip-margin shows its children up to it
 	margin, widened := geom.Rect{}, false
 	if cuts && st.ClipMargin != (computed.ClipMargin{}) {
 		margin, widened = clipRect(b, geom.Vec2{})
 	}
 	for _, c := range b.Children {
-		blends, backdrops = blends || c.Blends, backdrops || c.Backdrops
+		b.TopReads = b.TopReads || c.TopReads
+		switch {
+		case !c.Blends && !c.Backdrops:
+		case c.Kind == box.Element && shown(c).InTopLayer():
+			b.TopReads = true
+		default:
+			blends, backdrops = blends || c.Blends, backdrops || c.Backdrops
+		}
 		canvas = canvas || c.Canvas
 		b.HeldRise = max(b.HeldRise, c.Rise)
 		child := geom.Rect{X: c.Ink.X + c.Pos.X - b.Scroll.X, Y: c.Ink.Y + c.Pos.Y - b.Scroll.Y, W: c.Ink.W, H: c.Ink.H}
@@ -271,7 +284,7 @@ func looseItself(b *box.Box, st *computed.Computed) bool {
 	if b.Node == nil {
 		return false
 	}
-	does := b.Node.Behaviour()
+	does := dom.BehaviourOf(b.Node)
 
 	return does == dom.Choice || does == dom.OpensModal
 }
@@ -283,13 +296,14 @@ const inkSlack = 1
 
 // sight is what the children of one box can show in or be hit at: the
 // view their clip leaves, in the space they are painted in, or a scan's
-// point there.
+// pixel there.
 type sight struct {
 	// whole walks every box.
 	whole bool
-	// probing tests point, none when the scan has no point.
+	// probing tests pixel, none when the scan has no point.
 	probing, pointless bool
-	point              geom.Vec2
+	// pixel is what the scan's pixel spans there.
+	pixel geom.Rect
 	// view is what shows, when bounded.
 	view    geom.Rect
 	bounded bool
@@ -304,12 +318,20 @@ func (p *painter) sight(c *clip) sight {
 	if p.probing {
 		s := sight{probing: true, pointless: p.pointless}
 		if !p.pointless {
-			s.point = p.s.Transform().Inverse().Xform(p.point)
+			s.pixel = spanOf(pixelIn(p.s.Transform().Inverse(), p.point))
 		}
 		return s
 	}
 	view, bounded := p.view(c)
 	return sight{view: view, bounded: bounded}
+}
+
+// spanOf is the least rect round corners.
+func spanOf(corners [4]geom.Vec2) geom.Rect {
+	left, right := spread(geom.V2(1, 0), corners[:])
+	top, bottom := spread(geom.V2(0, 1), corners[:])
+
+	return geom.Rect{X: left, Y: top, W: right - left, H: bottom - top}
 }
 
 // misses reports whether c, its border box's top-left at at, and all it
@@ -323,7 +345,7 @@ func (s sight) misses(c *box.Box, at geom.Vec2) bool {
 	}
 	r := grow(geom.Rect{X: at.X + c.Ink.X, Y: at.Y + c.Ink.Y, W: c.Ink.W, H: c.Ink.H}, inkSlack)
 	if s.probing {
-		return !r.Contains(s.point)
+		return !overlaps(r, s.pixel)
 	}
 	return s.bounded && !shows(r, s.view)
 }

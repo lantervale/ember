@@ -82,7 +82,7 @@ func (d *Document) turnBehind(c *twod.Canvas, in *input.State) {
 
 	at := c.Local(in.Mouse())
 	n := hitNode(d.boxAt(at.Scale(1 / d.Zoom())))
-	if n != nil && n != d.html && n != d.body {
+	if n != nil && n != d.top() && n != d.pageBody() {
 		inputfeed.Of(in).CapturePointer()
 		d.cover(c)
 	}

@@ -22,12 +22,12 @@ func TestAMenuBarOpensChoosesAndCloses(t *testing.T) {
 	file, edit := kit.MenuBarItem("File", fileMenu), kit.MenuBarItem("Edit", editMenu)
 	s := show(t, kit.MenuBar(file, edit))
 	clicks := watch[ui.Clicked](s)
-	assert.Zero(t, save.Box().W, "closed menus are hidden")
+	assert.Zero(t, s.doc.BorderBox(save).W, "closed menus are hidden")
 
 	s.click(file)
 	assert.True(t, opened(fileMenu))
-	assert.Greater(t, save.Box().W, float32(0))
-	assert.Greater(t, save.Box().Y, file.Box().Y, "under its title")
+	assert.Greater(t, s.doc.BorderBox(save).W, float32(0))
+	assert.Greater(t, s.doc.BorderBox(save).Y, s.doc.BorderBox(file).Y, "under its title")
 	assert.Equal(t, automation.RoleMenuItem, s.element(t, "Save").Role, "labelled without its shortcut")
 
 	s.click(save)
@@ -50,7 +50,7 @@ func TestAMenuButtonOpensItsMenu(t *testing.T) {
 	s := show(t, b)
 	s.click(b)
 	assert.True(t, opened(m))
-	assert.Greater(t, m.Box().W, float32(0))
+	assert.Greater(t, s.doc.BorderBox(m).W, float32(0))
 	s.click(b)
 	assert.False(t, opened(m))
 }
@@ -68,8 +68,8 @@ func TestCheckAndRadioMenuItemsTurnAndShortcutsChoose(t *testing.T) {
 
 	s.click(bar)
 	assert.True(t, s.doc.Checked(grid))
-	assert.Greater(t, grid.Children()[0].Box().W, float32(0), "a check before its text")
-	assert.Equal(t, grid.Children()[1].Box().X, plain.Children()[0].Box().X,
+	assert.Greater(t, s.doc.BorderBox(grid.Children()[0]).W, float32(0), "a check before its text")
+	assert.Equal(t, s.doc.BorderBox(grid.Children()[1]).X, s.doc.BorderBox(plain.Children()[0]).X,
 		"a plain item's text lines up with a check item's")
 	s.click(grid)
 	assert.False(t, s.doc.Checked(grid), "choosing a check item turns it")

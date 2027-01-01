@@ -46,6 +46,7 @@ A program that wants another look, or none, writes the second form and gives wha
 | `ui.FontFace(family, fsys, name)` | a font for the text, under the family name `font-family` and `style.FontFamily` take: TrueType, OpenType, WOFF or WOFF2. It draws every weight and style, a bold or an italic made up from it. An `@font-face` of the same family in a sheet wins over it. A missing file is a warning |
 | `ui.Images(fsys)` | where `url()` and an `img`'s `src` find pictures, by name, the last added first. It holds no rules: `ui.Images(crypt.Art)` when a game's art lives apart from its sheets |
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
+| `ui.ExactNames()` | for the page of an XML document: `attr()` in a style looks for an attribute's name as written, on elements of HTML too |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
 
 ### A style several elements share
@@ -162,6 +163,14 @@ The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points),
 | `ui.InstantScrolls()` | off | the wheel, the keys and a click on a scrollbar's track scroll at once instead of gliding ([below](#wheel-and-glide)) |
 | `ui.RightDragSelects()` | off | a drag of the right button selects text, as the left button's does ([Events](04-events.md#selected-text), [decision 0109](../99-decisions/0109-a-right-drag-selects-text-only-where-a-document-asks.md)) |
 
+### A page that was read
+
+`ui.Page(document)` is for a program that reads web pages. The Document then shows the page under `document`, a document node the program made (`dom.NewOfKind`), and makes no `html` and `body` of its own ([decision 0322](../99-decisions/0322-one-tree-in-package-dom.md)):
+
+- `d.HTML()` and `d.Body()` are those of the page as it stands. When one is replaced, the next frame shows the new one, scrolled where the page was.
+- A page without one gives an empty element of no page: what is put in it is no part of the page. To know whether it has one, ask the document node.
+- Events go up to the document node, so a callback that must outlive a `body` goes there: `ui.OnKey(heard).Apply(document)`.
+
 ### Browser sheets
 
 `ui.BrowserSheets()` is for pages written for browsers. It applies to every sheet and style attribute of the Document, wherever it stands among the other options:
@@ -171,6 +180,7 @@ The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points),
 - `@supports` is answered and `@layer` orders the cascade;
 - a width is its content's (`box-sizing: content-box`);
 - the page's text can be selected and copied (`user-select: auto`);
+- on macOS and on Windows, text is as heavy as in Chrome there: light text heavier than dark, in four steps of lightness on macOS and in eight on Windows, where dark text is not darkened and `-webkit-font-smoothing: antialiased` says nothing. A game's text has one weight in every colour and on every system;
 - a `role` gives an element no behaviour and no look. A `role="menu"` is shown, a click on a `role="tab"` selects nothing and the arrows move in no `role="listbox"`: in a browser, that is the work of the page's scripts. An element keeps what its tag does, and [automation](06-automation.md) still records it by its role;
 - with `ui.ScrollingViewport()` too, the arrows and Space scroll the page and never move the focus ([Focus and keys](05-focus-and-keys.md#in-a-page-for-browsers));
 - the `data-` attributes ui knows (`data-window-bar`, `data-window-action`, `data-resizable`, `data-shortcodes`) do nothing: in a page, such a name is the page's own.
@@ -181,7 +191,10 @@ Without it, a game's sheet keeps its warnings ([CSS](03-css.md#browser-sheets), 
 
 With `ui.SystemFonts()`, `font-family` also finds the fonts installed on the machine, by family name in any case (`font-family: Georgia, serif`), after the Document's own. It is for pages a game does not write itself ([decision 0081](../99-decisions/0081-system-fonts-are-an-option-of-a-document.md)), and not in the browser.
 
+A character that no family of the text has is drawn in the one Chrome falls back to there. On a Mac each script has its own, beside a sans-serif, a serif and a monospaced font (Lao Sangam MN, Lao MN); any other script takes the family that bears its name (Noto Sans Tifinagh), and only then the first installed that has the character. On Windows it is a font of the text's generic family and language first (Arial beside `sans-serif`, Yu Gothic in Japanese, Segoe UI in Urdu, by the `lang` of the text), then one for its script or kind of sign (Nirmala UI, Segoe UI Historic, Cambria Math). Linux has a list for Chinese, Japanese, Korean, Arabic, Hebrew, Thai and Devanagari alone.
+
 - Installed fonts are read off the frame. Until they land, text shows in the next family of the list.
+- A character the first installed font of a list lacks is looked for in the others that the list names. An emoji is drawn in the machine's own font of them, Apple Color Emoji, Segoe UI Emoji or Noto Color Emoji, whether the list names it or not; flags, skin tones, families and keycaps too, and what the selector U+FE0F makes an emoji (❤️). Without it ❤ stays in the text's font. Apple Color Emoji takes more room than its text where an em has fewer than 24 pixels of the screen, as macOS draws it: 16 px text has it 20 px wide on a screen of one pixel a point, and 16 on one of two.
 - A character no face of the list has is drawn with an installed face that has it, as Chrome asks the platform for one: Hiragino, Apple SD Gothic Neo, Geeza Pro… on macOS. The face is chosen by script, by the text's `lang` for Han (Japanese, Korean, Simplified or Traditional Chinese), and among serif faces under `serif` ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)).
 
 ### A scrolling viewport
@@ -266,19 +279,21 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `n.ByID(id)` | the same, among what the node `n` holds |
 | `for d := range n.Descendants()` | all that `n` holds, at any depth, in the order of the page: elements and texts, which `d.IsText()` tells apart. The page may change as it goes: a node taken out before its turn is passed over |
 | `n.Children()` | its children, in a slice of your own |
-| `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. `InsertBefore` puts it exactly there, where `Append` gives a row of a table its `tbody` |
-| `n.Remove()` | takes it out of where it is, with all it holds; it can be put back |
+| `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. Both put it exactly there: only a table written with its rows, `html.Table(html.Tr())`, gets the `tbody` HTML gives it |
+| `n.Remove()` | takes it out of where it is, with all it holds; it can be put back, and is then styled as a new one: no transition runs from what it showed before, and its animations start over, as in a browser |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
 | `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |
 
 | Boxes on screen | |
 |---|---|
-| `node.Box()` | an element's place on screen, after layout |
+| `doc.BorderBox(n)` | an element's border box after layout, in the page's points, as a browser's `getBoundingClientRect`; empty for one that is not shown or not in the page |
 | `doc.BoxOf(n)` | its content box in window points; false until laid out or while hidden. A resize reaches it the frame after. Use it to draw over an element that only holds room, and give that element `pointer-events: none` so the game's own widget gets the pointer |
-| `doc.BoxRects(n)` | an element's border box in parts, in the space of `node.Box()`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
+| `doc.BoxRects(n)` | an element's border box in parts, in the space of `doc.BorderBox(n)`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
 | `doc.BoxesOf(n)` | an element's four boxes, margin, border, padding and content (`ui.Boxes`), in the points of `BoxOf`; false as `BoxOf` |
 | `doc.ElementAt(at)` | the innermost element under a point in window points, as `elementFromPoint`: what a click there finds, through `pointer-events: none`; nil where no box takes the pointer. For a Document drawn in another's canvas, `host.PointerOn(canvas)` is the point to ask it |
+| `doc.ElementsAt(at)` | every element with a box under the point, front to back, as `elementsFromPoint`: the one `ElementAt` answers, then each that a click there would find with those before it gone. One that holds another is there only where it has a box there itself |
+| `doc.PositionAt(at)` | the place in a text nearest the point, as `caretPositionFromPoint`: a text node, or a text field, and the characters before it; false where the element there holds no text |
 
 | Styles, for tools | |
 |---|---|
@@ -460,7 +475,7 @@ Until a font lands, the text is laid out in the next family of its list and show
 
 - Once fonts land, the Document lays out and paints again, once a frame however many landed.
 - A text measured in a font is kept across the Document's layouts: a word a page brings again is not shaped again, until a face arrives, fails or is added. The texts kept hold `ui.DefaultKeptMeasuredText` (16 MB, some 120,000 words, a long article whole) or what `ui.KeepMeasuredText(bytes)` says for the Documents made after it (0 keeps none), the older half leaving first (decision [0289](../99-decisions/0289-layout-runs-only-where-something-changed.md)).
-- Every cache of the engine is listed, measured and emptied through `caches` (decision 0295): `caches.Shared.Stats()` is what every Document and window share (the parsed sheets, the gradients' ramps, the engine faces' glyph atlases), `doc.Caches().Stats()` a Document's own (its fonts' measured text and shaped runs, the glyph atlases of the faces built for it as one, what its cascade keeps), each a `caches.Stats` with its name, entries, bytes, limit, and its hits, misses and drops since it was last emptied; `Empty(name)` on a registry empties every cache so named, `EmptyAll()` all of them, at any time: the next frame draws the same pixels.
+- Every cache of the engine is listed, measured and emptied through `caches` (decision 0295): `caches.Shared.Stats()` is what every Document and window share (the parsed sheets, the gradients' ramps, the engine faces' glyph atlases, and the renderer's copies of letters, pictures and masks on the GPU), `doc.Caches().Stats()` a Document's own (its fonts' measured text and shaped runs, what it read of font files, the glyph atlases of the faces built for it as one, what its layout keeps for the next one, its pictures, those of shapes only until they are on the GPU, what its cascade keeps), each a `caches.Stats` with its name, entries, bytes, limit, and its hits, misses and drops since it was last emptied; `Empty(name)` on a registry empties every cache so named, `EmptyAll()` all of them, at any time: the next frame draws the same pixels.
 - A Document laid out but never drawn has no clock, and takes its fonts whenever they land.
 - A character no family there draws, while a face that would is on its way (an icon of an icon font), shows as nothing and takes no room.
 - A fetch that fails, or bytes that are no font, are in `doc.Warnings()` once, with the address, and the text stays as it is.

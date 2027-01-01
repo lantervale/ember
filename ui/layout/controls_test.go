@@ -89,7 +89,7 @@ func TestASelectIsItsWidestOption(t *testing.T) {
 func TestATextareaIsTwentyColumnsByTwoRows(t *testing.T) {
 	ta, _ := control(dom.Textarea, "HH HH", nil)
 	tr := lay(el(dom.Div, block, ta), 400)
-	assert.Equal(t, geom.Vec2{X: 200 + 15 + 1, Y: 20}, tr.Of[ta].Size)
+	assert.Equal(t, geom.Vec2{X: 200 + 15, Y: 20}, tr.Of[ta].Size)
 }
 
 func TestATextareaWraps(t *testing.T) {
@@ -114,8 +114,8 @@ func TestControlsCentreTheirLine(t *testing.T) {
 	btn := el(dom.Button, func(st *computed.Computed) { inlineBlock(st); tall(st) }, text("OK"))
 	tr := lay(el(dom.Div, block, in, sel, btn), 600)
 	for _, n := range []*dom.Node{in, sel, btn} {
-		require.Len(t, tr.Of[n].Children, 1, "%v", n.Tag())
-		assert.Equal(t, float32(11), tr.Of[n].Children[0].Pos.Y, "%v: 3 of padding and (26-10)/2", n.Tag())
+		require.Len(t, tr.Of[n].Children, 1, "%v", dom.TagOf(n))
+		assert.Equal(t, float32(11), tr.Of[n].Children[0].Pos.Y, "%v: 3 of padding and (26-10)/2", dom.TagOf(n))
 	}
 }
 

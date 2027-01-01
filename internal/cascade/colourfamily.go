@@ -63,7 +63,7 @@ func (x *ctx) resolveColour(s values.ColourValue, cur color.Color) computedColou
 		return computedColour{c: cur, current: true}
 	}
 
-	env := values.Env{Cur: values.SRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
+	env := values.Env{Cur: values.SRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark, Asked: &x.asked}
 
 	return computedColour{c: s.Expr.Eval(env).Linear()}
 }
@@ -152,6 +152,11 @@ func describedTextColor() describedColour {
 		c.ColorInherited = v.current
 	}
 	d.anim.kind = painted
+	d.anim.layer = func(dst, under, a, b *computed.Computed, t float32, c composite) bool {
+		dst.Color = layeredColor(under.Color, a.Color, b.Color, t, c)
+
+		return true
+	}
 
 	return d
 }

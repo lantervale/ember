@@ -32,12 +32,21 @@ func Compute(root *dom.Node, look, sheets []*rules.Sheet) []rules.Warning {
 	m := &matcher{defaults: len(look), off: mediaOff(all, conditions.Media{}), ranks: LayerRanks(all), env: env}
 	pm := &matcher{defaults: len(look), off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
+	r.back = new(bool)
+	r.inPage = func(n *dom.Node) bool { return isInPage(root, n) }
 	r.run(root, false)
 	return r.warns
 }
 
 type restyler struct {
 	sheets []*rules.Sheet
+	// drawing counts the svgs around the element visited, and shape is what the rules say of that
+	// element that its picture reads (shapes.go).
+	drawing int
+	shape   computed.ShapeSet
+	// drew, when set, is told of every svg that is styled again, that holds what changed or something a
+	// change above may reach, and that no other holds.
+	drew func(n *dom.Node)
 	// hintings are what attributes say by the hints of sheets.
 	hintings []*hinting
 	// env is what lengths are measured against besides font sizes.
@@ -130,6 +139,14 @@ type restyler struct {
 	again func(n *dom.Node)
 	// hid is told of an element that loses its style, under one that hides what it holds.
 	hid func(n *dom.Node)
+	// inPage reports whether a node is in the tree under the root, or in another page.
+	inPage func(n *dom.Node) bool
+	// back is set while an element put in again is styled, and what it holds: nothing on them
+	// moves from what they showed before. starts is set where a sheet has a @starting-style.
+	back   *bool
+	starts bool
+	// redrawn is told of an element that keeps its style and shows another state of its own.
+	redrawn func(n *dom.Node)
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -140,6 +157,8 @@ type restyler struct {
 	// customs, when set, are the custom properties of the element worked
 	// out, in place of those its rules declare.
 	customs *computed.Customs
+	// tint is the colour a probed element shows in place of its own, nil for that.
+	tint *tint
 	// transit, when set, is told of the style worked out with its
 	// animations of every element that declares transitions or runs some
 	// (transits), and returns what its transitions set on it.
@@ -157,6 +176,8 @@ type restyler struct {
 	// browser reads style attributes as a browser does
 	// (Transitions.BrowserSheets).
 	browser bool
+	// exactNames is of the page of an XML document (Transitions.ExactNames).
+	exactNames bool
 	// shown, when set, is a text node's text as layout shows it, which
 	// its first letter is taken from (Transitions.ShowText).
 	shown func(text *dom.Node) string
@@ -170,6 +191,8 @@ type restyler struct {
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
 	counts, recount bool
+	// numberings counts the times the page was numbered (count), nil for nobody asking.
+	numberings *int
 	// cache answers an element like one computed before (stylecache.go);
 	// inCache is set by compute when the style it gives is the cache's,
 	// answered or stored, which restyle never recycles, and stored is the
@@ -248,6 +271,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	defer r.dropAncestors()
 
 	r.readSheets()
+	r.recount = r.recount || r.resheeted
 	if r.resheeted {
 		r.forgetAnswers(root)
 		r.resheeted = false
@@ -258,7 +282,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	if r.env == nil {
 		r.env = &measures{}
 	}
-	r.env.root, r.env.browser = root, r.browser
+	r.env.root, r.env.browser, r.env.exactNames = root, r.browser, r.exactNames
 	if stale {
 		r.env.used, r.env.prefersRead, r.env.titleBarRead, r.env.inactiveRead = 0, false, false, false
 		r.env.mediaRead, r.env.safeRead = false, false
@@ -286,7 +310,7 @@ func (r *restyler) walkAncestors(root *dom.Node) {
 	}
 	a := &ancestors{}
 	var above []*dom.Node
-	for p := root.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(root); p != nil; p = dom.ParentOf(p) {
 		above = append(above, p)
 	}
 	for i := len(above) - 1; i >= 0; i-- {
@@ -307,10 +331,11 @@ func (r *restyler) dropAncestors() {
 }
 
 // countsOn reports a change of an element, as dom.Pipeline.Changed names
-// it, that moves the counters: a child added or removed, or one of the
-// attributes a list counts from.
+// it, that moves the counters: a child that numbers added or removed, one
+// of the attributes a list counts from, or another behaviour, as of what
+// opens a details.
 func countsOn(key string) bool {
-	return key == dom.Children || key == "[start" || key == "[reversed" || key == "[value"
+	return key == dom.Numbers || key == dom.Behaves || key == "[start" || key == "[reversed" || key == "[value"
 }
 
 // visit restyles n where it needs it, and its subtree, and reports
@@ -324,21 +349,34 @@ func countsOn(key string) bool {
 // under n, those the selectors reading it on n can match (reach). Where n shows
 // nothing of what it holds, nothing under it has a style (unstyleBelow).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
-	r.visited++
 	data := dom.Data(n)
-	if n.IsText() {
-		return visitText(n, data, parent)
+	if data.Returned() && !*r.back {
+		return r.visitBack(n, parent, rem, force, deep)
 	}
+	r.visited++
+	r.dropGone(data)
+	if !dom.DrawnElement(n) {
+		return r.visitOther(n, data, parent)
+	}
+
+	return r.visitElement(n, data, parent, rem, force, deep)
+}
+
+// visitElement visits the element n, of pipeline data, that is drawn, as visit does.
+func (r *restyler) visitElement(n *dom.Node, data *dom.Pipeline, parent *computed.Computed, rem float32,
+	force, deep bool,
+) bool {
 	dirty := r.dirtyOf(n, data)
-	hid := hidesBelow(data.Style)
+	hid := hidBelow(n, data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
 		force, deep = true, true
 	}
-	inherits := false
-	recontained := false
+	inherits, recontained := false, false
 	var passed *customsChange
-	if own := r.unstyled(n, data, moved); force || deep || own {
+	anew, own := data.Style == nil, r.unstyled(n, data, moved)
+	r.tellDrawing(n, dirty, own, r.mayReach(force, deep))
+	if force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
@@ -348,15 +386,13 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	}
 	data.StyledState = dom.StateOf(n)
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
-	if parent == nil {
-		rem = data.Style.Font.Size
-	}
+	rem = remUnder(parent, data.Style, rem)
 	tree := dirty&dom.DirtyTree != 0
 	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
-	if hidesBelow(data.Style) {
+	if r.hides(n, data.Style, anew || dirty != 0 || r.mayReach(false, deep)) {
 		r.hide(n, data, hid && dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0)
 
 		return data.Dirty&dom.DirtyLayout != 0
@@ -376,16 +412,50 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if moved&r.treeStates != 0 {
 		r.reaches(n, moved, false)
 	}
-	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
+	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !r.mayReach(force, false) {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
 	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted || turned, func() bool {
+		defer r.entering(n)()
+
 		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
 	})
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
 
 	return laysOut(n, data, below)
+}
+
+// visitBack visits n, put in again after it was taken out, as visit does. Where some rule says
+// what an element starts from, all of it is styled as new.
+func (r *restyler) visitBack(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
+	if r.starts {
+		r.unstyle(n)
+	}
+
+	*r.back = true
+	defer func() { *r.back = false }()
+
+	return r.visit(n, parent, rem, force, deep)
+}
+
+// remUnder is the rem of what an element of style st holds: the root, which has no parent, sets it.
+func remUnder(parent, st *computed.Computed, rem float32) float32 {
+	if parent == nil {
+		return st.Font.Size
+	}
+
+	return rem
+}
+
+// visitOther visits a text or an element that is never drawn, neither of which has a style of
+// its own, as visit does.
+func (r *restyler) visitOther(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool {
+	if n.IsText() {
+		return visitText(n, data, parent)
+	}
+
+	return r.passOver(n, data)
 }
 
 // visitText gives the text node n the style of what it stands in, parent, and reports
@@ -396,6 +466,19 @@ func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool 
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
 
 	return data.Dirty&dom.DirtyLayout != 0
+}
+
+// passOver settles the element n, which is never drawn: what changed on it has been read by
+// the elements beside it, and there is nothing to style or to lay out. What was moved into
+// it loses its style, as in a part that hides.
+func (r *restyler) passOver(n *dom.Node, data *dom.Pipeline) bool {
+	settled := data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0
+	data.StyledState = dom.StateOf(n)
+	data.Settle(false)
+	data.Dirty = 0
+	r.hide(n, data, settled)
+
+	return false
 }
 
 // laysOut has the element of data keep whether something below it needs layout, and reports
@@ -453,7 +536,7 @@ func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) boo
 // the sheets read.
 func reopened(n *dom.Node, moved dom.State, tree bool, changed []string) bool {
 	opened := moved&dom.Open != 0 || tree && slices.Contains(changed, "[open")
-	return opened && n.Behaviour() == dom.Disclosure
+	return opened && dom.BehaviourOf(n) == dom.Disclosure
 }
 
 // unstyled reports whether n, of pipeline data, whose states moved, needs
@@ -587,6 +670,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	}
 	s := r.compute(n, parent, rem)
 	*r.computed++
+	if r.drawing > 0 {
+		r.sayOf(n, r.shape, computed.ShapeText(s, r.shape))
+	}
 	if r.again != nil {
 		r.again(n)
 	}
@@ -601,7 +687,11 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 		case !r.inCache:
 			r.spare = s
 		}
+		if r.redrawn != nil && drawnByState(n, data) {
+			r.redrawn(n)
+		}
 		r.generate(n, data, rem)
+		r.numbered(n, data, old)
 		return false, nil
 	}
 	data.Style = s
@@ -616,10 +706,19 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	}
 	if old == nil || r.layoutChanged(old, s) {
 		data.Dirty |= dom.DirtyLayout
-		r.recount = true
 	}
 	r.generate(n, data, rem)
+	r.numbered(n, data, old)
 	return change != inheritsSame, r.passed(old, s, change)
+}
+
+// drawnByState reports whether the element n, of pipeline data, is drawn otherwise since its state
+// moved, though its style is the same: a control, whose accent darkens under the pointer, and a
+// scroll container, whose thumbs do.
+func drawnByState(n *dom.Node, data *dom.Pipeline) bool {
+	control := dom.BehaviourOf(n) != dom.NoBehaviour
+
+	return control && movedStates(n) != 0 || slices.Contains(data.Changed, dom.ThumbMoved)
 }
 
 // layoutChanged reports whether a and b differ in what layout reads: not
@@ -706,6 +805,7 @@ func (r *restyler) takeCtx(x ctx) *ctx {
 	kept := c.kept
 	*c = x
 	c.kept = kept
+	c.tint = r.tint
 	return c
 }
 
@@ -727,13 +827,15 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
 		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars, shown: r.customs})
 	defer r.dropCtx()
-	if r.m.native && !x.appearance(casc).Native() {
-		r.m.bare = true
-		casc = r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
-		r.m.bare = false
+	if r.m.native {
+		casc, c.Reframed = r.ownLook(x, n, casc, inline, parent)
 	}
 	casc = r.baseSelect(x, n, casc, inline, parent)
 	r.overKeyframe(&casc)
+	r.shape = 0
+	if r.drawing > 0 {
+		r.shape = shapeSet(casc, r.m.hints)
+	}
 	if r.over != nil {
 		x.over = r.over(n)
 	}
@@ -783,7 +885,7 @@ func inheritSelection(c, parent *computed.Computed) {
 // same attribute on many elements, and restyles them many times. The
 // warnings are the element's each time.
 func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
-	src := n.Style()
+	src := dom.StyleText(n)
 	if src == "" {
 		return nil
 	}
@@ -851,11 +953,37 @@ func (r *restyler) counting(c *computed.Computed) {
 	}
 }
 
+// ownLook is casc without the rules of n's own look that no longer hold: all of them once
+// its appearance is none, those of its frame once the page sets its border or its
+// background, or gives a select the appearance menulist-button, which it reports. Some rule
+// of a look has matched n (matcher.native).
+func (r *restyler) ownLook(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
+	parent *computed.Computed) (cascaded, bool) {
+	appearance := x.appearance(casc)
+	bare := !appearance.Native()
+	reframed := !bare && appearance != computed.AppearanceBaseSelect &&
+		(ofMenulistButton(n, appearance) || r.reframed(x, n, casc))
+	if !bare && !reframed {
+		return casc, false
+	}
+
+	r.m.bare, r.m.reframed = bare, reframed
+	if r.m.mixed || matchedAgain {
+		matched := r.m.matched(n, r.sheets, inline)
+		casc = r.m.cascade(matched, parent)
+	} else {
+		casc = r.m.leaveOut(casc, parent)
+	}
+	r.m.bare, r.m.reframed = false, false
+
+	return casc, reframed
+}
+
 // baseSelect is casc, or for a select of appearance base-select the
 // cascade again with the rules of :-ember-base-select taken in.
 func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
 	parent *computed.Computed) cascaded {
-	if n.Tag() != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
+	if dom.TagOf(n) != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
 		return casc
 	}
 
@@ -868,9 +996,9 @@ func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules
 
 // transitOf has x tell r's transit of n's style.
 func (r *restyler) transitOf(x *ctx, n *dom.Node) {
-	if r.transit != nil {
+	if r.transit != nil && r.drawing == 0 {
 		x.transit, x.moving, x.transits = r.transit, n, r.transits(n)
-		if p := n.Parent(); p != nil && r.afterChange != nil {
+		if p := dom.ParentOf(n); p != nil && r.afterChange != nil {
 			x.afterParent = r.afterChange(p)
 		}
 	}

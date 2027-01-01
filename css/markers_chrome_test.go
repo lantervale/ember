@@ -65,7 +65,7 @@ return [s.color, s.fontSize, s.cursor, at.tagName.toLowerCase(), r.left, r.top +
 		rgb(dom.Data(g).Shown.Color),
 		fmt.Sprintf("%gpx", marker.Font.Size),
 		string(marker.Cursor),
-		at.Tag().String(),
+		dom.TagOf(at).String(),
 	}
 	for i, name := range []string{"color", "font-size", "cursor", "element over the bullet"} {
 		if !same(name, got[i], fmt.Sprint(want[i])) {

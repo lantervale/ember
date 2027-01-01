@@ -36,8 +36,8 @@ document.querySelectorAll("[class^=t]").forEach(e => e.classList.add("on"));
 els.forEach(e => getComputedStyle(e).fontSize);
 document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*1000)
 	then := func() {
-		d.HTML().Walk(func(n *dom.Node) bool {
-			if strings.HasPrefix(strings.Join(n.Classes(), " "), "t") {
+		dom.Walk(d.HTML(), func(n *dom.Node) bool {
+			if strings.HasPrefix(strings.Join(dom.ClassNames(n), " "), "t") {
 				n.AddClass("on")
 			}
 			return true
@@ -234,6 +234,35 @@ div { width: 100px; text-indent: 5px; opacity: 0.5; color: rgb(50, 50, 50);
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			matchMovedAt(t, src, divs("r", "a", "c", "v", "m", "q"), props, at, 1)
+		})
+	}
+}
+
+// TestAnAnimationTakesTheSumUnderItWholeAsChromeDoes lays an animation over one that adds
+// past the range of its values, or whose easing leaves it.
+func TestAnAnimationTakesTheSumUnderItWholeAsChromeDoes(t *testing.T) {
+	src := `@keyframes add {
+  from, to { opacity: 0.8; color: rgb(10, 20, 30); font-weight: 700; padding-top: 4px }
+}
+@keyframes leave {
+  from { opacity: 0.9; font-weight: 800; padding-top: 10px }
+  to { opacity: 0.1; font-weight: 200; padding-top: 0 }
+}
+@keyframes over { to { opacity: 0.3; color: rgb(200, 100, 0); font-weight: 333; padding-top: 20px } }
+div { opacity: 0.7; color: rgba(0, 100, 0, 0.5); font-weight: 600; padding-top: 1px }
+.sum { animation: add 1s linear, over 1s linear; animation-composition: accumulate, replace }
+.eased { animation: leave 1s cubic-bezier(0.3, -1.5, 0.7, 2.5), over 1s linear }
+.alone { animation: leave 1s cubic-bezier(0.3, -1.5, 0.7, 2.5) }`
+	props := map[string]func(*computed.Computed) string{
+		"opacity":     compared["opacity"],
+		"color":       compared["color"],
+		"font-weight": compared["font-weight"],
+		"padding-top": everything["padding-top"],
+	}
+
+	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
+		t.Run(fmt.Sprint(at), func(t *testing.T) {
+			matchMovedAt(t, src, divs("sum", "eased", "alone"), props, at, 1)
 		})
 	}
 }

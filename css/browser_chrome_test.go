@@ -288,7 +288,10 @@ func TestChromeSupportsWhatUISupportsWhereBothKnowIt(t *testing.T) {
 		"not (display: grid)", "not (foo: bar)", "(display: flex) and (foo: bar)", "(display: flex) or (foo: bar)",
 		"not ((foo: bar) or (display: flex))", "(display: grid) and (not (display: inline-grid))",
 		"selector(a > b)", "selector(::-moz-x)", "selector(::-webkit-foo)", "(display: flex) and (foo)",
-		"(position: -webkit-sticky)", "(-webkit-touch-callout: none)", "(display: -ms-grid)", "unknown(x)"}
+		"(position: -webkit-sticky)", "(-webkit-touch-callout: none)", "(display: -ms-grid)", "unknown(x)",
+		"selector(a, b)", "selector(a,)", "selector(, a)", "selector()", "selector(:is(a, b))", "selector(:not(a, b) c)",
+		"selector(:nth-child(2 of a, b))", `selector([title=","])`, "selector(a, ::-moz-x)", "not selector(a, b)",
+		"selector(a, b) or (color: red)", "selector(&)", "selector(&, a)", "selector(> a)", "selector( a )"}
 	list, _ := json.Marshal(conds)
 	var got []bool
 	ask(t, geom.V2(800, 600), `return `+string(list)+`.map(c => CSS.supports(c));`, &got)
@@ -358,7 +361,7 @@ return out;`, &chromes)
 	for i, n := range center.Children() {
 		if got := names[dom.Data(n).Style.TextAlign]; got != chromes[i] {
 			typ, _ := n.Attr("type")
-			t.Errorf("%s %s: ember %s, Chrome %s", n.Tag(), typ, got, chromes[i])
+			t.Errorf("%s %s: ember %s, Chrome %s", dom.TagOf(n), typ, got, chromes[i])
 		}
 	}
 }
@@ -404,7 +407,7 @@ return out;`, &chromes)
 		}
 		if got != chromes[i] {
 			typ, _ := n.Attr("type")
-			t.Errorf("%s %s: ember %v, Chrome %v", n.Tag(), typ, got, chromes[i])
+			t.Errorf("%s %s: ember %v, Chrome %v", dom.TagOf(n), typ, got, chromes[i])
 		}
 	}
 }
@@ -450,12 +453,12 @@ return out;`, &chromes)
 			compared["font-weight"](s) + " " + compared["font-style"](s) + " " + compared["font-stretch"](s), lh,
 			compared["color"](s), compared["white-space"](s)}
 		if !same("font-size", got[1], chromes[i][1]) {
-			t.Errorf("%s: font-size ember %s, Chrome %s", n.Tag(), got[1], chromes[i][1])
+			t.Errorf("%s: font-size ember %s, Chrome %s", dom.TagOf(n), got[1], chromes[i][1])
 		}
 		got[1] = chromes[i][1]
 		if got != chromes[i] {
 			typ, _ := n.Attr("type")
-			t.Errorf("%s %s: ember %v, Chrome %v", n.Tag(), typ, got, chromes[i])
+			t.Errorf("%s %s: ember %v, Chrome %v", dom.TagOf(n), typ, got, chromes[i])
 		}
 	}
 }

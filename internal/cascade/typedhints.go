@@ -131,8 +131,15 @@ func readOn(carrier *dom.Node, hint *rules.Hint) (hintKey, bool) {
 // for by hintings, as HTML maps them and Chrome reads them, kept in kept unless it
 // is nil.
 func appendHints(list []*rules.Declaration, n *dom.Node, hintings []*hinting, kept *keptHints) []*rules.Declaration {
+	if dom.OfSVG(n) {
+		for _, hint := range svgHints {
+			if key, written := readOn(n, hint); written {
+				list = appendDeclarations(list, kept.of(key))
+			}
+		}
+	}
 	for _, h := range hintings {
-		for _, hint := range h.byTag[n.Tag()] {
+		for _, hint := range h.byTag[dom.TagOf(n)] {
 			carrier := hintCarrier(hint.From, n)
 			if carrier == nil {
 				continue
@@ -167,12 +174,12 @@ func hintCarrier(from rules.HintCarrier, n *dom.Node) *dom.Node {
 func tableOf(n *dom.Node) *dom.Node {
 	const levels = 3
 
-	ancestor := n.Parent()
+	ancestor := dom.ParentOf(n)
 	for range levels {
-		if ancestor == nil || ancestor.Tag() == dom.Table {
+		if ancestor == nil || dom.TagOf(ancestor) == dom.Table {
 			return ancestor
 		}
-		ancestor = ancestor.Parent()
+		ancestor = dom.ParentOf(ancestor)
 	}
 
 	return nil

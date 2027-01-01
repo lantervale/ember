@@ -41,6 +41,6 @@ func TestPhysicalAnchorInsetsIgnoreTheBoxsWritingMode(t *testing.T) {
 
 		d.Layout(geom.V2(800, 600))
 
-		assert.Equal(t, geom.Rect{X: 200, Y: 200, W: 300, H: 100}, target.Box(), mode)
+		assert.Equal(t, geom.Rect{X: 200, Y: 200, W: 300, H: 100}, d.BorderBox(target), mode)
 	}
 }

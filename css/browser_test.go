@@ -31,6 +31,11 @@ func TestSupportsAppliesWhereUISupportsWhatItAsks(t *testing.T) {
 		"(display: grid) and (not (display: inline-grid))": false,
 		"selector(a > b)":                                  true,
 		"selector(a:has(b))":                               true,
+		"selector(a, b)":                                   false,
+		"not selector(a, b)":                               true,
+		"selector(:is(a, b))":                              true,
+		"selector(:nth-child(2 of a, b))":                  true,
+		`selector([title=","])`:                            true,
 		"selector(a:state(open))":                          true,
 		"selector(::-moz-x)":                               false,
 		"selector(::-webkit-foo)":                          false,
@@ -204,18 +209,18 @@ text-shadow: 1px 1px #f00; }`)}
 	for _, n := range append(controls, p) {
 		s := styleOf(n)
 		if s.WordGap() != 20 || s.LetterGap() != 2 || s.TextTransform.Case != computed.Uppercase || len(s.TextShadows) != 1 {
-			t.Errorf("%s: a game's control takes the page's text: %v %v %v %v", n.Tag(), s.WordGap(), s.LetterGap(),
+			t.Errorf("%s: a game's control takes the page's text: %v %v %v %v", dom.TagOf(n), s.WordGap(), s.LetterGap(),
 				s.TextTransform, s.TextShadows)
 		}
 	}
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
 	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.Compute(root, sheets)
 	for _, n := range controls {
 		s := styleOf(n)
 		if s.WordGap() != 0 || s.LetterGap() != 0 || s.TextTransform.Case != computed.NoTransform || len(s.TextShadows) != 0 {
-			t.Errorf("%s: a browser's control starts from its own: %v %v %v %v", n.Tag(), s.WordGap(), s.LetterGap(),
+			t.Errorf("%s: a browser's control starts from its own: %v %v %v %v", dom.TagOf(n), s.WordGap(), s.LetterGap(),
 				s.TextTransform, s.TextShadows)
 		}
 	}

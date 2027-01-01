@@ -28,19 +28,58 @@ func (p *Picture) Rect() geom.Rect { return p.rect }
 // the GPU keeps its texture, with the list it draws when it is a
 // picture's own and the picture.
 type kept struct {
+	taking
+
 	pass *draw.Pass
 	list *draw.List
 	pic  Picture
 }
 
+// taking counts the drawings that took a kept pass or effect, each drawing over the one before.
+type taking struct{ times uint64 }
+
+// take has the drawing going on take t, over what the last one that did left there.
+func (u *Canvas) take(t *taking) {
+	t.times++
+	u.taken = append(u.taken, takenAt{of: t, times: t.times})
+}
+
+// takenAt is one of them as a drawing left it.
+type takenAt struct {
+	of    *taking
+	times uint64
+}
+
+// untouched reports whether no other drawing took it since.
+func (t takenAt) untouched() bool { return t.of.times == t.times }
+
 // keep is the next pass kept for this frame's pictures.
 func (u *Canvas) keep() *kept {
-	if u.keptUsed == len(u.kept) {
-		u.kept = append(u.kept, &kept{pass: draw.NewPass(), list: &draw.List{}})
+	// A drawing replayed takes the place of kept passes that may be let go of since (dropSpares).
+	for u.keptUsed >= len(u.kept) {
+		pass := draw.NewPass()
+		pass.Passing = true
+		u.kept = append(u.kept, &kept{pass: pass, list: &draw.List{}})
 	}
 	k := u.kept[u.keptUsed]
+	u.take(&k.taking)
 	u.keptUsed++
 	return k
+}
+
+// dropSpares lets go of the kept passes that this frame did not use. What they drew last would hold
+// the letters and pictures of a page long gone, and the GPU keeps no texture for them either.
+func (u *Canvas) dropSpares() {
+	used := min(u.keptUsed, len(u.kept))
+	clear(u.kept[used:])
+	u.kept = u.kept[:used]
+}
+
+// closeLast ends the picture begun last, and leaves nothing of it past the end of those open.
+func (u *Canvas) closeLast() {
+	last := len(u.open) - 1
+	u.open[last] = nil
+	u.open = u.open[:last]
 }
 
 // surface is the size, in points and pixels, of what the canvas draws on
@@ -115,12 +154,15 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 		return nil
 	}
 	pic := u.open[len(u.open)-1]
-	u.open = u.open[:len(u.open)-1]
+	u.closeLast()
 	u.list = pic.outer
 	if !shows(pic.pass, margin) {
 		return pic
 	}
 	if r, ok := cropRect(pic.pass, margin); ok {
+		if whole := (geom.Rect{W: pic.pass.Screen.X, H: pic.pass.Screen.Y}); nearlyAll(r, whole) {
+			r = whole
+		}
 		crop(pic.pass, r)
 		pic.rect = r
 	}
@@ -150,7 +192,7 @@ func (u *Canvas) CropPicture(pic *Picture, r geom.Rect) *Picture {
 	u.BeginPicture()
 	u.DrawPicture(pic)
 	cut := u.open[len(u.open)-1]
-	u.open = u.open[:len(u.open)-1]
+	u.closeLast()
 	u.list = cut.outer
 	pass := cut.pass
 	kx, ky := float32(pass.Width)/pass.Screen.X, float32(pass.Height)/pass.Screen.Y
@@ -167,11 +209,16 @@ func (u *Canvas) CropPicture(pic *Picture, r geom.Rect) *Picture {
 const worthCutting = 0.5
 
 // showing is the pass that shows pic through effects: its own the first
-// time, another drawing its list after. Through effects, it is named as
+// time, and again while neither time has any effect; else another drawing
+// its list. Through effects, it is named as
 // the pictures are now (NamePictures): what asked for the effects pays
 // for them, as a backdrop filter for the picture under it.
 func (u *Canvas) showing(pic *Picture, effects []*render.Effect) *draw.Pass {
 	p := pic.pass
+	if pic.shown > 0 && len(effects) == 0 && len(p.Effects) == 0 {
+		pic.shown++
+		return p
+	}
 	if pic.shown > 0 {
 		k := u.keep()
 		k.pass.List, k.pass.Width, k.pass.Height, k.pass.Screen = p.List, p.Width, p.Height, p.Screen
@@ -297,16 +344,26 @@ func (u *Canvas) Effect(shader string) *render.Effect {
 		u.effects[shader] = e
 	}
 	if e.used == len(e.all) {
-		e.all = append(e.all, render.NewEffect(shader))
+		e.all = append(e.all, &keptEffect{effect: render.NewEffect(shader)})
 	}
+	next := e.all[e.used]
+	u.take(&next.taking)
 	e.used++
-	return e.all[e.used-1]
+
+	return next.effect
+}
+
+// keptEffect is an effect a canvas keeps from frame to frame.
+type keptEffect struct {
+	taking
+
+	effect *render.Effect
 }
 
 // effects are the effects a canvas keeps for one shader, used of them
 // this frame.
 type effects struct {
-	all  []*render.Effect
+	all  []*keptEffect
 	used int
 }
 
@@ -318,13 +375,18 @@ func (u *Canvas) placePictures(first int) {
 		return
 	}
 	u.passes = slices.Insert(u.passes, first, u.ended...)
+	clear(u.ended)
 	u.ended = u.ended[:0]
 }
 
 // resetPictures forgets the pictures and effects of the frame before.
 func (u *Canvas) resetPictures() {
 	u.keptUsed = 0
+	clear(u.taken)
+	u.taken = u.taken[:0]
+	clear(u.open)
 	u.open = u.open[:0]
+	clear(u.ended)
 	u.ended = u.ended[:0]
 	for _, e := range u.effects {
 		e.used = 0

@@ -55,9 +55,9 @@ type Selector struct {
 	pseudoElement string
 	// pseudoArgs is what a functional pseudo-element was given, as written.
 	pseudoArgs string
-	// partTail is what follows a ::part(), as written: the pseudo-classes
-	// and the pseudo-element a part may have.
-	partTail string
+	// tail is what follows a ::part() or another that something may follow, as written: the
+	// pseudo-classes and the pseudo-element it may have.
+	tail string
 	// inactive is a ::selection's :window-inactive: it matches only while
 	// the Document's window is not the active one.
 	inactive bool
@@ -66,6 +66,9 @@ type Selector struct {
 	// native is the user agent's :-ember-native: the rule draws a
 	// control's own look, and holds only while its appearance isn't none.
 	native bool
+	// plain is the user agent's :-ember-plain: the rule draws a control's
+	// frame, which holds while the page sets neither its border nor its background.
+	plain bool
 	// baseSelect is the user agent's :-ember-base-select: the rule holds
 	// only for a select of appearance base-select.
 	baseSelect bool
@@ -79,15 +82,15 @@ type Complex struct {
 	// PseudoElement is named without its colons, and PseudoArguments is what a
 	// functional one was given, as written.
 	PseudoElement, PseudoArguments string
-	// PartTail is what follows a ::part(), as written.
-	PartTail string
+	// Tail is what follows a ::part() or another that something may follow, as written.
+	Tail string
 	// Parts are the states a scrollbar's part is asked to be in.
 	Parts PartState
 	// Inactive is a ::selection's :window-inactive.
 	Inactive bool
-	// Native and BaseSelect are the user agent's own pseudo-classes, NativeClass
-	// and BaseSelectClass.
-	Native, BaseSelect bool
+	// Native, Plain and BaseSelect are the user agent's own pseudo-classes, NativeClass,
+	// PlainClass and BaseSelectClass.
+	Native, Plain, BaseSelect bool
 }
 
 // NewSelector is the selector of the parts c.
@@ -97,10 +100,11 @@ func NewSelector(c Complex) Selector {
 		combinators:   c.Combinators,
 		pseudoElement: c.PseudoElement,
 		pseudoArgs:    c.PseudoArguments,
-		partTail:      c.PartTail,
+		tail:          c.Tail,
 		inactive:      c.Inactive,
 		part:          c.Parts,
 		native:        c.Native,
+		plain:         c.Plain,
 		baseSelect:    c.BaseSelect,
 	}
 	s.specificity = s.weight()
@@ -144,6 +148,10 @@ func PartStates(s Selector) PartState { return s.part }
 // look.
 func OfNativeLook(s Selector) bool { return s.native }
 
+// OfPlainLook reports whether s holds only while its control draws its own look and
+// the page sets neither its border nor its background.
+func OfPlainLook(s Selector) bool { return s.plain }
+
 // OfBaseSelect reports whether s holds only for a select of appearance
 // base-select.
 func OfBaseSelect(s Selector) bool { return s.baseSelect }
@@ -173,7 +181,7 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 	}
 	switch s.combinators[i-1] {
 	case Child:
-		p := e.Parent()
+		p := dom.ParentOf(e)
 		return p != nil && s.matchFrom(i-1, p, scope, top)
 	case Next, Later:
 		for before := dom.PreviousSibling(e); before != nil; before = dom.PreviousSibling(before) {
@@ -190,7 +198,7 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 		return false
 	case Descendant:
 	}
-	for p := e.Parent(); p != nil && p != top; p = p.Parent() {
+	for p := dom.ParentOf(e); p != nil && p != top; p = dom.ParentOf(p) {
 		if s.matchFrom(i-1, p, scope, top) {
 			return true
 		}
@@ -232,6 +240,9 @@ func (s *Selector) weight() Specificity {
 	}
 	sp[1] += bits.OnesCount16(uint16(s.part))
 	if s.native {
+		sp[1]++
+	}
+	if s.plain {
 		sp[1]++
 	}
 	if s.baseSelect {

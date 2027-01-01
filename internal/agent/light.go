@@ -2,6 +2,7 @@ package agent
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -100,6 +101,16 @@ func browserLook() []rule {
 		givenEach(tags("code", "kbd", "samp", "pre"),
 			style.FontFamily("monospace"),
 			style.FontSize(style.Inherit),
+		),
+	}
+}
+
+// neverDrawn says of the elements of a page that have no box what a program that asks for
+// their style is told.
+func neverDrawn() []rule {
+	return []rule{
+		givenEach(tags(dom.UndrawnNames()...),
+			style.Display(style.DisplayNone),
 		),
 	}
 }

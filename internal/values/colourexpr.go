@@ -30,6 +30,8 @@ type Env struct {
 	HasCur bool
 	Units  ElementUnits
 	Dark   bool
+	// Asked, where set, is set to true once the colour reads Cur.
+	Asked *bool
 }
 
 // ElementUnits works a Dim out in the element's units: the ctx of the
@@ -58,6 +60,9 @@ func (Plain) Fixed() bool       { return true }
 type Current struct{}
 
 func (Current) Eval(e Env) Colour {
+	if e.Asked != nil {
+		*e.Asked = true
+	}
 	if !e.HasCur {
 		return Colour{Alpha: 1}
 	}

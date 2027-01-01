@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -99,9 +100,11 @@ type pageFonts struct {
 // landedFont is a font back from its fetch, read off the frame, or why
 // there is none.
 type landedFont struct {
-	file  *fonts.File
-	ttf   []byte
-	font  *fontfile.Font
+	file *fonts.File
+	ttf  []byte
+	font *fontfile.Font
+	// local is set for a font of the machine's.
+	local bool
 	warns []error
 }
 
@@ -329,6 +332,8 @@ type fontSource struct {
 	get  func() ([]byte, error)
 	// held says get only hands over bytes in memory.
 	held bool
+	// local says the font is the machine's.
+	local bool
 }
 
 // fetchFonts takes each file text has needed since it was last called
@@ -379,7 +384,7 @@ func (d *Document) fontSources(file *fonts.File) []fontSource {
 		case s.Local != "":
 			f := p.asked[file]
 			if read := d.fonts.Local(s.Local, f.Weight, f.Italic); read != nil && d.systemFonts {
-				out = append(out, fontSource{name: "local(" + s.Local + ")", get: read})
+				out = append(out, fontSource{name: "local(" + s.Local + ")", get: read, local: true})
 			}
 		case inline:
 			out = append(out, fontSource{name: "data:…", get: func() ([]byte, error) { return data, nil }})
@@ -450,7 +455,7 @@ func (f *landedFont) read(s fontSource) bool {
 
 		return false
 	}
-	f.ttf, f.font = ttf, parsed
+	f.ttf, f.font, f.local = ttf, parsed, s.local
 
 	return true
 }
@@ -510,6 +515,7 @@ func (d *Document) settleFont(got landedFont) {
 
 		return
 	}
+	got.file.Installed = got.local
 	d.fonts.Loaded(got.file, got.ttf, got.font)
 }
 
@@ -542,7 +548,7 @@ func (d *Document) chainFace(ch *fonts.Chain) *twod.Face {
 	}
 	var faces []*twod.Face
 	for i, c := range ch.Faces() {
-		df := p.drawFace(c)
+		df := d.drawFace(c)
 		if df == nil {
 			continue
 		}
@@ -596,13 +602,51 @@ func drawLook(c *fonts.Face, ch *fonts.Chain) draw.Look {
 	return look
 }
 
+// pagesWeighing is how heavy Chrome's text is here, which a web page's is too: measured on macOS and on Windows.
+//
+//nolint:gochecknoglobals // the platform's, set apart by tests
+var pagesWeighing = weighingOn(runtime.GOOS)
+
+func weighingOn(system string) draw.Weighing {
+	switch system {
+	case "darwin":
+		return draw.ChromesOnMacOS
+	case "windows":
+		return draw.ChromesOnWindows
+	default:
+		return draw.OneWeight
+	}
+}
+
+// parseFace is c as twod draws it, its text of the room and, in a web page, of the weight that Chrome gives it.
+func (d *Document) parseFace(c *fonts.Face) (*draw.Face, error) {
+	var df *draw.Face
+	var err error
+	if layout := c.Layout(); layout != nil {
+		df, err = draw.ParseShapedFace(c.Family, c.TTF, layout)
+	} else {
+		df, err = draw.ParseFace(c.Family, c.TTF)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	df = df.LaidOutAt(d.fonts.Pixels())
+	if d.browserSheets {
+		df = df.WeighedAs(pagesWeighing)
+	}
+
+	return df, nil
+}
+
 // drawFace is c as twod draws it, parsed once: TrueType or CFF
 // outlines, only the characters of its unicode-range.
-func (p *pageFonts) drawFace(c *fonts.Face) *draw.Face {
+func (d *Document) drawFace(c *fonts.Face) *draw.Face {
+	p := &d.pageFonts
 	if df, ok := p.drawn[c]; ok {
 		return df
 	}
-	df, err := draw.ParseFace(c.Family, c.TTF)
+	df, err := d.parseFace(c)
 	if err != nil {
 		df = nil
 	} else if len(c.Ranges) > 0 {

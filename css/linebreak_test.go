@@ -47,11 +47,11 @@ func TestALanguageChangedAboveRestylesHowLinesBreak(t *testing.T) {
 		return true
 	}
 	Compute(root, sheets)
-	root.Walk(clean)
+	dom.Walk(root, clean)
 	root.SetAttr("lang", "ja")
 	Compute(root, sheets)
 	assert.Equal(t, computed.StrictnessLooseCJK, styleOf(p).Strictness)
-	root.Walk(clean)
+	dom.Walk(root, clean)
 	dom.SetLanguage(root, "zh")
 	root.RemoveAttr("lang")
 	Compute(root, sheets)

@@ -58,14 +58,20 @@ type Face struct {
 	// (Blank); hidden those drawn invisible in their room (Hidden).
 	only, blank, hidden []Range
 	// look is how the face is drawn other than as its file has it.
-	look  Look
-	sizes map[float32]*Font
+	look Look
+	// pixels are the device pixels a point has where its text is laid out, nil where nothing lays it out
+	// (LaidOutAt).
+	pixels *float32
+	sizes  map[float32]*Font
 	// pixelSizes are the face's pixelated fonts (PixelSize), apart, so
 	// smoothed text never shares their atlas.
 	pixelSizes map[float32]*Font
 	// exactSizes are its fonts without stem darkening (ExactSize), apart
 	// as well.
 	exactSizes map[float32]*Font
+	// weighing is how heavy its text is by its colour (WeighedAs), and toned its fonts for text of a tone.
+	weighing Weighing
+	toned    map[tonedKey]*Font
 	// strokes are its fonts drawing each glyph's outline stroked.
 	strokes map[strokeKey]*Font
 }
@@ -90,13 +96,27 @@ var (
 
 // ParseFace parses ttf, the bytes of a TrueType or OpenType font file
 // called name in errors.
-func ParseFace(name string, ttf []byte) (*Face, error) {
+func ParseFace(name string, ttf []byte) (*Face, error) { return parseFace(name, ttf, shape.Parse) }
+
+// ParseShapedFace is ParseFace for a font whose layout tables are read already, as measuring its text did: what
+// they take to be read, Apple's of a font of emoji above all, is taken once.
+func ParseShapedFace(name string, ttf []byte, layout *shape.Font) (*Face, error) {
+	return parseFace(name, ttf, func(*fontfile.Font, []byte) *shape.Font { return layout })
+}
+
+func parseFace(name string, ttf []byte, layout func(f *fontfile.Font, ttf []byte) *shape.Font) (*Face, error) {
 	f, err := fontfile.Parse(ttf)
 	if err != nil {
 		return nil, fmt.Errorf("twod: parse font %s: %w", name, err)
 	}
-	return &Face{name: name, font: f, layout: shape.Parse(f, ttf), colour: colourfont.Parse(ttf, f),
-		sizes: map[float32]*Font{}}, nil
+
+	return &Face{
+		name:   name,
+		font:   f,
+		layout: layout(f, ttf),
+		colour: colourfont.Parse(ttf, f),
+		sizes:  map[float32]*Font{},
+	}, nil
 }
 
 func mustFace(name string, ttf []byte) *Face {
@@ -107,12 +127,27 @@ func mustFace(name string, ttf []byte) *Face {
 	return f
 }
 
+// LaidOutAt has f's text take the room layout gave it on a screen of pixels device pixels a point, read as the
+// text is drawn: Apple's emoji take more in small text, by the pixels of the screen (colourfont.ApplesPixels).
+func (f *Face) LaidOutAt(pixels *float32) *Face {
+	f.pixels = pixels
+
+	return f
+}
+
+// WeighedAs has f's text as heavy as how says.
+func (f *Face) WeighedAs(how Weighing) *Face {
+	f.weighing = how
+
+	return f
+}
+
 // With is f drawing what it lacks with fallbacks, in order, and the
 // clusters emoji has as pictures.
 func (f *Face) With(fallbacks []*Face, emoji Emoji) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: fallbacks, emoji: emoji, sizes: map[float32]*Font{}}
+		fallbacks: fallbacks, emoji: emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Look is how a face is drawn other than as its file has it, as an
@@ -158,7 +193,7 @@ func (l Look) scale() float32 {
 func (f *Face) Styled(look Look) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Range is the characters from Lo to Hi.
@@ -180,7 +215,7 @@ func Covers(ranges []Range, r rune) bool {
 func (f *Face) Only(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: ranges, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Blank is f drawing nothing, in no room, for a character in ranges
@@ -189,7 +224,7 @@ func (f *Face) Only(ranges []Range) *Face {
 func (f *Face) Blank(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: ranges, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Hidden is f drawing the characters in ranges invisible, in the room
@@ -197,7 +232,7 @@ func (f *Face) Blank(ranges []Range) *Face {
 func (f *Face) Hidden(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: ranges, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
 }
 
 // Wrap makes the twod.Face of f, for the engine packages that build
@@ -276,7 +311,7 @@ func (f *Face) Size(px float32) *Font {
 	if fnt, ok := f.sizes[px]; ok {
 		return fnt
 	}
-	fnt, err := newFont(f, px, darkened, 0)
+	fnt, err := newFont(f, px, darkened, 0, 0)
 	if err != nil {
 		panic(err)
 	}
@@ -293,7 +328,7 @@ func (f *Face) ExactSize(px float32) *Font {
 	if fnt, ok := f.exactSizes[px]; ok {
 		return fnt
 	}
-	fnt, err := newFont(f, px, exact, 0)
+	fnt, err := newFont(f, px, exact, 0, 0)
 	if err != nil {
 		panic(err)
 	}
@@ -312,7 +347,7 @@ func (f *Face) PixelSize(px float32) *Font {
 	if fnt, ok := f.pixelSizes[px]; ok {
 		return fnt
 	}
-	fnt, err := newFont(f, px, unsmoothed, 0)
+	fnt, err := newFont(f, px, unsmoothed, 0, 0)
 	if err != nil {
 		panic(err)
 	}
@@ -332,7 +367,7 @@ func (f *Face) stroked(px, width float32, how smoothing) *Font {
 	if fnt, ok := f.strokes[key]; ok {
 		return fnt
 	}
-	fnt, err := newFont(f, key.px, how, width)
+	fnt, err := newFont(f, key.px, how, width, 0)
 	if err != nil {
 		panic(err)
 	}
@@ -422,10 +457,14 @@ type Font struct {
 	looks        []Look
 	colours      []*colourfont.Font
 	colourGlyphs map[colourKey]colourGlyph
-	emoji        Emoji
-	buf          sfnt.Buffer
-	cell         int
-	penX, penY   int
+	// laidOut are the pixels a point has in the layout of each source's text (Face.LaidOutAt), nil but for
+	// Apple's emoji, and grows whether one is not.
+	laidOut    []*float32
+	grows      bool
+	emoji      Emoji
+	buf        sfnt.Buffer
+	cell       int
+	penX, penY int
 	// tallest is the height of the atlas's row being filled: its tallest
 	// glyph's.
 	tallest    int
@@ -437,6 +476,9 @@ type Font struct {
 	// stroke is how wide the glyphs' outlines are stroked, in pixels of
 	// size, 0 for the glyphs filled.
 	stroke float32
+	// tone is how far a glyph's edges are moved out for the tone of its text,
+	// beside its darkening.
+	tone float32
 }
 
 // smoothing is what a font makes of a glyph's coverage: darkened, its
@@ -452,9 +494,9 @@ const (
 
 const atlasRunes = "ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜàâäçéèêëîïôöùûüœ·•×÷°±…—–’“”«»€£¥©®™←↑→↓★♥"
 
-func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) {
+func newFont(f *Face, px float32, how smoothing, stroke, tone float32) (*Font, error) {
 	out := &Font{glyphs: map[glyphKey]glyph{}, indexed: map[indexKey]glyph{}, emoji: f.emoji, size: px,
-		smoothing: how, blank: f.blank, hidden: f.hidden, stroke: stroke}
+		smoothing: how, blank: f.blank, hidden: f.hidden, stroke: stroke, tone: tone}
 	for _, src := range append([]*Face{f}, f.fallbacks...) {
 		face, err := opentype.NewFace(
 			src.font.Font,
@@ -466,13 +508,19 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 		out.faces, out.sources = append(out.faces, face), append(out.sources, src.font)
 		out.only, out.looks = append(out.only, src.only), append(out.looks, src.look)
 		out.layouts, out.colours = append(out.layouts, src.layout), append(out.colours, src.colour)
+		laidOut := src.pixels
+		if !src.colour.Apples() {
+			laidOut = nil
+		}
+		out.laidOut, out.grows = append(out.laidOut, laidOut), out.grows || laidOut != nil
 	}
 	m := out.faces[0].Metrics()
 	out.ascent = float32(m.Ascent.Ceil()) / oversample
 	out.lineHeight = float32(m.Height.Ceil()) / oversample
 	out.cell = (m.Ascent + m.Descent).Ceil() + 4
-	if w := nextPow2(16 * (out.cell + 2)); w > MaxAtlasSide {
-		out.Atlas = image.NewAlpha(image.Rect(0, 0, MaxAtlasSide, min(nextPow2(out.cell+2), MaxAtlasSide)))
+	if w := nextPow2(16 * (out.cell + 2)); w > MaxAtlasSide || tone > 0 {
+		// a font of a tone is one beside another, for the few letters of a page in it
+		out.Atlas = image.NewAlpha(image.Rect(0, 0, min(w, MaxAtlasSide), min(nextPow2(out.cell+2), MaxAtlasSide)))
 		return out, nil
 	}
 	out.Atlas = image.NewAlpha(image.Rect(0, 0, nextPow2(16*(out.cell+2)), nextPow2(8*(out.cell+2))))
@@ -486,13 +534,13 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 }
 
 // Stats is what the face's fonts hold as a cache (caches.Cache): one entry a size drawn
-// at, the bytes of their atlases, the glyphs asked for in them and not, and those an
-// atlas full refused.
+// at, the bytes of their atlases and of what goes with those, the glyphs asked for in them
+// and not, and those an atlas full refused.
 func (f *Face) Stats() caches.Stats {
 	out := caches.Stats{Name: "glyph atlas", Owner: f.name}
 	for _, fnt := range f.fonts() {
 		out.Entries++
-		out.Bytes += len(fnt.Atlas.Pix)
+		out.Bytes += fnt.held()
 		out.Hits += fnt.hits
 		out.Misses += fnt.misses
 		out.Drops += fnt.refused
@@ -505,7 +553,7 @@ func (f *Face) Stats() caches.Stats {
 // anew, rasterizing the same glyphs; whoever holds a font dropped draws on with it.
 func (f *Face) Empty() {
 	f.sizes = map[float32]*Font{}
-	f.exactSizes, f.pixelSizes, f.strokes = nil, nil, nil
+	f.exactSizes, f.pixelSizes, f.toned, f.strokes = nil, nil, nil, nil
 }
 
 // fonts is every font the face holds.
@@ -518,6 +566,9 @@ func (f *Face) fonts() []*Font {
 		out = append(out, fnt)
 	}
 	for _, fnt := range f.pixelSizes {
+		out = append(out, fnt)
+	}
+	for _, fnt := range f.toned {
 		out = append(out, fnt)
 	}
 	for _, fnt := range f.strokes {
@@ -552,11 +603,12 @@ func (f *Font) LineHeight() float32 { return f.lineHeight }
 func (f *Font) Ascent() float32 { return f.ascent }
 
 // Measure returns the size of a single- or multi-line string.
-func (f *Font) Measure(s string) geom.Vec2 { return f.measure(s, "", 0, round{}) }
+func (f *Font) Measure(s string) geom.Vec2 { return f.measure(s, "", 0, 1, round{}) }
 
 // measure is the size of s shaped with features between before and
-// after, with tracking after each cluster it follows (shape.SpacedIn).
-func (f *Font) measure(s, features string, tracking float32, ctx round) geom.Vec2 {
+// after, with tracking after each cluster it follows (shape.SpacedIn),
+// f being k times the size of the text.
+func (f *Font) measure(s, features string, tracking, k float32, ctx round) geom.Vec2 {
 	var w, line float32
 	lines := 1
 	f.items(s, features, false, ctx, func(it item) {
@@ -566,7 +618,7 @@ func (f *Font) measure(s, features string, tracking float32, ctx round) geom.Vec
 			lines++
 			return
 		}
-		line += it.advance + tracking*float32(it.spaced)
+		line += f.room(it, k)*k + tracking*float32(it.spaced)
 	})
 	return geom.V2(max(w, line), float32(lines)*f.lineHeight)
 }
@@ -703,8 +755,9 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 		case unsmoothed:
 			threshold(f.Atlas, dst)
 		case darkened:
-			embolden(f.Atlas, dst, darkening(f.size*oversample))
+			embolden(f.Atlas, dst, darkening(f.size*oversample)+f.tone)
 		case exact:
+			embolden(f.Atlas, dst, f.tone)
 		}
 		f.version++
 		f.added = append(f.added, dst)

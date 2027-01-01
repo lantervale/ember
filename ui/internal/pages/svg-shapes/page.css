@@ -1,0 +1,90 @@
+body {
+  margin: 0;
+  background: white;
+  color: #935;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+}
+
+.chart {
+  width: 48px;
+  height: 48px;
+}
+
+.painted rect {
+  fill: #c33;
+}
+
+.faded .bars {
+  opacity: 0.4;
+}
+
+.moved .mid {
+  transform: translate(0, -4px) scale(1, 0.5);
+}
+
+.hidden .low {
+  visibility: hidden;
+}
+
+.gone .high {
+  display: none;
+}
+
+.counted rect:nth-child(2n + 1) {
+  fill: #639 !important;
+}
+
+.below {
+  --ink: #06a;
+}
+
+.below .inheriting .mid {
+  fill: inherit;
+}
+
+.below .current rect {
+  color: #a60;
+  fill: currentcolor;
+}
+
+.below .current .low {
+  color: inherit;
+}
+
+.variable .bars {
+  fill: var(--ink);
+}
+
+.outlined rect {
+  fill: none;
+  stroke: #333;
+  stroke-width: 1.5px;
+}
+
+.first g > :first-child {
+  fill: #fc0;
+  stroke: black;
+}
+
+.turned .bars {
+  transform: rotate(20deg);
+}
+
+.sheet {
+  position: absolute;
+}
+
+.sheet rect,
+.borrowing rect {
+  fill: #e80;
+}
+
+.ring {
+  fill: var(--ink);
+  stroke: currentcolor;
+}

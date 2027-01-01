@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -503,6 +504,282 @@ func TestWhatFollowsABoxCutByColumnsMatchesChrome(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := uichrome.Match(t, page, geom.V2(900, 1400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+		})
+	}
+}
+
+// TestAFormControlIsWholeInItsColumnAsInChrome has each control of HTML as a block where a column has room
+// for half of it, and two that are none, a meter and a progress, which Chrome cuts.
+func TestAFormControlIsWholeInItsColumnAsInChrome(t *testing.T) {
+	d := usual.Document(css.CSS(`
+		body {
+			margin: 0;
+		}
+
+		.columns {
+			columns: 2;
+			column-gap: 20px;
+			column-fill: auto;
+			width: 420px;
+			height: 100px;
+			margin-bottom: 200px;
+		}
+
+		.first {
+			height: 60px;
+		}
+
+		.control {
+			display: block;
+			box-sizing: border-box;
+			width: 120px;
+			height: 80px;
+		}
+
+		.line {
+			height: 20px;
+		}
+	`))
+	lines := func(n int) []ui.Arg {
+		var args []ui.Arg
+		for range n {
+			args = append(args, html.Div(ui.Class("line")))
+		}
+
+		return args
+	}
+	put := func(control *ui.Node) {
+		control.AddClass("control")
+		d.Body().Append(html.Div(ui.Class("columns"), html.Div(ui.Class("first")), control))
+	}
+	for _, kind := range []string{
+		"text", "range", "checkbox", "radio", "color", "date", "file", "number", "password", "search", "submit", "reset",
+		"button", "time", "email", "url", "tel", "month", "week", "datetime-local",
+	} {
+		put(html.Input(ui.Attr("type", kind)))
+	}
+	for _, element := range []func(...ui.Arg) *ui.Node{
+		html.Button, html.Select, html.Textarea, html.Meter, html.Progress,
+	} {
+		put(element())
+	}
+	output := func(args ...ui.Arg) *ui.Node { return ui.Element("output", args...) }
+	for _, element := range []func(...ui.Arg) *ui.Node{html.Button, output, html.Label, html.Fieldset, html.Div} {
+		put(element(append(lines(4), css.Style("height: auto"))...))
+		put(element(append(lines(7), css.Style("height: auto"))...))
+	}
+
+	uichrome.Match(t, d, geom.V2(1000, 800))
+}
+
+// TestBalancedColumnsHoldWhatIsNeverCutAsInChrome has boxes columns never cut among some they do: the columns
+// are as tall as Chrome's, which grow by the least room any of them lacks.
+func TestBalancedColumnsHoldWhatIsNeverCutAsInChrome(t *testing.T) {
+	high := func(h int) ui.Arg { return css.Style(fmt.Sprintf("height: %dpx", h)) }
+	room := func(h int) *ui.Node { return html.Div(high(h)) }
+	scroller := func(h int) *ui.Node { return html.Div(ui.Class("scroller"), room(h)) }
+	whole := func(h int) *ui.Node { return html.Div(ui.Class("whole"), room(h)) }
+	field := func(h int) *ui.Node { return html.Textarea(ui.Class("field"), high(h)) }
+	button := func(h int) *ui.Node { return html.Button(ui.Class("field"), room(h)) }
+	spaced := func(h int) *ui.Node { return html.Div(ui.Class("spaced"), scroller(h)) }
+	framed := func(h int) *ui.Node { return html.Div(ui.Class("framed"), scroller(h)) }
+	row := func(h, beside int) *ui.Node { return html.Div(ui.Class("row"), scroller(h), room(beside)) }
+
+	d := usual.Document(css.CSS(`
+		body {
+			margin: 0;
+		}
+
+		.two {
+			columns: 2;
+		}
+
+		.three {
+			columns: 3;
+		}
+
+		.two,
+		.three {
+			column-gap: 20px;
+			width: 420px;
+			margin-bottom: 10px;
+		}
+
+		.scroller {
+			overflow: auto;
+		}
+
+		.whole {
+			break-inside: avoid;
+		}
+
+		.field {
+			display: block;
+			box-sizing: border-box;
+			width: 100px;
+		}
+
+		.spaced {
+			margin: 8px 0;
+		}
+
+		.framed {
+			padding: 7px 0;
+			border: 3px solid;
+		}
+
+		.row {
+			display: flex;
+		}
+
+		.row > div {
+			width: 50px;
+		}
+
+		.item {
+			box-sizing: content-box;
+		}
+	`))
+	item := func(h, below int) *ui.Node {
+		return html.Div(ui.Class("item"), css.Style(fmt.Sprintf("padding-bottom: %dpx", below)), scroller(h))
+	}
+	items := func(h, below, beside, belowBeside int) *ui.Node {
+		return html.Div(ui.Class("row"), item(h, below), item(beside, belowBeside))
+	}
+	for _, columns := range []string{"two", "three"} {
+		for _, boxes := range [][]*ui.Node{
+			{room(60), scroller(80), room(30)},
+			{room(60), whole(80), room(30)},
+			{room(60), field(80), room(30)},
+			{room(60), button(80), room(30)},
+			{room(60), scroller(80)},
+			{room(60), scroller(80), room(90)},
+			{room(40), scroller(20), room(80)},
+			{spaced(60), scroller(10)},
+			{spaced(100), room(40), room(60)},
+			{room(60), whole(50), room(78), framed(30)},
+			{framed(40), room(50), framed(60), room(20)},
+			{room(100), row(40, 30), row(50, 35)},
+			{room(60), row(50, 35), scroller(10), room(70), scroller(50)},
+			{items(87, 5, 64, 16), items(81, 19, 25, 9), room(58), items(38, 7, 74, 11)},
+		} {
+			container := html.Div(ui.Class(columns))
+			container.Append(boxes...)
+			d.Body().Append(container)
+		}
+	}
+
+	uichrome.Match(t, d, geom.V2(900, 600))
+}
+
+// styledBlock is a block of style round kids.
+func styledBlock(style string, kids ...*ui.Node) *ui.Node {
+	n := html.Div(css.Style(style))
+	n.Append(kids...)
+
+	return n
+}
+
+// tableOf is a table of style with rows of one empty cell.
+func tableOf(style string, rows int) *ui.Node {
+	body := html.Tbody()
+	for range rows {
+		body.Append(html.Tr(html.Td()))
+	}
+
+	return html.Table(css.Style(style), body)
+}
+
+// edgedBoxes are boxes with border, padding or spacing round what they hold, by name.
+func edgedBoxes() map[string]func() *ui.Node {
+	return map[string]func() *ui.Node{
+		"padding": func() *ui.Node {
+			return styledBlock("padding: 20px 0", styledBlock("height: 40px"))
+		},
+		"border": func() *ui.Node {
+			return styledBlock("border: 20px solid", styledBlock("height: 40px"))
+		},
+		"nested": func() *ui.Node {
+			return styledBlock("padding: 10px 0", styledBlock("padding: 10px 0", styledBlock("height: 40px")))
+		},
+		"a margin in a padding": func() *ui.Node {
+			return styledBlock("padding: 10px 0", styledBlock("margin: 10px 0; height: 20px; overflow: hidden"))
+		},
+		"nothing but padding": func() *ui.Node {
+			return styledBlock("padding: 40px 0")
+		},
+		"its own height": func() *ui.Node {
+			return styledBlock("padding: 20px 0; height: 40px", styledBlock("height: 10px; overflow: hidden"))
+		},
+		"a least height, whose room is cut": func() *ui.Node {
+			return styledBlock("padding: 5px 0; min-height: 80px", styledBlock("margin: 6px 0; height: 10px; overflow: hidden"))
+		},
+		"a flex container": func() *ui.Node {
+			return styledBlock("display: flex; padding: 20px 0",
+				styledBlock("height: 40px; width: 30px"),
+				styledBlock("height: 20px; width: 30px"),
+			)
+		},
+		"a flex item": func() *ui.Node {
+			return styledBlock("display: flex",
+				styledBlock("padding: 20px 0; width: 30px", styledBlock("height: 40px")),
+				styledBlock("height: 20px; width: 30px"),
+			)
+		},
+		"a grid, whose top is cut": func() *ui.Node {
+			return styledBlock("display: grid; padding: 20px 0", styledBlock("height: 40px; width: 30px"))
+		},
+		"a table's spacing": func() *ui.Node {
+			return tableOf("border-spacing: 15px", 2)
+		},
+		"a table's padding": func() *ui.Node {
+			return tableOf("border-spacing: 0; padding: 20px 0", 1)
+		},
+	}
+}
+
+// TestAColumnNeverEndsInABoxsEdgesAsInChrome has boxes with border, padding or spacing round what they hold at
+// each place down a column: one whose edges have no room goes whole to the next, and only what it holds is cut.
+func TestAColumnNeverEndsInABoxsEdgesAsInChrome(t *testing.T) {
+	for name, box := range edgedBoxes() {
+		t.Run(name, func(t *testing.T) {
+			d := usual.Document(css.CSS(`
+				body {
+					margin: 0;
+				}
+
+				.columns {
+					columns: 2;
+					column-gap: 20px;
+					column-fill: auto;
+					width: 420px;
+					height: 100px;
+					margin-bottom: 10px;
+				}
+
+				.balanced {
+					columns: 2;
+					column-gap: 20px;
+					width: 420px;
+					margin-bottom: 10px;
+				}
+
+				td {
+					height: 20px;
+					width: 30px;
+					padding: 0;
+				}
+			`))
+			for before := 15; before <= 95; before += 5 {
+				columns := html.Div(ui.Class("columns"))
+				columns.Append(styledBlock(fmt.Sprintf("height: %dpx", before)), box(), styledBlock("height: 7px"))
+				d.Body().Append(columns)
+			}
+			balanced := html.Div(ui.Class("balanced"))
+			balanced.Append(styledBlock("height: 60px"), box(), styledBlock("height: 30px; overflow: hidden"))
+			d.Body().Append(balanced)
+
+			uichrome.Match(t, d, geom.V2(900, 600))
 		})
 	}
 }

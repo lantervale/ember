@@ -63,7 +63,7 @@ span { --w: nonsense; }`)
 	} {
 		for name, v := range want {
 			if got := customTextOf(styleOf(n), name); got != v {
-				t.Errorf("%s %s = %q, want %q", n.Tag(), name, got, v)
+				t.Errorf("%s %s = %q, want %q", dom.TagOf(n), name, got, v)
 			}
 		}
 	}
@@ -92,7 +92,11 @@ func TestRegisteredValuesInterpolate(t *testing.T) {
 			t.Fatal(err)
 		}
 		g := &registry{props: map[string]*registration{r.name: r}}
-		got, _ := g.Motion(r.name)(c.a, c.b, 0.25, computed.Blank(), computed.Blank())
+		got, _ := g.Motion(r.name)(
+			computed.CustomEnd{Value: c.a, On: computed.Blank()},
+			computed.CustomEnd{Value: c.b, On: computed.Blank()},
+			0.25,
+		)
 		if got != c.want {
 			t.Errorf("%s from %s to %s at 25%% = %q, want %q", c.syntax, c.a, c.b, got, c.want)
 		}

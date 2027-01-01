@@ -18,13 +18,17 @@ type Font struct {
 
 	// groups are those of such a cmap, as they stand in the file, nil for any other font.
 	groups groups
+	// cmap is how long the file's cmap is, 0 for one of such groups (Held).
+	cmap int
 }
 
 // Parse parses ttf, the bytes of a font file, which it keeps and does not copy.
 func Parse(ttf []byte) (*Font, error) {
 	parsed, err := sfnt.Parse(ttf)
 	if err == nil {
-		return &Font{Font: parsed}, nil
+		cmap, _ := cmapOf(ttf)
+
+		return &Font{Font: parsed, cmap: len(cmap)}, nil
 	}
 
 	large := largeSubtables(ttf)

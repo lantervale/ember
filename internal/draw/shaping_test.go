@@ -92,7 +92,7 @@ func TestTextRightToLeftIsJoinedInItsOrderAndDrawnFromItsEnd(t *testing.T) {
 	}
 	// hb-shape: beh.fina, teh.medi, beh.init, from the left.
 	assert.Equal(t, []sfnt.GlyphIndex{99, 102, 97}, []sfnt.GlyphIndex{rtl[0].idx, rtl[1].idx, rtl[2].idx})
-	assert.InDelta(t, (1399+1099+1399)/2048.0*24, f.measure("بتب", "", 0, round{}).X, 0.01)
+	assert.InDelta(t, (1399+1099+1399)/2048.0*24, f.measure("بتب", "", 0, 1, round{}).X, 0.01)
 
 	var brackets []item
 	f.items("(ب)", "", true, round{}, func(it item) { brackets = append(brackets, it) })
@@ -112,8 +112,8 @@ func TestTextRightToLeftShapedAsOneDrawsTheGlyphsItsClustersStart(t *testing.T) 
 	assert.Equal(t, lamAlef, glyphs("ل", "", "ا"), "the ligature is the lam's, which starts it")
 	assert.Empty(t, glyphs("ا", "ل", ""))
 	assert.Equal(t, glyphs("ببب", "", "")[:2], glyphs("بب", "ب", ""), "drawn from the end, joined to the lead")
-	assert.InDelta(t, f.measure("لا", "", 0, round{}).X, f.measure("ل", "", 0, round{trail: "ا"}).X, 1e-3)
-	assert.Zero(t, f.measure("ا", "", 0, round{lead: "ل"}).X)
+	assert.InDelta(t, f.measure("لا", "", 0, 1, round{}).X, f.measure("ل", "", 0, 1, round{trail: "ا"}).X, 1e-3)
+	assert.Zero(t, f.measure("ا", "", 0, 1, round{lead: "ل"}).X)
 }
 
 func TestALetterJoinsWithTheTextRoundIt(t *testing.T) {
@@ -185,9 +185,9 @@ func TestAVariableFontIsShapedAtItsInstance(t *testing.T) {
 
 func TestShapedRunsAreKept(t *testing.T) {
 	f := featuredFace(t).Size(24)
-	f.measure("office office", "", 0, round{})
+	f.measure("office office", "", 0, 1, round{})
 	n := len(f.shapedRuns)
-	f.measure("office office", "", 0, round{})
+	f.measure("office office", "", 0, 1, round{})
 	assert.Len(t, f.shapedRuns, n, "the same run is shaped once")
 	assert.Positive(t, n)
 }
@@ -198,10 +198,10 @@ func TestTrackingLeavesACursiveScriptsLettersUnspaced(t *testing.T) {
 		text   string
 		spaced int
 	}{{"بتب", 0}, {"ب ب", 1}, {"ab", 2}, {"ab بتب", 3}, {"áb", 2}} {
-		plain := f.measure(c.text, "", 0, round{}).X
-		assert.InDelta(t, plain+float32(10*c.spaced), f.measure(c.text, "", 10, round{}).X, 0.01, "%q", c.text)
+		plain := f.measure(c.text, "", 0, 1, round{}).X
+		assert.InDelta(t, plain+float32(10*c.spaced), f.measure(c.text, "", 10, 1, round{}).X, 0.01, "%q", c.text)
 	}
-	assert.InDelta(t, f.measure("1", "", 0, round{}).X, f.measure("1", "", 10, round{before: "ب "}).X, 0.01,
+	assert.InDelta(t, f.measure("1", "", 0, 1, round{}).X, f.measure("1", "", 10, 1, round{before: "ب "}).X, 0.01,
 		"a digit after Arabic is of its run")
 }
 

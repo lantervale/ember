@@ -137,7 +137,7 @@ func (d *Document) showHandles() {
 				Attr("data-side", side),
 				Attr("aria-hidden", "true"),
 			)
-			dom.Carry(d.html, ts.handles[i])
+			dom.Carry(d.top(), ts.handles[i])
 		}
 	}
 	ts.shownFor = [2]Position{d.sel.anchor, d.sel.focus}
@@ -190,7 +190,7 @@ func (d *Document) placeHandles() {
 // none.
 func (d *Document) handleAt(at geom.Vec2) int {
 	for i, h := range d.touchSel.handles {
-		if h != nil && h.Box().Contains(at) {
+		if h != nil && dom.BorderBoxOf(h).Contains(at) {
 			return i + 1
 		}
 	}

@@ -102,9 +102,9 @@ func TestADragPastAScrollersSideScrollsItSideways(t *testing.T) {
 	l := selectableDoc(t, "", scroller)
 	l.down(l.at(t, long, 2))
 	for range 30 {
-		l.moveTo(geom.V2(200, long.Box().Y+10))
+		l.moveTo(geom.V2(200, l.doc.BorderBox(long).Y+10))
 	}
-	assert.Less(t, long.Box().X, float32(-20), "held right of the scroller, it scrolls left")
+	assert.Less(t, l.doc.BorderBox(long).X, float32(-20), "held right of the scroller, it scrolls left")
 	assert.Greater(t, len(l.doc.Selection().Text), len("line far"), "and the selection follows")
 	l.up()
 }

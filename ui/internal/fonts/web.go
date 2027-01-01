@@ -36,6 +36,8 @@ type File struct {
 	// vf is the font's axes and variations, nil for a font that has
 	// none, or no TrueType outlines.
 	vf *varfont.Font
+	// Installed is set for a font of the machine's, by a src's local().
+	Installed bool
 	// asked is the set's clock when text first needed the file, -1
 	// before the set had one.
 	asked float32
@@ -700,9 +702,9 @@ func (s *Set) chainAdvance(ch *Chain, f computed.Font, text, before, after strin
 	run := s.run[:0]
 	flush := func() {
 		if of != nil && len(run) > 0 {
-			w += s.shaped(of, script, f, run, ch.Instance(of), around(text, run, before, after), own) *
-				f.Size * of.Look.adjust() / of.upem
-			s.tallyRun(f.Size*of.Look.adjust(), of.upem)
+			em := s.em(of, f.Size)
+			w += s.shaped(of, script, f, run, ch.Instance(of), around(text, run, before, after), own) * em / of.upem
+			s.tallyRun(em, of.upem)
 		}
 		run = run[:0]
 	}
@@ -755,8 +757,15 @@ func (s *Set) chainFallbackMetrics(ch *Chain, size float32, text string) (box.Me
 	var out box.Metrics
 	var seen *Face
 	found := false
-	for _, r := range text {
-		c, _, _ := ch.glyph(s, r)
+	asks := shape.MayAskForEmoji(text)
+	for i, r := range text {
+		var c *Face
+		if asks {
+			c, _ = s.asked(ch.font, text, i, r)
+		}
+		if c == nil {
+			c, _, _ = ch.glyph(s, r)
+		}
 		if c == nil || c == first || c == seen {
 			continue
 		}

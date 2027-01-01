@@ -39,7 +39,11 @@ type hasKey struct {
 }
 
 // BeginPass opens a restyle pass, through which the tree's answers are
-// remembered; EndPass closes it and forgets them.
+// remembered; EndPass closes it and forgets them, once no other is open.
+// While another Document restyles, two passes one after the other share
+// that memory, so a tree changed between them is to be restyled in
+// between, as every read of a Document does: BeginRestyle waits its turn
+// and starts with none.
 func BeginPass() {
 	pass.Lock()
 	defer pass.Unlock()
@@ -110,10 +114,10 @@ const fewSiblings = 8
 // During a pass, once e's family is large, the places of them all are worked out at once
 // and remembered.
 func childIndex(e *dom.Node) int {
-	if !dom.IsChild(e) {
+	p := dom.FamilyOf(e)
+	if p == nil {
 		return 0
 	}
-	p := e.Parent()
 	if dom.ChildCount(p) <= fewSiblings {
 		return placeAmong(e, 1, false)
 	}
@@ -186,8 +190,8 @@ func (k hasKey) keep(answered bool) {
 }
 
 func rootOf(n *dom.Node) *dom.Node {
-	for n.Parent() != nil {
-		n = n.Parent()
+	for dom.ParentOf(n) != nil {
+		n = dom.ParentOf(n)
 	}
 
 	return n
@@ -235,7 +239,7 @@ func ForgetAnswers(a *dom.Node, live map[*Selector]bool) {
 func has(rels []Selector, a *dom.Node) bool {
 	for _, r := range rels {
 		last := len(r.compounds) - 1
-		match := func(e *dom.Node) bool { return r.matchFrom(last, e, a, a.Parent()) }
+		match := func(e *dom.Node) bool { return r.matchFrom(last, e, a, dom.ParentOf(a)) }
 		if !r.combinators[0].Sibling() {
 			if last == 1 && r.combinators[0] == Child {
 				for c := range dom.ChildrenOf(a) {

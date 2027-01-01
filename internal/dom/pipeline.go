@@ -40,6 +40,14 @@ const (
 	// HeldGone is the Changed key of an element out of which one was taken that the
 	// Document listed, or that held one it listed (Hold).
 	HeldGone = "held gone"
+	// Numbers is the Changed key of an element that one that numbers was put in or taken out
+	// of, or one that holds such an element (Number).
+	Numbers = "numbers"
+	// BarsMoved is the Changed key of a scroll container whose bars have another part under the
+	// pointer, or pressed.
+	BarsMoved = ":scrollbar"
+	// ThumbMoved is the Changed key of one where that part is or was a thumb, which darkens.
+	ThumbMoved = ":scrollbar-thumb"
 	// Behaves is the Changed key of an element given another behaviour.
 	Behaves = "behaves"
 )
@@ -55,12 +63,21 @@ type Pipeline struct {
 	// FirstMoved is, while Changed holds Children, the place among the
 	// node's children of the first one added or removed since: those
 	// before it kept theirs.
-	FirstMoved int
+	FirstMoved int32
 	Dirty      Dirty
 	// listed is set while the parent lists the node as marked (marked.go).
 	listed bool
 	// holds is set once the Document listed the node, or one below it (Hold).
 	holds bool
+	// undrawn is set on an element that is never drawn, whatever its style (Undrawn).
+	undrawn bool
+	// tied is set on a field with a form given (SetFormOf), on that form, and on all above either.
+	tied bool
+	// numbers is set once the node numbers something, or one below it does (Number).
+	numbers bool
+	// returned is set on an element put in again after it was taken out, until css styles it
+	// (Returned).
+	returned bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16
@@ -73,54 +90,24 @@ type Pipeline struct {
 	// Shown is what paint draws: Style itself, or a copy with running
 	// transitions' values while any run; a text node's is its parent's.
 	Shown *computed.Computed
-	// Placed is the node's principal box after layout, which Node.Box
+	// Placed is the node's principal box after layout, which BorderBoxOf
 	// asks for its border box in the document's space.
 	Placed interface{ Rect() geom.Rect }
 	// Before and After are the nodes of the element's ::before and ::after
 	// boxes (NewGenerated), nil while the pseudo-element generates none.
 	// css keeps them; export never writes them.
 	Before, After *Node
-	// Handlers are the node's callbacks (decision 0057), kept by ui.
-	Handlers any
+	// ref is the program's own value (RefOf). It is here and not in the rare part, as a page
+	// that scripts make has one on nearly every node.
+	ref any
 	// rare is what few nodes keep, nil until there is something to keep.
 	rare *rare
-}
-
-// place is where an element was styled: under parent, the times its children had been
-// restyled when the element left it.
-type place struct {
-	parent *Node
-	styled uint16
-}
-
-// leaves notes that n, styled under parent, is taken out from there.
-func (n *Node) leaves(parent *Node) {
-	if n.IsText() || n.pipe.Style == nil || n.pipe.left != nil {
-		return
-	}
-	n.pipe.left = &place{parent: parent, styled: parent.pipe.childrenStyled}
-}
-
-// enters flags n, just put under parent, as moved, unless it is back under the parent it
-// was styled under before css saw it gone: nothing above it changed that css was not told.
-func (n *Node) enters(parent *Node) {
-	left := n.pipe.left
-	if left == nil {
-		return
-	}
-	if left.parent == parent && left.styled == parent.pipe.childrenStyled {
-		n.pipe.left = nil
-		return
-	}
-
-	n.changed(Moved)
-	n.mark(DirtyTree)
 }
 
 // Settle notes that css styled the node where it is, and its children, one added or
 // removed, when children is set.
 func (p *Pipeline) Settle(children bool) {
-	p.left = nil
+	p.left, p.returned = nil, false
 	if children {
 		p.childrenStyled++
 	}

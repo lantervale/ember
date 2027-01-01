@@ -43,7 +43,7 @@ func partOf(e *dom.Node) computed.TablePart {
 	if st.Display == computed.DisplayNone || controlOf(e) != noControl {
 		return computed.NoTablePart
 	}
-	switch e.Tag() { //nolint:exhaustive // the replaced elements, never a table's parts
+	switch dom.TagOf(e) { //nolint:exhaustive // the replaced elements, never a table's parts
 	case dom.Svg, dom.Canvas, dom.Iframe:
 		return computed.NoTablePart
 	}
@@ -436,7 +436,7 @@ func (t *tree) table(n *node, in input) output {
 
 	w := in.known.w
 	if !some(w) {
-		w = resolve(st.Size.Width, in.parent.w)
+		w = ownTableWidth(st, in)
 		if some(w) && contentBox(st) {
 			w += inset.horizontal()
 		}
@@ -956,7 +956,7 @@ func (t *tree) spanned(n *node, in input, rows []*node) output {
 	w := in.known.w
 	switch {
 	case !some(w):
-		w = resolve(st.Size.Width, in.parent.w)
+		w = ownTableWidth(st, in)
 		if some(w) && contentBox(st) {
 			w += inset.horizontal()
 		}
@@ -1343,6 +1343,15 @@ func shownLines(sizes []float32, gone, firsts []bool, spacing, origin float32) (
 		}
 	}
 	return lines, at
+}
+
+// ownTableWidth is the width that a table gives itself, none where only its content is asked for.
+func ownTableWidth(st *computed.Computed, in input) float32 {
+	if in.sizing == contentSize {
+		return none
+	}
+
+	return resolve(st.Size.Width, in.parent.w)
 }
 
 // autoTableWidth is a table's width with none given: its columns' min-content or

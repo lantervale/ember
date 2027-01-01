@@ -61,9 +61,13 @@ type replay struct {
 	// this one, so far, changed nothing: interact then reuses its last
 	// hit tests.
 	replayedLast, quiet bool
+	// movedUnder is whether something that moves may have been under the pointer in the last
+	// frame (movesUnder).
+	movedUnder bool
 	// hit and pick are the last hit tests' answers.
-	hit  *box.Box
-	pick paint.Pick
+	hit   *box.Box
+	hitOn *Node
+	pick  paint.Pick
 	// restyled is how many elements css had styled when the tree's ink
 	// was last known to stand (inked).
 	restyled int
@@ -173,14 +177,21 @@ func (d *Document) movesApart() bool {
 	return true
 }
 
-// quietNow is whether nothing changed this frame before interact: no
-// input, nothing css or layout saw, no transition, and the last frame
-// replayed, so what lies under the pointer is what lay there.
-func (d *Document) quietNow(c *twod.Canvas, animating bool) bool {
+// quietNow is whether nothing changed this frame before interact: no input, nothing css or
+// layout saw, no scroll glided, and the last frame replayed, so what lies under the pointer is
+// what lay there. Transitions and animations may run, away from the pointer.
+func (d *Document) quietNow(c *twod.Canvas) bool {
 	in := c.Input()
 	switched := in != d.replay.in
 	d.replay.in = in
-	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed && !animating &&
+
+	was := d.replay.movedUnder
+	d.replay.movedUnder = d.movesUnder(d.mouse(c))
+	if was || d.replay.movedUnder {
+		return false
+	}
+
+	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed && !d.replay.glided &&
 		(in == nil || !inputfeed.Of(in).Changed())
 }
 
@@ -304,12 +315,7 @@ func (d *Document) stillLeavingTop() bool {
 
 // holdsNode reports whether n is in the Document's tree.
 func (d *Document) holdsNode(n *Node) bool {
-	for p := n; p != nil; p = p.Parent() {
-		if p == d.html {
-			return true
-		}
-	}
-	return false
+	return d.inDocument(n)
 }
 
 // placedTolerance is how far, in device pixels, a vertex of a placed frame

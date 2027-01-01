@@ -29,7 +29,7 @@ func TestEachLayoutPointsEveryNodeAtItsBox(t *testing.T) {
 		step.change()
 		d.Layout(geom.V2(300, 200))
 		for n, b := range d.tree.Of {
-			require.Same(t, b, dom.Data(n).Placed, "after %s, %s points at its box", step.name, n.Tag())
+			require.Same(t, b, dom.Data(n).Placed, "after %s, %s points at its box", step.name, dom.TagOf(n))
 		}
 		if step.name == "a row removed" {
 			assert.Nil(t, dom.Data(removed).Placed, "a removed row points at none")

@@ -49,7 +49,7 @@ func newFollowPage(t *testing.T, opts ...ui.DocumentOption) *followPage {
 
 // bottomCentre is the tag's box's bottom centre in window points.
 func (p *followPage) bottomCentre() geom.Vec2 {
-	r, z := p.tag.Box(), p.doc.Zoom()
+	r, z := p.doc.BorderBox(p.tag), p.doc.Zoom()
 	return geom.V2((r.X+r.W/2)*z, (r.Y+r.H)*z)
 }
 
@@ -79,7 +79,7 @@ func TestATagFollowsItsSpriteOverAScrolledViewport(t *testing.T) {
 	p.w.RunFrames(2)
 	p.win.Input().AddWheel(geom.V2(0, 4))
 	p.w.RunFrames(3)
-	require.Negative(t, p.doc.HTML().Box().Y, "the page scrolled")
+	require.Negative(t, p.doc.BorderBox(p.doc.HTML()).Y, "the page scrolled")
 	p.assertOn(t, "the page scrolled under it")
 }
 
@@ -114,7 +114,8 @@ func TestZoomHalvesTheTagsPx(t *testing.T) {
 	p := newFollowPage(t, ui.Zoom(2))
 	p.assertOn(t, "zoomed")
 	at, _ := draw.ToScreen(p.w, p.sprite)
-	assert.InDelta(t, at.Y/2+tagOffset().Y, p.tag.Box().Y+p.tag.Box().H, 0.5, "in CSS px, half the points")
+	assert.InDelta(t, at.Y/2+tagOffset().Y, p.doc.BorderBox(p.tag).Y+p.doc.BorderBox(p.tag).H, 0.5,
+		"in CSS px, half the points")
 }
 
 func TestAStillSceneWithAFollowerReplays(t *testing.T) {
@@ -132,11 +133,11 @@ func TestAStillSceneWithAFollowerReplays(t *testing.T) {
 
 func TestSetFollowNilLeavesTheTagWhereItWas(t *testing.T) {
 	p := newFollowPage(t)
-	was := p.tag.Box()
+	was := p.doc.BorderBox(p.tag)
 	ui.SetFollow(p.tag, nil, geom.Vec2{})
 	p.sprite.SetPosition(geom.V2(300, 200))
 	p.w.RunFrames(2)
-	assert.Equal(t, was, p.tag.Box())
+	assert.Equal(t, was, p.doc.BorderBox(p.tag))
 }
 
 func counts(w *world.World) map[string]int {

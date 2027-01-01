@@ -45,9 +45,9 @@ select::after {
 	require.NotNil(t, data.Before, "a ::before")
 	require.NotNil(t, data.After, "an ::after")
 
-	box := sel.Box()
-	before := data.Before.Box()
-	after := data.After.Box()
+	box := doc.BorderBox(sel)
+	before := doc.BorderBox(data.Before)
+	after := doc.BorderBox(data.After)
 	assert.Greater(t, before.W, float32(0), "the ::before has a box")
 	assert.True(t, box.Contains(before.Center()), "the ::before inside the select")
 	assert.Less(t, before.Center().X, box.Center().X, "in the first column")

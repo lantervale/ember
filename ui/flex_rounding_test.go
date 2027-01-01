@@ -112,8 +112,8 @@ func TestTheLastFlexItemEndsWhereItsContainerEnds(t *testing.T) {
 
 				doc.Layout(geom.V2(800, 600))
 
-				want := flexEnd(flex.Box(), c.row)
-				got := flexEnd(last.Box(), c.row)
+				want := flexEnd(doc.BorderBox(flex), c.row)
+				got := flexEnd(doc.BorderBox(last), c.row)
 				if got != want {
 					t.Errorf("at %s the last item ends at %v, its container at %v", length, got, want)
 				}

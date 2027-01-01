@@ -5,6 +5,7 @@ package wgpu //nolint:testpackage // white-box: reaches the binding's unexported
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -259,4 +260,116 @@ func TestADeviceSaysHowLongAUniformBufferItBinds(t *testing.T) {
 	if limit < 16<<10 {
 		t.Fatalf("WebGPU's smallest devices bind 16 KB: %d", limit)
 	}
+}
+
+// TestAQueueIsNotSaidToBeEmptyBeforeItsWorkIsDone looks at the device while it draws: the queue
+// is empty once the mark after the work has come back, not before.
+func TestAQueueIsNotSaidToBeEmptyBeforeItsWorkIsDone(t *testing.T) {
+	d := device(t)
+	pipeline := slowPipeline(t, d)
+	drawn := d.CreateTexture(512, 512, RGBA8Unorm, UsageRenderAttachment)
+	defer drawn.Release()
+
+	for range 20 {
+		drawSlowly(d, pipeline, drawn, func(*Encoder) {})
+	}
+	mark := d.markFrame()
+	defer letGo(mark)
+	busy := 0
+	for deadline := time.Now().Add(time.Minute); mark.done == 0; busy++ {
+		if d.pollOnce() && mark.done == 0 {
+			t.Fatalf("after %d looks the queue is said to be empty, and its work is not done", busy)
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the GPU did not come to an end in a minute")
+		}
+		time.Sleep(framePollPause)
+	}
+
+	t.Logf("the work was seen under way %d times", busy)
+}
+
+// slowly is a shader that keeps a GPU at a frame for a while.
+const slowly = `
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+	return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
+}
+@fragment fn fs(@builtin(position) at: vec4f) -> @location(0) vec4f {
+	var v = at.x;
+	for (var i = 0; i < 400; i++) { v = fract(sin(v + f32(i)) * 43758.5); }
+	return vec4f(v, v, v, 1.0);
+}
+`
+
+func slowPipeline(t *testing.T, d *Device) *RenderPipeline {
+	t.Helper()
+	shader, err := d.CreateShader("slowly", slowly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pipeline, err := d.CreateRenderPipeline(PipelineSpec{
+		Label:    "slowly",
+		Shader:   shader,
+		Vertex:   "vs",
+		Fragment: "fs",
+		Format:   RGBA8Unorm,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return pipeline
+}
+
+// drawSlowly sends a frame that covers drawn, and what more adds to it.
+func drawSlowly(d *Device, pipeline *RenderPipeline, drawn *Texture, more func(*Encoder)) {
+	e := d.CreateEncoder()
+	pass := e.BeginPass(drawn.View(), &Color{})
+	pass.SetPipeline(pipeline)
+	pass.Draw(3, 0)
+	pass.End()
+	more(e)
+	e.Submit()
+}
+
+// TestFramesDoNotQueueOnASlowGPU sends frames faster than the GPU draws them. The copy each makes
+// comes back once the GPU is done with it, which counts those that are under way.
+func TestFramesDoNotQueueOnASlowGPU(t *testing.T) {
+	d := device(t)
+	pipeline := slowPipeline(t, d)
+	drawn := d.CreateTexture(512, 512, RGBA8Unorm, UsageRenderAttachment|UsageCopySrc)
+	defer drawn.Release()
+
+	var copies []*Readback
+	underWay := func() int {
+		copies = slices.DeleteFunc(copies, func(r *Readback) bool {
+			back := false
+			r.Done(func([]byte, int, any) { back = true })
+			if back {
+				r.Release()
+			}
+
+			return back
+		})
+
+		return len(copies)
+	}
+
+	most := 0
+	for range 60 {
+		d.BeginFrame()
+		r := d.NewReadback()
+		drawSlowly(d, pipeline, drawn, func(e *Encoder) { r.Copy(e, drawn, 4, nil) })
+		r.Submitted()
+
+		copies = append(copies, r)
+		most = max(most, underWay())
+	}
+	d.Poll()
+	underWay()
+
+	if most > tinyFrames {
+		t.Errorf("%d frames were under way at once, want %d at most", most, tinyFrames)
+	}
+	t.Logf("%d frames under way at most", most)
 }

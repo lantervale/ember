@@ -92,7 +92,7 @@ func (f form) caret(t *testing.T) geom.Rect {
 
 func TestAFieldUnderTheKeyboardSlidesClearOfIt(t *testing.T) {
 	f := newForm(t)
-	f.finger.tap(f.low.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.low).Center())
 	f.w.RunFrames(2)
 	before := f.caret(t)
 
@@ -115,7 +115,7 @@ func TestATapLandsOnWhatTheSlideBroughtUnderIt(t *testing.T) {
 		css.Style("position: fixed; top: 700px; left: 240px; height: 40px; width: 80px"),
 	)
 	f.doc.Body().Append(send)
-	f.finger.tap(f.low.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.low).Center())
 	f.keyboardShows(keyboard)
 
 	f.finger.tap(geom.V2(280, f.caret(t).Center().Y))
@@ -125,7 +125,7 @@ func TestATapLandsOnWhatTheSlideBroughtUnderIt(t *testing.T) {
 
 func TestAFieldTheKeyboardLeavesClearStaysInPlace(t *testing.T) {
 	f := newForm(t)
-	f.finger.tap(f.high.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.high).Center())
 	f.w.RunFrames(2)
 	before := f.caret(t)
 
@@ -141,7 +141,7 @@ func TestAPageThatStandsOnTheKeyboardByItselfIsNotMovedTwice(t *testing.T) {
 			bottom: calc(20px + env(keyboard-inset-height));
 		}
 	`))
-	f.finger.tap(f.low.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.low).Center())
 
 	f.keyboardShows(keyboard)
 
@@ -151,7 +151,7 @@ func TestAPageThatStandsOnTheKeyboardByItselfIsNotMovedTwice(t *testing.T) {
 
 func TestTheSlideTakesAMoment(t *testing.T) {
 	f := newForm(t)
-	f.finger.tap(f.low.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.low).Center())
 	f.w.RunFrames(2)
 	before := f.caret(t).Y
 	f.win.SyncSafeArea(platform.SafeArea{Keyboard: keyboard})
@@ -166,11 +166,11 @@ func TestTheSlideTakesAMoment(t *testing.T) {
 
 func TestThePageHoldsStillUnderAFinger(t *testing.T) {
 	f := newForm(t)
-	f.finger.tap(f.low.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.low).Center())
 	f.w.RunFrames(2)
 	before := f.caret(t)
 
-	f.finger.down(f.low.Box().Center())
+	f.finger.down(f.doc.BorderBox(f.low).Center())
 	f.keyboardShows(keyboard)
 	assert.InDelta(t, before.Y, f.caret(t).Y, 0.01, "a page that moves under a finger looks like a scroll")
 
@@ -180,7 +180,7 @@ func TestThePageHoldsStillUnderAFinger(t *testing.T) {
 
 func TestAWindowThatDrawsOnDemandDrawsTheWholeSlide(t *testing.T) {
 	f := newForm(t)
-	f.finger.tap(f.low.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.low).Center())
 	f.w.RunFrames(20)
 	f.win.TakeFrameRequest()
 	f.win.SyncSafeArea(platform.SafeArea{Keyboard: keyboard})
@@ -199,7 +199,7 @@ func TestAWindowThatDrawsOnDemandDrawsTheWholeSlide(t *testing.T) {
 
 func TestAProgramIsToldWhereASlidFieldShows(t *testing.T) {
 	f := newForm(t)
-	f.finger.tap(f.low.Box().Center())
+	f.finger.tap(f.doc.BorderBox(f.low).Center())
 	f.keyboardShows(keyboard)
 
 	shown, ok := f.doc.BoxOf(f.low)
@@ -283,7 +283,7 @@ func TestAnIframeWithNoFieldWrittenInMovesNothing(t *testing.T) {
 	f.doc.Body().Append(frame)
 	f.w.RunFrames(3)
 	before, _ := f.doc.BoxOf(frame)
-	f.finger.tap(geom.V2(before.X, before.Y).Add(button.Box().Center()))
+	f.finger.tap(geom.V2(before.X, before.Y).Add(child.BorderBox(button).Center()))
 
 	f.keyboardShows(keyboard)
 

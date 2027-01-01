@@ -61,17 +61,13 @@ func TestPseudoElementSelectors(t *testing.T) {
 	}
 }
 
-func TestEveryPseudoElementOfTheTableParsesOrSaysWhy(t *testing.T) {
+func TestEveryPseudoElementOfTheTableParses(t *testing.T) {
 	for name, pe := range properties.PseudoElements {
 		src := "div::" + name
 		if pe.Form == properties.FormFunction {
 			src += "(x)"
 		}
-		_, err := ParseSelectors(src)
-		switch {
-		case pe.Status == properties.PseudoRefused && (err == nil || err.Error() != "1:6: "+pe.Why):
-			t.Errorf("%s: %v, want its reason", src, err)
-		case pe.Status != properties.PseudoRefused && err != nil:
+		if _, err := ParseSelectors(src); err != nil {
 			t.Errorf("%s: %v", src, err)
 		}
 	}
@@ -158,8 +154,8 @@ func TestContentReadsAttributesAndPictures(t *testing.T) {
 	}
 	kids := g.Children()
 	src, _ := kids[1].Attr("src")
-	if kids[0].Text() != " (/there)" || kids[1].Tag() != dom.Img || src != "pic.png" || kids[2].Text() != "!" {
-		t.Errorf("content: %q, %s src %q, %q", kids[0].Text(), kids[1].Tag(), src, kids[2].Text())
+	if kids[0].Text() != " (/there)" || dom.TagOf(kids[1]) != dom.Img || src != "pic.png" || kids[2].Text() != "!" {
+		t.Errorf("content: %q, %s src %q, %q", kids[0].Text(), dom.TagOf(kids[1]), src, kids[2].Text())
 	}
 	a.SetAttr("href", "/else")
 	Compute(root, []*Sheet{s})

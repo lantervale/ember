@@ -25,6 +25,6 @@ func TestAnIndentedTextThatFitsTakesOneLine(t *testing.T) {
 
 		d.Layout(geom.V2(400, 300))
 
-		assert.Equal(t, plain.Box().H, indented.Box().H, style)
+		assert.Equal(t, d.BorderBox(plain).H, d.BorderBox(indented).H, style)
 	}
 }

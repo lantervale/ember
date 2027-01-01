@@ -26,12 +26,12 @@ func TestADocumentInAWindowLaysOutAtTheWindowsSize(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
 
-	assert.Equal(t, geom.Rect{X: 18, Y: 10, W: 604, H: 50}, card.Box(),
+	assert.Equal(t, geom.Rect{X: 18, Y: 10, W: 604, H: 50}, doc.BorderBox(card),
 		"inside body's 8px margin, its top margin collapsing with the card's")
 
 	win.SetSize(geom.V2(800, 360))
 	w.RunFrames(1)
-	assert.Equal(t, float32(764), card.Box().W)
+	assert.Equal(t, float32(764), doc.BorderBox(card).W)
 }
 
 func TestTransitionsRunOnTheWorldsRealTime(t *testing.T) {
@@ -79,7 +79,8 @@ func TestA2DEntityHostsADocumentInItsOwnSpace(t *testing.T) {
 	w := ember.New(ember.Automation(auto)).AddEntities(win)
 	w.RunFrames(3)
 
-	assert.Equal(t, geom.Rect{X: 12, Y: 8, W: 176, H: 20}, card.Box(), "laid out at the host's width, in its space")
+	assert.Equal(t, geom.Rect{X: 12, Y: 8, W: 176, H: 20}, doc.BorderBox(card),
+		"laid out at the host's width, in its space")
 	_, els := auto.Snapshot("", "")
 	var got geom.Rect
 	for _, e := range els {

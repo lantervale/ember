@@ -32,7 +32,7 @@ func menuPage() (*dom.Node, map[string]*dom.Node) {
 		with(el(dom.Div, "other", "menu"), el(dom.Span, "olabel", "label"), el(dom.Span, "oitem", "item")),
 		with(el(dom.Details, "more"), el(dom.Summary, "sum"), with(el(dom.Div, "body"), el(dom.Span, "inner", "item"))))
 	ids := map[string]*dom.Node{}
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if !n.IsText() && n.ID() != "" {
 			ids[n.ID()] = n
 		}
@@ -50,7 +50,7 @@ type styled struct {
 
 func styles(root *dom.Node) map[*dom.Node]styled {
 	out := map[*dom.Node]styled{}
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
 		}
@@ -75,11 +75,11 @@ func styles(root *dom.Node) map[*dom.Node]styled {
 // the whole tree gives them.
 func stale(root *dom.Node, sheets []*Sheet) []string {
 	kept := styles(root)
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
+	dom.Walk(root, func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
 	Compute(root, sheets)
 	fresh := styles(root)
 	var out []string
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if !n.IsText() && !reflect.DeepEqual(kept[n], fresh[n]) {
 			out = append(out, nameOf(n))
 		}

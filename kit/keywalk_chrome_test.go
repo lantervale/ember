@@ -78,7 +78,7 @@ var each = []string{ //nolint:gochecknoglobals // a test's table
 }
 
 func keyedControls() []keyedControl {
-	return slices.Concat(pressedControls(), chosenControls(), typedControls(), tallControls())
+	return slices.Concat(pressedControls(), chosenControls(), typedControls(), formControls(), tallControls())
 }
 
 // alone is a page of one control.
@@ -216,6 +216,29 @@ func typedControls() []keyedControl {
 	}
 }
 
+// formControls stand in a form, before the button that submits it or before a text field alone.
+func formControls() []keyedControl {
+	field := func() []*ui.Node { return []*ui.Node{html.Input(ui.ID("beside"))} }
+	button := func() []*ui.Node { return []*ui.Node{html.Button(ui.ID("send"), ui.Text("send"))} }
+	var out []keyedControl
+	for _, kind := range []string{"text", "checkbox", "radio", "range"} {
+		inForm := func(more func() []*ui.Node) func() []*ui.Node {
+			return alone(func() *ui.Node {
+				form := html.Form(ui.ID("form"), typed(kind))
+				form.Append(more()...)
+
+				return form
+			})
+		}
+		out = append(out,
+			keyedControl{name: "form with a button, " + kind, page: inForm(button), start: "x", keys: []string{"Enter"}},
+			keyedControl{name: "form of two fields, " + kind, page: inForm(field), start: "x", keys: []string{"Enter"}},
+		)
+	}
+
+	return out
+}
+
 // tallControls stand at the top of a page 3,000 points tall.
 func tallControls() []keyedControl {
 	keys := []string{"ArrowDown", "ArrowDown ArrowUp", "ArrowRight", "Space", "PageDown", "End"}
@@ -329,6 +352,10 @@ func (k *keyedChrome) walk(c keyedControl, keys string) string {
 			const heard = e.target.id + " " + kind;
 			events[heard] = (events[heard] || 0) + 1;
 		}, true);
+		document.addEventListener("submit", e => {
+			e.preventDefault();
+			events["form submit"] = (events["form submit"] || 0) + 1;
+		});
 		document.getElementById(%q).focus();
 		1`, c.start), nil)
 
@@ -403,14 +430,13 @@ func walkEmber(c keyedControl, nodes []*ui.Node, page bool, keys string) string 
 	k.w = ember.New().AddEntities(k.win)
 	k.win.Input().SetMouse(geom.V2(630, 290))
 	k.w.RunFrames(3)
-	k.doc.Body().Walk(func(n *ui.Node) bool {
+	k.hear(k.doc.Body())
+	for n := range k.doc.Body().Descendants() {
 		k.hear(n)
 		if n.ID() == c.start {
 			k.doc.Focus(n)
 		}
-
-		return true
-	})
+	}
 	k.w.RunFrames(3)
 
 	var out []string
@@ -445,6 +471,8 @@ func (k *keyedEmber) hear(n *ui.Node) {
 		ui.On(n, event, func() { k.events[n.ID()+" "+kind]++ })
 	}
 	switch n.TagName() {
+	case "form":
+		ui.OnSubmit(func() { k.events["form submit"]++ }).Apply(n)
 	case "button", "a", "summary", "kit-press":
 		if _, item := n.Attr("aria-checked"); !item {
 			ui.On(n, ui.EventClick, func() { k.events[n.ID()+" click"]++ })
@@ -487,13 +515,11 @@ func (k *keyedEmber) state() string {
 	} else if y > 0 {
 		out = append(out, "scrolled")
 	}
-	k.doc.Body().Walk(func(n *ui.Node) bool {
+	for n := range k.doc.Body().Descendants() {
 		if n.ID() != "" {
 			out = append(out, k.stateOf(n, at)...)
 		}
-
-		return true
-	})
+	}
 	for _, heard := range slices.Sorted(maps.Keys(k.events)) {
 		out = append(out, fmt.Sprintf("%s %d", heard, k.events[heard]))
 	}
@@ -530,55 +556,19 @@ func (k *keyedEmber) stateOf(n *ui.Node, focused string) []string {
 
 // stillDiffers are the walks that do not end as Chrome's, by their row of ember#1964.
 var stillDiffers = map[string]string{ //nolint:gochecknoglobals // a test's table
-	"button, ArrowLeft: kit":                    "chosen: the arrows of a program move the focus",
-	"button, ArrowRight: kit":                   "chosen: the arrows of a program move the focus",
-	"checkbox, ArrowLeft: kit":                  "chosen: the arrows of a program move the focus",
-	"checkbox, ArrowRight: kit":                 "chosen: the arrows of a program move the focus",
-	"checkbox, Enter: kit":                      "C1",
-	"checkbox, Enter: page":                     "A3",
-	"link, Space: page":                         "A4",
-	"list box, PageUp: page":                    "A9",
-	"number field, Tab 1: page":                 "B1",
-	"number field, Tab ArrowDown: page":         "A8",
-	"number field, Tab ArrowUp: page":           "A8",
-	"number field, Tab Escape: page":            "A2",
-	"radios, none chosen, Tab Enter: kit":       "C1",
-	"radios, none chosen, Tab Enter: page":      "A3",
-	"range of any step, ArrowLeft: page":        "A7",
-	"range of any step, PageDown: page":         "A7",
-	"range, ArrowDown: kit":                     "C2",
-	"range, ArrowDown: page":                    "A5",
-	"range, ArrowUp: kit":                       "C2",
-	"range, ArrowUp: page":                      "A5",
-	"range, right to left, ArrowLeft: page":     "A6",
-	"range, right to left, ArrowRight: page":    "A6",
-	"switch, ArrowLeft: kit":                    "chosen: the arrows of a program move the focus",
-	"switch, ArrowRight: kit":                   "chosen: the arrows of a program move the focus",
-	"switch, Enter: kit":                        "C1",
-	"switch, Enter: page":                       "A3",
-	"tall page, link, Space: page":              "A4",
-	"tall page, range, ArrowDown ArrowUp: page": "A5",
-	"tall page, range, ArrowDown: page":         "A5",
-	"text area, Tab Escape: kit":                "A10 and A2",
-	"text area, Tab Escape: page":               "A10 and A2",
-	"text area, Tab Tab: kit":                   "A10",
-	"text area, Tab Tab: page":                  "A10",
-	"text area, Tab b Tab Shift+Tab: kit":       "A10",
-	"text area, Tab b Tab Shift+Tab: page":      "A10",
-	"text area, Tab b: kit":                     "A10",
-	"text area, Tab b: page":                    "A10",
-	"text area, Tab: kit":                       "A10",
-	"text area, Tab: page":                      "A10",
-	"text field, Tab Enter: kit":                "B1",
-	"text field, Tab Enter: page":               "B1",
-	"text field, Tab Escape: kit":               "B1 and A2",
-	"text field, Tab Escape: page":              "B1 and A2",
-	"text field, Tab Tab Shift+Tab: kit":        "B1",
-	"text field, Tab Tab Shift+Tab: page":       "B1",
-	"text field, Tab Tab: kit":                  "B1",
-	"text field, Tab Tab: page":                 "B1",
-	"text field, Tab b: kit":                    "B1",
-	"text field, Tab b: page":                   "B1",
-	"text field, Tab: kit":                      "B1",
-	"text field, Tab: page":                     "B1",
+	"button, ArrowLeft: kit":              "chosen: the arrows of a program move the focus",
+	"button, ArrowRight: kit":             "chosen: the arrows of a program move the focus",
+	"checkbox, ArrowLeft: kit":            "chosen: the arrows of a program move the focus",
+	"checkbox, ArrowRight: kit":           "chosen: the arrows of a program move the focus",
+	"radios, none chosen, Tab Enter: kit": "chosen: Enter picks an item of a Choice",
+	"range, ArrowDown: kit":               "chosen: Up and Down leave a Slider",
+	"range, ArrowUp: kit":                 "chosen: Up and Down leave a Slider",
+	"switch, ArrowLeft: kit":              "chosen: the arrows of a program move the focus",
+	"switch, ArrowRight: kit":             "chosen: the arrows of a program move the focus",
+	"text area, Tab Escape: kit":          "chosen: Escape leaves a field of a program, whose caret starts at its end",
+	"text area, Tab Tab: kit":             "chosen: the caret of a program's field starts at its end",
+	"text area, Tab b Tab Shift+Tab: kit": "chosen: the caret of a program's field starts at its end",
+	"text area, Tab b: kit":               "chosen: the caret of a program's field starts at its end",
+	"text area, Tab: kit":                 "chosen: the caret of a program's field starts at its end",
+	"text field, Tab Escape: kit":         "chosen: Escape leaves a field of a program",
 }

@@ -2,21 +2,16 @@ package dom
 
 import (
 	"html"
-	"math"
 	"net/url"
-	"strconv"
 	"strings"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// Markup is what an svg element holds: the SVG inside it, as text.
-func (n *Node) Markup() string { return n.pipe.Markup() }
-
-// SetMarkup gives an svg element other SVG to hold, drawn from the next
-// frame.
-func (n *Node) SetMarkup(markup string) {
+// SetMarkup gives an svg element other SVG to show, drawn from the next
+// frame, while it holds nothing in the tree.
+func SetMarkup(n *Node, markup string) {
 	if n.pipe.Markup() != markup {
 		n.pipe.SetMarkup(markup)
 		n.mark(DirtyLayout)
@@ -38,16 +33,19 @@ func Picture(n *Node) (string, bool) {
 		}
 		return n.Attr("src")
 	}
-	ink := color.Black
-	if n.pipe.Style != nil {
-		ink = n.pipe.Style.Color
-	}
 
 	n.pipe.keepsPicture(true)
 	kept := n.pipe.rare.picture
-	if kept.url == "" || kept.ink != ink {
-		kept.url = "data:image/svg+xml," + url.PathEscape(n.svg(ink))
-		kept.ink = ink
+	look := n.svgLook(kept.look.writes)
+	if kept.url == "" || !kept.look.same(look) || n.borrowsElsewhere() {
+		lent := n.lent()
+		if n.count > 0 {
+			n.drawing().lentElements = elementsIn(lent)
+		}
+		markup := lent + MarkupOf(n)
+		look = n.svgLook(strings.Contains(markup, "<text"))
+		kept.url = "data:image/svg+xml," + url.PathEscape(n.svg(look, markup))
+		kept.look = look
 	}
 
 	return kept.url, true
@@ -155,25 +153,74 @@ func Density(n *Node) float32 {
 	return 1
 }
 
-// svg is the element as an SVG file: its attributes but the size, which
-// is the element's own, and currentColor standing for ink.
-func (n *Node) svg(ink color.Color) string {
+// svgLook is what the style of an svg element says of its picture.
+type svgLook struct {
+	color color.Color
+	// ink is nil for a style that none of it was given: the attributes stand then.
+	ink *computed.SvgInk
+	// writes is set for a picture that holds a text, whose font is then the element's.
+	writes bool
+	font   computed.Font
+}
+
+func (n *Node) svgLook(writes bool) svgLook {
+	st := n.pipe.Style
+	if st == nil {
+		return svgLook{color: color.Black}
+	}
+
+	look := svgLook{color: st.Color, ink: st.Svg, writes: writes}
+	if writes {
+		look.font = st.Font
+	}
+
+	return look
+}
+
+func (l svgLook) same(o svgLook) bool {
+	return l.color == o.color && l.writes == o.writes && computed.SameInk(l.ink, o.ink) && l.font.Equal(o.font)
+}
+
+// style is l as the style of the picture's root, "" for one that says nothing, every property of its
+// ink said for an element with a style of its own.
+func (l svgLook) style(styled bool) string {
+	var said []string
+	if l.writes {
+		said = append(said, l.font.Declarations())
+	}
+	if l.ink != nil {
+		if ink := l.ink.Declarations(styled); ink != "" {
+			said = append(said, ink)
+		}
+	}
+
+	return strings.Join(said, "; ")
+}
+
+// svg is the element as an SVG file that holds markup: its attributes but the size, which is the
+// element's own, and over them what its style says (look).
+func (n *Node) svg(look svgLook, markup string) string {
 	var b strings.Builder
 	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"`)
-	rgb := ink.SRGB()
-	channel := func(v float32) string { return strconv.Itoa(int(math.Round(float64(v) * 255))) }
-	b.WriteString(` color="rgba(` + channel(rgb[0]) + "," + channel(rgb[1]) + "," + channel(rgb[2]) + "," +
-		strconv.FormatFloat(float64(ink.A), 'f', -1, 32) + `)"`)
+	b.WriteString(` color="` + computed.RGBAText(look.color) + `"`)
 	for _, a := range n.attrs {
 		switch a.Name {
 		case idAttr, classAttr, styleAttr, "width", "height", "xmlns", "xmlns:xlink", "color":
 			continue
 		}
+		if look.ink != nil && computed.InkNamed(a.Name) {
+			continue // the style says it, or what a rule says over it
+		}
 		b.WriteString(" " + a.Name + `="` + html.EscapeString(a.Value) + `"`)
 	}
-	if style := n.Style(); style != "" {
+	style := StyleText(n)
+	if said := look.style(style != ""); said != "" {
+		style = strings.TrimSuffix(strings.TrimSpace(style), ";")
+		style = strings.TrimPrefix(style+"; "+said, "; ")
+	}
+	if style != "" {
 		b.WriteString(` style="` + html.EscapeString(style) + `"`)
 	}
-	b.WriteString(">" + n.pipe.Markup() + "</svg>")
+	b.WriteString(">" + markup + "</svg>")
 	return b.String()
 }

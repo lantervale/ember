@@ -1,7 +1,6 @@
 package css //nolint:testpackage // reads the package's selectors
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -71,7 +70,7 @@ func TestMatches(t *testing.T) {
 		with(el(dom.P, ""), a3),
 	)
 	nav := with(el(dom.Nav, "main"), ul)
-	body := with(el(dom.Body, ""), nav)
+	body := topOf(with(el(dom.Body, ""), nav))
 
 	cases := []struct {
 		src  string
@@ -114,7 +113,7 @@ func TestMatches(t *testing.T) {
 	}
 	for _, c := range cases {
 		if got := mustSelector(t, c.src).Matches(c.e); got != c.want {
-			t.Errorf("%q on <%s>: got %v", c.src, c.e.Tag(), got)
+			t.Errorf("%q on <%s>: got %v", c.src, dom.TagOf(c.e), got)
 		}
 	}
 }
@@ -173,6 +172,27 @@ func TestNthChild(t *testing.T) {
 	}
 	if _, err := ParseSelectors("tr:nth-child(x)"); err == nil {
 		t.Error("tr:nth-child(x) parsed")
+	}
+}
+
+// TestOnlyAnAAndAnAreaAreLinks: an href is held on any element, and makes a link of these two,
+// as in Chrome (TestOnlyAnAAndAnAreaAreLinksAsInChrome).
+func TestOnlyAnAAndAnAreaAreLinks(t *testing.T) {
+	link, anyLink := mustSelector(t, ":link"), mustSelector(t, ":any-link")
+	held := mustSelector(t, "[href]")
+
+	for name, want := range map[string]bool{
+		"a": true, "area": true, "div": false, "link": false, "base": false, "button": false, "x-link": false,
+	} {
+		n := dom.NewElementNS("http://www.w3.org/1999/xhtml", name)
+		n.SetAttr("href", "#x")
+
+		if got := link.Matches(n); got != want || anyLink.Matches(n) != want {
+			t.Errorf("a %s with an href is a link: %v, want %v", name, got, want)
+		}
+		if !held.Matches(n) {
+			t.Errorf("a %s does not hold its href", name)
+		}
 	}
 }
 
@@ -300,14 +320,11 @@ func TestAnAttributeSelectorTakesANamespaceAndTheSFlag(t *testing.T) {
 			t.Errorf("%s: %v, want %v", c.sel, got, c.want)
 		}
 	}
-	for _, src := range []string{"[x|foo]", "[x|foo='bar' i]", "x|div", "|div", "x|*"} {
-		_, err := ParseSelectors(src)
-		var unread *SelectorError
-		if !errors.As(err, &unread) || !unread.unmatched {
-			t.Errorf("%s: %v, want it read as matching nothing", src, err)
-		}
+	if mustSelector(t, "|div").Matches(e) {
+		t.Error("|div matches an element of HTML")
 	}
-	for _, src := range []string{"[foo='bar' j]", "[foo='bar' i s]", "[*foo]", "[*|]", "[|]", "[foo|]"} {
+	for _, src := range []string{"[x|foo]", "[x|foo='bar' i]", "x|div", "x|*", "[foo='bar' j]",
+		"[foo='bar' i s]", "[*foo]", "[*|]", "[|]", "[foo|]"} {
 		if _, err := ParseSelectors(src); err == nil {
 			t.Errorf("%s is read, want it refused", src)
 		}

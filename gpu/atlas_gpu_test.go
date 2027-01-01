@@ -6,6 +6,7 @@ import (
 	"image"
 	"testing"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/wgpu"
@@ -75,6 +76,7 @@ func TestGlyphsDrawnBeforeTheAtlasGrowsInTheSameFrameStayRight(t *testing.T) {
 func TestANewGlyphIsUploadedAsItsRectangleOfTheAtlas(t *testing.T) {
 	d := device(t)
 	r := &webgpu2D{}
+	r.listCaches(&caches.Registry{})
 	if err := r.init(d); err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +106,13 @@ func TestANewGlyphIsUploadedAsItsRectangleOfTheAtlas(t *testing.T) {
 	}
 	if len(before) == 0 {
 		t.Fatal("the A's atlas is on the GPU")
+	}
+	inGo := 0
+	for font := range r.atlases.live {
+		inGo += len(font.Value().Atlas.Pix)
+	}
+	if onGPU := r.letters.Stats().Bytes; onGPU != inGo {
+		t.Fatalf("the atlases are told as %d bytes on the GPU, and are %d in Go", onGPU, inGo)
 	}
 	layer.Add(twod.NewText("\u0416", twod.FontSize(23), twod.At(120, 30), twod.Z(1)))
 	img := frame()

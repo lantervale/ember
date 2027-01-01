@@ -6,14 +6,14 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// Language is e's language: the lang attribute of e or of the nearest
-// element above it that has one, else the Document's.
+// Language is e's language: what e says, or the nearest element above it
+// that says one (dom.LangAttr), else the Document's.
 func Language(e *dom.Node) string {
-	for p := e; ; p = p.Parent() {
-		if v, ok := p.Attr("lang"); ok {
+	for p := e; ; p = dom.ParentOf(p) {
+		if v, ok := dom.LangAttr(p); ok {
 			return v
 		}
-		if p.Parent() == nil {
+		if dom.ParentOf(p) == nil {
 			return dom.Data(p).Language()
 		}
 	}

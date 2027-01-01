@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -71,7 +72,7 @@ func TestALineIsTypedInOnceClicked(t *testing.T) {
 		l.key(input.KeyBackspace)
 		assert.Equal(t, "abc", l.doc.Value(n))
 
-		l.key(input.KeyHome)
+		l.toLineStart()
 		l.typed("_")
 		assert.Equal(t, "_abc", l.doc.Value(n))
 
@@ -133,15 +134,15 @@ func TestAnEmptyLineShowsItsPlaceholder(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Placeholder("Name"), ui.Attr("required", ""))
 		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
-		assert.InDelta(t, 60, n.Box().W, 0.01, ":placeholder-shown")
-		assert.InDelta(t, 30, n.Box().H, 0.01, ":invalid while a required line is empty")
+		assert.InDelta(t, 60, l.doc.BorderBox(n).W, 0.01, ":placeholder-shown")
+		assert.InDelta(t, 30, l.doc.BorderBox(n).H, 0.01, ":invalid while a required line is empty")
 
 		l.doc.Focus(n)
 		l.frames(1)
 		l.typed("Ada")
 		l.frames(1)
-		assert.InDelta(t, 100, n.Box().W, 0.01)
-		assert.InDelta(t, 20, n.Box().H, 0.01)
+		assert.InDelta(t, 100, l.doc.BorderBox(n).W, 0.01)
+		assert.InDelta(t, 20, l.doc.BorderBox(n).H, 0.01)
 	})
 }
 
@@ -149,11 +150,11 @@ func TestALineOfAPatternIsInvalidUntilItMatches(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Attr("pattern", "[0-9]+"), ui.Value("a"))
 		l := liveDocWith(t, []ui.DocumentOption{css.CSS(":invalid { width: 60px !important }")}, n)
-		assert.InDelta(t, 60, n.Box().W, 0.01)
+		assert.InDelta(t, 60, l.doc.BorderBox(n).W, 0.01)
 
 		l.doc.SetValue(n, "12")
 		l.frames(1)
-		assert.InDelta(t, 100, n.Box().W, 0.01)
+		assert.InDelta(t, 100, l.doc.BorderBox(n).W, 0.01)
 	})
 }
 
@@ -213,9 +214,9 @@ func TestALineScrollsToItsCaret(t *testing.T) {
 		l.typed("a line much longer than its box is wide")
 		l.frames(1)
 		assert.Positive(t, l.doc.Scroll(n).X)
-		assert.InDelta(t, 100, n.Box().W, 0.01, "its text never widens it")
+		assert.InDelta(t, 100, l.doc.BorderBox(n).W, 0.01, "its text never widens it")
 
-		l.key(input.KeyHome)
+		l.toLineStart()
 		l.frames(1)
 		assert.Zero(t, l.doc.Scroll(n).X)
 	})
@@ -231,16 +232,16 @@ func TestANeutralLineStandsWholeInAnySituation(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			n := ui.Element("x-line", ui.EditLine(), css.Style(style))
 			l := liveDoc(t, html.Div(ui.Text("Name "), n))
-			require.Positive(t, n.Box().W)
-			require.Positive(t, n.Box().H, "a line high while it is empty")
-			empty := n.Box()
+			require.Positive(t, l.doc.BorderBox(n).W)
+			require.Positive(t, l.doc.BorderBox(n).H, "a line high while it is empty")
+			empty := l.doc.BorderBox(n)
 
 			l.clickAt(n)
 			l.typed("Ada")
 			l.frames(1)
 
 			assert.Equal(t, "Ada", l.doc.Value(n))
-			assert.Equal(t, empty, n.Box())
+			assert.Equal(t, empty, l.doc.BorderBox(n))
 		})
 	}
 }
@@ -257,8 +258,8 @@ func TestALineIsAsWideAsAnInputUntilItsStyleSaysOtherwise(t *testing.T) {
 			n := ui.Element("x-line", append([]ui.Arg{ui.EditLine()}, args...)...)
 			liveDoc(t, html.Div(in), html.Div(n))
 
-			require.Positive(t, n.Box().W)
-			assert.InDelta(t, in.Box().W, n.Box().W, 0.01)
+			require.Positive(t, dom.BorderBoxOf(n).W)
+			assert.InDelta(t, dom.BorderBoxOf(in).W, dom.BorderBoxOf(n).W, 0.01)
 		})
 	}
 }
@@ -278,7 +279,7 @@ func TestABlockLineFillsItsContainer(t *testing.T) {
 	n := ui.Element("x-line", ui.EditLine(), css.Style("display: block"))
 	liveDoc(t, html.Div(css.Style("width: 300px"), n))
 
-	assert.InDelta(t, 300, n.Box().W, 0.01)
+	assert.InDelta(t, 300, dom.BorderBoxOf(n).W, 0.01)
 }
 
 func TestALineShowsItsValueAndNotItsChildren(t *testing.T) {
@@ -286,18 +287,18 @@ func TestALineShowsItsValueAndNotItsChildren(t *testing.T) {
 	n := neutralLiner(ui.Value("value"), inside)
 	l := liveDoc(t, n)
 
-	assert.Zero(t, inside.Box())
+	assert.Zero(t, l.doc.BorderBox(inside))
 	assert.Equal(t, "value", l.doc.Value(n))
 }
 
 func TestEditLineReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, textInput().Behaviour(), neutralLiner().Behaviour())
-	assert.Equal(t, "edit-line", neutralLiner().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(textInput()), ui.BehaviourOf(neutralLiner()))
+	assert.Equal(t, "edit-line", ui.BehaviourOf(neutralLiner()).String())
 
 	const block = "display: block; width: 100px"
 	plain := ui.Element("x-plain", css.Style(block), ui.Text("Ada"))
 	line := ui.Element("x-line", ui.EditLine(), css.Style(block), ui.Value("Ada"))
 	liveDoc(t, plain, line)
-	assert.Equal(t, plain.Box().W, line.Box().W)
-	assert.Equal(t, plain.Box().H, line.Box().H)
+	assert.Equal(t, dom.BorderBoxOf(plain).W, dom.BorderBoxOf(line).W)
+	assert.Equal(t, dom.BorderBoxOf(plain).H, dom.BorderBoxOf(line).H)
 }

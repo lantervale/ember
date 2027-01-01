@@ -39,7 +39,7 @@ func fillEveryGap(t *testing.T, page *box.Tree, find Option) int {
 	var set LiveSet
 	frame := Frame{
 		Live:   &set,
-		Moving: func(n *dom.Node) bool { return n.Tag() == dom.Div },
+		Moving: func(n *dom.Node) bool { return dom.TagOf(n) == dom.Div },
 	}
 	canvas, _ := onCanvas(t)
 	Paint(canvas, page, find, Each(&frame))

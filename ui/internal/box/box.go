@@ -1,5 +1,5 @@
 // Package box is the box tree: what layout produces from the styled node
-// tree and paint, hit testing and Node.Box read.
+// tree and paint, hit testing and Document.BorderBox read.
 package box
 
 import (
@@ -156,6 +156,10 @@ type Box struct {
 	// Blends and Backdrops are set with Ink where the box, or one under
 	// it, mixes or filters its backdrop in a group above the box.
 	Blends, Backdrops bool
+	// TopReads is set with Ink where a box of the top layer under it mixes with or filters
+	// the page. That one is drawn over the page, free of all that holds it, so no element
+	// between them is its group.
+	TopReads bool
 	// Rise and HeldRise are set with Ink. Rise is how high the box, or one
 	// under it, may stack in the stacking context round it: one more than
 	// the highest z-index, zero where all of it paints with the flow or
@@ -379,6 +383,9 @@ func (b *Box) ContentRect() geom.Rect {
 // Tree is a laid-out tree and each element's principal box. Root is the
 // root element's box, or the Viewport box holding it.
 type Tree struct {
+	// Within is where the point of the last hit test falls in the border box it found, from its
+	// corner, as that box is before any transform.
+	Within geom.Vec2
 	// Anchored are the elements anchors place, whose places a scroll
 	// moving their anchors changes: only a layout brings them up to date.
 	Anchored []*dom.Node
@@ -423,6 +430,19 @@ type Tree struct {
 	// Grouped is set with Inked when the page itself is such a group: an
 	// element mixes with, or filters, what the page drew under it.
 	Grouped bool
+	// Kept tells what the layout that made the tree keeps for the next one, nil for one that
+	// keeps nothing.
+	Kept Kept
+}
+
+// Kept is what a layout keeps for the next one, beside the boxes.
+type Kept interface {
+	Held() Held
+}
+
+// Held is how much of it there is: the elements it is of, and its bytes.
+type Held struct {
+	Elements, Bytes int
 }
 
 // Metrics are a font's vertical metrics at a size, in points: CSS's

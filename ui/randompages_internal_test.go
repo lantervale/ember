@@ -18,16 +18,17 @@ import (
 )
 
 // randomBox is an element of a random page: its style, the one it takes while it is changed,
-// and what it holds.
+// and what it holds. One of a kind is a link or an input of that type, and holds no other.
 type randomBox struct {
+	kind    string
 	styles  []string
 	changed string
 	text    string
 	kids    []*randomBox
 }
 
-// randomStep is one thing done to a random page: a scroll of the page, or a scroll of or a
-// change to one of its elements.
+// randomStep is one thing done to a random page: a scroll of the page, or a scroll of, a change
+// to or the pointer over one of its elements.
 type randomStep struct {
 	what string
 	at   int
@@ -85,7 +86,10 @@ func newRandomPage(seed uint64) *randomPage {
 			long := "a line that is long enough to take two of them in all"
 			b.text = one([]string{"a word", "a few words more of it", "x", long})
 		}
-		if depth < 4 {
+		if r.IntN(5) == 0 {
+			b.kind = one([]string{"link", "link", "range", "checkbox", "text"})
+		}
+		if depth < 4 && b.kind == "" {
 			for range r.IntN(4) {
 				b.kids = append(b.kids, grown(depth+1))
 			}
@@ -99,12 +103,24 @@ func newRandomPage(seed uint64) *randomPage {
 		p.root.kids = append(p.root.kids, grown(0))
 	}
 	for range 4 + r.IntN(8) {
-		step := randomStep{what: one([]string{"scroll", "scroll", "scroll", "inner", "change", "change", "wait"})}
+		what := one([]string{"scroll", "scroll", "scroll", "inner", "change", "change", "wait", "hover", "hover", "hover"})
+		step := randomStep{what: what}
 		step.at, step.by = r.IntN(boxes), float32(r.IntN(1200))/4
 		p.steps = append(p.steps, step)
 	}
 
 	return p
+}
+
+func (b *randomBox) element() *Node {
+	switch b.kind {
+	case "":
+		return Div()
+	case "link":
+		return A()
+	default:
+		return Input(Attr("type", b.kind))
+	}
 }
 
 // wrongFrame is what the first wrong frame of p was, or the panic: empty for none. Each is
@@ -138,14 +154,16 @@ func (p *randomPage) play(report func(what string)) {
 		@keyframes fade { to { opacity: 0.3; } }
 		body { margin: 0; }
 		.end { height: 500px; }
+		a:hover { color: red; }
 	`))
 	var nodes []*Node
 	var boxes []*randomBox
 	var build func(b *randomBox) *Node
 	build = func(b *randomBox) *Node {
-		n := Div(Attr("style", strings.Join(b.styles, "; ")))
+		n := b.element()
+		n.SetAttr("style", strings.Join(b.styles, "; "))
 		nodes, boxes = append(nodes, n), append(boxes, b)
-		if b.text != "" {
+		if b.text != "" && dom.TagOf(n) != dom.Input {
 			n.Append(dom.NewText(b.text))
 		}
 		for _, k := range b.kids {
@@ -177,7 +195,8 @@ func (p *randomPage) play(report func(what string)) {
 		case "scroll":
 			ScrollTo(page, page.HTML(), geom.V2(0, s.by))
 		case "inner":
-			if strings.Contains(strings.Join(boxes[at].styles, ""), "overflow") {
+			shown := page.scroller(nodes[at]) != nil
+			if shown && strings.Contains(strings.Join(boxes[at].styles, ""), "overflow") {
 				ScrollTo(page, nodes[at], geom.V2(0, float32(int(s.by)%40)))
 			}
 		case "change":
@@ -186,6 +205,8 @@ func (p *randomPage) play(report func(what string)) {
 				styles += "; " + boxes[at].changed
 			}
 			nodes[at].SetAttr("style", styles)
+		case "hover":
+			hoverOver(win, nodes[at])
 		}
 		w.RunFrames(3)
 	}
@@ -253,7 +274,7 @@ func (p *randomPage) String() string {
 	var write func(b *randomBox, depth int)
 	write = func(b *randomBox, depth int) {
 		in, styles := strings.Repeat("  ", depth), strings.Join(b.styles, "; ")
-		fmt.Fprintf(&out, "%s%d {%s} [%s] %q\n", in, n, styles, b.changed, b.text)
+		fmt.Fprintf(&out, "%s%d %s {%s} [%s] %q\n", in, n, b.kind, styles, b.changed, b.text)
 		n++
 		for _, k := range b.kids {
 			write(k, depth+1)

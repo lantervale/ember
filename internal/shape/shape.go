@@ -76,18 +76,22 @@ func (p *Plan) Touches(run []Glyph) bool {
 	for _, g := range run {
 		if p.first.has(g.ID) || p.font.isMark(g.ID) || g.ID == 0 && g.Char != 0 ||
 			fallback && g.Char >= 0x300 && unicode.Is(unicode.Mn, g.Char) ||
-			p.shaper == hebrewShaper && isMarkChar(g.Char) || p.font.uvs != nil && VariationSelector(g.Char) {
+			p.sortsMarks() && isMarkChar(g.Char) || p.font.uvs != nil && VariationSelector(g.Char) {
 			return true
 		}
 	}
 	return false
 }
 
+// sortsMarks is whether p may put the marks of a letter in another order, or join them to it, in a font
+// that says nothing of them.
+func (p *Plan) sortsMarks() bool { return p.shaper == hebrewShaper || p.shaper == plainShaper }
+
 // Inert reports whether p does nothing to any run but give its glyphs
 // their advances.
 func (p *Plan) Inert() bool {
 	return len(p.first) == 0 && !p.KernTable() && p.font.glyphClasses == nil && !p.fallbackMarks() &&
-		!p.preprocesses() && p.font.uvs == nil
+		!p.preprocesses() && p.shaper != plainShaper && p.font.uvs == nil
 }
 
 // preprocesses is whether p's shaper may change its runs' characters
@@ -101,7 +105,7 @@ func (p *Plan) preprocesses() bool {
 // table, its GPOS having no kern feature, as the shapers that place
 // marks a font cannot do.
 func (p *Plan) KernTable() bool {
-	return p.kerns && p.font.kernTable && p.shaper.fallbackPosition()
+	return p.kerns && p.font.kernTable && p.placesMarks
 }
 
 // Joins reports whether p's runs are of a script whose letters join, so
@@ -115,7 +119,7 @@ func (p *Plan) RightToLeft() bool { return p.rtl }
 // fallbackMarks is whether marks are placed by their combining classes,
 // the font's GPOS not placing them, as HarfBuzz's default, Arabic,
 // Hebrew and Hangul shapers do.
-func (p *Plan) fallbackMarks() bool { return !p.positions && p.shaper.fallbackPosition() }
+func (p *Plan) fallbackMarks() bool { return !p.positions && p.placesMarks }
 
 // Shape substitutes and positions run, glyphs of p's font with their
 // clusters in the order of the text, and gives each its advance; run is
@@ -199,11 +203,13 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 		g := &b.glyphs[i]
 		if a, ok := b.advance(g.ID); ok {
 			g.Advance = a
+		} else if g.ID == deletedGlyph {
+			g.Advance = 0
 		}
 		g.XOffset, g.YOffset, g.attach, g.cursive = 0, 0, 0, false
 	}
 	b.rtl = p.rtl
-	adjust := !p.positions && !p.rtl
+	adjust := !p.positions && !p.rtl && !p.apple
 	if p.shaper == myanmarShaper || p.shaper == useShaper {
 		b.zeroMarks(adjust)
 	}
@@ -217,6 +223,7 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 	case defaultShaper, arabicShaper, thaiShaper, hebrewShaper:
 		b.zeroMarks(adjust)
 	}
+	b.dropDeleted()
 	for i := range b.glyphs {
 		if g := &b.glyphs[i]; b.ignorable(g) {
 			g.Advance, g.XOffset, g.YOffset = 0, 0, 0
@@ -232,9 +239,18 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 }
 
 // substitute applies the plan's GSUB lookups stage by stage, each
-// stage's pause after its lookups.
+// stage's pause after its lookups, or the subtables of its morx.
 func (b *buffer) substitute() {
 	p := b.plan
+	if p.apple {
+		b.substituteApple()
+		if p.positions {
+			b.dropDeleted()
+		}
+
+		return
+	}
+
 	last := 0
 	for s := range p.pauses {
 		last = max(last, s)
@@ -267,6 +283,8 @@ type buffer struct {
 	// whether it is GPOS's, and cur the glyph it applies at.
 	autoZWJ, autoZWNJ, perSyllable, positions bool
 	cur                                       int
+	// deleted is set while the run holds a glyph a morx table deleted.
+	deleted bool
 	// ligs is the last ligature made.
 	ligs uint8
 	rtl  bool

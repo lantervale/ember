@@ -60,5 +60,5 @@ func TestNoHeaderHidesTheTitlesWhateverTheyAreGiven(t *testing.T) {
 	d.Body().Append(table)
 	d.Layout(geom.V2(400, 300))
 
-	assert.Zero(t, title.Box().H)
+	assert.Zero(t, d.BorderBox(title).H)
 }

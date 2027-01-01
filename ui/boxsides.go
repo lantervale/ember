@@ -63,7 +63,7 @@ func (d *Document) resolvedBoxSide(n *Node, name string) (string, bool) {
 // trimsMargins reports whether an element round n trims the margins that meet its edges
 // (margin-trim).
 func trimsMargins(n *Node) bool {
-	for round := n.Parent(); round != nil; round = round.Parent() {
+	for round := dom.ParentOf(n); round != nil; round = dom.ParentOf(round) {
 		st := dom.Data(round).Style
 		if st != nil && st.MarginTrim != 0 {
 			return true

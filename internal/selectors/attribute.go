@@ -19,6 +19,10 @@ type Attribute struct {
 	// caseless is set for the attributes whose values HTML compares whatever
 	// the case on its elements.
 	caseless bool
+	// everywhere asks for the attribute whatever its namespace, not for one of none, and space, when
+	// set, for one of that namespace among them.
+	everywhere bool
+	space      *Space
 }
 
 // Comparison is how an attribute's value is compared with a selector's.
@@ -98,6 +102,17 @@ func (a Attribute) CaseSensitive() Attribute {
 	return a
 }
 
+// Everywhere is a, asked for whatever its namespace, [*|name] in CSS, where [name] asks for one
+// of none. It is no method, as ui/selector has no name for it.
+func Everywhere(a Attribute) Attribute {
+	a.everywhere = true
+
+	return a
+}
+
+// IsEverywhere reports an attribute asked for whatever its namespace, or in one (Within).
+func IsEverywhere(a Attribute) bool { return a.everywhere }
+
 // Name is the attribute's name, in lower case.
 func (a Attribute) Name() string { return a.name }
 
@@ -113,10 +128,21 @@ func (a Attribute) Case() Case { return a.letterCase }
 // Matches reports whether e has the attribute, with a value that compares as
 // asked.
 func (a Attribute) Matches(e *dom.Node) bool {
-	value, ok := e.Attr(a.name)
-	if !ok {
-		return false
+	if a.everywhere {
+		return slices.ContainsFunc(dom.AttributesOf(e), func(written dom.Attribute) bool {
+			local := written.Local()
+			named := local == a.name || !dom.OfHTML(e) && strings.EqualFold(local, a.name)
+
+			return named && a.among(e, written) && a.compares(e, written.Value)
+		})
 	}
+	value, ok := dom.SheetAttr(e, a.name)
+
+	return ok && a.compares(e, value)
+}
+
+// compares reports whether a value of the attribute on e compares as asked.
+func (a Attribute) compares(e *dom.Node, value string) bool {
 	if a.comparison == Present {
 		return true
 	}
@@ -132,7 +158,7 @@ func (a Attribute) Matches(e *dom.Node) bool {
 
 func (a Attribute) ignoresCaseOn(e *dom.Node) bool {
 	if a.letterCase == CaseByName {
-		return a.caseless && e.Tag() != dom.Svg
+		return a.caseless && !a.everywhere && dom.OfHTML(e)
 	}
 
 	return a.letterCase == CaseInsensitive

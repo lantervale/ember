@@ -13,7 +13,7 @@ func BenchmarkReadComputed(b *testing.B) {
 	root, sheets := tokens(b, true)
 	tr := tokenStyles(root, sheets)
 	var sections []*dom.Node
-	root.Walk(func(n *dom.Node) bool {
+	dom.Walk(root, func(n *dom.Node) bool {
 		if _, own := n.Attr("style"); own {
 			sections = append(sections, n)
 		}

@@ -74,6 +74,11 @@ const (
 // writes it as an attribute only the controls of appearance: none lack.
 const NativeClass = "-ember-native"
 
+// PlainClass is the user agent's pseudo-class of the rules that draw the frame of a
+// control, which hold while it draws its own look and the page sets neither its border
+// nor its background.
+const PlainClass = "-ember-plain"
+
 // ListBoxClass is the user agent's pseudo-class of a select shown as a
 // listbox, Chrome's :-internal-list-box.
 const ListBoxClass = "-ember-listbox"

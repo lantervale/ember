@@ -1,7 +1,6 @@
 package css
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -51,31 +50,6 @@ func compoundWritten(c selectors.Compound) string {
 	return c.String()
 }
 
-// typeNamespace is how many components of cs the namespace before a type
-// selector takes: *| names any namespace, and | none, which no element of
-// ui is of; a prefix ui reads no @namespace for. The error, unmatched,
-// is for a selector matching nothing.
-func typeNamespace(cs []Component) (int, *SelectorError) {
-	bar := func(i int) bool { return i < len(cs) && cs[i].Kind == Delim && cs[i].Text == "|" }
-	named := func(i int) bool {
-		return i < len(cs) && (cs[i].Kind == Ident || cs[i].Kind == Delim && cs[i].Text == "*")
-	}
-	nothing := func(at Component, why string) *SelectorError {
-		err := selErr(at, "%s", why)
-		err.unmatched = true
-		return err
-	}
-	switch {
-	case len(cs) > 0 && cs[0].Kind == Delim && cs[0].Text == "*" && bar(1) && named(2):
-		return 2, nil
-	case bar(0) && named(1):
-		return 1, nothing(cs[0], "no element of ui is of no namespace")
-	case len(cs) > 0 && cs[0].Kind == Ident && bar(1) && named(2):
-		return 2, nothing(cs[0], "ui reads no @namespace: "+cs[0].Text+"| matches nothing")
-	}
-	return 0, nil
-}
-
 // headingLevels reads the levels :heading() was given: integers,
 // separated by commas.
 func headingLevels(args []Component) ([]int, bool) {
@@ -97,7 +71,7 @@ func ParseSelectors(src string) ([]Selector, error) {
 	for p.peek().Kind != EOF {
 		cs = append(cs, p.component())
 	}
-	sels, err := parseSelectors(cs)
+	sels, err := undeclared().parseSelectors(cs)
 	if err != nil {
 		return nil, err
 	}
@@ -108,9 +82,6 @@ func ParseSelectors(src string) ([]Selector, error) {
 type SelectorError struct {
 	Pos Pos
 	Msg string
-	// unmatched is a selector naming an element ui has none of: read by a
-	// browser, it matches nothing here.
-	unmatched bool
 }
 
 func (e *SelectorError) Error() string {
@@ -121,7 +92,7 @@ func selErr(c Component, format string, args ...any) *SelectorError {
 	return &SelectorError{Pos: c.Pos, Msg: fmt.Sprintf(format, args...)}
 }
 
-func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
+func (ns *namespaces) parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 	var out []Selector
 	start := 0
 	for i := 0; i <= len(cs); i++ {
@@ -139,7 +110,7 @@ func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 			}
 			return nil, selErr(at, "empty selector")
 		}
-		s, err := parseComplex(part)
+		s, err := ns.parseComplex(part)
 		if err != nil {
 			return nil, err
 		}
@@ -149,30 +120,26 @@ func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 	return out, nil
 }
 
-// matched are the selectors of a list a browser's sheet keeps: those
-// naming a namespace ui reads no @namespace for match nothing and go
-// without a word, as the vendors' parts do.
-func matched(cs []Component) []Component {
-	var out []Component
-	for _, part := range splitOn(cs, func(c Component) bool { return c.Kind == Comma }) {
-		if sel := trim(part); len(sel) > 0 {
-			if _, err := parseComplex(sel); err != nil && err.unmatched {
-				continue
-			}
-		}
-		if out != nil {
-			out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
-		}
-		out = append(slices.Grow(out, len(part)), part...)
-	}
-	return out
+// takeLooks is cs without the user agent's pseudo-classes of a control's look, which s
+// takes.
+func takeLooks(s *selectors.Complex, cs []Component) []Component {
+	cs, s.Native = nativeOf(cs)
+	cs, s.Plain = plainOf(cs)
+	cs, s.BaseSelect = baseSelectOf(cs)
+
+	return cs
 }
 
-func parseComplex(cs []Component) (Selector, *SelectorError) {
+// parseComplex reads one selector. Nothing at all is none: a selector without a condition would
+// match every element.
+func (ns *namespaces) parseComplex(cs []Component) (Selector, *SelectorError) {
+	if len(cs) == 0 {
+		return Selector{}, &SelectorError{Pos: cs0Pos(cs), Msg: "empty selector"}
+	}
+
 	var s selectors.Complex
-	cs, s.Native = nativeOf(cs)
-	cs, s.BaseSelect = baseSelectOf(cs)
-	cs, s.PartTail = partTailOf(cs)
+	cs = takeLooks(&s, cs)
+	cs, s.Tail = tailOf(cs)
 	cs, s.Parts = partStatesOf(cs)
 	cs, s.Inactive = windowInactive(cs)
 	s.Inactive = s.Inactive || s.Parts&selectors.PartWindowInactive != 0
@@ -182,14 +149,10 @@ func parseComplex(cs []Component) (Selector, *SelectorError) {
 		return Selector{}, err
 	}
 	i := 0
-	var unknown *SelectorError
 	for {
-		c, read, bad := parseCompound(cs[i:])
-		switch {
-		case bad != nil && !bad.unmatched:
-			return Selector{}, bad
-		case bad != nil && unknown == nil:
-			unknown = bad
+		c, read, wrong := ns.parseCompound(cs[i:])
+		if wrong != nil {
+			return Selector{}, wrong
 		}
 		s.Compounds = append(s.Compounds, c)
 		i += read
@@ -226,9 +189,6 @@ func parseComplex(cs []Component) (Selector, *SelectorError) {
 		}
 		s.Combinators = append(s.Combinators, comb)
 	}
-	if unknown != nil {
-		return Selector{}, unknown
-	}
 	return selectors.NewSelector(s), nil
 }
 
@@ -259,18 +219,16 @@ func cs0Pos(cs []Component) Pos {
 }
 
 // parseCompound reads the compound cs starts with and how many of its
-// components it takes. One naming an element ui has none of is read to
-// its end all the same, and then is unmatched: anything else wrong in it
-// is the error.
-func parseCompound(cs []Component) (selectors.Compound, int, *SelectorError) {
+// components it takes.
+func (ns *namespaces) parseCompound(cs []Component) (selectors.Compound, int, *SelectorError) {
 	none := selectors.Compound{}
 	var c selectors.Parts
 	written := slices.Clone(cs)
-	typeEnd, universal, unknown := typeSelector(&c, cs)
-	if unknown != nil && !unknown.unmatched {
-		return none, 0, unknown
+	named, err := ns.typeSelector(&c, cs, endsSelector(cs))
+	if err != nil {
+		return none, 0, err
 	}
-	i := typeEnd
+	i := named.end
 	for i < len(cs) {
 		t := cs[i]
 		switch {
@@ -284,19 +242,18 @@ func parseCompound(cs []Component) (selectors.Compound, int, *SelectorError) {
 			c.Classes = append(c.Classes, cs[i+1].Text)
 			i += 2
 		case t.Kind == Colon:
-			p, n, err := parsePseudo(cs[i:])
-			if err != nil {
-				return none, 0, err
+			p, n, wrong := ns.parsePseudo(cs[i:])
+			if wrong != nil {
+				return none, 0, wrong
 			}
-			written[i+1] = pseudoWritten(cs[i+1], p)
+			written[i+1] = ns.pseudoWritten(cs[i+1], p)
 			c.PseudoClasses = append(c.PseudoClasses, p)
 			i += n
 		case t.Kind == LBracket:
-			a, err := parseAttr(t)
-			if err != nil && !err.unmatched {
-				return none, 0, err
+			a, wrong := ns.parseAttr(t)
+			if wrong != nil {
+				return none, 0, wrong
 			}
-			unknown = cmp.Or(unknown, err)
 			c.Attributes = append(c.Attributes, a)
 			written[i] = attrWritten(t, a)
 			i++
@@ -309,33 +266,73 @@ func parseCompound(cs []Component) (selectors.Compound, int, *SelectorError) {
 			if i == 0 {
 				return none, 0, selErr(t, "unexpected %q in selector", t.String())
 			}
-			c.Written = compoundText(written[:i], typeEnd, universal)
-			return selectors.NewCompound(c), i, unknown
+			c.Written = named.written(written[:i])
+			return selectors.NewCompound(c), i, nil
 		}
 	}
-	c.Written = compoundText(written[:i], typeEnd, universal)
-	return selectors.NewCompound(c), i, unknown
+	c.Written = named.written(written[:i])
+	return selectors.NewCompound(c), i, nil
 }
 
-// typeSelector reads the type selector cs starts with, its namespace
-// too, into c: where it ends, whether it is the universal selector, and
-// the error for an element ui has none of, unmatched, or a namespace
-// without a name after it.
-func typeSelector(c *selectors.Parts, cs []Component) (int, bool, *SelectorError) {
-	i, unknown := typeNamespace(cs)
-	if i >= len(cs) {
-		return i, false, unknown
+// endsSelector reports whether the compound cs starts with is the last of its selector.
+func endsSelector(cs []Component) bool {
+	return !slices.ContainsFunc(trim(cs), compoundStarts)
+}
+
+// typeName is the type selector a compound starts with, in its components: where it ends, 0 for none,
+// and whether it is the universal one.
+type typeName struct {
+	end       int
+	universal bool
+	// silent is how many of them, the first, CSSOM leaves out: a namespace that the name alone asks
+	// for too.
+	silent int
+}
+
+// written is the compound of the components cs as CSSOM writes it: a universal selector is left out
+// before other simple selectors, but for a namespace that says something.
+func (t typeName) written(cs []Component) string {
+	from := t.silent
+	bare := t.end-from == 1
+	if t.universal && bare && t.end < len(cs) {
+		from = t.end
 	}
-	switch t := cs[i]; {
-	case t.Kind == Ident:
-		c.Type = t.Text
-		return i + 1, false, unknown
-	case t.Kind == Delim && t.Text == "*":
-		return i + 1, true, unknown
-	case t.Kind == Delim && t.Text == "|":
-		return 0, false, selErr(t, "a namespace without a name after it")
+
+	return selectorText(cs[from:])
+}
+
+// typeSelector reads the type selector cs starts with, its namespace too, into c. last is set for
+// the compound that ends its selector.
+func (ns *namespaces) typeSelector(c *selectors.Parts, cs []Component, last bool) (typeName, *SelectorError) {
+	at := prefixAt(cs, isIdentOrStar)
+	if at >= len(cs) || !isIdentOrStar(cs[at]) {
+		if ns == nil || !ns.within || !last {
+			c.Space = ns.ofDefault()
+		}
+		if len(cs) > 0 && isDelim(cs[0], "|") {
+			return typeName{}, selErr(cs[0], "a namespace without a name after it")
+		}
+
+		return typeName{}, nil
 	}
-	return i, false, unknown
+
+	t := typeName{end: at + 1, universal: cs[at].Kind == Delim}
+	if !t.universal {
+		c.Type, c.Everywhere = cs[at].Text, true
+	}
+	if at == 0 {
+		c.Space = ns.ofDefault()
+
+		return t, nil
+	}
+
+	var err *SelectorError
+	c.Space, err = ns.asked(cs[:at])
+	if ns.saysNothing(c.Space) {
+		t.silent = at
+	}
+
+	return t, err
 }
 
 // attrWritten is the attribute selector b, read as a, as CSSOM writes
@@ -344,32 +341,8 @@ func typeSelector(c *selectors.Parts, cs []Component) (int, bool, *SelectorError
 // any namespace, [*|att], with its star.
 func attrWritten(b Component, a selectors.Attribute) Component {
 	text := strings.TrimSuffix(strings.TrimPrefix(a.String(), "["), "]")
-	if anyNamespace(trim(b.Args)) {
-		text = "*|" + text
-	}
 	b.Args = []Component{{Token: Token{Kind: Delim, Text: text}}}
 	return b
-}
-
-// anyNamespace reports whether the attribute selector's parts v start
-// with *|, the namespace prefix matching any.
-func anyNamespace(v []Component) bool {
-	if len(v) < 3 {
-		return false
-	}
-	star := v[0].Kind == Delim && v[0].Text == "*"
-	bar := v[1].Kind == Delim && v[1].Text == "|"
-	return star && bar
-}
-
-// compoundText is a compound as CSSOM writes it from its parts, written,
-// whose type selector ends at typeEnd: a universal one is left out
-// before other simple selectors, *|* and * alike.
-func compoundText(written []Component, typeEnd int, universal bool) string {
-	if universal && typeEnd < len(written) {
-		return selectorText(written[typeEnd:])
-	}
-	return selectorText(written)
 }
 
 // selectorText writes the parts of a selector as CSSOM serializes them:
@@ -410,12 +383,14 @@ func isNth(kind selectors.PseudoKind) bool {
 // pseudoWritten is what follows the colon of the pseudo-class p, read
 // from after, as a selector is written back: as written but for
 // :nth-child() and its kin.
-func pseudoWritten(after Component, p selectors.PseudoClass) Component {
+func (ns *namespaces) pseudoWritten(after Component, p selectors.PseudoClass) Component {
 	switch {
 	case isNth(p.Kind()):
 		return nthWritten(after, p)
 	case after.Kind == Function && listsSelectors(p.Kind()):
-		return listWritten(after, p)
+		return ns.listWritten(after, p)
+	case after.Kind == Function && p.Kind() == selectors.KindNever:
+		return Component{Token: Token{Kind: Delim, Text: p.Name()}}
 	}
 	return after
 }
@@ -430,7 +405,7 @@ func listsSelectors(kind selectors.PseudoKind) bool {
 // listWritten is the function fn of :is() or its kin as a selector is
 // written back: its name in lower case, its selectors each written and
 // joined by ", "; :has()'s relative selectors without their scope.
-func listWritten(fn Component, p selectors.PseudoClass) Component {
+func (ns *namespaces) listWritten(fn Component, p selectors.PseudoClass) Component {
 	forgiving := p.Kind() == selectors.KindIs || p.Kind() == selectors.KindWhere
 	written := make([]string, len(p.Selectors()))
 	for i, sel := range p.Selectors() {
@@ -441,7 +416,7 @@ func listWritten(fn Component, p selectors.PseudoClass) Component {
 		}
 	}
 	if forgiving {
-		written = forgivingText(fn.Args)
+		written = ns.inside().forgivingText(fn.Args)
 	}
 	argument := Component{Token: Token{Kind: Delim, Text: strings.Join(written, ", ")}}
 	fn.Text = asciiLower(fn.Text)
@@ -452,7 +427,7 @@ func listWritten(fn Component, p selectors.PseudoClass) Component {
 // forgivingText writes each argument of a forgiving :is() or :where(): a
 // selector ui reads as it writes itself, one it does not as it was
 // written, as Chrome keeps it.
-func forgivingText(args []Component) []string {
+func (ns *namespaces) forgivingText(args []Component) []string {
 	var written []string
 	for _, part := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
 		part = trim(part)
@@ -460,7 +435,7 @@ func forgivingText(args []Component) []string {
 			written = append(written, "")
 			continue
 		}
-		s, err := parseComplex(part)
+		s, err := ns.parseComplex(part)
 		if err == nil && s.PseudoElement() == "" {
 			written = append(written, selectorWritten(s))
 		} else {
@@ -501,7 +476,7 @@ func nthWritten(fn Component, p selectors.PseudoClass) Component {
 	return fn
 }
 
-func parsePseudo(cs []Component) (selectors.PseudoClass, int, *SelectorError) {
+func (ns *namespaces) parsePseudo(cs []Component) (selectors.PseudoClass, int, *SelectorError) {
 	if len(cs) < 2 {
 		return selectors.PseudoClass{}, 0, selErr(cs[0], "expected a pseudo-class after ':'")
 	}
@@ -518,9 +493,9 @@ func parsePseudo(cs []Component) (selectors.PseudoClass, int, *SelectorError) {
 		}
 		return selectors.PseudoClass{}, 0, selErr(t, "expected a pseudo-element after '::'")
 	case Ident:
-		return pseudoClass(t)
+		return ns.pseudoClass(t)
 	case Function:
-		return pseudoFunction(t)
+		return ns.pseudoFunction(t)
 	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension, Whitespace, CDO, CDC,
 		Semicolon, Comma, LBracket, RBracket, LParen, RParen, LBrace, RBrace:
 		// nothing special for these tokens
@@ -529,7 +504,7 @@ func parsePseudo(cs []Component) (selectors.PseudoClass, int, *SelectorError) {
 }
 
 // pseudoClass reads the pseudo-class a name after ':' is.
-func pseudoClass(t Component) (selectors.PseudoClass, int, *SelectorError) {
+func (ns *namespaces) pseudoClass(t Component) (selectors.PseudoClass, int, *SelectorError) {
 	name := asciiLower(t.Text)
 	if properties.PseudoElements[name].Legacy {
 		return selectors.PseudoClass{}, 0, selErr(t, ":%s must end its selector: nothing may follow a pseudo-element", name)
@@ -574,16 +549,27 @@ func pseudoClass(t Component) (selectors.PseudoClass, int, *SelectorError) {
 		return selectors.Pseudo(selectors.KindListBox), 2, nil
 	case "heading":
 		return selectors.Pseudo(selectors.KindHeading), 2, nil
-	case "autofill", "-webkit-autofill", "window-inactive":
-		// matching nothing: no field is filled in, and an element is never
-		// inactive, only its ::selection
-		return selectors.Pseudo(selectors.KindVisited), 2, nil
+	case "defined":
+		return selectors.Pseudo(selectors.KindDefined), 2, nil
 	case hostClass, hasSlottedClass:
 		// matching nothing: ui has no shadow trees, so no host and no slot
 		return selectors.Pseudo(selectors.KindShadow), 2, nil
 	}
+	if slices.Contains(neverClasses, name) {
+		return selectors.Never(name), 2, nil
+	}
 	return selectors.PseudoClass{}, 0, selErr(t, "the :%s pseudo-class is not supported", name)
 }
+
+// neverClasses are the pseudo-classes Chrome reads that nothing in ui is ever in: ui shows no
+// element full screen or in a picture of its own, plays no media, fills in no field, and has no
+// view transition. An element is never inactive, only its ::selection.
+//
+//nolint:gochecknoglobals // lookup table
+var neverClasses = strings.Fields("active-view-transition autofill -webkit-autofill -webkit-drag " +
+	"-webkit-full-page-media -webkit-full-screen -webkit-full-screen-ancestor buffering current fullscreen " +
+	"future interest-source interest-target muted past paused picture-in-picture playing seeking stalled " +
+	"target-after target-before target-current volume-locked window-inactive xr-overlay")
 
 // The pseudo-classes of custom states and shadow trees.
 const (
@@ -593,13 +579,20 @@ const (
 	hasSlottedClass  = "has-slotted"
 )
 
+// The pseudo-classes given selectors, but for :has().
+const (
+	isClass    = "is"
+	whereClass = "where"
+	notClass   = "not"
+)
+
 // shadowPseudo reads :state(), :host(), :host-context() and
 // :has-slotted(), the pseudo-classes of custom states and shadow trees:
 // read as a browser reads them, since a page's sheet names them, they
 // match nothing, ui having neither. :state() takes one identifier,
 // :host() and :host-context() one compound selector, :has-slotted() a
 // list of them.
-func shadowPseudo(t Component, name string) (selectors.PseudoClass, int, *SelectorError) {
+func (ns *namespaces) shadowPseudo(t Component, name string) (selectors.PseudoClass, int, *SelectorError) {
 	args := trim(t.Args)
 	if len(args) == 0 {
 		return selectors.PseudoClass{}, 0, selErr(t, ":%s() is empty", name)
@@ -610,8 +603,8 @@ func shadowPseudo(t Component, name string) (selectors.PseudoClass, int, *Select
 		}
 		return selectors.Pseudo(selectors.KindVisited), 2, nil
 	}
-	sels, err := parseSelectors(args)
-	if err != nil && !err.unmatched {
+	sels, err := ns.inside().parseSelectors(args)
+	if err != nil {
 		return selectors.PseudoClass{}, 0, err
 	}
 	single := name != hasSlottedClass
@@ -644,20 +637,22 @@ func compoundWithin(c selectors.Compound) bool {
 }
 
 // pseudoFunction reads the pseudo-class a function after ':' is.
-func pseudoFunction(t Component) (selectors.PseudoClass, int, *SelectorError) {
+func (ns *namespaces) pseudoFunction(t Component) (selectors.PseudoClass, int, *SelectorError) {
 	name := asciiLower(t.Text)
 	if kind, counts := nthKinds[name]; counts {
-		p, err := nthFunction(t, kind)
+		p, err := ns.nthFunction(t, kind)
 
 		return p, 2, err
 	}
 	switch name {
-	case "is":
-		return selectors.Holding(selectors.KindIs, forgiving(t.Args)), 2, nil
-	case "where":
-		return selectors.Holding(selectors.KindWhere, forgiving(t.Args)), 2, nil
+	case isClass:
+		sels, err := ns.inside().forgiving(t)
+		return selectors.Holding(selectors.KindIs, sels), 2, err
+	case whereClass:
+		sels, err := ns.inside().forgiving(t)
+		return selectors.Holding(selectors.KindWhere, sels), 2, err
 	case "has":
-		rels, err := relatives(t)
+		rels, err := ns.relatives(t)
 		return selectors.Holding(selectors.KindHas, rels), 2, err
 	case "lang":
 		if v := trim(t.Args); len(v) == 1 && v[0].Kind == Ident {
@@ -676,17 +671,19 @@ func pseudoFunction(t Component) (selectors.PseudoClass, int, *SelectorError) {
 		}
 		return selectors.OfLevels(levels), 2, nil
 	case stateClass, hostClass, hostContextClass, hasSlottedClass:
-		return shadowPseudo(t, name)
-	case "not":
+		return ns.shadowPseudo(t, name)
+	case "active-view-transition-type":
+		p, err := viewTransitionType(t)
+		return p, 2, err
+	case notClass:
 	default:
 		return selectors.PseudoClass{}, 0, selErr(t, "the :%s() pseudo-class is not supported", name)
 	}
 	if len(trim(t.Args)) == 0 {
 		return selectors.PseudoClass{}, 0, selErr(t, ":not() is empty")
 	}
-	sels, err := parseSelectors(t.Args)
+	sels, err := ns.inside().parseSelectors(t.Args)
 	if err != nil {
-		err.unmatched = false
 		return selectors.PseudoClass{}, 0, err
 	}
 	for _, s := range sels {
@@ -697,10 +694,25 @@ func pseudoFunction(t Component) (selectors.PseudoClass, int, *SelectorError) {
 	return selectors.Holding(selectors.KindNot, sels), 2, nil
 }
 
+// viewTransitionType reads :active-view-transition-type(), given names. Nothing is ever in it.
+func viewTransitionType(t Component) (selectors.PseudoClass, *SelectorError) {
+	name := asciiLower(t.Text)
+	var types []string
+	for _, one := range splitOn(t.Args, func(c Component) bool { return c.Kind == Comma }) {
+		one = trim(one)
+		if len(one) != 1 || one[0].Kind != Ident {
+			return selectors.PseudoClass{}, selErr(t, ":%s() takes names, separated by commas", name)
+		}
+		types = append(types, selectors.Identifier(one[0].Text))
+	}
+
+	return selectors.Never(name + "(" + strings.Join(types, ", ") + ")"), nil
+}
+
 // nthFunction reads :nth-child(), or the one of its kin that kind is: An+B, and for the two that
 // count children the selectors after "of", which those counted match: a pseudo-element's counts
 // none, as in Chrome.
-func nthFunction(t Component, kind selectors.PseudoKind) (selectors.PseudoClass, *SelectorError) {
+func (ns *namespaces) nthFunction(t Component, kind selectors.PseudoKind) (selectors.PseudoClass, *SelectorError) {
 	name := asciiLower(t.Text)
 	places, among := t.Args, []Component(nil)
 	of := slices.IndexFunc(t.Args, func(c Component) bool { return c.Kind == Ident && c.Text == "of" })
@@ -719,9 +731,8 @@ func nthFunction(t Component, kind selectors.PseudoKind) (selectors.PseudoClass,
 		return selectors.PseudoClass{}, selErr(t, "no selector after \"of\" in :%s()", name)
 	}
 
-	sels, err := parseSelectors(among)
+	sels, err := ns.inside().parseSelectors(among)
 	if err != nil {
-		err.unmatched = false
 		return selectors.PseudoClass{}, err
 	}
 
@@ -729,10 +740,9 @@ func nthFunction(t Component, kind selectors.PseudoKind) (selectors.PseudoClass,
 }
 
 // relatives reads the relative selectors :has() was given, each from the
-// element tested: a selector naming an element ui has none of is left
-// out, as it matches nothing, and anything else wrong refuses the rule,
-// a :has() inside another included, as Chrome refuses it.
-func relatives(t Component) ([]Selector, *SelectorError) {
+// element tested: anything wrong refuses the rule, a :has() inside
+// another included, as Chrome refuses it.
+func (ns *namespaces) relatives(t Component) ([]Selector, *SelectorError) {
 	if len(trim(t.Args)) == 0 {
 		return nil, selErr(t, ":has() is empty")
 	}
@@ -758,10 +768,8 @@ func relatives(t Component) ([]Selector, *SelectorError) {
 				}
 			}
 		}
-		s, err := parseComplex(part)
+		s, err := ns.inside().parseComplex(part)
 		switch {
-		case err != nil && err.unmatched:
-			continue
 		case err != nil:
 			return nil, err
 		case s.PseudoElement() != "":
@@ -781,51 +789,48 @@ var nthKinds = map[string]selectors.PseudoKind{
 	"nth-of-type": selectors.KindNthOfType, "nth-last-of-type": selectors.KindNthLastOfType,
 }
 
-// forgiving reads the selectors :is() and :where() were given, leaving
+// forgiving reads the selectors that t, :is() or :where(), was given, leaving
 // out the ones ui can't read, as CSS has it: with none left it matches
-// nothing.
-func forgiving(args []Component) []Selector {
+// nothing. Read strictly, one of them is an error, and so is none at all.
+func (ns *namespaces) forgiving(t Component) ([]Selector, *SelectorError) {
+	strict := ns != nil && ns.strict
 	var out []Selector
-	for _, part := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
-		if part = trim(part); len(part) == 0 {
+	for _, part := range splitOn(t.Args, func(c Component) bool { return c.Kind == Comma }) {
+		part = trim(part)
+		s, err := ns.parseComplex(part)
+		if err == nil && s.PseudoElement() == "" {
+			out = append(out, s)
 			continue
 		}
-		if s, err := parseComplex(part); err == nil && s.PseudoElement() == "" {
-			out = append(out, s)
+		if strict {
+			return nil, selErr(t, "%q in :%s() is no selector", join(part), t.Text)
 		}
 	}
-	return out
+	if strict && len(out) == 0 {
+		return nil, selErr(t, ":%s() is empty", t.Text)
+	}
+
+	return out, nil
 }
 
 // parseAttr reads [name], [name="value"] and the other matchers (~=, |=,
 // ^=, $=, *=), with the i flag or the s flag, which compares an
-// attribute HTML compares whatever the case with it, as CSS has it.
-func parseAttr(b Component) (selectors.Attribute, *SelectorError) {
-	v, prefixed := withoutNamespace(items(b.Args))
-	a, err := parseAttrName(b, v)
-	if err == nil && prefixed {
-		err = selErr(b, "ui reads no @namespace: %s matches nothing", b.String())
-		err.unmatched = true
+// attribute HTML compares whatever the case with it, as CSS has it. A name without a prefix is of no
+// namespace, whatever the sheet's default.
+func (ns *namespaces) parseAttr(b Component) (selectors.Attribute, *SelectorError) {
+	written := items(b.Args)
+	at := prefixAt(written, isIdent)
+	a, err := parseAttrName(b, written[at:])
+	if err != nil || at < 2 {
+		return a, err
 	}
-	return a, err
-}
 
-// withoutNamespace is the components of an attribute selector without
-// the namespace before its name: none for *| and |, which name an
-// attribute of any namespace and of none, all ui's being of none; true
-// for a prefix, which ui reads no @namespace for.
-func withoutNamespace(v []Component) ([]Component, bool) {
-	bar := func(i int) bool { return i < len(v) && v[i].Kind == Delim && v[i].Text == "|" }
-	name := func(i int) bool { return i < len(v) && v[i].Kind == Ident }
-	switch {
-	case len(v) > 0 && v[0].Kind == Delim && v[0].Text == "*" && bar(1) && name(2):
-		return v[2:], false
-	case bar(0) && name(1):
-		return v[1:], false
-	case name(0) && bar(1) && name(2):
-		return v[2:], true
+	space, err := ns.asked(written[:at])
+	if space == nil {
+		return selectors.Everywhere(a), err
 	}
-	return v, false
+
+	return selectors.Within(a, space), err
 }
 
 func parseAttrName(b Component, v []Component) (selectors.Attribute, *SelectorError) {

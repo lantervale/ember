@@ -145,15 +145,19 @@ func parsedSheets(t *testing.T, srcs []string) []*Sheet {
 	return out
 }
 
-// likeOf is a new tree of the shape of n, its elements of the same ids, classes and states.
+// likeOf is a new tree of the shape of n, its elements of the same ids, classes and states, and
+// the root of a page where n is one.
 func likeOf(n *dom.Node) *dom.Node {
 	if n.IsText() {
 		return dom.NewText(n.Text())
 	}
-	like := el(n.Tag(), n.ID(), n.Classes()...)
+	like := el(dom.TagOf(n), n.ID(), dom.ClassNames(n)...)
 	dom.SetState(like, dom.Hover, dom.StateOf(n).Has(dom.Hover))
 	for _, kid := range n.Children() {
 		like.Append(likeOf(kid))
+	}
+	if dom.IsPageRoot(n) {
+		topOf(like)
 	}
 
 	return like
@@ -165,7 +169,7 @@ func unlikeIn(root, fresh *dom.Node) string {
 	got, want := elements(root), elements(fresh)
 	for i := range want {
 		if !dom.Data(got[i]).Style.Equal(dom.Data(want[i]).Style) {
-			return fmt.Sprintf("%s#%s.%v", got[i].TagName(), got[i].ID(), got[i].Classes())
+			return fmt.Sprintf("%s#%s.%v", got[i].TagName(), got[i].ID(), dom.ClassNames(got[i]))
 		}
 	}
 

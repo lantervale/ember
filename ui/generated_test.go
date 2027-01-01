@@ -50,29 +50,29 @@ func TestBeforeAndAfterMakeABoxOfEveryDisplay(t *testing.T) {
 		t.Helper()
 		r, _, ok := ui.Generated(d, by[id], after)
 		require.True(t, ok, id)
-		e := by[id].Box()
+		e := d.BorderBox(by[id])
 		return geom.Rect{X: r.X - e.X, Y: r.Y - e.Y, W: r.W, H: r.H}
 	}
 	assert.Equal(t, geom.Rect{W: 200, H: 10}, in("block", false), "a block above the element's content")
-	assert.Equal(t, float32(30), by["block"].Box().H, "which makes the element taller")
+	assert.Equal(t, float32(30), d.BorderBox(by["block"]).H, "which makes the element taller")
 
 	inline := in("inline", false)
-	text := by["inline"].Children()[0].Box()
+	text := d.BorderBox(by["inline"].Children()[0])
 	assert.Equal(t, float32(0), inline.X, "inline content starts the first line")
 	assert.Greater(t, inline.W, float32(0))
 	assert.InDelta(t, inline.W, text.X, 0.01, "and the element's own content follows it")
 
 	atom := in("atom", true)
 	assert.Equal(t, geom.V2(30, 12), geom.V2(atom.W, atom.H), "an inline-block of its own size")
-	assert.InDelta(t, by["atom"].Children()[0].Box().W, atom.X, 0.01, "after the content")
+	assert.InDelta(t, d.BorderBox(by["atom"].Children()[0]).W, atom.X, 0.01, "after the content")
 
 	assert.Equal(t, geom.Rect{X: -120, Y: 5, W: 120, H: 40}, in("abs", false),
 		"placed by its element, its containing block")
-	assert.Equal(t, float32(20), by["abs"].Box().H, "out of the flow")
+	assert.Equal(t, float32(20), d.BorderBox(by["abs"]).H, "out of the flow")
 	assert.Equal(t, geom.Rect{X: 160, W: 40, H: 20}, in("float", false), "a float")
 
 	before, after := in("flex", false), in("flex", true)
-	span := by["flex"].Children()[0].Box()
+	span := d.BorderBox(by["flex"].Children()[0])
 	assert.Equal(t, geom.Rect{W: 20, H: 20}, before, "the first flex item")
 	assert.InDelta(t, 20, span.X, 0.01)
 	assert.InDelta(t, 200, after.X+after.W, 0.01, "the last item grows to the end")
@@ -84,7 +84,7 @@ func TestBeforeAndAfterMakeABoxOfEveryDisplay(t *testing.T) {
 	for _, id := range []string{"none", "normal", "gone"} {
 		_, _, ok := ui.Generated(d, by[id], false)
 		assert.False(t, ok, "#%s has no box", id)
-		assert.Equal(t, float32(20), by[id].Box().H)
+		assert.Equal(t, float32(20), d.BorderBox(by[id]).H)
 	}
 	assert.Empty(t, d.Warnings())
 	assert.Empty(t, align.Check(d))
@@ -145,9 +145,9 @@ body { margin: 0; font-size: 10px; line-height: 20px; }
 		if over {
 			assert.Equal(t, "hovered", text)
 			assert.Equal(t, geom.Rect{W: 100, H: 30}, r)
-			assert.Equal(t, float32(50), item.Box().H)
+			assert.Equal(t, float32(50), l.doc.BorderBox(item).H)
 		} else {
-			assert.Equal(t, float32(20), item.Box().H, "step %d: the element is laid out without it", i)
+			assert.Equal(t, float32(20), l.doc.BorderBox(item).H, "step %d: the element is laid out without it", i)
 		}
 	}
 	assert.Empty(t, l.doc.Warnings())
@@ -214,10 +214,10 @@ func TestAQStandsBetweenTheQuotesOfItsDepth(t *testing.T) {
 	open, text, ok := ui.Generated(d, outer, false)
 	require.True(t, ok)
 	assert.Equal(t, "“", text)
-	assert.InDelta(t, outer.Box().X, open.X, 0.01, "the opening mark starts the q's box")
+	assert.InDelta(t, d.BorderBox(outer).X, open.X, 0.01, "the opening mark starts the q's box")
 	shut, text, _ := ui.Generated(d, outer, true)
 	assert.Equal(t, "”", text)
-	assert.InDelta(t, outer.Box().X+outer.Box().W, shut.X+shut.W, 0.01, "the closing one ends it")
+	assert.InDelta(t, d.BorderBox(outer).X+d.BorderBox(outer).W, shut.X+shut.W, 0.01, "the closing one ends it")
 	_, text, _ = ui.Generated(d, inner, false)
 	assert.Equal(t, "‘", text)
 	_, text, _ = ui.Generated(d, inner, true)
@@ -258,12 +258,12 @@ func TestGeneratedTextFollowsItsAttributeAndIsNotTranslated(t *testing.T) {
 	assert.Equal(t, "1", after)
 	assert.Equal(t, 1, tr.asked["Save"], "the element's text alone is a message")
 
-	narrow := p.Box().W
+	narrow := d.BorderBox(p).W
 	p.SetAttr("data-n", "1234567")
 	d.Layout(geom.V2(300, 200))
 	_, after, _ = ui.Generated(d, p, true)
 	assert.Equal(t, "1234567", after)
-	assert.Equal(t, narrow, p.Box().W)
+	assert.Equal(t, narrow, d.BorderBox(p).W)
 	assert.Empty(t, d.Warnings())
 	assert.Empty(t, align.Check(d))
 }

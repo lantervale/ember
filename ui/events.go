@@ -47,6 +47,8 @@ type KeyPressed struct {
 	Control bool
 	Super   bool
 	Pad     input.GamepadButton
+	// Repeat is whether the system repeats the key, held down since before.
+	Repeat bool
 }
 
 // BackPressed is Escape or the pad's East on the focused element when no

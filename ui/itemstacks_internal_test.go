@@ -30,7 +30,7 @@ func TestAnItemStacksByItsZIndexAlone(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	onTop := func() *Node {
 		w.RunFrames(2)
-		at := first.Box()
+		at := d.BorderBox(first)
 
 		return d.ElementAt(geom.V2(at.X+50, at.Y+20))
 	}

@@ -2,11 +2,14 @@ package paint
 
 import (
 	"encoding/binary"
+	"image"
 	"math"
 	"sync"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/memsize"
 	"github.com/lantervale/ember/internal/outline"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -182,7 +185,15 @@ const maxMaskSide = 2048
 // for the frames that draw them again.
 //
 //nolint:gochecknoglobals // a cache every paint shares, under its mutex
-var masks maskCache
+var masks = sharedMaskCache()
+
+// sharedMaskCache is a cache of masks listed in caches.Shared.
+func sharedMaskCache() *maskCache {
+	c := &maskCache{}
+	caches.Shared.Add(c)
+
+	return c
+}
 
 // maskCache holds up to keepMasks masks, the least recently used going
 // first.
@@ -191,6 +202,10 @@ type maskCache struct {
 	of   map[string]*cachedMask
 	tick uint64
 	key  []byte
+	// bytes are those of the masks kept, and hits, misses and drops count the masks asked for that were
+	// there and that were not, and those that left for others.
+	bytes               int
+	hits, misses, drops uint64
 }
 
 type cachedMask struct {
@@ -203,7 +218,7 @@ const keepMasks = 256
 // mask is s's mask at k pixels a point: white, opaque inside the outline,
 // covering s.bounds.
 func (m *maskCache) mask(s *clipShape, k float32) *twod.Texture {
-	w, h := max(int(math.Ceil(float64(s.bounds.W*k))), 1), max(int(math.Ceil(float64(s.bounds.H*k))), 1)
+	w, h := max(int(ceilPixel(s.bounds.W*k)), 1), max(int(ceilPixel(s.bounds.H*k)), 1)
 	if side := max(w, h); side > maxMaskSide {
 		w, h = max(w*maxMaskSide/side, 1), max(h*maxMaskSide/side, 1)
 	}
@@ -213,14 +228,17 @@ func (m *maskCache) mask(s *clipShape, k float32) *twod.Texture {
 	m.tick++
 	if c, ok := m.of[string(key)]; ok {
 		c.used = m.tick
+		m.hits++
 		return c.tex
 	}
-	var tex *twod.Texture
+	m.misses++
+	var covered *image.Alpha
 	if len(s.parts) > 0 {
-		tex = twod.NewTexture(partsMask(s.parts, s.bounds, w, h))
+		covered = partsMask(s.parts, s.bounds, w, h)
 	} else {
-		tex = twod.NewTexture(s.path.Mask(s.bounds, w, h, s.evenOdd))
+		covered = s.path.Mask(s.bounds, w, h, s.evenOdd)
 	}
+	tex := twod.NewTexture(covered)
 	if m.of == nil {
 		m.of = map[string]*cachedMask{}
 	}
@@ -228,6 +246,7 @@ func (m *maskCache) mask(s *clipShape, k float32) *twod.Texture {
 		m.forgetOld()
 	}
 	m.of[string(key)] = &cachedMask{tex: tex, used: m.tick}
+	m.bytes += memsize.Image(covered)
 	return tex
 }
 
@@ -241,8 +260,34 @@ func (m *maskCache) forgetOld() {
 	for k, c := range m.of {
 		if c.used <= cut {
 			delete(m.of, k)
+			m.bytes -= memsize.Image(c.tex.Image)
+			m.drops++
 		}
 	}
+}
+
+// Stats is what the cache holds and did (caches.Cache): the limit is masks, the bytes their pixels.
+func (m *maskCache) Stats() caches.Stats {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return caches.Stats{
+		Name:    "masks",
+		Entries: len(m.of),
+		Bytes:   m.bytes,
+		Limit:   keepMasks,
+		Hits:    m.hits,
+		Misses:  m.misses,
+		Drops:   m.drops,
+	}
+}
+
+// Empty drops every mask and starts the counts over: the next paint makes those it needs again.
+func (m *maskCache) Empty() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.of, m.bytes = nil, 0
+	m.hits, m.misses, m.drops = 0, 0, 0
 }
 
 // keyOf is what tells s's mask of w×h pixels from any other, in m.key.
@@ -292,10 +337,19 @@ func (p *painter) slant() float32 {
 }
 
 func (p *painter) maskScale() float32 {
-	k := p.scale
-	if k <= 0 {
-		k = 1
-	}
 	s := p.s.Transform().Scale()
-	return k * max(abs(s.X), abs(s.Y))
+
+	return p.screenPixels() * max(abs(s.X), abs(s.Y))
+}
+
+// screenPixels is how many device pixels a point of the surface takes, 1 where no Scale was
+// given: the paint's Scale without its base, a Document's zoom, which the surface's transform
+// holds too.
+func (p *painter) screenPixels() float32 {
+	zoom := p.base.X.Len()
+	if p.scale <= 0 || zoom == 0 {
+		return 1
+	}
+
+	return p.scale / zoom
 }

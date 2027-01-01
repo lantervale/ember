@@ -153,12 +153,12 @@ func TestAFocusedFieldsFrameAllocatesNothingFromUI(t *testing.T) {
 func TestHoverLeavesTheElementsItLeftAndTouchesNoOthers(t *testing.T) {
 	a, b := Button(Text("A")), Button(Text("B"))
 	d, win, frames := quietDoc(t, geom.V2(290, 190), Div(a, b))
-	win.Input().SetMouse(a.Box().Center())
+	win.Input().SetMouse(d.BorderBox(a).Center())
 	frames(2)
 	require.True(t, dom.StateOf(a).Has(dom.Hover))
 	assert.False(t, dom.StateOf(b).Has(dom.Hover))
 
-	win.Input().SetMouse(b.Box().Center())
+	win.Input().SetMouse(d.BorderBox(b).Center())
 	frames(2)
 	assert.False(t, dom.StateOf(a).Has(dom.Hover), "the element left loses its hover")
 	assert.True(t, dom.StateOf(b).Has(dom.Hover))

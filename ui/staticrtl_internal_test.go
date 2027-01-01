@@ -22,10 +22,10 @@ func TestAPositionedInlineInARightToLeftLineStandsAtItsSide(t *testing.T) {
 	size := geom.V2(400, 300)
 
 	d.Layout(size)
-	start := holder.Box().X + holder.Box().W
-	assert.InDelta(t, start, mark.Box().X+mark.Box().W, 0.01, "at the start of the line")
+	start := d.BorderBox(holder).X + d.BorderBox(holder).W
+	assert.InDelta(t, start, d.BorderBox(mark).X+d.BorderBox(mark).W, 0.01, "at the start of the line")
 
 	holder.Append(mark)
 	d.Layout(size)
-	assert.InDelta(t, text.Box().X, mark.Box().X+mark.Box().W, 0.01, "past the text, on its left")
+	assert.InDelta(t, d.BorderBox(text).X, d.BorderBox(mark).X+d.BorderBox(mark).W, 0.01, "past the text, on its left")
 }

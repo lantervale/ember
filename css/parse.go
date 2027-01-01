@@ -172,6 +172,26 @@ func (languageStyleReader) Declared(text string, browser bool) ([]Declaration, [
 	return p.inline()
 }
 
+// Attribute reads value as the value alone of the property name. One with a semicolon or an
+// !important in it is no value, as in Chrome: it declares neither its property nor another.
+func (languageStyleReader) Attribute(name, value string) []Declaration {
+	value = preprocess(value)
+	p := parser{src: value, toks: Tokenize(value), browser: true}
+	declaration := []Component{
+		{Token: Token{Kind: Ident, Text: name}},
+		{Token: Token{Kind: Colon, Text: ":"}},
+	}
+	for p.peek().Kind != EOF {
+		c := p.component()
+		if c.Kind == Semicolon || c.Kind == Delim && c.Text == "!" {
+			return nil
+		}
+		declaration = append(declaration, c)
+	}
+
+	return p.declarations(declaration)
+}
+
 func (p *parser) inline() ([]Declaration, []Warning) {
 	var block []Component
 	for p.peek().Kind != EOF {
@@ -202,6 +222,10 @@ type parser struct {
 	// and begun is whether a rule an @import must come before was read.
 	depth int
 	begun bool
+	// names are the namespaces declared so far, and named is whether an @namespace was read, which
+	// an @import must come before too.
+	names *namespaces
+	named bool
 	// holding counts the rules holding others being read, one inside the
 	// other: style rules, and @scope rules out of any.
 	holding int
@@ -246,9 +270,9 @@ func (p *parser) atHead(t Token) string {
 // nestedHead is a style rule's selectors as CSSOM writes them: the
 // outermost rule's as read, a nested rule's in their relative form, an
 // & before each that had none.
-func nestedHead(prelude []Component, n *nesting, sels []Selector) string {
+func nestedHead(prelude []Component, n *nesting, sels []Selector, names *namespaces) string {
 	if n != nil {
-		if relative, err := parseSelectors(n.relative(prelude)); err == nil {
+		if relative, err := names.parseSelectors(n.relative(prelude, delimiter("&"))); err == nil {
 			sels = relative
 		}
 	}
@@ -323,8 +347,8 @@ func (p *parser) styleRule(in scope) {
 	p.begun = true
 	from, outer := len(p.sheet.Rules), p.holding == 0
 	inner := in
-	inner.nest = &nesting{sels: sels, written: written}
-	text := &nestText{head: nestedHead(prelude, in.nest, sels)}
+	inner.nest = &nesting{sels: sels, written: p.names.spelled(written), defaulted: p.names.ofDefault() != nil}
+	text := &nestText{head: nestedHead(prelude, in.nest, sels, p.names)}
 	p.texts = append(p.texts, text)
 	p.depth++
 	p.holding++
@@ -408,16 +432,12 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 		if kept != warned {
 			return nil, nil, false
 		}
-		if prelude = matched(prelude); prelude == nil {
-			p.begun = true
-			return nil, nil, false
-		}
 	}
-	sels, err := parseSelectors(prelude)
+	sels, err := p.names.parseSelectors(prelude)
 	if err != nil {
 		p.warnf(err.Pos, "%s; rule dropped", err.Msg)
 		kept := sourceText(p.sheet)
-		kept.refused = kept.refused || top && !err.unmatched
+		kept.refused = kept.refused || top
 		return nil, nil, false
 	}
 	return sels, trim(prelude), true
@@ -591,12 +611,14 @@ func (p *parser) atRule(t Token, in scope) {
 		return
 	}
 	began := p.begun
-	if name != "import" && name != "charset" && p.blockFollows() {
+	if name != "import" && name != "charset" && name != atNamespace && p.blockFollows() {
 		p.begun = true
 	}
 	switch {
 	case name == "import":
 		p.importRule(t)
+	case name == atNamespace:
+		p.namespace(t)
 	case name == "font-face":
 		if f, ok := p.fontFace(t.Pos); ok {
 			rule := rules.SheetFontFace{Face: f, Layer: in.layer}
@@ -805,7 +827,7 @@ func (p *parser) supports(t Token, in scope) {
 	switch {
 	case !block:
 		p.warnf(t.Pos, "@supports has no { block }")
-	case supported(prelude):
+	case p.names.supported(prelude):
 		p.block(in)
 	default:
 		p.skipBlock()
@@ -816,21 +838,21 @@ func (p *parser) supports(t Token, in scope) {
 // when a sheet read as a browser's keeps that declaration, a
 // selector(…) when it keeps that selector, and any other function
 // doesn't.
-func supported(cond []Component) bool {
+func (ns *namespaces) supported(cond []Component) bool {
 	cs := items(cond)
 	if len(cs) == 0 {
 		return false
 	}
 	if isWord(cs[0], "not") {
-		return len(cs) == 2 && !supportedIn(cs[1])
+		return len(cs) == 2 && !ns.supportedIn(cs[1])
 	}
-	result, joined := supportedIn(cs[0]), ""
+	result, joined := ns.supportedIn(cs[0]), ""
 	for i := 1; i < len(cs); i += 2 {
 		if i+1 >= len(cs) || !isWord(cs[i], "and", "or") || joined != "" && !isWord(cs[i], joined) {
 			return false
 		}
 		joined = strings.ToLower(cs[i].Text)
-		if next := supportedIn(cs[i+1]); joined == kwAnd {
+		if next := ns.supportedIn(cs[i+1]); joined == kwAnd {
 			result = result && next
 		} else {
 			result = result || next
@@ -839,16 +861,21 @@ func supported(cond []Component) bool {
 	return result
 }
 
-func supportedIn(c Component) bool {
+func (ns *namespaces) supportedIn(c Component) bool {
 	asked := parser{browser: true}
 	switch {
 	case c.Kind == Function && strings.EqualFold(c.Text, "selector"):
+		isList := slices.ContainsFunc(c.Args, func(a Component) bool { return a.Kind == Comma })
+		if isList {
+			return false
+		}
+
 		var outside *nesting
 		sels, kept := vendorSelectors(outside.resolve(slices.Clone(c.Args)))
 		if kept != warned {
 			return false
 		}
-		_, err := parseSelectors(sels)
+		_, err := ns.strictly().parseSelectors(sels)
 		return err == nil
 	case c.Kind == Function && strings.EqualFold(c.Text, "font-tech"):
 		tech := items(trim(c.Args))
@@ -861,7 +888,7 @@ func supportedIn(c Component) bool {
 		_, ok := asked.declaration(slices.Clone(inner))
 		return ok
 	}
-	return supported(inner)
+	return ns.supported(inner)
 }
 
 // layer reads @layer a, b; which only orders layers, and @layer a { … },

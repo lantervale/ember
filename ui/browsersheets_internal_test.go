@@ -29,9 +29,9 @@ func TestBrowserSheetsReadsAPagesSheetAsABrowserDoes(t *testing.T) {
 
 	assert.True(t, d.BrowserSheets())
 	assert.Empty(t, d.Warnings())
-	assert.Equal(t, geom.V2(120, 50), geom.V2(card.Box().W, card.Box().H),
+	assert.Equal(t, geom.V2(120, 50), geom.V2(d.BorderBox(card).W, d.BorderBox(card).H),
 		"the later layer's width, the content's: padding adds to it")
-	assert.InDelta(t, 80, button.Box().W, 0.01, "a button's width is its border box's, as in a browser")
+	assert.InDelta(t, 80, d.BorderBox(button).W, 0.01, "a button's width is its border box's, as in a browser")
 }
 
 func TestWithoutBrowserSheetsAGamesSheetKeepsItsWarnings(t *testing.T) {
@@ -54,7 +54,7 @@ func TestWithoutBrowserSheetsAGamesSheetKeepsItsWarnings(t *testing.T) {
 		"style:7:9: the vendor-prefixed pseudo-element ::-moz-focus-inner is not supported; rule dropped",
 		`<div#card.card> style:1:1: vendor-prefixed property "-webkit-box-shadow" is not supported`,
 	}, warns)
-	assert.NotEqual(t, float32(120), card.Box().W)
+	assert.NotEqual(t, float32(120), d.BorderBox(card).W)
 }
 
 func TestBrowserSheetsReadsEverySheetWhereverItStands(t *testing.T) {
@@ -102,19 +102,20 @@ func TestMediaRulesFollowTheDocumentsViewport(t *testing.T) {
 
 	d.Layout(geom.V2(800, 400))
 	assert.Empty(t, d.Warnings())
-	assert.Equal(t, geom.V2(200, 10), geom.V2(side.Box().W, side.Box().H))
+	assert.Equal(t, geom.V2(200, 10), geom.V2(d.BorderBox(side).W, d.BorderBox(side).H))
 
 	d.Layout(geom.V2(700, 400))
-	assert.Equal(t, geom.V2(200, 10), geom.V2(side.Box().W, side.Box().H), "no boundary crossed")
+	assert.Equal(t, geom.V2(200, 10), geom.V2(d.BorderBox(side).W, d.BorderBox(side).H), "no boundary crossed")
 
 	d.Layout(geom.V2(500, 400))
-	assert.Equal(t, geom.V2(484, 10), geom.V2(side.Box().W, side.Box().H), "under 600 wide it fills the body")
+	assert.Equal(t, geom.V2(484, 10), geom.V2(d.BorderBox(side).W, d.BorderBox(side).H),
+		"under 600 wide it fills the body")
 
 	d.Layout(geom.V2(500, 900))
-	assert.Equal(t, geom.V2(484, 20), geom.V2(side.Box().W, side.Box().H), "taller than wide")
+	assert.Equal(t, geom.V2(484, 20), geom.V2(d.BorderBox(side).W, d.BorderBox(side).H), "taller than wide")
 
 	d.Layout(geom.V2(800, 400))
-	assert.Equal(t, geom.V2(200, 10), geom.V2(side.Box().W, side.Box().H), "and back")
+	assert.Equal(t, geom.V2(200, 10), geom.V2(d.BorderBox(side).W, d.BorderBox(side).H), "and back")
 }
 
 func TestRulesUnderWhatChromeAsksTheMachineFollowFixedAnswers(t *testing.T) {
@@ -129,10 +130,10 @@ div { height: 5px; }
 	d.Body().Append(mouse, touch, dark, still)
 	d.Layout(geom.V2(800, 400))
 	assert.Empty(t, d.Warnings())
-	assert.InDelta(t, 12, mouse.Box().H, 0.01, "a mouse, whatever the machine has")
-	assert.InDelta(t, 5, touch.Box().H, 0.01, "never a touch screen")
-	assert.InDelta(t, 5, dark.Box().H, 0.01, "a light scheme")
-	assert.InDelta(t, 5, still.Box().H, 0.01, "no preference")
+	assert.InDelta(t, 12, d.BorderBox(mouse).H, 0.01, "a mouse, whatever the machine has")
+	assert.InDelta(t, 5, d.BorderBox(touch).H, 0.01, "never a touch screen")
+	assert.InDelta(t, 5, d.BorderBox(dark).H, 0.01, "a light scheme")
+	assert.InDelta(t, 5, d.BorderBox(still).H, 0.01, "no preference")
 }
 
 func TestMediaWidthsAreTheDocumentsOwnPixels(t *testing.T) {
@@ -142,5 +143,5 @@ func TestMediaWidthsAreTheDocumentsOwnPixels(t *testing.T) {
 	// A window 1000 points wide shows a Document zoomed twice 500 of its
 	// pixels wide: Draw lays it out at that size.
 	d.Layout(geom.V2(1000, 400).Scale(1 / d.Zoom()))
-	assert.InDelta(t, 50, side.Box().W, 0.01)
+	assert.InDelta(t, 50, d.BorderBox(side).W, 0.01)
 }

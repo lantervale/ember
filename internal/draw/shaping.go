@@ -132,6 +132,12 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 		f.amid(s, features, ctx, fn)
 		return
 	}
+	if shape.MayAskForEmoji(s) {
+		if cuts := f.emojiCuts(s); len(cuts) > 0 {
+			f.roundEmoji(s, cuts, features, ctx, fn)
+			return
+		}
+	}
 	before, after := ctx.before, ctx.after
 	run := f.pending[:0]
 	face := -1

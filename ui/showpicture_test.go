@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -39,7 +40,7 @@ func gallery() ui.DocumentOption {
 	})
 }
 
-func pictureSize(n *ui.Node) geom.Vec2 { return geom.V2(n.Box().W, n.Box().H) }
+func pictureSize(n *ui.Node) geom.Vec2 { return geom.V2(dom.BorderBoxOf(n).W, dom.BorderBoxOf(n).H) }
 
 func TestAPictureTakesItsPicturesSizeAndKeepsItsRatio(t *testing.T) {
 	onEachPicture(t, func(t *testing.T, build liner) {
@@ -135,8 +136,8 @@ func TestAPictureNotFoundTakesTheSizeOfItsAlt(t *testing.T) {
 		l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(bare), html.Div(words), html.Div(empty))
 
 		assert.Equal(t, geom.V2(16, 16), pictureSize(bare), "the icon alone")
-		assert.Greater(t, words.Box().W, float32(60), "the icon and its words")
-		assert.InDelta(t, 0, empty.Box().W, 0.01)
+		assert.Greater(t, l.doc.BorderBox(words).W, float32(60), "the icon and its words")
+		assert.InDelta(t, 0, l.doc.BorderBox(empty).W, 0.01)
 		assert.NotEmpty(t, l.doc.Warnings())
 	})
 }
@@ -157,8 +158,8 @@ func TestAPictureTakesNoFocusAndPassesItsClickOn(t *testing.T) {
 }
 
 func TestShowPictureReadsBackAndHidesWhatIsInside(t *testing.T) {
-	assert.Equal(t, html.Img().Behaviour(), neutralPicture().Behaviour())
-	assert.Equal(t, "picture", neutralPicture().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(html.Img()), ui.BehaviourOf(neutralPicture()))
+	assert.Equal(t, "picture", ui.BehaviourOf(neutralPicture()).String())
 
 	block := html.Div(ui.Text("a block"))
 	floated := html.Div(css.Style("float: left"), ui.Text("a float"))
@@ -206,7 +207,7 @@ func TestAnImgGivenAnotherBehaviourShowsNoPicture(t *testing.T) {
 	pressed := html.Img(ui.Press(), ui.Attr("src", "wall.png"), css.Style("width: 30px; height: 30px"))
 	l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(bare), html.Div(pressed))
 
-	assert.Equal(t, html.Button().Behaviour(), pressed.Behaviour())
+	assert.Equal(t, ui.BehaviourOf(html.Button()), ui.BehaviourOf(pressed))
 	assert.Equal(t, geom.V2(0, 0), pictureSize(bare), "no picture gives it a size")
 
 	l.doc.Focus(pressed)
@@ -242,7 +243,7 @@ func TestNoAttributeTakesAnImgsPictureFromIt(t *testing.T) {
 			n := html.Img(ui.Attr("src", "wall.png"), ui.Attr(name, value))
 			liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(n))
 
-			assert.Equal(t, html.Img().Behaviour(), n.Behaviour())
+			assert.Equal(t, ui.BehaviourOf(html.Img()), ui.BehaviourOf(n))
 			assert.Equal(t, geom.V2(40, 20), pictureSize(n))
 		})
 	}

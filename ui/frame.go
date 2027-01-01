@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
@@ -37,7 +38,7 @@ func (p *FrameError) Error() string {
 // FrameBroken is the panic that emptied the guarded iframe n, a
 // *FrameError, nil for none; SetFrame forgets it.
 func (d *Document) FrameBroken(n *Node) error {
-	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
+	if n == nil || n.IsText() || dom.TagOf(n) != dom.Iframe {
 		return nil
 	}
 	return dom.Data(n).Broken()
@@ -54,7 +55,7 @@ func (d *Document) Frame(n *Node) *Document { return frameOf(n) }
 // another Document, within the frame it keeps it; later it shows nothing
 // until SetFrame.
 func (d *Document) SetFrame(n *Node, child *Document) {
-	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
+	if n == nil || n.IsText() || dom.TagOf(n) != dom.Iframe {
 		return
 	}
 	dom.Data(n).SetBroken(nil)
@@ -90,7 +91,7 @@ func (d *Document) FrameShown(n *Node) bool {
 }
 
 func frameOf(n *Node) *Document {
-	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
+	if n == nil || n.IsText() || dom.TagOf(n) != dom.Iframe {
 		return nil
 	}
 	child, _ := dom.Data(n).Frame().(*Document)
@@ -239,10 +240,10 @@ func (d *Document) syncFrames() {
 // inDocument reports whether n is in a Document's tree, as an iframe moved
 // from one to another is.
 func inDocument(n *Node) bool {
-	for n.Parent() != nil {
-		n = n.Parent()
+	for dom.ParentOf(n) != nil {
+		n = dom.ParentOf(n)
 	}
-	return n.Tag() == dom.HTML && dom.Data(n).Root()
+	return dom.Data(n).Root()
 }
 
 // askedOf tells the Document around d, if any, that a Focus was given
@@ -257,6 +258,7 @@ func (d *Document) askedOf() {
 // lands on, and out of d where d is itself in an iframe and the Tab
 // would wrap.
 func (d *Document) tab(back bool) {
+	d.targetScrollStops()
 	if none := d.focused() == nil; d.framed != nil && (!d.focus.Tabs() || none && back || !none && d.focus.AtEdge(back)) {
 		d.framed.leaving = 1
 		if back {
@@ -268,19 +270,34 @@ func (d *Document) tab(back bool) {
 		})
 		return
 	}
-	d.moveFocus(func() bool { return d.focus.Tab(back) })
+	d.tabHere(back)
 	n := d.focused()
 	child := frameOf(n)
 	if child == nil {
 		return
 	}
 	d.focus.Set(n, false)
+	child.targetScrollStops()
 	if child.framed != nil && child.focus.Tabs() {
 		child.framed.entered = true
 		child.moveFocus(func() bool {
 			child.focus.Blur()
-			return child.focus.Tab(back)
+			return true
 		})
+		child.tabHere(back)
+	}
+}
+
+// tabHere moves the focus to the next element of d in tab order, the one before it when back. A
+// field of one line it comes to has its text selected, so that typing replaces it, as in a
+// browser and in the systems' own windows; a text area keeps its caret.
+func (d *Document) tabHere(back bool) {
+	d.moveFocus(func() bool { return d.focus.Tab(back) })
+
+	n := d.focused()
+	if t := textOf(d.machine(n)); t != nil && !t.Multiline() {
+		t.Editor.Do(textedit.SelectAll, false, nil, nil)
+		d.caretSeen = caretStateOf(n, t) // a long value stays shown from its start
 	}
 }
 
@@ -293,7 +310,7 @@ func (d *Document) leaveFrame(dir geom.Vec2) {
 		return
 	}
 	host := f.host
-	if !host.focusFrom(f.n.Box(), dir, false) {
+	if !host.focusFrom(dom.BorderBoxOf(f.n), dir, false) {
 		host.leaveFrame(dir)
 		return
 	}

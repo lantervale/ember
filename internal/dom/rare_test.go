@@ -13,11 +13,25 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// TestANodeTakesNoMoreThanItsSize holds what every node of a page costs. A field few nodes
-// use goes in rare; one that many use, or that every restyle or layout reads, is a reason
-// to change the figure.
+// TestANodeTakesNoMoreThanItsSize holds what every node of a page costs, in memory and in each
+// walk. A field few nodes use goes in rare; one that many use, or that every restyle or layout
+// reads, is a reason to change the figure, with the time of a restyle beside it.
 func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
 	assert.Equal(t, uintptr(240), unsafe.Sizeof(Node{}))
+}
+
+// TestANodeWithAValueOfTheProgramsMakesNoPart holds what a node costs that a script holds: a page
+// scripts make has a value on nearly each, and the plan of the one tree allows about 400 bytes with
+// the browser's own record (#1656).
+func TestANodeWithAValueOfTheProgramsMakesNoPart(t *testing.T) {
+	n := NewElement(Div)
+	record := new(int)
+
+	allocated := testing.AllocsPerRun(100, func() { SetRef(n, record) })
+
+	assert.Zero(t, allocated)
+	assert.Nil(t, Data(n).rare)
+	assert.Same(t, record, RefOf(n))
 }
 
 // TestTheRarePartTakesNoMoreThanItsSize holds what an element pays for a typed style, or for

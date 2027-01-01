@@ -65,7 +65,7 @@ func newChangedPage() changedPage {
 	holder := with(el(dom.Span, ""), before, label)
 
 	return changedPage{
-		root:   with(el(dom.Div, ""), el(dom.Div, ""), holder, el(dom.Div, "")),
+		root:   topOf(with(el(dom.Div, ""), el(dom.Div, ""), holder, el(dom.Div, ""))),
 		holder: holder,
 		before: before,
 		label:  label,

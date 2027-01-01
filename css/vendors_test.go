@@ -188,8 +188,8 @@ func TestWebkitSelectors(t *testing.T) {
 			"a { color: #f00; }\n",
 		"::-webkit-scrollbar-button, p { color: #f00 }":  "::-webkit-scrollbar-button, p { color: #f00; }\n",
 		"::-webkit-search-decoration, p { color: #f00 }": "p { color: #f00; }\n",
-		"input:-webkit-autofill, p { color: #f00 }":      "p { color: #f00; }\n",
-		"p:-webkit-full-screen { color: #f00 }":          "",
+		"input:-webkit-autofill, p { color: #f00 }":      "input:-webkit-autofill, p { color: #f00; }\n",
+		"p:-webkit-full-screen { color: #f00 }":          "p:-webkit-full-screen { color: #f00; }\n",
 		"p:-webkit-read-only, a { color: #f00 }":         "",
 	} {
 		s, warns := asBrowser(src)
@@ -404,7 +404,7 @@ func vendorGuide(v *vendor) string {
 	} else {
 		fmt.Fprintf(&b, "| any other pseudo-element | %s |\n", others[v.otherElements])
 		fmt.Fprintf(&b, "| pseudo-classes read as the plain one | %s |\n", pairs(v.classes, ":"+v.prefix, ":"))
-		fmt.Fprintf(&b, "| pseudo-classes nothing in ui is ever in | %s: the selector alone goes, without a word |\n",
+		fmt.Fprintf(&b, "| pseudo-classes nothing in ui is ever in | %s: read, and match nothing |\n",
 			code(v.never, ":"+v.prefix))
 		fmt.Fprintf(&b, "| pseudo-classes Chrome reads and ui can't | %s: the rule keeps its warning |\n",
 			code(v.ownClasses, ":"+v.prefix))

@@ -133,30 +133,34 @@ button, input[type="button"], input[type="submit"], input[type="reset"] {
 }
 input[type="checkbox"], input[type="radio"] { border: 0; background-color: transparent; }
 /* A control's own look, while its appearance isn't none (:-ember-native); with none it is drawn from the rules
-   above, Chrome's for every control. */
+   above, Chrome's for every control. Its frame (:-ember-plain) goes too once the page sets its border or its
+   background. */
 button { padding: 1px 6px; text-align: center; }
-button:-ember-native {
+button:-ember-plain {
   border: 1px solid light-dark(#767676, #6b6b6b); border-radius: 3px; background-color: ButtonFace;
 }
-button:hover:-ember-native { background-color: light-dark(#e5e5e5, ButtonFace); }
-button:active:-ember-native { background-color: light-dark(#f5f5f5, ButtonFace); }
+button:hover:-ember-plain { background-color: light-dark(#e5e5e5, ButtonFace); }
+button:active:-ember-plain { background-color: light-dark(#f5f5f5, ButtonFace); }
 input, select, textarea { padding: 1px 2px; }
-input:-ember-native, select:-ember-native, textarea:-ember-native {
+input:-ember-plain, select:-ember-plain, textarea:-ember-plain {
   border: 1px solid light-dark(#767676, #858585); border-radius: 2px; background-color: Field;
 }
 input[type="button"], input[type="submit"], input[type="reset"] {
   padding: 1px 6px; text-align: center; cursor: default;
 }
-input[type="button"]:-ember-native, input[type="submit"]:-ember-native, input[type="reset"]:-ember-native {
+input[type="button"]:-ember-plain, input[type="submit"]:-ember-plain, input[type="reset"]:-ember-plain {
   border-color: light-dark(#767676, #6b6b6b); border-radius: 3px; background-color: ButtonFace;
 }
-input[type="button"]:hover:-ember-native, input[type="submit"]:hover:-ember-native,
-input[type="reset"]:hover:-ember-native {
+input[type="button"]:hover:-ember-plain, input[type="submit"]:hover:-ember-plain,
+input[type="reset"]:hover:-ember-plain {
   background-color: light-dark(#e5e5e5, ButtonFace);
 }
-input[type="button"]:active:-ember-native, input[type="submit"]:active:-ember-native,
-input[type="reset"]:active:-ember-native {
+input[type="button"]:active:-ember-plain, input[type="submit"]:active:-ember-plain,
+input[type="reset"]:active:-ember-plain {
   background-color: light-dark(#f5f5f5, ButtonFace);
+}
+input[type="image"] {
+  padding: 0; border: 0; border-radius: 0; background-color: transparent; cursor: pointer;
 }
 ::placeholder { color: #757575; }
 button:disabled, input[type="button"]:disabled, input[type="submit"]:disabled, input[type="reset"]:disabled {
@@ -168,6 +172,7 @@ input:disabled, textarea:disabled {
   color: light-dark(#545454, #aaa); background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(59, 59, 59, 0.3));
   border-color: rgba(118, 118, 118, 0.3);
 }
+input[type="image"]:disabled { background-color: transparent; cursor: default; }
 select:disabled { color: light-dark(gray, #aaa); border-color: rgba(118, 118, 118, 0.3); opacity: 0.7; }
 option { display: block; padding: 0 2px 1px; min-height: 1.2em; font-weight: normal; }
 option:disabled { color: light-dark(gray, #aaa); }
@@ -259,7 +264,7 @@ select:-ember-listbox:focus option:checked:disabled {
 }
 input[type="checkbox"], input[type="radio"] { padding: 0; }
 input[type="checkbox"]:-ember-native { width: 13px; height: 13px; border-radius: 2px; }
-input[type="checkbox"]:checked:-ember-native {
+input[type="checkbox"]:checked:-ember-native, input[type="checkbox"]:indeterminate:-ember-native {
   background-color: light-dark(#0075ff, #99c8ff); border-color: light-dark(#0075ff, #99c8ff);
   color: light-dark(#fff, #3b3b3b);
 }
@@ -273,7 +278,8 @@ input[type="radio"]:checked:-ember-native {
 input[type="checkbox"]:disabled:-ember-native, input[type="radio"]:disabled:-ember-native {
   background-color: light-dark(#f8f8f8, #3b3b3b); border-color: light-dark(rgba(118, 118, 118, 0.3), #626262);
 }
-input[type="checkbox"]:checked:disabled:-ember-native {
+input[type="checkbox"]:checked:disabled:-ember-native,
+input[type="checkbox"]:indeterminate:disabled:-ember-native {
   background-color: light-dark(#d1d1d1, #757575); border-color: light-dark(#d1d1d1, #757575);
   color: light-dark(#ededed, #3b3b3b);
 }

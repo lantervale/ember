@@ -30,7 +30,7 @@ func TestATipIsCentredAsFarAsItsContainerGoes(t *testing.T) {
 
 		d.Layout(geom.V2(400, 300))
 
-		assert.InDelta(t, want, tip.Box().X-box.Box().X, 0.01, value)
+		assert.InDelta(t, want, d.BorderBox(tip).X-d.BorderBox(box).X, 0.01, value)
 	}
 }
 
@@ -45,6 +45,6 @@ func TestAnInlineThatEndsWithABlockPlacesUpToTheEndOfItsContainer(t *testing.T) 
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.InDelta(t, 200, tip.Box().W, 0.01)
-	assert.InDelta(t, holder.Box().H, tip.Box().H, 0.01)
+	assert.InDelta(t, 200, d.BorderBox(tip).W, 0.01)
+	assert.InDelta(t, d.BorderBox(holder).H, d.BorderBox(tip).H, 0.01)
 }

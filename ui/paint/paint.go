@@ -313,7 +313,12 @@ type painter struct {
 	// found is the last element box a hit test's walk met holding point,
 	// and probe its surface.
 	found *box.Box
-	probe *probe
+	// foundAt is the point asked for in the border box found, from its corner.
+	foundAt geom.Vec2
+	probe   *probe
+	// every has a hit test keep in all each box it met holding point, in paint order.
+	every bool
+	all   []*box.Box
 	// slabs hold the walk's clips, reused paint after paint; used of them
 	// are taken.
 	slabs [][]clip
@@ -363,7 +368,7 @@ type painter struct {
 	// chain is use's room for a clip chain.
 	chain []*clip
 	// glyphsOnly draws text as the shape of its glyphs and decorations,
-	// opaque white: the picture background-clip: text shows through.
+	// opaque: the picture background-clip: text shows through.
 	glyphsOnly bool
 	// lineDecorated is set while the parts of a vertical line are drawn,
 	// whose text decorations are drawn along the whole line instead.
@@ -682,11 +687,19 @@ func roundWindow(outer, inner geom.Rect) []geom.Rect {
 // bodyBox is the box of the root element's body child, wherever the
 // root's display or the body's position put it: an anonymous table
 // wrapper, or a positioned body's containing block.
-func bodyBox(root *box.Box) *box.Box { return bodyUnder(root, root.Node) }
+//
+// A root that is no html has none: a body in it is an element as any other.
+func bodyBox(root *box.Box) *box.Box {
+	if root.Node == nil || dom.TagOf(root.Node) != dom.HTML {
+		return nil
+	}
+
+	return bodyUnder(root, root.Node)
+}
 
 func bodyUnder(b *box.Box, html *dom.Node) *box.Box {
 	for _, c := range b.Children {
-		if c.Kind == box.Element && c.Node != nil && c.Node.Tag() == dom.Body && c.Node.Parent() == html {
+		if c.Kind == box.Element && c.Node != nil && dom.TagOf(c.Node) == dom.Body && dom.ParentOf(c.Node) == html {
 			return c
 		}
 		if c.Node == nil || c.Node == html {
@@ -805,7 +818,7 @@ func (p *painter) inFlow(e entry, l *layers, alpha float32) {
 				p.use(c.clip)
 				p.decorate(c, alpha)
 			}
-			if p.sel != nil && c.b.Node != nil && c.b.Node.Tag() == dom.Br {
+			if p.sel != nil && c.b.Node != nil && dom.TagOf(c.b.Node) == dom.Br {
 				p.use(c.clip)
 				p.lineBreak(c, alpha)
 			}
@@ -862,7 +875,8 @@ func (p *painter) shaped(e entry, st *computed.Computed) (entry, bool) {
 		if s.bounds.W <= 0 || s.bounds.H <= 0 {
 			return e, false
 		}
-		e.clip = p.newClip(clip{rect: s.bounds, xf: p.s.Transform(), parent: e.clip, shape: &s})
+		cut := s
+		e.clip = p.newClip(clip{rect: cut.bounds, xf: p.s.Transform(), parent: e.clip, shape: &cut})
 	}
 	if p.probing && b.Kind == box.Element && st.Masked() {
 		// Chrome hits a masked element's content in its border box alone,
@@ -1032,7 +1046,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = byOrder(run)
 	}
 	for _, c := range run {
-		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
+		at := drawnAt(c, origin.Add(c.Pos), p.scale)
 		if see.misses(c, at) {
 			continue
 		}
@@ -1184,8 +1198,9 @@ func (l *layers) stackAt(e entry, z int) {
 // under e, a box painted whole in its place, which collects its flow
 // itself.
 func (p *painter) hoist(e entry, outer *layers) {
-	var flow layers
-	p.collect(e, &flow, outer)
+	flow := newLayers()
+	p.collect(e, flow, outer)
+	flow.free()
 }
 
 // atomicInline reports a box laid out whole on a line, painted with its
@@ -1614,25 +1629,39 @@ func shown(b *box.Box) *computed.Computed {
 	return b.Style
 }
 
-// snap is r with its edges on device pixels, unless no Scale was given or
-// what is drawn is transformed past the paint's base, a Document's zoom,
-// where pixels don't lie along r's edges.
+// snap is r with its edges on device pixels, unless no Scale was given. Where what is drawn is
+// transformed past the paint's base, a Document's zoom, they are those of the space it is drawn in,
+// before the transform, as in Chrome: the pixels of the screen don't lie along r's edges there.
 func (p *painter) snap(r geom.Rect) geom.Rect {
-	if p.snapScale() <= 0 {
+	if p.scale <= 0 {
 		return r
 	}
-	xf := p.s.Transform()
-	x0, y0 := p.onPixel(r.X, xf.Origin.X), p.onPixel(r.Y, xf.Origin.Y)
-	return geom.Rect{X: x0, Y: y0, W: p.onPixel(r.X+r.W, xf.Origin.X) - x0, H: p.onPixel(r.Y+r.H, xf.Origin.Y) - y0}
+
+	x, y := p.onItsPixel(geom.V2(r.X, r.Y))
+	right, foot := p.onItsPixel(geom.V2(r.X+r.W, r.Y+r.H))
+
+	return geom.Rect{X: x, Y: y, W: right - x, H: foot - y}
 }
 
-// snapY is y on the nearest row of device pixels, as Chrome draws a line's
-// glyphs on its baseline rounded so, unless snap leaves things as they are.
-func (p *painter) snapY(y float32) float32 {
+// onItsPixel is at on the nearest pixel, of the screen or of the space drawn in (snap).
+func (p *painter) onItsPixel(at geom.Vec2) (float32, float32) {
 	if p.snapScale() <= 0 {
+		return snapped(at.X, p.scale), snapped(at.Y, p.scale)
+	}
+	xf := p.s.Transform()
+
+	return p.onPixel(at.X, xf.Origin.X), p.onPixel(at.Y, xf.Origin.Y)
+}
+
+// snapY is y on the nearest row of the pixels that snap puts edges on, as Chrome draws a line's
+// glyphs on its baseline rounded so.
+func (p *painter) snapY(y float32) float32 {
+	if p.scale <= 0 {
 		return y
 	}
-	return p.onPixel(y, p.s.Transform().Origin.Y)
+	_, y = p.onItsPixel(geom.V2(0, y))
+
+	return y
 }
 
 // onPixel is v, on an axis the transform moves by origin, on the nearest
@@ -1673,7 +1702,7 @@ func backdropOf(e entry, scale float32) (entry, bool) {
 	origin := e.at.Sub(e.b.Scroll)
 	for _, c := range e.b.Children {
 		if isBackdrop(c) {
-			return entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, scale))}, true
+			return entry{b: c, at: drawnAt(c, origin.Add(c.Pos), scale)}, true
 		}
 	}
 	return entry{}, false
@@ -1689,13 +1718,40 @@ func (p *painter) gatherTop(e entry) {
 
 	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
-		ce := entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, p.scale))}
+		ce := entry{b: c, at: drawnAt(c, origin.Add(c.Pos), p.scale)}
 		if !isBackdrop(c) && p.topLayer(c) {
 			p.top = append(p.top, ce)
 		}
 		p.gatherTop(ce)
 	}
 }
+
+// drawnAt is where the corner of b is drawn, which layout has at at: moved as stickySnap says, and
+// on a whole pixel, at scale pixels a point, where b is made larger or smaller, turned or skewed, as
+// Chrome puts a box there before it transforms it. One that is only moved keeps its part of a pixel.
+func drawnAt(b *box.Box, at geom.Vec2, scale float32) geom.Vec2 {
+	at = at.Add(stickySnap(b, scale))
+	if scale <= 0 || !reshaped(b) {
+		return at
+	}
+
+	return geom.V2(snapped(at.X, scale), snapped(at.Y, scale))
+}
+
+// reshaped reports whether b's transform does more than move it.
+func reshaped(b *box.Box) bool {
+	st := shown(b)
+	if !b.Transformable() || !st.Transformed() {
+		return false
+	}
+	t := st.TransformAt(geom.Vec2{}, b.Size)
+	differ := func(a, b float32) bool { return abs(a-b) > turnNoise }
+
+	return differ(t.X.X, 1) || differ(t.X.Y, 0) || differ(t.Y.X, 0) || differ(t.Y.Y, 1)
+}
+
+// turnNoise is how far a whole turn may come out from none, computed in floats.
+const turnNoise = 1e-6
 
 // stickySnap is how far b, moved by the viewport's scroll as a sticky or a
 // fixed box, is drawn from where layout put it: the viewport's scroll is

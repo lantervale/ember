@@ -5,6 +5,7 @@ package ui_test
 import (
 	"fmt"
 	"math"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -26,8 +27,7 @@ import (
 // inline by its writing mode), in the size box-sizing names, within its
 // min and max sizes, no smaller than its resizer's corner, from the
 // bottom-left corner right to left, and its style attribute says the
-// same width and height as Chrome writes there, a textarea's margins
-// beside them.
+// same width and height as Chrome writes there.
 func TestResizersDragTheirBoxAsChromes(t *testing.T) {
 	d := usual.Document(css.CSS(`body { margin: 10px; }
 .r { width: 100px; height: 60px; overflow: auto; margin: 6px; border: 3px solid #888; padding: 4px; }
@@ -54,11 +54,7 @@ textarea { resize: both; }`))
 	in := win.Input()
 	in.SetMouse(geom.V2(490, 1490))
 	w.RunFrames(3)
-	s := uichrome.Open(t, srv.URL, size, 1)
-	pinned, err := uichrome.Pinned()
-	if err != nil {
-		t.Fatalf("Chrome's version: %v", err)
-	}
+	s := uichrome.Open(t, srv.URL, size, 1, classicBarsFlag)
 	drag := func(from, by geom.Vec2) {
 		to := from.Add(by)
 		in.SetMouse(from)
@@ -85,15 +81,15 @@ textarea { resize: both; }`))
 		s.Eval(`[...document.body.children].map(e => { const r = e.getBoundingClientRect();
 	return {X: r.x, Y: r.y, W: r.width, H: r.height, Width: e.style.width, Height: e.style.height}; })`, &want)
 		for i, b := range boxes {
-			if pinned && b.Tag() == dom.Textarea {
-				continue // textareaNarrower
+			if dom.TagOf(b) == dom.Textarea && runtime.GOOS != "darwin" {
+				continue // another natural width (docs/05-ui/10-missing.md)
 			}
-			got := b.Box()
+			got := d.BorderBox(b)
 			if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 ||
 				math.Abs(float64(got.Y-want[i].Y)) > 0.5 {
-				t.Errorf("%s: box %d (%s): ui %v, Chrome %v", step, i, b.Style(), got, want[i])
+				t.Errorf("%s: box %d (%s): ui %v, Chrome %v", step, i, dom.StyleText(b), got, want[i])
 			}
-			if w, h := declaredIn(b.Style(), "width"), declaredIn(b.Style(), "height"); w != want[i].Width ||
+			if w, h := declaredIn(dom.StyleText(b), "width"), declaredIn(dom.StyleText(b), "height"); w != want[i].Width ||
 				h != want[i].Height {
 				t.Errorf("%s: box %d: ui's style says width %q and height %q, Chrome's %q and %q", step, i, w, h,
 					want[i].Width, want[i].Height)
@@ -102,14 +98,14 @@ textarea { resize: both; }`))
 	}
 	check("at first")
 	for i, b := range boxes {
-		r := b.Box()
+		r := d.BorderBox(b)
 		corner, way := geom.V2(r.X+r.W-4, r.Y+r.H-4), geom.V2(1, 1)
 		if i == 7 {
 			corner, way = geom.V2(r.X+4, r.Y+r.H-4), geom.V2(-1, 1)
 		}
 		drag(corner, geom.V2(40*way.X, 30))
 		check(fmt.Sprintf("box %d out", i))
-		r = b.Box()
+		r = d.BorderBox(b)
 		corner = geom.V2(r.X+r.W-4, r.Y+r.H-4)
 		if i == 7 {
 			corner = geom.V2(r.X+4, r.Y+r.H-4)
@@ -125,7 +121,9 @@ textarea { resize: both; }`))
 // gives it, rows and cols, right to left, vertical, scrolled and
 // disabled alike; on a game's screen none resizes, in either.
 func TestTextareasResizeAsChromes(t *testing.T) {
-	uichrome.UnlikePinned(t, textareaNarrower)
+	if runtime.GOOS != "darwin" {
+		t.Skip("Chrome gives a textarea another natural width there (docs/05-ui/10-missing.md)")
+	}
 	for _, page := range []bool{true, false} {
 		t.Run(fmt.Sprint("browser sheets ", page), func(t *testing.T) {
 			var opts []ui.DocumentOption
@@ -147,9 +145,9 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 			in := win.Input()
 			in.SetMouse(geom.V2(490, 890))
 			w.RunFrames(3)
-			s := uichrome.Open(t, srv.URL, size, 1)
+			s := uichrome.Open(t, srv.URL, size, 1, classicBarsFlag)
 			for i, b := range boxes {
-				r := b.Box()
+				r := d.BorderBox(b)
 				from, way := geom.V2(r.X+r.W-3, r.Y+r.H-3), float32(1)
 				if i == 2 {
 					from, way = geom.V2(r.X+3, r.Y+r.H-3), -1
@@ -172,11 +170,11 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 				}
 				s.Eval(`[...document.querySelectorAll('textarea')].map(e => { const r = e.getBoundingClientRect();
 	return {W: r.width, H: r.height, Width: e.style.width, Height: e.style.height}; })`, &want)
-				got := b.Box()
+				got := d.BorderBox(b)
 				if math.Abs(float64(got.W-want[i].W)) > 0.5 || math.Abs(float64(got.H-want[i].H)) > 0.5 {
 					t.Errorf("textarea %d: ui %v, Chrome %vx%v", i, got, want[i].W, want[i].H)
 				}
-				if w, h := declaredIn(b.Style(), "width"), declaredIn(b.Style(), "height"); w != want[i].Width ||
+				if w, h := declaredIn(dom.StyleText(b), "width"), declaredIn(dom.StyleText(b), "height"); w != want[i].Width ||
 					h != want[i].Height {
 					t.Errorf("textarea %d: ui's style says width %q and height %q, Chrome's %q and %q", i, w, h,
 						want[i].Width, want[i].Height)
@@ -189,9 +187,9 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 	}
 }
 
-// textareaNarrower is how the pinned Chrome for Testing sizes a textarea
-// unlike the stable Chrome ui follows (158.0.8127.37 on a Mac).
-const textareaNarrower = "a textarea of its cols is a point narrower"
+// classicBarsFlag has Chrome draw the bars that ui does by default, whatever the Mac is set to: what a textarea
+// leaves room for.
+const classicBarsFlag = "--disable-features=OverlayScrollbar"
 
 // declaredIn is the value of the last declaration of property in the style
 // attribute css, empty with none.

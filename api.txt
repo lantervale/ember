@@ -1034,6 +1034,67 @@ css: type Warning = rules.Warning
 css: type Warning field File string
 css: type Warning field Msg string
 css: type Warning field Pos Pos
+dom: const KindCDATA
+dom: const KindComment
+dom: const KindDoctype
+dom: const KindDocument
+dom: const KindElement
+dom: const KindFragment
+dom: const KindInstruction
+dom: const KindText
+dom: func (*Node) AddClass(c string)
+dom: func (*Node) Append(children ...*Node)
+dom: func (*Node) Apply(parent *Node)
+dom: func (*Node) Attr(name string) (string, bool)
+dom: func (*Node) ByID(id string) *Node
+dom: func (*Node) Children() []*Node
+dom: func (*Node) Descendants() iter.Seq[*Node]
+dom: func (*Node) HasClass(c string) bool
+dom: func (*Node) ID() string
+dom: func (*Node) InsertBefore(node, before *Node)
+dom: func (*Node) IsText() bool
+dom: func (*Node) Parent() *Node
+dom: func (*Node) Remove()
+dom: func (*Node) RemoveAttr(name string)
+dom: func (*Node) RemoveClass(c string)
+dom: func (*Node) SetAttr(name, value string)
+dom: func (*Node) SetText(s string)
+dom: func (*Node) TagName() string
+dom: func (*Node) Text() string
+dom: func (Attribute) Local() string
+dom: func AssignedTo(slot *Node) []*Node
+dom: func AttachShadow(n *Node) *Node
+dom: func AttrNS(n *Node, namespace, local string) (string, bool)
+dom: func AttributesOf(n *Node) iter.Seq[Attribute]
+dom: func ContentOf(n *Node) *Node
+dom: func FirstChild(n *Node) *Node
+dom: func FormOf(field *Node) *Node
+dom: func HostOf(root *Node) *Node
+dom: func KindOf(n *Node) Kind
+dom: func LastChild(n *Node) *Node
+dom: func MoveBefore(parent, node, before *Node)
+dom: func NamespaceOf(n *Node) string
+dom: func NewElement(name string) *Node
+dom: func NewElementNS(namespace, name string) *Node
+dom: func NewOfKind(kind Kind, name, text string) *Node
+dom: func NewText(text string) *Node
+dom: func NextSibling(n *Node) *Node
+dom: func PreviousSibling(n *Node) *Node
+dom: func RefOf(n *Node) any
+dom: func RemoveAttrNS(n *Node, namespace, local string)
+dom: func ReplaceAttrNS(n *Node, namespace, name, value string)
+dom: func SetAttrNS(n *Node, namespace, name, value string)
+dom: func SetFormOf(field, form *Node)
+dom: func SetRef(n *Node, ref any)
+dom: func ShadowOf(n *Node) *Node
+dom: func SlotOf(n *Node) *Node
+dom: type Attribute field Name string
+dom: type Attribute field Namespace string
+dom: type Attribute field Prefix string
+dom: type Attribute field Value string
+dom: type Attribute struct
+dom: type Kind = dom.Kind
+dom: type Node = dom.Node
 ease: func (*System) Priority() int
 ease: func (*System) Update(f world.Frame)
 ease: func (*Tween) Delay() float32
@@ -3144,6 +3205,7 @@ svg: func (*FormatError) Error() string
 svg: func (*FormatError) Unwrap() error
 svg: func (*Picture) CurrentColor() color.NRGBA
 svg: func (*Picture) Draw(dst *image.RGBA, r image.Rectangle)
+svg: func (*Picture) ElementAt(at Point, w, h float64) (int, bool)
 svg: func (*Picture) Filter(id string, bbox Box) (*Filter, bool)
 svg: func (*Picture) Height() (float64, bool)
 svg: func (*Picture) Rasterise(w, h int) (*image.RGBA, error)
@@ -4761,6 +4823,7 @@ ui/paint: func Faces(face func(f computed.Font) *twod.Face) Option
 ui/paint: func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option)
 ui/paint: func Filters(graph func(id string, size geom.Vec2) *fx.Graph) Option
 ui/paint: func Fonts(f box.Fonts) Option
+ui/paint: func HitAll(t *box.Tree, p geom.Vec2, opts ...Option) []*box.Box
 ui/paint: func HitTest(t *box.Tree, p geom.Vec2, opts ...Option) *box.Box
 ui/paint: func Images(image func(name string) *twod.Texture) Option
 ui/paint: func Inked(t *box.Tree)
@@ -6584,6 +6647,7 @@ ui: const EventAnimationCancel
 ui: const EventAnimationEnd
 ui: const EventAnimationIteration
 ui: const EventAnimationStart
+ui: const EventAttributeWritten
 ui: const EventBack
 ui: const EventChange
 ui: const EventClick EventType
@@ -6594,6 +6658,7 @@ ui: const EventDrop
 ui: const EventFold
 ui: const EventInput
 ui: const EventKey
+ui: const EventKeyUp
 ui: const EventMove
 ui: const EventPointerCancel
 ui: const EventPointerDown
@@ -6627,6 +6692,7 @@ ui: func (*Document) Animate(n *Node, frames []style.Keyframe, timing style.Timi
 ui: func (*Document) AnimatedPictures() PicturePlay
 ui: func (*Document) Blur()
 ui: func (*Document) Body() *Node
+ui: func (*Document) BorderBox(n *Node) geom.Rect
 ui: func (*Document) BoxOf(n *Node) (geom.Rect, bool)
 ui: func (*Document) BoxRects(n *Node) []geom.Rect
 ui: func (*Document) BoxesOf(n *Node) (Boxes, bool)
@@ -6642,6 +6708,7 @@ ui: func (*Document) Costs() Costs
 ui: func (*Document) DefaultSheets() []*rules.Sheet
 ui: func (*Document) Draw(c *twod.Canvas)
 ui: func (*Document) ElementAt(at geom.Vec2) *Node
+ui: func (*Document) ElementsAt(at geom.Vec2) []*Node
 ui: func (*Document) Focus(n *Node)
 ui: func (*Document) Focused(n *Node) bool
 ui: func (*Document) FocusedElement() *Node
@@ -6666,6 +6733,7 @@ ui: func (*Document) Invalidate(n *Node)
 ui: func (*Document) Language() string
 ui: func (*Document) Layout(size geom.Vec2)
 ui: func (*Document) LoadFonts(families []string, weight int, italic bool, text string) bool
+ui: func (*Document) MarkChanged(n *Node)
 ui: func (*Document) Measure(size geom.Vec2)
 ui: func (*Document) MovedByUser(w *Node) bool
 ui: func (*Document) Open(n *Node) bool
@@ -6676,7 +6744,9 @@ ui: func (*Document) PointerCapture() *Node
 ui: func (*Document) PointerOn(n *Node) (geom.Vec2, bool)
 ui: func (*Document) PopoverOpen(n *Node) bool
 ui: func (*Document) PopoverSource(n *Node) *Node
+ui: func (*Document) PositionAt(at geom.Vec2) (Position, bool)
 ui: func (*Document) Preferences() *platform.Preferences
+ui: func (*Document) PreventClick()
 ui: func (*Document) Profile(on bool)
 ui: func (*Document) ReducedMotion() bool
 ui: func (*Document) RenderScale() float32
@@ -6757,34 +6827,21 @@ ui: func (*Node) AddClass(c string)
 ui: func (*Node) Append(children ...*Node)
 ui: func (*Node) Apply(parent *Node)
 ui: func (*Node) Attr(name string) (string, bool)
-ui: func (*Node) Attrs() []Attr
-ui: func (*Node) Behaviour() Behaviour
-ui: func (*Node) Box() geom.Rect
 ui: func (*Node) ByID(id string) *Node
 ui: func (*Node) Children() []*Node
-ui: func (*Node) Classes() []string
 ui: func (*Node) Descendants() iter.Seq[*Node]
-ui: func (*Node) ExactNames() bool
 ui: func (*Node) HasClass(c string) bool
 ui: func (*Node) ID() string
-ui: func (*Node) Index() int
 ui: func (*Node) InsertBefore(node, before *Node)
 ui: func (*Node) IsText() bool
-ui: func (*Node) Markup() string
 ui: func (*Node) Parent() *Node
 ui: func (*Node) Remove()
 ui: func (*Node) RemoveAttr(name string)
 ui: func (*Node) RemoveClass(c string)
 ui: func (*Node) SetAttr(name, value string)
-ui: func (*Node) SetExactNames(exact bool)
-ui: func (*Node) SetID(id string)
-ui: func (*Node) SetMarkup(markup string)
 ui: func (*Node) SetText(s string)
-ui: func (*Node) Style() string
-ui: func (*Node) Tag() Tag
 ui: func (*Node) TagName() string
 ui: func (*Node) Text() string
-ui: func (*Node) Walk(fn func(*Node) bool)
 ui: func (*PreparedSheet) Text() string
 ui: func (*ScriptAnimation) Remove()
 ui: func (*ScriptAnimation) Seek(local float64, on bool)
@@ -6805,6 +6862,7 @@ ui: func AnimatedPictures(play PicturePlay) DocumentOption
 ui: func AsBrowser() SheetOption
 ui: func Attr(name, value string) Arg
 ui: func BaseStyle(s *style.Style) Arg
+ui: func BehaviourOf(n *Node) Behaviour
 ui: func BrowserSheets() DocumentOption
 ui: func CallerCloses() ModalOption
 ui: func Check() Arg
@@ -6823,7 +6881,7 @@ ui: func Edits(e FieldEdit) Arg
 ui: func Element(name string, args ...Arg) *Node
 ui: func Emoji(set *twod.EmojiSet) DocumentOption
 ui: func Encoding(label string) SheetOption
-ui: func ExactNames() Arg
+ui: func ExactNames() DocumentOption
 ui: func FetchFonts(fetch FontFetcher) DocumentOption
 ui: func FetchImages(fetch ImageFetcher) DocumentOption
 ui: func Follow(target twod.Entity, offset geom.Vec2) Arg
@@ -6849,6 +6907,7 @@ ui: func OnAnimationCancel[F Handler](fn F) Arg
 ui: func OnAnimationEnd[F Handler](fn F) Arg
 ui: func OnAnimationIteration[F Handler](fn F) Arg
 ui: func OnAnimationStart[F Handler](fn F) Arg
+ui: func OnAttributeWritten[F Handler](fn F) Arg
 ui: func OnBack[F Handler](fn F) Arg
 ui: func OnChange[F Handler](fn F) Arg
 ui: func OnClick[F Handler](fn F) Arg
@@ -6858,6 +6917,7 @@ ui: func OnDragEnd[F Handler](fn F) Arg
 ui: func OnDrop[F Handler](fn F) Arg
 ui: func OnFold[F Handler](fn F) Arg
 ui: func OnInput[F Handler](fn F) Arg
+ui: func OnKeyUp[F Handler](fn F) Arg
 ui: func OnKey[F Handler](fn F) Arg
 ui: func OnMove[F Handler](fn F) Arg
 ui: func OnPointerCancel[F Handler](fn F) Arg
@@ -6876,6 +6936,7 @@ ui: func On[F Handler](n *Node, t EventType, fn F) func()
 ui: func Open() Arg
 ui: func Option() Arg
 ui: func OverlayScrollbars() DocumentOption
+ui: func Page(document *Node) DocumentOption
 ui: func PictureOf(n *Node) (string, bool)
 ui: func Placeholder(text string) Arg
 ui: func Preferences(prefs *platform.Preferences) DocumentOption
@@ -6921,6 +6982,11 @@ ui: type AnimationStarted field Node *Node
 ui: type AnimationStarted struct
 ui: type Arg interface
 ui: type Arg method Apply(*Node)
+ui: type AttributeWritten field Had bool
+ui: type AttributeWritten field Name string
+ui: type AttributeWritten field Node *Node
+ui: type AttributeWritten field Was string
+ui: type AttributeWritten struct
 ui: type BackPressed field Node *Node
 ui: type BackPressed struct
 ui: type Behaviour = dom.Behaviour
@@ -6968,6 +7034,7 @@ ui: type Edited struct
 ui: type Event field Alt bool
 ui: type Event field Animation string
 ui: type Event field At geom.Vec2
+ui: type Event field Attribute string
 ui: type Event field Button input.MouseButton
 ui: type Event field Clicks int
 ui: type Event field Column int
@@ -6978,9 +7045,11 @@ ui: type Event field Dragged *Node
 ui: type Event field Dropped bool
 ui: type Event field Elapsed float32
 ui: type Event field Folded bool
+ui: type Event field Had bool
 ui: type Event field Key input.Key
 ui: type Event field Node *Node
 ui: type Event field Pad input.GamepadButton
+ui: type Event field Repeat bool
 ui: type Event field Shift bool
 ui: type Event field Size geom.Vec2
 ui: type Event field Super bool
@@ -7009,6 +7078,7 @@ ui: type KeyPressed field Control bool
 ui: type KeyPressed field Key input.Key
 ui: type KeyPressed field Node *Node
 ui: type KeyPressed field Pad input.GamepadButton
+ui: type KeyPressed field Repeat bool
 ui: type KeyPressed field Shift bool
 ui: type KeyPressed field Super bool
 ui: type KeyPressed field Text string

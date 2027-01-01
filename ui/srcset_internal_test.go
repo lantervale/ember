@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // sized are pictures named by their width, each half as tall.
@@ -27,7 +28,7 @@ func pictureName(w int) string { return fmt.Sprintf("p%d.png", w) }
 func shownAs(t testing.TB, n *Node) (string, geom.Vec2) {
 	t.Helper()
 	src, _ := PictureOf(n)
-	return src, geom.V2(n.Box().W, n.Box().H)
+	return src, geom.V2(dom.BorderBoxOf(n).W, dom.BorderBoxOf(n).H)
 }
 
 func TestAnImgShowsTheCandidateOfItsSrcsetForTheScreensDensity(t *testing.T) {
@@ -72,7 +73,7 @@ func TestAPictureOfShapesShowsAtTheSizeItAsksForOverItsDensity(t *testing.T) {
 	d := usualDocument(Images(fstest.MapFS{"star.shapes": {Data: []byte("SHAPES w=80 h=40")}}))
 	d.Body().Append(img)
 	d.Layout(geom.V2(800, 600))
-	assert.Equal(t, geom.V2(40, 20), geom.V2(img.Box().W, img.Box().H), "as Chrome shows an SVG at 2x")
+	assert.Equal(t, geom.V2(40, 20), geom.V2(d.BorderBox(img).W, d.BorderBox(img).H), "as Chrome shows an SVG at 2x")
 }
 
 func TestWidthDescriptorsAreChosenForTheSlotSizesGivesInTheViewport(t *testing.T) {

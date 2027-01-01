@@ -18,6 +18,8 @@ type ctx struct {
 	em, rem   float32
 	// font is what its custom properties said of its font (fontReads).
 	font FontReads
+	// refused is why a registered one of them has not its value.
+	refused computed.Refusal
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -82,16 +84,20 @@ type ctx struct {
 	// flow is the cascade's: the writing-mode and direction the
 	// element's logical declarations are placed by.
 	flow properties.Flow
+	// asked is set once the longhand being settled read the element's colour in an
+	// expression, and tint is the colour the element shows in place of its own, nil for that.
+	asked bool
+	tint  *tint
 	// list is all that the cascade declares on the element (cascaded.list).
 	list []applied
 }
 
-// setLanguage gives c the element's language: its lang attribute, the
+// setLanguage gives c the element's language: what it says, the
 // Document's on the root, else the parent's, which its text group holds
 // already.
 func setLanguage(c *computed.Computed, n *dom.Node, parent *computed.Computed, root bool) {
 	lang := parent.Font.Lang
-	if v, ok := n.Attr("lang"); ok {
+	if v, ok := dom.LangAttr(n); ok {
 		lang = v
 	} else if root {
 		lang = dom.Data(n).Language()
@@ -239,6 +245,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 		return
 	}
 	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
+	x.c.MixesCurrent = x.parent.MixesCurrent & mixesInherited
 	for i := range properties.Leading {
 		x.applyLeading(i, casc, root, over)
 	}
@@ -259,6 +266,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 			o.apply(x.c)
 		}
 	}
+	held(x.c, over)
 	x.does(over)
 }
 
@@ -279,15 +287,25 @@ var applyEvery = false //nolint:gochecknoglobals // tests swap it to compare the
 func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 	l := &longhands[i]
 	x.apply(l, casc.longhands[i])
+	moved := false
 	for _, o := range over {
 		if o.index == i {
 			if l.inherited {
 				x.c.OwnText()
 			}
 			o.apply(x.c)
+			moved = true
 		}
 	}
+	if moved {
+		l.prop.held(x.c)
+	}
 	switch l.name {
+	case computed.PropColor:
+		if x.tint != nil {
+			x.c.OwnText()
+			x.c.Color = x.tint.now
+		}
 	case computed.PropFontSize:
 		x.em, x.sized = x.c.Font.Size, true
 		if root {
@@ -416,7 +434,7 @@ func describe(n *dom.Node) string {
 	if id := n.ID(); id != "" {
 		s += "#" + id
 	}
-	for _, c := range n.Classes() {
+	for _, c := range dom.ClassNames(n) {
 		s += "." + c
 	}
 	return s + ">"

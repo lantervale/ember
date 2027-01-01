@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -40,6 +41,7 @@ func TestFormPseudoClassesMatchWhatChromeMatches(t *testing.T) {
 			html.Input(ui.ID("agree"), ui.Type("checkbox"), req),
 			html.Input(ui.ID("news"), ui.Type("checkbox"), ui.Checked(true)),
 			html.Input(ui.ID("mixed"), ui.Type("CHECKBOX")),
+			html.Input(ui.ID("both"), ui.Type("checkbox"), ui.Checked(true)),
 			radio("a1", "size", req), radio("a2", "size"),
 			radio("b1", "shape", ui.Checked(true)), radio("b2", "shape"),
 			html.Input(ui.ID("lone"), ui.Type("radio")),
@@ -102,6 +104,7 @@ $("free").value = "7";
 $("tiny").value = "2";
 $("agree").checked = true;
 $("mixed").indeterminate = true;
+$("both").indeterminate = true;
 $("a2").checked = true;
 $("c3").checked = true;
 $("pick").selectedIndex = 1;
@@ -127,7 +130,7 @@ return [before, ask()];`)
 				continue
 			}
 			var got []string
-			d.HTML().Walk(func(n *ui.Node) bool {
+			dom.Walk(d.HTML(), func(n *ui.Node) bool {
 				if !n.IsText() && n.ID() != "" && parsed[0].Matches(n) {
 					got = append(got, n.ID())
 				}
@@ -147,6 +150,7 @@ return [before, ask()];`)
 	}
 	d.SetChecked(d.ByID("agree"), true)
 	d.SetIndeterminate(d.ByID("mixed"), true)
+	d.SetIndeterminate(d.ByID("both"), true)
 	d.SetChecked(d.ByID("a2"), true)
 	d.SetChecked(d.ByID("c3"), true)
 	d.SetSelected(d.ByID("pick"), 1)

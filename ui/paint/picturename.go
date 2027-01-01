@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
@@ -72,11 +73,11 @@ func mayPicture(b *box.Box, st *computed.Computed) bool {
 // its classes when it has none.
 func label(b *box.Box) string {
 	n := b.Node
-	name := n.Tag().String()
+	name := dom.TagOf(n).String()
 	if id := n.ID(); id != "" {
 		return name + "#" + id
 	}
-	classes := n.Classes()
+	classes := dom.ClassNames(n)
 	if len(classes) == 0 {
 		return name
 	}
@@ -95,6 +96,10 @@ func (p *painter) timing(b *box.Box) func() {
 // attribute names the pictures b begins after it and times its stacking
 // context for Timed, and gives what ends both.
 func (p *painter) attribute(b *box.Box, st *computed.Computed) func() {
+	if p.probing {
+		return func() {}
+	}
+
 	unname := p.namePictures(b, st)
 	done := p.timing(b)
 	return func() {

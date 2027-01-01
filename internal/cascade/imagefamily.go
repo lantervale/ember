@@ -124,9 +124,11 @@ func (x *ctx) resolveImageFunction(fn *values.ImageFn, img *computed.Image) {
 // as drawing did.
 func (x *ctx) drawnColour(s values.ColourValue) color.Color {
 	if s.Kind == values.ColourCurrent {
+		x.asked = true
+
 		return x.c.Color
 	}
-	env := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true, Units: x}
+	env := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true, Units: x, Asked: &x.asked}
 	encoded := x.writtenColour(s, env).SRGB()
 
 	return values.Colour{Ch: [3]float64{encoded.R, encoded.G, encoded.B}, Alpha: encoded.A}.Linear()
@@ -139,6 +141,8 @@ func (x *ctx) writtenColour(s values.ColourValue, env values.Env) values.Colour 
 	case values.ColourPlain:
 		return s.Plain
 	case values.ColourCurrent:
+		x.asked = true
+
 		return colourOfLinear(x.c.Color)
 	case values.ColourWritten:
 		if s.Expr != nil {
@@ -174,7 +178,7 @@ func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 	x.resolveRadialSize(g, s.Sizes)
 	g.Stops = make([]computed.Stop, 0, len(s.Stops))
 	written := make([]values.Colour, 0, len(s.Stops))
-	mixing := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true}
+	inks := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true}
 	for _, stop := range s.Stops {
 		if stop.Hint {
 			g.Stops = append(g.Stops, computed.Stop{At: x.resolveStopAt(stop), Placed: true, Hint: true})
@@ -183,7 +187,7 @@ func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 		}
 		drawn := x.drawnColour(stop.Colour)
 		g.Stops = append(g.Stops, computed.Stop{Color: drawn, At: x.resolveStopAt(stop), Placed: stop.Placed})
-		written = append(written, x.writtenColour(stop.Colour, mixing))
+		written = append(written, x.writtenColour(stop.Colour, inks))
 	}
 	g.Stops = mixedStops(g.Stops, written, s.Method, s.Legacy)
 
@@ -209,6 +213,8 @@ func (x *ctx) resolveFades(fades []values.Fade) []computed.Fade {
 	if fades == nil {
 		return nil
 	}
+	composed := x.composing()
+	defer composed()
 	out := make([]computed.Fade, 0, len(fades))
 	for _, fade := range fades {
 		f := x.resolveFadePicture(fade.Picture)

@@ -149,7 +149,7 @@ func TestTheInkKeptOverAnyChangeIsTheWholeWalks(t *testing.T) {
 				block := build(said)
 				d.Body().Append(block)
 				blocks = append(blocks, block)
-				block.Walk(func(n *Node) bool {
+				dom.Walk(block, func(n *Node) bool {
 					if n.IsText() && n.Text() == "said" {
 						texts = append(texts, n)
 					}
@@ -207,7 +207,7 @@ func changeInk(r *rand.Rand, d *Document, texts, blocks []*Node, size *geom.Vec2
 		size.Y = float32(100 + 100*r.IntN(3))
 		return "a height"
 	case k == 9:
-		dom.Data(d.html).SetScroll(geom.V2(0, float32(r.IntN(900))))
+		dom.Data(d.top()).SetScroll(geom.V2(0, float32(r.IntN(900))))
 		return "a scroll of the page"
 	case k == 10:
 		dom.Data(block).SetScroll(geom.V2(0, float32(r.IntN(90))))

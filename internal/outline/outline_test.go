@@ -73,16 +73,15 @@ func TestAMaskIsOpaqueInsideAndClearOutside(t *testing.T) {
 	require.True(t, ok)
 	r := geom.Rect{W: 40, H: 40}
 	nonzero, evenodd := p.Mask(r, 80, 80, false), p.Mask(r, 80, 80, true)
-	assert.Equal(t, uint8(255), nonzero.RGBAAt(40, 40).A, "nonzero fills the middle")
-	assert.Equal(t, uint8(0), evenodd.RGBAAt(40, 40).A, "evenodd leaves it clear")
-	assert.Equal(t, uint8(255), evenodd.RGBAAt(5, 5).A)
-	assert.Equal(t, uint8(255), evenodd.RGBAAt(5, 5).R, "white")
+	assert.Equal(t, uint8(255), nonzero.AlphaAt(40, 40).A, "nonzero fills the middle")
+	assert.Equal(t, uint8(0), evenodd.AlphaAt(40, 40).A, "evenodd leaves it clear")
+	assert.Equal(t, uint8(255), evenodd.AlphaAt(5, 5).A)
 	star := outline.Polygon([]geom.Vec2{{X: 20, Y: 0}, {X: 32, Y: 36}, {X: 1, Y: 14}, {X: 39, Y: 14}, {X: 8, Y: 36}})
-	assert.Equal(t, uint8(255), star.Mask(r, 40, 40, false).RGBAAt(20, 20).A, "a pentagram's middle, nonzero")
-	assert.Equal(t, uint8(0), star.Mask(r, 40, 40, true).RGBAAt(20, 20).A,
+	assert.Equal(t, uint8(255), star.Mask(r, 40, 40, false).AlphaAt(20, 20).A, "a pentagram's middle, nonzero")
+	assert.Equal(t, uint8(0), star.Mask(r, 40, 40, true).AlphaAt(20, 20).A,
 		"and its hole, evenodd, one contour crossing itself")
-	assert.Equal(t, uint8(255), star.Mask(r, 40, 40, true).RGBAAt(20, 5).A)
+	assert.Equal(t, uint8(255), star.Mask(r, 40, 40, true).AlphaAt(20, 5).A)
 	c := outline.Ellipse(geom.V2(20, 20), 20, 20).Mask(r, 40, 40, false)
-	assert.Equal(t, uint8(0), c.RGBAAt(0, 0).A)
-	assert.Equal(t, uint8(255), c.RGBAAt(20, 20).A)
+	assert.Equal(t, uint8(0), c.AlphaAt(0, 0).A)
+	assert.Equal(t, uint8(255), c.AlphaAt(20, 20).A)
 }

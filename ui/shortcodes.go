@@ -201,13 +201,13 @@ func (d *Document) placeSuggestions() bool {
 	turned := false
 	for n := range d.suggests {
 		list := d.suggestionList(n)
-		if list == nil || list.Parent() == nil {
+		if list == nil || dom.ParentOf(list) == nil {
 			continue
 		}
 		if _, hidden := list.Attr("hidden"); hidden {
 			continue
 		}
-		lb, ab := d.tree.Of[list], d.tree.Of[list.Parent()]
+		lb, ab := d.tree.Of[list], d.tree.Of[dom.ParentOf(list)]
 		if lb == nil || ab == nil {
 			continue
 		}

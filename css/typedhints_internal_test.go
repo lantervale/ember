@@ -18,7 +18,7 @@ func hints(n *dom.Node) []MatchedDeclaration {
 	for root.Parent() != nil {
 		root = root.Parent()
 	}
-	if root.Tag() != dom.HTML {
+	if dom.TagOf(root) != dom.HTML {
 		root = page(root)
 	}
 

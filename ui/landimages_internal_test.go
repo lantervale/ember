@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
@@ -141,7 +142,7 @@ func boxes(root *box.Box) []laidBox {
 	walk = func(b *box.Box, depth int) {
 		l := laidBox{what: fmt.Sprint(depth, " ", b.Kind)}
 		if b.Node != nil {
-			l.what += " " + b.Node.Tag().String()
+			l.what += " " + dom.TagOf(b.Node).String()
 		}
 		rect := func(r geom.Rect) { l.at = append(l.at, r.X, r.Y, r.W, r.H) }
 		edges := func(e box.Edges) { l.at = append(l.at, e.Top, e.Right, e.Bottom, e.Left) }
@@ -400,14 +401,14 @@ func TestAnotherPictureFromAScriptLaysOutItsPath(t *testing.T) {
 	lays, _ = a.land("b.png")
 	assert.Equal(t, 1, lays)
 	a.matchesFresh("b.png landed")
-	assert.InDelta(t, 60, live.Box().W, 0.01)
+	assert.InDelta(t, 60, a.d.BorderBox(live).W, 0.01)
 
 	live.SetAttr("src", "a.png")
 	src = "a.png"
 	lays, _ = a.layout()
 	assert.Equal(t, 1, lays, "a picture it already has")
 	a.matchesFresh("a.png again")
-	assert.InDelta(t, 120, live.Box().W, 0.01)
+	assert.InDelta(t, 120, a.d.BorderBox(live).W, 0.01)
 }
 
 func TestAPictureInGeneratedContentLaysOutItsPath(t *testing.T) {

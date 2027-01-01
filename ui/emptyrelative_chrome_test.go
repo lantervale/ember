@@ -87,13 +87,13 @@ func TestAnEmptyInlineOfPositionRelativePlacesWhatItHolds(t *testing.T) {
 	d.Layout(size)
 	got := make([][]float64, len(outs))
 	for i, placed := range outs {
-		from, at := holders[i].Box(), placed.Box()
+		from, at := d.BorderBox(holders[i]), d.BorderBox(placed)
 		got[i] = []float64{float64(at.X - from.X), float64(at.Y - from.Y)}
 		d.ScrollBy(holders[i], geom.V2(0, 30))
 	}
 	d.Layout(size)
 	for i, placed := range outs {
-		moved := placed.Box().Y - holders[i].Box().Y
+		moved := d.BorderBox(placed).Y - d.BorderBox(holders[i]).Y
 		got[i] = append(got[i], float64(moved))
 		for k := range got[i] {
 			got[i][k] = math.Round(got[i][k])

@@ -34,7 +34,7 @@ func TestAnElementStacksWhileItsAnimationWaits(t *testing.T) {
 			w := ember.New().AddEntities(win)
 			onTop := func(frames int) bool {
 				w.RunFrames(frames)
-				at := test.Box()
+				at := d.BorderBox(test)
 
 				return d.ElementAt(geom.V2(at.X+20, at.Y+10)) == test
 			}

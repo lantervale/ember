@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/ui/selector"
 )
@@ -85,7 +86,7 @@ func TestAPseudoElementBuiltInGoIsItsText(t *testing.T) {
 			assert.Equal(t, selectors.PartStates(read), selectors.PartStates(whole))
 			assert.Equal(t, selectors.WhileInactive(read), selectors.WhileInactive(whole))
 			for _, e := range menuPage() {
-				assert.Equal(t, read.Matches(e), whole.Matches(e), "%s.%v", e.TagName(), e.Classes())
+				assert.Equal(t, read.Matches(e), whole.Matches(e), "%s.%v", e.TagName(), dom.ClassNames(e))
 			}
 		})
 	}

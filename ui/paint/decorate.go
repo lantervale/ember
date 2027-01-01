@@ -80,11 +80,11 @@ func (p *painter) pieces(b *box.Box, at geom.Vec2) []piece {
 // legendGap is where a fieldset's border stops for the legend set on it, in the root's
 // space.
 func legendGap(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
-	if b.Wrap.Top <= 0 || b.Node == nil || b.Node.Tag() != dom.Fieldset {
+	if b.Wrap.Top <= 0 || b.Node == nil || dom.TagOf(b.Node) != dom.Fieldset {
 		return geom.Rect{}, false
 	}
 	for _, c := range b.Children {
-		if c.Kind == box.Element && c.Node != nil && c.Node.Tag() == dom.Legend {
+		if c.Kind == box.Element && c.Node != nil && dom.TagOf(c.Node) == dom.Legend {
 			return geom.Rect{X: at.X + c.Pos.X, Y: at.Y + c.Pos.Y, W: c.Size.X, H: c.Size.Y}, true
 		}
 	}
@@ -2241,16 +2241,21 @@ func (p *painter) horizontalText(e entry, alpha float32) {
 	if p.lineSelecting {
 		parts = p.lineParts
 	}
+	first, end := p.linesInView(e, st)
 	apart := func(f box.Fragment) bool { return f.Style != nil || f.Ellipsis }
-	if !slices.ContainsFunc(b.Lines, apart) {
-		p.textLines(e, st, parts, alpha)
+	if !slices.ContainsFunc(b.Lines[first:end], apart) {
+		if end-first == len(b.Lines) {
+			p.textLines(e, st, parts, alpha)
+			return
+		}
+		p.linesIn(e, first, end, st, parts, alpha)
 		return
 	}
 
-	for from := 0; from < len(b.Lines); {
+	for from := first; from < end; {
 		own := styleOf(b, &b.Lines[from])
 		to := from + 1
-		for to < len(b.Lines) && styleOf(b, &b.Lines[to]) == own {
+		for to < end && styleOf(b, &b.Lines[to]) == own {
 			to++
 		}
 		p.linesIn(e, from, to, own, parts, alpha)
@@ -2305,7 +2310,8 @@ func (p *painter) textLines(e entry, st *computed.Computed, parts []Selected, al
 			white := color.White
 			p.decorationsIn(e, st, computed.Underline|computed.Overline|computed.LineThrough, 1, geom.Vec2{}, &white)
 		}
-		opts := p.textOptions(p.faceOf(st.Font), st.Font.Size, st.LetterGap(), color.White, smoothingOf(st))
+		// black, as in Chrome: only what the glyphs cover counts, and light ones are heavier in a web page
+		opts := p.textOptions(p.faceOf(st.Font), st.Font.Size, st.LetterGap(), color.Black, smoothingOf(st))
 		for _, f := range b.Lines {
 			p.fragment(geom.V2(e.at.X+f.Rect.X, e.at.Y+f.Baseline), &f, st, opts)
 		}

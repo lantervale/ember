@@ -61,19 +61,19 @@ func TestFetchedPicturesLandOnThePage(t *testing.T) {
 	w := ember.New().AddEntities(win).AddSystems(g.systems...)
 	portrait := g.doc.ByID("portrait")
 	w.RunFrames(portraitFrame - 1)
-	if portrait.Box().H == 72 {
+	if g.doc.BorderBox(portrait).H == 72 {
 		t.Fatal("the img has its picture's height before the picture came")
 	}
 	w.RunFrames(wallFrame)
 	for range 400 {
 		w.RunFrames(1)
-		if portrait.Box().H == 72 {
+		if g.doc.BorderBox(portrait).H == 72 {
 			break
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	if portrait.Box().H != 72 {
-		t.Fatalf("the img is %v high once its 24×24 picture landed, want 72", portrait.Box().H)
+	if g.doc.BorderBox(portrait).H != 72 {
+		t.Fatalf("the img is %v high once its 24×24 picture landed, want 72", g.doc.BorderBox(portrait).H)
 	}
 	if warns := g.doc.Warnings(); len(warns) > 0 {
 		t.Fatalf("warnings: %v", warns)
@@ -86,14 +86,16 @@ func TestTheQuestsTextGoesRoundItsPortraitAndTheRewardBelowIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.doc.Layout(geom.V2(480, 320))
-	portrait, first, reward := g.doc.ByID("portrait").Box(), g.doc.ByID("first").Box(), g.doc.ByID("reward").Box()
+	portrait := g.doc.BorderBox(g.doc.ByID("portrait"))
+	first := g.doc.BorderBox(g.doc.ByID("first"))
+	reward := g.doc.BorderBox(g.doc.ByID("reward"))
 	if first.Y >= portrait.Y+portrait.H || first.X != portrait.X {
 		t.Fatalf("the first paragraph %v starts behind the portrait %v, its lines beside it", first, portrait)
 	}
 	if first.Y+first.H <= portrait.Y+portrait.H {
 		t.Fatalf("the first paragraph %v goes on under the portrait %v", first, portrait)
 	}
-	tip, second := g.doc.ByID("tip").Box(), g.doc.ByID("second").Box()
+	tip, second := g.doc.BorderBox(g.doc.ByID("tip")), g.doc.BorderBox(g.doc.ByID("second"))
 	if tip.X+tip.W != first.X+first.W || second.Y+second.H >= tip.Y+tip.H {
 		t.Fatalf("the tip %v floats right, taller than the paragraph %v beside it", tip, second)
 	}
@@ -111,8 +113,8 @@ func TestTheJournalFillsTwoColumnsAndKeepsItsLastEntryWhole(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.doc.Layout(geom.V2(480, 320))
-	journal, monday := g.doc.ByID("journal").Box(), g.doc.ByID("monday").Box()
-	tuesday, wednesday := g.doc.ByID("tuesday").Box(), g.doc.ByID("wednesday").Box()
+	journal, monday := g.doc.BorderBox(g.doc.ByID("journal")), g.doc.BorderBox(g.doc.ByID("monday"))
+	tuesday, wednesday := g.doc.BorderBox(g.doc.ByID("tuesday")), g.doc.BorderBox(g.doc.ByID("wednesday"))
 	const column = (380 - 2*13 - 24) / 2
 	if monday.W != column || monday.X != journal.X+13 {
 		t.Fatalf("Monday %v is one column of %v wide, in the first", monday, column)
@@ -147,8 +149,8 @@ func TestTheContentsAreNumberedAndDrawnByPseudoElements(t *testing.T) {
 	if text := g.doc.ByID("road").Text(); text != "The road" {
 		t.Fatalf("the title reads %q: generated text is not the element's", text)
 	}
-	road, hills := g.doc.ByID("road").Box(), g.doc.ByID("hills").Box()
-	mill, miller := g.doc.ByID("mill").Box(), g.doc.ByID("miller").Box()
+	road, hills := g.doc.BorderBox(g.doc.ByID("road")), g.doc.BorderBox(g.doc.ByID("hills"))
+	mill, miller := g.doc.BorderBox(g.doc.ByID("mill")), g.doc.BorderBox(g.doc.ByID("miller"))
 	if road.H != 18 || hills.H != 18 || mill.H != 18 || miller.H != 18 {
 		t.Fatalf("each title and part is one line: %v %v %v %v", road, hills, mill, miller)
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -107,6 +108,28 @@ func TestCheckStartsCheckedAndIsSetByTheProgram(t *testing.T) {
 	})
 }
 
+// TestACheckThatShowsNeitherIsNotChecked has the program tick it first: it stays ticked, and
+// :checked leaves it out until it shows so again, as in Chrome.
+func TestACheckThatShowsNeitherIsNotChecked(t *testing.T) {
+	sheet := css.CSS(`
+.c { color: #00f; }
+.c:checked { color: #0f0; }
+`)
+	onEachChecker(t, func(t *testing.T, build checker) {
+		n := build(ui.Class("c"), ui.Checked(true))
+		l := liveDocWith(t, []ui.DocumentOption{sheet}, n)
+
+		l.doc.SetIndeterminate(n, true)
+		l.frames(1)
+		assert.True(t, l.doc.Checked(n))
+		assert.Equal(t, paintedBlue, l.colorOf(t, n))
+
+		l.doc.SetIndeterminate(n, false)
+		l.frames(1)
+		assert.Equal(t, paintedGreen, l.colorOf(t, n))
+	})
+}
+
 func TestCheckTakesItsPlaceInTheTabOrder(t *testing.T) {
 	onEachChecker(t, func(t *testing.T, build checker) {
 		before := html.Button(ui.Text("before"))
@@ -202,8 +225,8 @@ func TestAButtonGivenCheckSubmitsNoForm(t *testing.T) {
 }
 
 func TestCheckReadsBackAndTheLastBehaviourHolds(t *testing.T) {
-	assert.Equal(t, checkbox().Behaviour(), neutralChecker().Behaviour())
-	assert.Equal(t, "check", neutralChecker().Behaviour().String())
+	assert.Equal(t, ui.BehaviourOf(checkbox()), ui.BehaviourOf(neutralChecker()))
+	assert.Equal(t, "check", ui.BehaviourOf(neutralChecker()).String())
 
 	pressing := checkbox(ui.Press(), css.Style("width: 20px; height: 20px"))
 	l := liveDoc(t, pressing)
@@ -217,8 +240,8 @@ func TestCheckGivesNoLook(t *testing.T) {
 	checked := ui.Element("x-check", ui.Check(), ui.Checked(true), ui.Text("Torch"))
 	liveDoc(t, html.Div(plain), html.Div(checked))
 
-	assert.Equal(t, plain.Box().W, checked.Box().W)
-	assert.Equal(t, plain.Box().H, checked.Box().H)
+	assert.Equal(t, dom.BorderBoxOf(plain).W, dom.BorderBoxOf(checked).W)
+	assert.Equal(t, dom.BorderBoxOf(plain).H, dom.BorderBoxOf(checked).H)
 }
 
 func TestALabelledChecksPathIsItsLabelsNotItsOwnText(t *testing.T) {

@@ -23,7 +23,7 @@ var headingTags = []dom.Tag{dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6}
 // headingMatches reports whether e is a heading of one of levels, of any
 // level for none.
 func headingMatches(e *dom.Node, levels []int) bool {
-	if !slices.Contains(headingTags, e.Tag()) {
+	if !slices.Contains(headingTags, dom.TagOf(e)) {
 		return false
 	}
 	if len(levels) == 0 {
@@ -36,8 +36,8 @@ func headingMatches(e *dom.Node, levels []int) bool {
 // plus the headingoffset of e and of each element above it up to the
 // nearest one with headingreset, that one included, at most 9.
 func headingLevel(e *dom.Node) int {
-	level := slices.Index(headingTags, e.Tag()) + 1
-	for p := e; p != nil; p = p.Parent() {
+	level := slices.Index(headingTags, dom.TagOf(e)) + 1
+	for p := e; p != nil; p = dom.ParentOf(p) {
 		level += headingOffset(p)
 		if hasAttr(p, "headingreset") {
 			break

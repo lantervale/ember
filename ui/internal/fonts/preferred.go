@@ -14,22 +14,36 @@ type preferredFamily struct {
 }
 
 // preferred are the families the platform falls back to for a character
-// of script (or, cjk, of the punctuation Chinese, Japanese and Korean
-// share) in a context, in order, as Chrome finds them there.
+// in a context, in order, as Chrome finds them there.
 //
 //nolint:gochecknoglobals // the platform's, set apart by tests
 var preferred = preferredOn(runtime.GOOS)
 
-func preferredOn(goos string) func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
+func preferredOn(goos string) func(r rune, loc locale, class fallbackClass) []preferredFamily {
 	switch goos {
 	case goosDarwin, "ios":
-		return preferredMacOn(kanaInPingFang)
-	case "windows":
+		return byScript(preferredMacOn(kanaInPingFang))
+	case goosWindows:
 		return preferredWindows
 	case "js", "wasip1":
-		return func(shape.Tag, bool, locale, fallbackClass) []preferredFamily { return nil }
+		return func(rune, locale, fallbackClass) []preferredFamily { return nil }
 	}
-	return preferredLinux
+	return byScript(preferredLinux)
+}
+
+// byScript asks families for the script of a character, or, cjk, of the punctuation Chinese,
+// Japanese and Korean share, and then for those that bear the script's name.
+func byScript(
+	families func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily,
+) func(r rune, loc locale, class fallbackClass) []preferredFamily {
+	return func(r rune, loc locale, class fallbackClass) []preferredFamily {
+		script, ok := scriptOf(r)
+		if !ok {
+			script = 0
+		}
+
+		return append(families(script, cjkCommon(r), loc, class), familiesNamedAfter(r)...)
+	}
 }
 
 //nolint:gochecknoglobals // the scripts the tables name
@@ -41,6 +55,7 @@ var (
 	tagHebr = shape.MakeTag("hebr")
 	tagThai = shape.MakeTag("thai")
 	tagDeva = shape.MakeTag("deva")
+	tagBopo = shape.MakeTag("bopo")
 )
 
 func families(weights [2]int, names ...string) []preferredFamily {
@@ -77,15 +92,23 @@ func preferredMacOn(
 func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, kanaInPingFang bool) []preferredFamily {
 	serif := macSerif(script, loc, class)
 	switch {
-	case script == tagHani || script == tagKana || cjk:
+	case script == tagHani || script == tagKana || script == tagBopo || cjk:
 		kana := script == tagKana
 		if class == classNamedSerif && serif {
 			loc = localeNone // the language has no say in a face it does not name
 		}
-		if serif {
-			return macSerifCJK(loc)
+		// the half-width kana, which the Chinese faces lack
+		var narrow []preferredFamily
+		if kana && loc == localeNone {
+			narrow = families(w300600, "Hiragino Sans")
+			if serif {
+				narrow = families(w300600, "Hiragino Mincho ProN")
+			}
 		}
-		return macSansCJK(loc, kana, kana || cjk, kanaInPingFang)
+		if serif {
+			return append(macSerifCJK(loc), narrow...)
+		}
+		return append(macSansCJK(loc, kana, kana || cjk, kanaInPingFang), narrow...)
 	case script == tagHang:
 		if serif {
 			return families(w400700, "AppleMyungjo")
@@ -93,17 +116,15 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		return families(w400700, "Apple SD Gothic Neo")
 	case script == tagArab:
 		if class == classMono {
-			return families(w400700, "Courier New", "Geeza Pro")
+			return families(w400700, courierNew, "Geeza Pro")
 		}
 		return families(w400700, "Geeza Pro")
-	case script == tagHebr:
-		return families([2]int{}, "Lucida Grande", "Arial Hebrew")
-	case script == tagThai:
-		return families(w400700, "Thonburi")
-	case script == tagDeva:
-		return families(w400700, "Kohinoor Devanagari")
-	case serif:
-		return families(w400700, "Times New Roman")
+	}
+	if known := macFamiliesOf(script, class, serif); len(known) > 0 {
+		return known
+	}
+	if serif {
+		return families(w400700, timesNewRoman)
 	}
 	return nil
 }
@@ -117,7 +138,7 @@ func macSerif(script shape.Tag, loc locale, class fallbackClass) bool {
 		return !macNamesFace(script, loc)
 	case classSansBeforeSerif:
 		return loc == localeKo || loc != localeNone && script != tagHang
-	case classSans, classMono:
+	case classSans, classMono, classNamedAlone:
 	}
 	return false
 }
@@ -133,7 +154,7 @@ func macNamesFace(script shape.Tag, loc locale) bool {
 		return script != tagHang
 	case localeZhHans, localeZhHant:
 		return script != tagHang && script != tagKana
-	case localeNone:
+	case localeNone, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 	}
 	return false
 }
@@ -149,7 +170,7 @@ func macSerifCJK(loc locale) []preferredFamily {
 		return append(families(w400700, "AppleMyungjo"), songti...)
 	case localeZhHant:
 		return append(families(w400700, "Songti TC"), songti...)
-	case localeNone, localeZhHans:
+	case localeNone, localeZhHans, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 	}
 	return songti
 }
@@ -164,7 +185,7 @@ func macSansCJK(loc locale, kana, shared, kanaInPingFang bool) []preferredFamily
 		return append(families(w300600, "Hiragino Kaku Gothic ProN"), hiragino...)
 	case localeKo:
 		return append(families(w400700, "Apple SD Gothic Neo"), simplified...)
-	case localeNone:
+	case localeNone, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 		if shared && !kanaInPingFang {
 			return hiragino
 		}
@@ -199,7 +220,7 @@ func preferredLinux(script shape.Tag, cjk bool, loc locale, class fallbackClass)
 			return append(cjkFamilies("KR"), families(w400700, "NanumGothic", "UnDotum")...)
 		case localeZhHant:
 			return append(cjkFamilies("TC"), families(w400700, "AR PL UMing TW", "WenQuanYi Zen Hei")...)
-		case localeNone, localeZhHans:
+		case localeNone, localeZhHans, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
 		}
 		if script == tagKana {
 			return cjkFamilies("JP")
@@ -216,54 +237,6 @@ func preferredLinux(script shape.Tag, cjk bool, loc locale, class fallbackClass)
 		return families(w400700, "Noto Sans Thai", "Garuda", "Loma")
 	case script == tagDeva:
 		return families(w400700, "Noto Sans Devanagari", "Lohit Devanagari", "FreeSans")
-	}
-	return nil
-}
-
-// preferredWindows is DirectWrite's fallback as Chrome on Windows gets
-// it: Yu Gothic, Microsoft YaHei, Microsoft JhengHei and Malgun Gothic
-// by language (their Mincho, SimSun, PMingLiU and Batang in serif),
-// Segoe UI for Arabic and Hebrew.
-func preferredWindows(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
-	serif := class == classSerif
-	switch {
-	case script == tagHani || script == tagKana || cjk:
-		switch loc {
-		case localeJa:
-			if serif {
-				return families(w400700, "Yu Mincho", "MS Mincho")
-			}
-			return families(w400700, "Yu Gothic UI", "Yu Gothic", "Meiryo", "MS Gothic")
-		case localeKo:
-			if serif {
-				return families(w400700, "Batang")
-			}
-			return families(w400700, "Malgun Gothic")
-		case localeZhHant:
-			if serif {
-				return families(w400700, "PMingLiU", "MingLiU")
-			}
-			return families(w400700, "Microsoft JhengHei UI", "Microsoft JhengHei")
-		case localeNone, localeZhHans:
-		}
-		if script == tagKana {
-			return families(w400700, "Yu Gothic UI", "Yu Gothic", "Meiryo")
-		}
-		if serif {
-			return families(w400700, "SimSun", "NSimSun")
-		}
-		return families(w400700, "Microsoft YaHei UI", "Microsoft YaHei")
-	case script == tagHang:
-		if serif {
-			return families(w400700, "Batang")
-		}
-		return families(w400700, "Malgun Gothic")
-	case script == tagArab, script == tagHebr:
-		return families(w400700, "Segoe UI", "Tahoma")
-	case script == tagThai:
-		return families(w400700, "Leelawadee UI", "Tahoma")
-	case script == tagDeva:
-		return families(w400700, "Nirmala UI", "Mangal")
 	}
 	return nil
 }

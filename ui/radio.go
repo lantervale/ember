@@ -19,15 +19,21 @@ func (d *Document) isRadio(n *Node) bool {
 	if n == nil || n.IsText() {
 		return false
 	}
-	_, native := d.machine(n).(*control.Radio)
-	return native || isAriaRadio(n)
+	return d.radioInput(n) || isAriaRadio(n)
+}
+
+// radioInput reports whether n is a radio input, and not another element that plays one.
+func (d *Document) radioInput(n *Node) bool {
+	_, ok := d.machine(n).(*control.Radio)
+
+	return ok
 }
 
 // radioGroup is the radios n is checked among, in tree order.
 func (d *Document) radioGroup(n *Node) []*Node {
 	if isAriaRadio(n) {
-		scope := n.Parent()
-		for ; scope != nil; scope = scope.Parent() {
+		scope := dom.ParentOf(n)
+		for ; scope != nil; scope = dom.ParentOf(scope) {
 			if roleOf(scope) == "radiogroup" {
 				break
 			}
@@ -36,7 +42,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 			return []*Node{n}
 		}
 		var out []*Node
-		scope.Walk(func(c *Node) bool {
+		dom.Walk(scope, func(c *Node) bool {
 			if !c.IsText() && isAriaRadio(c) {
 				out = append(out, c)
 			}
@@ -50,7 +56,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 	k := radioKeyOf(n)
 	var out []*Node
 	d.grouped++
-	d.html.Walk(func(c *Node) bool {
+	dom.Walk(d.top(), func(c *Node) bool {
 		if c.IsText() {
 			return false
 		}
@@ -66,7 +72,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 
 // namedRadio reports whether n is a radio input grouped by its name.
 func (d *Document) namedRadio(n *Node) bool {
-	if n.Tag() != dom.Input || isAriaRadio(n) || !has(n, "name") {
+	if dom.TagOf(n) != dom.Input || isAriaRadio(n) || !has(n, "name") {
 		return false
 	}
 	_, ok := d.machine(n).(*control.Radio)
@@ -154,7 +160,7 @@ func (d *Document) radioArrow(n *Node, i control.Intent) bool {
 	}
 	for k := 1; k < len(group); k++ {
 		next := group[(at+step*k+len(group)*k)%len(group)]
-		if disabledField(next) || next.Box().W == 0 {
+		if disabledField(next) || dom.BorderBoxOf(next).W == 0 {
 			continue
 		}
 		d.moveFocus(func() bool { return d.focus.Set(next, true) })

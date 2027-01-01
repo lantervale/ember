@@ -5,10 +5,12 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// hidesBelow reports whether an element of style st shows nothing of what it holds, which
-// then has no style (unstyleBelow). st has the element's animations and transitions of
+// hidesBelow reports whether the element n, of style st, shows nothing of what it holds,
+// which then has no style (unstyleBelow). st has the element's animations and transitions of
 // display in it.
-func hidesBelow(st *computed.Computed) bool { return st != nil && st.Display == computed.DisplayNone }
+func hidesBelow(n *dom.Node, st *computed.Computed) bool {
+	return st != nil && (st.Display == computed.DisplayNone || dom.Covers(n))
+}
 
 // hide settles n, whose style hides what it holds: that has no style, already so where
 // nothing in it changed since n was last styled (settled).
@@ -28,8 +30,16 @@ func stylesAnew(n *dom.Node, hid bool, dirty dom.Dirty, force bool) bool {
 }
 
 // unstyleBelow takes from all that n draws its style, and the notes of its changes: once n
-// shows again it is styled as if it were new. What has none already is passed over.
+// shows again it is styled as if it were new. What has none already is passed over. An
+// element never drawn, or one that covers what it holds, may hold some that were drawn, until
+// they were moved into it.
 func (r *restyler) unstyleBelow(n *dom.Node) {
+	covers := dom.Covers(n)
+	for c := range dom.ChildrenOf(n) {
+		if covers || dom.Undrawn(c) {
+			r.unstyle(c)
+		}
+	}
 	for k := range dom.Drawn(n) {
 		r.unstyle(k)
 	}
@@ -38,8 +48,22 @@ func (r *restyler) unstyleBelow(n *dom.Node) {
 	}
 }
 
+// dropGone takes their style from the elements that left the one of data, unless they stand
+// elsewhere in a page, this one or another, which styles them anew.
+func (r *restyler) dropGone(data *dom.Pipeline) {
+	for _, n := range data.TakeGone() {
+		if r.inPage(n) {
+			continue
+		}
+
+		r.unstyle(n)
+		dom.PutInAgain(n)
+	}
+}
+
 func (r *restyler) unstyle(n *dom.Node) {
 	data := dom.Data(n)
+	r.dropGone(data)
 	settled := data.Style == nil && data.Dirty == 0 && len(data.Changed) == 0
 	if settled {
 		return
@@ -52,7 +76,7 @@ func (r *restyler) unstyle(n *dom.Node) {
 	data.Style, data.Shown = nil, nil
 	data.StyledState = dom.StateOf(n)
 	data.Changed = data.Changed[:0]
-	data.Settle(false)
+	data.SettleGone()
 	data.Dirty = 0
 	dom.ClearBelow(n)
 }
@@ -71,6 +95,10 @@ func (r *restyler) forget(n *dom.Node, data *dom.Pipeline) {
 	data.SetBarsShown(nil)
 	data.SetBarsOwn(nil)
 	data.SetBarsStale(computed.BarStale{})
+	r.sayOf(n, 0, "")
+	if dom.TagOf(n) == dom.Svg {
+		forgetCopies(n)
+	}
 	r.env.forget(n)
 	if r.hid != nil {
 		r.hid(n)
@@ -124,21 +152,24 @@ type aside struct {
 	lending bool
 }
 
-// hidingAbove is the element with a style nearest above n when it hides what it holds, nil
-// where n has a style or is not in what t styled.
+// hidingAbove is the element with a style nearest above n when nothing shows between them:
+// it hides what it holds, or n or one of those between is never drawn. It is nil where n
+// has a style or is not in what t styled.
 func (t *Transitions) hidingAbove(n *dom.Node) *dom.Node {
 	if dom.Data(n).Style != nil {
 		return nil
 	}
 
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	undrawn := dom.Undrawn(n)
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		if st := dom.Data(p).Style; st != nil {
-			if hidesBelow(st) && t.attached(p) {
+			if (undrawn || hidesBelow(p, st)) && t.attached(p) {
 				return p
 			}
 
 			return nil
 		}
+		undrawn = undrawn || dom.Undrawn(p)
 	}
 
 	return nil
@@ -161,7 +192,7 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 	}
 
 	var path []*dom.Node
-	for k := n; k != hiding; k = k.Parent() {
+	for k := n; k != hiding; k = dom.ParentOf(k) {
 		path = append(path, k)
 	}
 	t.aside.lending = true

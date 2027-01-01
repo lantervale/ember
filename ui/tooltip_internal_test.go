@@ -40,7 +40,7 @@ func hoverTip(d *Document, anchor *Node, on bool) {
 
 func inWindow(t *testing.T, tip *Node) {
 	t.Helper()
-	r := tip.Box()
+	r := dom.BorderBoxOf(tip)
 	require.Positive(t, r.W)
 	inside := r.X >= tipMargin-0.5 && r.Y >= tipMargin-0.5 &&
 		r.X+r.W <= tipView().X-tipMargin+0.5 && r.Y+r.H <= tipView().Y-tipMargin+0.5
@@ -53,7 +53,7 @@ func TestATipThatFitsIsLeftAlone(t *testing.T) {
 	_, side := tip.Attr("data-side")
 	_, clamp := tip.Attr("data-clamp")
 	assert.False(t, side || clamp)
-	assert.InDelta(t, 68, tip.Box().X, 0.01)
+	assert.InDelta(t, 68, d.BorderBox(tip).X, 0.01)
 }
 
 func TestATipAtTheRightEdgeShowsOnTheLeft(t *testing.T) {
@@ -61,7 +61,7 @@ func TestATipAtTheRightEdgeShowsOnTheLeft(t *testing.T) {
 	hoverTip(d, anchor, true)
 	v, _ := tip.Attr("data-side")
 	assert.Equal(t, "left", v)
-	assert.InDelta(t, 300-8-120, tip.Box().X, 0.01)
+	assert.InDelta(t, 300-8-120, d.BorderBox(tip).X, 0.01)
 	inWindow(t, tip)
 }
 
@@ -108,5 +108,5 @@ func TestATipAgainstTheWindowsEdgeButInsideStays(t *testing.T) {
 	hoverTip(d, anchor, true)
 	_, clamp := tip.Attr("data-clamp")
 	assert.False(t, clamp)
-	assert.Equal(t, float32(0), tip.Box().Y)
+	assert.Equal(t, float32(0), d.BorderBox(tip).Y)
 }

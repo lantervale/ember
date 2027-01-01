@@ -2,7 +2,7 @@
 
 // Package uichrome is the layout tests' reference: it lays an exported
 // Document out in headless Google Chrome and compares every element's
-// getBoundingClientRect with its Node.Box. Tests run with -tags chrome
+// getBoundingClientRect with its border box. Tests run with -tags chrome
 // against EMBER_CHROME, else the Chrome for Testing task chrome fetched
 // (the one CI pins, VERSION), else the system's Chrome on macOS. One that is not
 // the pinned build ends the run at once, unless EMBER_CHROME_OTHER
@@ -469,8 +469,8 @@ func MatchScaled(t testing.TB, d *ui.Document, size geom.Vec2, scale float32) Re
 var features []string //nolint:gochecknoglobals // set for the length of one MatchWith
 
 // classicBars has Chrome draw its classic bars in gutters, for the length
-// of one WithinClassicBars.
-var classicBars bool //nolint:gochecknoglobals // set for the length of one WithinClassicBars
+// of one WithinClassicBars or MatchClassicBars.
+var classicBars bool //nolint:gochecknoglobals // set for the length of one comparison
 
 // MatchWith is Match on a Chrome running with the Blink features named
 // on, those it ships behind a flag: CSSLineClamp for line-clamp.
@@ -491,6 +491,19 @@ func MatchWithin(t testing.TB, d *ui.Document, size geom.Vec2, within float32) R
 	t.Helper()
 	tolerance = within
 	defer func() { tolerance = Tolerance }()
+	return Match(t, d, size)
+}
+
+// MatchClassicBars is Match on a Chrome that draws its classic bars, in gutters beside the content, as ui
+// does by default: those of macOS, so it runs there alone.
+func MatchClassicBars(t testing.TB, d *ui.Document, size geom.Vec2) Report {
+	t.Helper()
+	if runtime.GOOS != darwin {
+		t.Skip("chrome: classic bars are macOS's look on macOS alone")
+	}
+	classicBars = true
+	defer func() { classicBars = false }()
+
 	return Match(t, d, size)
 }
 
@@ -516,7 +529,7 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 	}
 	d.Layout(size)
 	var got []*dom.Node
-	d.HTML().Walk(func(n *dom.Node) bool {
+	dom.Walk(d.HTML(), func(n *dom.Node) bool {
 		if !n.IsText() {
 			got = append(got, n)
 		}
@@ -527,7 +540,7 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 	}
 	r := Report{Boxes: len(got)}
 	for i, n := range got {
-		g, w := n.Box(), want[i]
+		g, w := dom.BorderBoxOf(n), want[i]
 		delta := edgeDelta(g, w)
 		got, parts := cutParts(d, n, g), wantParts[i]
 		if len(got) != len(parts) {
@@ -563,14 +576,14 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 			name := path(n) + "::" + dom.PseudoOf(node).String()
 			w, ok := chromes[node]
 			if !ok {
-				t.Errorf("%s: ember has a box %v, Chrome none", name, node.Box())
+				t.Errorf("%s: ember has a box %v, Chrome none", name, dom.BorderBoxOf(node))
 				continue
 			}
 			r.Boxes++
-			delta := edgeDelta(node.Box(), w)
+			delta := edgeDelta(dom.BorderBoxOf(node), w)
 			r.MaxDelta = max(r.MaxDelta, delta)
 			if delta > tolerance {
-				t.Errorf("%s: ember %v, Chrome %v", name, node.Box(), w)
+				t.Errorf("%s: ember %v, Chrome %v", name, dom.BorderBoxOf(node), w)
 			}
 		}
 	}
@@ -601,8 +614,8 @@ func path(n *dom.Node) string {
 	if n.ID() != "" {
 		s += "#" + n.ID()
 	}
-	if p := n.Parent(); p != nil {
-		return fmt.Sprintf("%s > %s:%d", path(p), s, n.Index())
+	if p := dom.ParentOf(n); p != nil {
+		return fmt.Sprintf("%s > %s:%d", path(p), s, dom.PlaceOf(n))
 	}
 	return s
 }

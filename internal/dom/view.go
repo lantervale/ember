@@ -53,10 +53,11 @@ func SameDrawn(n *Node, kept []*Node) bool {
 }
 
 // DrawnIn is the node n is drawn in, whose style it inherits; nil for the root.
-func DrawnIn(n *Node) *Node { return n.parent }
+func DrawnIn(n *Node) *Node { return ParentOf(n) }
 
-// Shown is n's children in the order they show: as written, but in a details, whose
-// summary stands first wherever it is written.
+// Shown is n's children in the order they show: as written, without those never drawn, but
+// in a details, whose summary stands first wherever it is written. An element that covers what
+// it holds (Covers) shows none.
 func Shown(n *Node) iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
 		eachShown(n, yield)
@@ -64,6 +65,9 @@ func Shown(n *Node) iter.Seq[*Node] {
 }
 
 func eachShown(n *Node, yield func(*Node) bool) bool {
+	if Covers(n) {
+		return true
+	}
 	var summary *Node
 	if n.tag == Details {
 		summary = FirstDiscloser(n)
@@ -72,7 +76,10 @@ func eachShown(n *Node, yield func(*Node) bool) bool {
 		return false
 	}
 	for c := range ChildrenOf(n) {
-		if c != summary && !yield(c) {
+		if c == summary || Undrawn(c) {
+			continue
+		}
+		if !yield(c) {
 			return false
 		}
 	}
@@ -92,9 +99,11 @@ func WalkShown(n *Node, fn func(*Node) bool) {
 }
 
 // WalkStyled visits n and its descendants as Walk does, and what they carry: every node
-// that css styles but the generated ones.
+// that css styles but the generated ones, and those never drawn, which a selector may read
+// from beside, without what they hold, nor what a canvas or a frame covers. The shapes of an svg
+// are among them, styled or not.
 func WalkStyled(n *Node, fn func(*Node) bool) {
-	if !fn(n) {
+	if !fn(n) || Undrawn(n) || Covers(n) && n.tag != Svg {
 		return
 	}
 	for c := range ChildrenOf(n) {
@@ -109,7 +118,7 @@ func WalkStyled(n *Node, fn func(*Node) bool) {
 // for none.
 func FirstDiscloser(n *Node) *Node {
 	for c := range ChildrenOf(n) {
-		if c.Behaviour() == Discloser {
+		if BehaviourOf(c) == Discloser {
 			return c
 		}
 	}
@@ -120,20 +129,22 @@ func FirstDiscloser(n *Node) *Node {
 // DrawnBefore reports whether a comes before b in the order nodes are drawn inside one
 // another (Drawn), a node before what it holds.
 func DrawnBefore(a, b *Node) bool {
-	above, below := lineTo(a), lineTo(b)
-	for i := range min(len(above), len(below)) {
-		x, y := above[i], below[i]
-		if x == y {
-			continue
-		}
-		if i == 0 {
-			return false
-		}
-
-		return drawnFirst(above[i-1], x, y)
+	deepA, deepB := depthOf(a), depthOf(b)
+	x, y := above(a, deepA-deepB), above(b, deepB-deepA)
+	if x == y {
+		return deepA < deepB
 	}
 
-	return len(above) < len(below)
+	in, other := DrawnIn(x), DrawnIn(y)
+	for in != other {
+		x, y = in, other
+		in, other = DrawnIn(x), DrawnIn(y)
+	}
+	if in == nil {
+		return false
+	}
+
+	return drawnFirst(in, x, y)
 }
 
 // drawnFirst reports whether x is drawn before y, both drawn in n.
@@ -164,17 +175,25 @@ func drawnFirst(n, x, y *Node) bool {
 
 // plainChild reports a child that is drawn where it stands among the others: none that is
 // generated, nor the summary a disclosure draws first.
-func plainChild(n *Node) bool { return n.gen == NoPseudo && n.Behaviour() != Discloser }
+func plainChild(n *Node) bool { return n.gen == NoPseudo && BehaviourOf(n) != Discloser }
 
-// lineTo is n's ancestors from the root down, then n.
-func lineTo(n *Node) []*Node {
-	var line []*Node
-	for ; n != nil; n = DrawnIn(n) {
-		line = append(line, n)
+// depthOf is how many nodes n is drawn in, one inside another.
+func depthOf(n *Node) int {
+	depth := 0
+	for n = DrawnIn(n); n != nil; n = DrawnIn(n) {
+		depth++
 	}
-	slices.Reverse(line)
 
-	return line
+	return depth
+}
+
+// above is the node that n is drawn in, so many levels up; n itself for none or fewer.
+func above(n *Node, levels int) *Node {
+	for range levels {
+		n = DrawnIn(n)
+	}
+
+	return n
 }
 
 // Carry has n draw c over all it holds, though c is none of its children: what the engine

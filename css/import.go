@@ -183,6 +183,21 @@ func layerPlaces(s *Sheet, prefix string, at int, layers []string) []int {
 	return places
 }
 
+// misplacesImport reports, and says, that the @import at t stands where a sheet has none.
+func (p *parser) misplacesImport(t Token) bool {
+	switch {
+	case p.depth > 0:
+		p.warnf(t.Pos, "@import inside a block is ignored, as browsers ignore it")
+	case p.begun || p.named:
+		p.warnf(t.Pos, "@import after other rules is ignored, as browsers ignore it")
+		p.refuse()
+	default:
+		return false
+	}
+
+	return true
+}
+
 // importRule reads an @import rule: @import url [layer | layer(name)]
 // [supports(condition)] [media query list].
 func (p *parser) importRule(t Token) {
@@ -192,11 +207,7 @@ func (p *parser) importRule(t Token) {
 		p.warnf(t.Pos, "@import takes no { block }")
 		p.skipBlock()
 		return
-	case p.depth > 0:
-		p.warnf(t.Pos, "@import inside a block is ignored, as browsers ignore it")
-		return
-	case p.begun:
-		p.warnf(t.Pos, "@import after other rules is ignored, as browsers ignore it")
+	case p.misplacesImport(t):
 		return
 	}
 	cs := trim(prelude)
@@ -228,7 +239,7 @@ func (p *parser) importRule(t Token) {
 			p.warnf(t.Pos, "@import: supports() is read only as a browser reads a sheet")
 			return
 		}
-		if !supportedIn(Component{Token: Token{Kind: LParen}, Args: rest[0].Args}) {
+		if !p.names.supportedIn(Component{Token: Token{Kind: LParen}, Args: rest[0].Args}) {
 			return
 		}
 		rest = trim(rest[1:])

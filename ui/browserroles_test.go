@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -94,9 +95,9 @@ func roleCases() []roleCase {
 // writtenOf is the elements of n with their attributes.
 func writtenOf(n *ui.Node) string {
 	var b strings.Builder
-	n.Walk(func(c *ui.Node) bool {
+	dom.Walk(n, func(c *ui.Node) bool {
 		if !c.IsText() {
-			fmt.Fprintln(&b, c.TagName(), c.Attrs())
+			fmt.Fprintln(&b, c.TagName(), dom.OtherAttrs(c))
 		}
 
 		return true
@@ -140,11 +141,11 @@ func TestARoleGivesABehaviourButInABrowsersPage(t *testing.T) {
 func TestAPagesMenuIsShown(t *testing.T) {
 	list := withRole("menu", "", withRole("menuitem", "Open"))
 	liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets()}, list)
-	assert.Positive(t, list.Box().H, "nothing but the page's own rules hides it")
+	assert.Positive(t, dom.BorderBoxOf(list).H, "nothing but the page's own rules hides it")
 
 	list = withRole("menu", "", withRole("menuitem", "Open"))
 	l := liveDoc(t, list)
-	assert.Zero(t, list.Box().H, "a screen's waits to be opened")
+	assert.Zero(t, l.doc.BorderBox(list).H, "a screen's waits to be opened")
 	assert.Empty(t, l.roles(automation.RoleMenuItem))
 }
 

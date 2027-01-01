@@ -134,6 +134,7 @@ const (
 	kwNumber    = "number"
 	atKeyframes = "keyframes"
 	atMedia     = "media"
+	atNamespace = "namespace"
 	atLayer     = "layer"
 	kwScope     = "scope"
 

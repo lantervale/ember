@@ -52,7 +52,7 @@ func ratioGrows(st *computed.Computed, ratio float32) bool {
 // standsBesideFloats reports a block-level box the floats never overlap though it is no
 // block container: a replaced element, a control, a table.
 func standsBesideFloats(n *node) bool {
-	return n.replaced || n.control != noControl || n.role == roleTable
+	return n.replaced || n.control != noControl || n.formControl() || n.role == roleTable
 }
 
 // block lays out a block container whose children are blocks, Taffy's compute_block_layout.
@@ -138,7 +138,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	outerW := known.w
 	if !some(outerW) {
 		availW := in.avail.w.mSub(inset.horizontal())
-		intrinsic := t.blockContentWidth(items, availW) + inset.horizontal()
+		intrinsic := t.blockContentWidth(items, availW, contentBoxSize.h) + inset.horizontal()
 		outerW = mMax(mClamp(intrinsic, minSize.w, maxSize.w), pbSize.w)
 	}
 	if in.run == computeSize && (ctx.root || !n.holdsFloats) && in.clamp.lines == 0 {
@@ -189,7 +189,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	if ctx.root || newBFC {
 		res.height = fmax(res.height, ctx.floatHeight+rInset.b)
 	}
-	if n.box.Node != nil && n.box.Node.Tag() == dom.Fieldset {
+	if n.box.Node != nil && dom.TagOf(n.box.Node) == dom.Fieldset {
 		n.captionRoom = [2]float32{}
 		if legend != nil && legend.final != nil {
 			n.captionRoom[0] = fmax(0, (legend.final.size.h-rBorder.t)/2)
@@ -347,8 +347,30 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	return out
 }
 
-// renderedLegend is the legend a fieldset sets on its top border: its first box, when
-// that is a legend in the flow.
+// floatRoom is the room a float is laid out in, availW wide beside its margins, and its own width
+// where that is known before its content is laid out.
+func (t *tree) floatRoom(it *blockItem, availW, innerW float32, parent size) (space, size) {
+	room, known := def(availW), noSize
+	switch k, s := resolveSizingKeyword(it.sizeStyle.Width, availW, innerW); k {
+	case keywordMeasure:
+		room = s
+	case keywordExact:
+		known.w = mClamp(s.v, it.minSize.w, it.maxSize.w)
+	case keywordNone:
+	}
+	if it.sizeStyle.Width.Sized {
+		known.w = t.sizedFloatWidth(it, known.w, room, parent, innerW)
+	}
+
+	if !some(known.w) && it.node.st.Display == computed.FlexDisplay {
+		// the shares its items ask for are of this width, as in an inline-flex box
+		known.w = t.measureChildSize(it.node, noSize, parent, spaces{room, maxContentSpace},
+			inherentSize, horizontal, [2]bool{})
+	}
+
+	return room, known
+}
+
 // sizedFloatWidth is the width of a float whose width is calc-size(): the
 // width its basis gives it, measured where the basis doesn't say it,
 // worked through the calculation.
@@ -404,12 +426,14 @@ func calcOfSize(l computed.Length, size, parent float32) float32 {
 	return v
 }
 
+// renderedLegend is the legend a fieldset sets on its top border: its first box, when
+// that is a legend in the flow.
 func renderedLegend(n *node, items []*blockItem) *blockItem {
-	if e := n.box.Node; e == nil || e.Tag() != dom.Fieldset || len(items) == 0 {
+	if e := n.box.Node; e == nil || dom.TagOf(e) != dom.Fieldset || len(items) == 0 {
 		return nil
 	}
 	it := items[0]
-	if e := it.node.box.Node; e == nil || e.Tag() != dom.Legend || outOfFlow(it.position) ||
+	if e := it.node.box.Node; e == nil || dom.TagOf(e) != dom.Legend || outOfFlow(it.position) ||
 		it.float != computed.FloatNone {
 		return nil
 	}
@@ -477,7 +501,7 @@ func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width, unit flo
 func (t *tree) blockItems(n *node, inner size) []*blockItem {
 	items := n.items[:0]
 	order := uint32(0)
-	for _, k := range n.kids {
+	for i, k := range n.kids {
 		st := k.st
 		if st.Display == computed.DisplayNone {
 			continue
@@ -491,6 +515,9 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		styledSize := ratioThrough(resolveSize(st.Size, inner).mAdd(adj), ratio, through)
 		styledMin := ratioThrough(resolveMinSize(st, inner).mAdd(adj), ratio, through)
 		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
+		if k.raisedRoom && trimsStart(n.kids[i+1:]) {
+			styledSize.h = 0
+		}
 		same := st.Display == computed.Block && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
 			!st.KeepsFloats() && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
@@ -519,6 +546,17 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 	n.items = items
 
 	return n.refsToItems()
+}
+
+// trimsStart reports whether text-box-trim trims the first line of the first of kids, the
+// lines beside a raised drop cap: the room of the raise goes with it, as in Chrome.
+func trimsStart(kids []*node) bool {
+	if len(kids) == 0 {
+		return false
+	}
+	start, _ := trimmed(kids[0])
+
+	return start != nil
 }
 
 // refsToItems is n's items by pointer, in the room of the last call's.
@@ -551,6 +589,9 @@ func relativeOffset(it *blockItem, parent size) point {
 	dir := it.node.st.Dir
 	if p := it.node.parent; p != nil {
 		dir = p.st.Dir
+		if p.column != nil {
+			parent = p.column.round
+		}
 	}
 	return insetOffset(it.node.st, parent, dir)
 }
@@ -586,9 +627,9 @@ func inlineOffset(st *computed.Computed, parent size) geom.Vec2 {
 func collapsibleIf(same bool) [2]bool { return [2]bool{same, same} }
 
 // blockContentWidth is the width the in-flow and floating children of a
-// block take in availW, a calc-size() width worked on the width its basis
-// gives the child, as its layout works it.
-func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
+// block of height, none for one its content gives it, take in availW, a calc-size() width
+// worked on the width its basis gives the child, as its layout works it.
+func (t *tree) blockContentWidth(items []*blockItem, availW space, height float32) float32 {
 	maxW := float32(0)
 	floats := floatWidths{avail: availW}
 	for _, it := range items {
@@ -603,7 +644,13 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 			if k, s := resolveSizingKeyword(it.sizeStyle.Width, none, none); k == keywordMeasure {
 				itemAvail = s
 			}
-			w = t.measureChildSize(it.node, known, noSize, spaces{itemAvail, minContentSpace},
+			parent, availH := noSize, minContentSpace
+			if it.node.across && some(height) {
+				// the lines of an orthogonal flow are as long as the block is high
+				marginY := edges(it.node.st.Margin, availW.value()).vertical()
+				parent.h, availH = height, def(fmax(height-marginY, 0))
+			}
+			w = t.measureChildSize(it.node, known, parent, spaces{itemAvail, availH},
 				inherentSize, horizontal, collapsibleIf(it.inSameBFC))
 			w = sizedContribution(it, w)
 		}
@@ -620,23 +667,31 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 		}
 		w = fmax(w, it.pbSum.w) + marginX
 		if it.float != computed.FloatNone {
-			floats.add(w, sideOf(it.float), it.clear)
+			floats.add(floatWidth{width: w, side: sideOf(it.float), clearing: it.clear, among: it.node.inLines})
 			continue
 		}
-		if run := floats.leading(); run > 0 && availW.kind != minContent && it.node.inline != nil &&
-			it.node.box.Kind == box.AnonymousBlock {
-			// The floats before text are on its lines, as Chrome's inline formatting
-			// context holds them: side by side with it.
-			wide := w + run
-			if availW.definite() {
-				wide = fmax(fmin(wide, availW.v), w)
-			}
-			w = wide
+		if len(floats.run) > 0 && it.node.inline != nil && it.node.box.Kind == box.AnonymousBlock {
+			w = besideFloats(w, floats.standBeside(it.node.inline), availW)
 		}
-		floats.run = [2]float32{}
+		floats.standAlone()
 		maxW = fmax(maxW, w)
 	}
 	return fmax(maxW, floats.result())
+}
+
+// besideFloats is the width lines w wide ask for in avail, wide with the floats on them: the
+// floats before text and in it are on its lines, as Chrome's inline formatting context holds
+// them.
+func besideFloats(w, wide float32, avail space) float32 {
+	switch avail.kind {
+	case minContent:
+		return w
+	case definite:
+		return fmax(fmin(wide, avail.v), w)
+	case maxContent:
+	}
+
+	return fmax(wide, w)
 }
 
 // sizedContribution is basisW, the width a child's basis gives it, worked
@@ -778,17 +833,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			// A float with an auto width shrinks to fit: the room left, between its
 			// min-content and max-content widths.
 			availW := fmax(innerW-nonAuto.horizontal(), 0)
-			itemAvail, floatKnown := def(availW), noSize
-			switch k, s := resolveSizingKeyword(it.sizeStyle.Width, availW, innerW); k {
-			case keywordMeasure:
-				itemAvail = s
-			case keywordExact:
-				floatKnown.w = mClamp(s.v, it.minSize.w, it.maxSize.w)
-			case keywordNone:
-			}
-			if it.sizeStyle.Width.Sized {
-				floatKnown.w = t.sizedFloatWidth(it, floatKnown.w, itemAvail, parent, innerW)
-			}
+			itemAvail, floatKnown := t.floatRoom(it, availW, innerW, parent)
 			lo := t.computeChild(it.node, input{
 				run:             run,
 				sizing:          inherentSize,
@@ -871,7 +916,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		nonStretch := justify != computed.AlignNormal && justify != computed.AlignStretch
 		widthStyle := it.sizeStyle.Width
 		shrinks := nonStretch || it.node.role == roleTable || it.node.replaced || it.node.st.Table || it.node.across ||
-			it.node.ranged()
+			it.node.formControl()
 		if shrinks && widthStyle.Kind == computed.Auto {
 			widthStyle = computed.Length{Kind: computed.FitContent, Sized: widthStyle.Sized}
 		}
@@ -936,7 +981,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			// sharing the room left; its top is estimated, the margins it collapses
 			// through not known yet.
 			width := fmax(known.w, it.pbSum.w)
-			left := estimatedLeft(st, margin, nonAuto.l, fmax(0, stretchW-width)) + insetL
+			left := estimatedLeft(st, margin, nonAuto.l, room-width) + insetL
 			estimated := committed + active.collapseWithMargin(nonAuto.t).resolve()
 			childY := fmax(estimated, clearPos)
 			child := &it.ctx
@@ -1108,7 +1153,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		if run == performLayout && floats > 0 {
 			t.raiseFloats(items[:i], floats, it.node, finalSize.w)
 		}
-		floats = 0
+		if !it.node.raisedRoom {
+			floats = 0
+		}
 		if in.clamp.lines > 0 {
 			left -= lo.lines
 			if lo.clamped {
@@ -1194,8 +1241,13 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 }
 
 // estimatedLeft is how far right of its room a block with margins margin (left the
-// resolved left one) stands in a container of style st, free being the room it leaves.
-func estimatedLeft(st *computed.Computed, margin rect, left, free float32) float32 {
+// resolved left one) stands in a container of style st, rest being the room it leaves: under
+// zero where it overflows, on the left under direction rtl.
+func estimatedLeft(st *computed.Computed, margin rect, left, rest float32) float32 {
+	if rest < 0 && st.Dir == computed.RTL {
+		return left + rest
+	}
+	free := fmax(rest, 0)
 	switch {
 	case !some(margin.l) && !some(margin.r):
 		return free / 2

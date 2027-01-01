@@ -72,6 +72,8 @@ type Canvas struct {
 	keptUsed int
 	open     []*Picture
 	effects  map[string]*effects
+	// taken are the kept passes and effects this frame took, in order.
+	taken []takenAt
 	// pictureName names the passes of the pictures begun now
 	// (NamePictures), "" for picture.
 	pictureName string
@@ -330,6 +332,7 @@ func (ws *windows) reset(time float32) {
 			c.back.Reset(time)
 		}
 		c.scope = c.scope[:0]
+		clear(c.passes)
 		c.passes = c.passes[:0]
 		c.resetPictures()
 		c.classes = c.classes[:0]

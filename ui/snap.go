@@ -803,7 +803,7 @@ func (d *Document) resnap() {
 		}
 	}
 	if moved {
-		layout.Refresh(d.tree, d.html)
+		layout.Refresh(d.tree, d.top())
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -117,8 +118,7 @@ func TestAGridSelectsARowAndActivatesIt(t *testing.T) {
 		l.key(input.KeyDown)
 		assert.Equal(t, 2, l.doc.Selected(grid))
 		l.key(input.KeyUp)
-		l.key(input.KeyUp)
-		assert.Equal(t, 1, l.doc.Selected(grid), "Up stops at the first row that can be selected")
+		assert.Equal(t, 1, l.doc.Selected(grid), "the first row that can be selected")
 		l.key(input.KeyEnd)
 		assert.Equal(t, 3, l.doc.Selected(grid))
 		assert.Equal(t, "false", attr(rows[1], "aria-selected"))
@@ -132,6 +132,107 @@ func TestAGridSelectsARowAndActivatesIt(t *testing.T) {
 		assert.Len(t, l.submits, 2, "a double click activates the row")
 
 		assert.Contains(t, l.roles(automation.RoleSelect), "walls.tsj")
+	})
+}
+
+func TestUpFromTheFirstRowReachesTheTitlesThatSort(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name), "the first title")
+		assert.Equal(t, 1, l.doc.Selected(grid), "the selection stays")
+
+		l.key(input.KeyRight)
+		l.key(input.KeyRight)
+		assert.True(t, l.doc.Focused(size), "Right stops at the last title")
+
+		l.key(input.KeyEnter)
+		assert.Equal(t, "ascending", attr(size, "aria-sort"))
+		l.key(input.KeySpace)
+		assert.Equal(t, "descending", attr(size, "aria-sort"))
+		assert.Equal(t, []*ui.Node{size, size}, l.clicks)
+		assert.Empty(t, l.submits, "a title activates no row")
+
+		l.key(input.KeyHome)
+		assert.True(t, l.doc.Focused(name))
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name), "nothing lies over the titles")
+
+		l.key(input.KeyDown)
+		assert.True(t, l.doc.Focused(grid))
+		l.key(input.KeyHome)
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(size), "the title the rows are sorted by")
+	})
+}
+
+func TestATitleThatDoesNotShowIsPassedOver(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		ui.Styled(style.Display(style.DisplayNone)).Apply(name)
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+
+		l.key(input.KeyUp)
+
+		assert.True(t, l.doc.Focused(size))
+	})
+}
+
+func TestLeftAndRightFollowTheTitlesOfATableFromRightToLeft(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		grid.SetAttr("dir", "rtl")
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name), "the first title, on the right")
+
+		l.key(input.KeyLeft)
+		assert.True(t, l.doc.Focused(size))
+		l.key(input.KeyRight)
+		assert.True(t, l.doc.Focused(name))
+	})
+}
+
+func TestTheTitlesOfAGridAreNoTabStopOfTheirOwn(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, _, rows := files(of)
+		before, after := html.Button(ui.Text("before")), html.Button(ui.Text("after"))
+		l := liveDoc(t, before, grid, after)
+		l.doc.Focus(before)
+
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(grid))
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(after))
+
+		l.clickAt(rows[1])
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name))
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(after), "Tab from a title goes past the grid")
+
+		l.clickAt(name)
+		assert.True(t, l.doc.Focused(grid), "a press leaves the focus on the grid")
+	})
+}
+
+func TestAGridWithNoTitleThatSortsKeepsUpToItsRows(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		name.RemoveAttr("aria-sort")
+		size.RemoveAttr("aria-sort")
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+
+		l.key(input.KeyUp)
+
+		assert.True(t, l.doc.Focused(grid))
+		assert.Equal(t, 1, l.doc.Selected(grid))
 	})
 }
 
@@ -268,7 +369,7 @@ func longGrid(of gridParts) (*ui.Node, *ui.Node, *ui.Node, []*ui.Node) {
 
 // shows reports whether row is wholly inside sc's view, below head.
 func shows(sc, head, row *ui.Node) bool {
-	v, h, r := sc.Box(), head.Box(), row.Box()
+	v, h, r := dom.BorderBoxOf(sc), dom.BorderBoxOf(head), dom.BorderBoxOf(row)
 	return r.Y >= h.Y+h.H-0.01 && r.Y+r.H <= v.Y+v.H+0.01
 }
 
@@ -280,7 +381,7 @@ func TestTheSelectionScrollsIntoViewBelowAStickyHeader(t *testing.T) {
 		l.key(input.KeyEnd)
 		require.Equal(t, 59, l.doc.Selected(grid))
 		assert.True(t, shows(sc, head, rows[59]), "End brings the last row into view")
-		assert.InDelta(t, sc.Box().Y, head.Box().Y, 0.01, "under the header stuck at the top")
+		assert.InDelta(t, l.doc.BorderBox(sc).Y, l.doc.BorderBox(head).Y, 0.01, "under the header stuck at the top")
 		l.key(input.KeyHome)
 		assert.True(t, shows(sc, head, rows[0]), "Home brings the first back, not under the header")
 

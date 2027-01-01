@@ -131,6 +131,75 @@ func TestACanvasReplaysThePicturesItRecordedOnlyWhereTheyStandAsThen(t *testing.
 	assert.False(t, c.Replay(&r), "not once another drawing took its kept pass")
 }
 
+// Two drawings that show as many pictures take the same kept passes and effects, as two pages shown by
+// turns in one window do: the first is not to be replayed with the pictures of the second in them.
+func TestACanvasDoesNotReplayPicturesDrawnOverSince(t *testing.T) {
+	for name, effect := range map[string]bool{"a kept pass": false, "a kept effect": true} {
+		t.Run(name, func(t *testing.T) {
+			w, _, _ := app()
+			w.RunFrames(1)
+			c := CanvasFor(w, nil)
+			page := func() {
+				c.BeginPicture()
+				c.Rect(geom.Rect{W: 40, H: 20}, color.White)
+				picture := c.EndPicture(0)
+				if effect {
+					c.DrawPicture(picture, c.Effect("blur"))
+					return
+				}
+				c.DrawPicture(picture)
+			}
+			m := c.Mark()
+			page()
+			var first Recording
+			require.True(t, c.Keep(m, &first))
+
+			c.resetPictures()
+			require.True(t, c.Replay(&first), "nothing was drawn since")
+			c.resetPictures()
+			if effect {
+				c.Effect("blur")
+			} else {
+				page()
+			}
+
+			c.resetPictures()
+			assert.False(t, c.Replay(&first))
+		})
+	}
+}
+
+// A recording in parts is refused too when a picture of a later part was drawn over.
+func TestACanvasDoesNotReplayAroundAGapAPictureDrawnOverSince(t *testing.T) {
+	w, _, _ := app()
+	w.RunFrames(1)
+	c := CanvasFor(w, nil)
+	picture := func() {
+		c.BeginPicture()
+		c.Rect(geom.Rect{W: 40, H: 20}, color.White)
+		c.DrawPicture(c.EndPicture(0))
+	}
+	m := c.Mark()
+	picture()
+	from := c.Mark()
+	c.Rect(geom.Rect{W: 5, H: 5}, color.White)
+	gap := Gap{From: from, To: c.Mark()}
+	picture()
+	var r Recording
+	require.True(t, c.KeepAround(m, []Gap{gap}, &r))
+	fill := func(int) { c.Rect(geom.Rect{W: 5, H: 5}, color.White) }
+
+	c.resetPictures()
+	require.True(t, c.ReplayAround(&r, fill), "nothing was drawn since")
+	c.resetPictures()
+	picture()
+	picture()
+
+	c.resetPictures()
+	assert.False(t, c.ReplayAround(&r, fill))
+	assert.Zero(t, c.keptUsed, "and what the first part took is given back")
+}
+
 func TestACanvasReplaysARecordingPlaced(t *testing.T) {
 	w, _, _ := app()
 	w.RunFrames(1)

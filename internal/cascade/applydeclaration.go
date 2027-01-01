@@ -30,6 +30,7 @@ func (x *ctx) customs(casc cascaded) {
 
 	decls, start := x.standing(casc.custom)
 	x.c.Customs = start
+	x.c.SetsCustoms = len(decls) > 0 || start.Identity() != x.inherited.Identity()
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
 		x.reads = append(x.reads, shared.reads...)
@@ -67,6 +68,9 @@ func (x *ctx) apply(l *longhand, d *rules.Declaration) {
 	}
 	x.base = d.Origin()
 	x.place(l, d)
+	if x.asked || x.c.MixesCurrent != 0 {
+		x.noteMixed(l)
+	}
 }
 
 // applyKeyword computes l as keyword of the cascade says: the parent's value,
@@ -77,6 +81,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 	if inherits {
 		x.inherit(l)
 		x.takesPaint(l)
+		x.asked = !x.root && x.parent.MixesCurrent&mixBits[l.at] != 0
 	} else {
 		x.reset(l)
 	}
@@ -142,7 +147,9 @@ func (x *ctx) LeftUnder(name string, d *rules.Declaration, keyword rules.Keyword
 	x.varsKeyed = false
 	for at, a := range slices.Backward(x.list) {
 		if a.Decl == d {
-			return rolledBackBy(x.list, at, name, keyword)
+			left, _ := rolledBackBy(x.list, at, name, keyword)
+
+			return left
 		}
 	}
 
@@ -202,8 +209,9 @@ func (f FontReads) inCycle(name string) bool {
 func (x *ctx) ownVars(casc cascaded, decls []*rules.Declaration) {
 	perNodeBefore, from := x.perNode, len(x.reads)
 	if left := x.setVariables(casc, decls); len(left) > 0 {
-		customs, font := CustomsWorkerPlug.Declared(x, left, x.fontDeclared(casc), x.c.Customs)
+		customs, font, refused := CustomsWorkerPlug.Declared(x, left, x.fontDeclared(casc), x.c.Customs)
 		x.font = x.font.with(font)
+		x.refused = refused
 		x.c.Customs = customs
 	}
 	x.keepVars(decls, perNodeBefore, x.c.Customs, slices.Clone(x.reads[from:]))
