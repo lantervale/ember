@@ -51,3 +51,22 @@ func TestALineOfABrGoesUnderAWideFloatWithAnotherBelowIt(t *testing.T) {
 		assert.InDelta(t, height, doc.BorderBox(text).H, 0.01, side)
 	}
 }
+
+// A line of words from right to left that does not wrap starts from the end of its room,
+// before the block where a float takes more than all of it.
+func TestALineFromRightToLeftStartsAtTheEndOfItsRoom(t *testing.T) {
+	t.Parallel()
+
+	doc := usual.Document(css.CSS(`
+		body { margin: 0; }
+		p { margin: 0 200px; width: 100px; font: 16px/20px Go; direction: rtl; white-space: nowrap; }
+		b { float: right; width: 150px; height: 30px; }
+	`))
+	words := html.Span(ui.Text("go on"))
+	doc.Body().Append(html.P(html.B(), words))
+	doc.Layout(geom.V2(600, 400))
+
+	box := doc.BorderBox(words)
+
+	assert.InDelta(t, 150, box.X+box.W, 0.01)
+}

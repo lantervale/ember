@@ -3390,6 +3390,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 		held := false
 		for tries := 0; ; tries++ {
 			x, room, next := c.flow.lineSlot(from, h)
+			needed := c.flow.roomToNeed(room, from) - indent
 			room -= indent
 			slot := lineRoom{
 				number: kept,
@@ -3401,7 +3402,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			}
 			l, after, ended := b.lineIn(slot, i, 0)
 			last := tries >= 16
-			if !last && !held && lower && some(next) && l.width > room+fitTolerance {
+			if !last && !held && lower && some(next) && l.width > needed+fitTolerance {
 				from, h = c.underCap(next), strut
 				y = max(y, from)
 				continue

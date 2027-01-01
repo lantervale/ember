@@ -313,14 +313,11 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 
 // lineSlot is the room a line box of that height has at y between the floats and the
 // block's own edges: where it starts and how wide it is, and, when a float narrows it,
-// where the room next changes below y (none otherwise). As in Chrome, a float that reaches
-// past the other edge of the block leaves a line no room, where one of no width still stands.
-// Where a float of the other side reaches below y, beside the first or under it, it leaves
-// less than none, and no line stands there.
+// where the room next changes below y (none otherwise). The room is less than none beside a
+// float that reaches past the block's other edge.
 func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32, float32, float32) {
 	insets := cbInsets
 	next := none
-	narrowed := [2]bool{}
 	if c.active(y) {
 		bottom := y + fmax(height, 0)
 		first := none
@@ -337,30 +334,25 @@ func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32
 			for side := range 2 {
 				if s.hasFloat[side] && s.insets[side] > insets[side] {
 					insets[side] = s.insets[side]
-					narrowed[side] = true
 					next = first
 				}
 			}
 		}
 	}
-	room := c.width - insets[0] - insets[1]
-	if room < 0 && narrowed[0] != narrowed[1] {
-		other := floatLeft
-		if narrowed[floatLeft] {
-			other = floatRight
-		}
-		if !c.reachesBelow(other, y) {
-			room = 0
-		}
-	}
-
-	return insets[0], room, next
+	return insets[0], c.width - insets[0] - insets[1], next
 }
 
-// reachesBelow reports whether a float of side reaches below y.
+// holdsEmptyLine reports whether a line that needs no room stands at y whatever room it has:
+// beside floats of one side alone, as in Chrome, none of the other reaching below y.
+func (c *floatContext) holdsEmptyLine(y float32) bool {
+	return c.reachesBelow(floatLeft, y) != c.reachesBelow(floatRight, y)
+}
+
+// reachesBelow reports whether a float of side reaches below y, one of no height included but
+// none of no width, as Chrome counts them.
 func (c *floatContext) reachesBelow(side floatSide, y float32) bool {
-	return slices.ContainsFunc(c.segments, func(s segment) bool {
-		return s.hasFloat[side] && s.bottom > y
+	return slices.ContainsFunc(c.floats[side], func(f placedFloat) bool {
+		return f.width > 0 && f.y+f.height > y
 	})
 }
 
@@ -617,6 +609,16 @@ func (c *blockContext) slotDown(slot bfcSlot, h float32, margins [2]float32, cle
 func (c *blockContext) lineSlot(y, height float32) (float32, float32, float32) {
 	x, w, next := c.bfc.floats.lineSlot(y+c.y, height, c.contentInsets)
 	return x - c.insets[0], w, next - c.y
+}
+
+// roomToNeed is room, a line's at y, as far as what the line needs is held to it: none rather
+// than less where an empty line stands there.
+func (c *blockContext) roomToNeed(room, y float32) float32 {
+	if room < 0 && c.bfc.floats.holdsEmptyLine(y+c.y) {
+		return 0
+	}
+
+	return room
 }
 
 func (c *blockContext) clearedThreshold(clearing computed.Clear) float32 {
