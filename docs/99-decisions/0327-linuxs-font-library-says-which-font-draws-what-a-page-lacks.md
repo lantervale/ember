@@ -27,5 +27,5 @@ Chrome on Linux has no table of the fonts for a script: it asks fontconfig for t
 
 - **Building:** a Linux build with a window needs a C compiler, as before (the GPU's library, GLFW), and no package of fontconfig. Cross-building one from a Mac needs a C compiler for Linux, as before. `CGO_ENABLED=0` builds `ui/internal/fonts` for servers and for the browser with no C in it, so 0081's reason holds.
 - **A released archive** on a machine without the library starts and draws, in the fixed order: light was built with this and run on Linux with the library taken away.
-- **Time:** a page of 22 languages is complete some 15 ms later the first time on GitHub's Linux, off the frame; its first layout and those after take as long as before.
+- **Time:** a page of 22 languages has all its fonts some 30 ms later the first time on GitHub's Linux, 90 ms after it was made and not 60, off the frame; its first layout and those after take as long as before.
 - The font of a letter now depends on the machine's fontconfig rules, as in Chrome.
