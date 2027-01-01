@@ -28,10 +28,30 @@ func (p *Picture) Rect() geom.Rect { return p.rect }
 // the GPU keeps its texture, with the list it draws when it is a
 // picture's own and the picture.
 type kept struct {
+	taking
+
 	pass *draw.Pass
 	list *draw.List
 	pic  Picture
 }
+
+// taking counts the drawings that took a kept pass or effect, each drawing over the one before.
+type taking struct{ times uint64 }
+
+// take has the drawing going on take t, over what the last one that did left there.
+func (u *Canvas) take(t *taking) {
+	t.times++
+	u.taken = append(u.taken, takenAt{of: t, times: t.times})
+}
+
+// takenAt is one of them as a drawing left it.
+type takenAt struct {
+	of    *taking
+	times uint64
+}
+
+// untouched reports whether no other drawing took it since.
+func (t takenAt) untouched() bool { return t.of.times == t.times }
 
 // keep is the next pass kept for this frame's pictures.
 func (u *Canvas) keep() *kept {
@@ -42,6 +62,7 @@ func (u *Canvas) keep() *kept {
 		u.kept = append(u.kept, &kept{pass: pass, list: &draw.List{}})
 	}
 	k := u.kept[u.keptUsed]
+	u.take(&k.taking)
 	u.keptUsed++
 	return k
 }
@@ -323,16 +344,26 @@ func (u *Canvas) Effect(shader string) *render.Effect {
 		u.effects[shader] = e
 	}
 	if e.used == len(e.all) {
-		e.all = append(e.all, render.NewEffect(shader))
+		e.all = append(e.all, &keptEffect{effect: render.NewEffect(shader)})
 	}
+	next := e.all[e.used]
+	u.take(&next.taking)
 	e.used++
-	return e.all[e.used-1]
+
+	return next.effect
+}
+
+// keptEffect is an effect a canvas keeps from frame to frame.
+type keptEffect struct {
+	taking
+
+	effect *render.Effect
 }
 
 // effects are the effects a canvas keeps for one shader, used of them
 // this frame.
 type effects struct {
-	all  []*render.Effect
+	all  []*keptEffect
 	used int
 }
 
@@ -351,6 +382,8 @@ func (u *Canvas) placePictures(first int) {
 // resetPictures forgets the pictures and effects of the frame before.
 func (u *Canvas) resetPictures() {
 	u.keptUsed = 0
+	clear(u.taken)
+	u.taken = u.taken[:0]
 	clear(u.open)
 	u.open = u.open[:0]
 	clear(u.ended)
