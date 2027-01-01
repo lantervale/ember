@@ -883,15 +883,15 @@ func (t *tree) touchPositioned(n *node) {
 // breaksInside reports a box columns may cut: a block container in the flow, a float too, that holds
 // blocks or lines, a flex container between its lines and inside its items, a table or
 // a row group between its rows. The others go into one column whole, as Chrome keeps
-// monolithic boxes; so do a row, a grid container and a nested multi-column
-// container, which Chrome would cut.
+// monolithic boxes, every form control of HTML but a fieldset among them; so do a row, a grid
+// container and a nested multi-column container, which Chrome would cut.
 func breaksInside(n *node) bool { return !outOfFlow(n.st.Position) && cuttable(n) }
 
 // cuttable is breaksInside whatever n's position: an absolutely positioned box whose
 // containing block is in the flow is cut with it.
 func cuttable(n *node) bool {
 	st := n.st
-	if n.atomic || n.replaced || n.control != noControl ||
+	if n.atomic || n.replaced || n.control != noControl || n.keptWhole() ||
 		st.Display != computed.Block && st.Display != computed.FlexDisplay && st.Display != computed.GridDisplay ||
 		st.BreakInsideAvoid && !forcesBreak(n) || st.Multicol() || isScrollContainer(st) {
 		return false
