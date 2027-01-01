@@ -49,8 +49,8 @@ func TestTheLinesOfVerticalTextKeepToTheBoundsOfItsKeyword(t *testing.T) {
 		"height: min-content; min-height: 150px":                   {X: 10, Y: 150},
 		"height: min-content; min-height: 20px":                    {X: 20, Y: 70},
 		"height: max-content; max-height: 20px; min-height: 150px": {X: 10, Y: 150},
-		"display: grid; height: max-content; max-height: 100px":   {X: 20, Y: 100},
-		"display: flex; height: min-content; min-height: 150px":   {X: 10, Y: 150},
+		"display: grid; height: max-content; max-height: 100px":    {X: 20, Y: 100},
+		"display: flex; height: min-content; min-height: 150px":    {X: 10, Y: 150},
 	} {
 		doc := usual.Document(css.CSS(`
 			body { margin: 0; }
