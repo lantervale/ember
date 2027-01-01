@@ -27,8 +27,9 @@ const maxCharFactor = 1.875
 // one: its caret stands there, and the textarea scrolls to it.
 const emptyLine = "\u00a0"
 
-// textareaCaret is the point Chrome adds beside a scrolling textarea's scrollbar gutter.
-const textareaCaret = 1
+// overlayBarMore is how much wider than a classic scroll bar the overlay bar of a Mac is, which Chrome
+// leaves room for in a textarea's width. Where Chrome shows classic bars, it leaves a point less.
+const overlayBarMore = 1
 
 func controlOf(e *dom.Node) controlKind {
 	if dom.Data(e).Shadow() == nil || dom.ImageButton(e) {
@@ -380,7 +381,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 	case textareaControl:
 		w = float32(math.Ceil(float64(avg * float32(intAttr(e, "cols", 20)))))
 		if st.Overflow.Height != computed.Hidden && st.Overflow.Height != computed.Clip {
-			w += textareaCaret
+			w += overlayBarMore
 			if n.ownGutter().x == 0 {
 				w += st.ScrollbarWidth
 			}
