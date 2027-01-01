@@ -80,15 +80,17 @@ func (c *floatContext) subdivide(i int, at float32) {
 	c.segments[i+1] = next
 }
 
-// floatFits reports whether a float of that width fits between the insets: from the
-// further-in of the float edge and the containing block's on its own side, it must not
-// reach a float on the other, nor leave its containing block when a float holds its side.
-func floatFits(width float32, side floatSide, bfcWidth float32, floatInsets, cbInsets [2]float32) bool {
-	lead, trail := int(side), 1-int(side)
-	x := fmax(floatInsets[lead], cbInsets[lead])
-	fitsOpposite := floatInsets[trail] == 0 || x+width <= bfcWidth-floatInsets[trail]+fitTolerance
-	fitsBlock := floatInsets[lead] == 0 || x+width <= bfcWidth-cbInsets[trail]+fitTolerance
-	return fitsOpposite && fitsBlock
+// floatFits reports whether a float of that width fits between the insets: in the room the
+// floats leave its containing block, or whatever its width where none of them reaches into
+// the block, as in Chrome.
+func floatFits(width, bfcWidth float32, floatInsets, cbInsets [2]float32) bool {
+	if floatInsets[0] <= cbInsets[0] && floatInsets[1] <= cbInsets[1] {
+		return true
+	}
+	left := fmax(floatInsets[0], cbInsets[0])
+	right := fmax(floatInsets[1], cbInsets[1])
+
+	return left+width <= bfcWidth-right+fitTolerance
 }
 
 // clearedThreshold is the bottom of the lowest float clearing goes below, none without one.
@@ -134,15 +136,16 @@ func (c *floatContext) segmentFrom(from int, minY float32) int {
 	return len(c.segments)
 }
 
-// floatInsets is how far the floats of s reach from each side, 0 for a side without
-// one: the box that made the segment may have stood further in than the one placed.
+// floatInsets is how far the floats of s reach from each side, past no edge for a side
+// without one: the box that made the segment may have stood further in than the one placed.
 func (s segment) floatInsets() [2]float32 {
-	var in [2]float32
+	in := [2]float32{negInf, negInf}
 	for side := range in {
 		if s.hasFloat[side] {
-			in[side] = fmax(0, s.insets[side])
+			in[side] = s.insets[side]
 		}
 	}
+
 	return in
 }
 
@@ -193,7 +196,7 @@ outer:
 			break
 		}
 		first := c.segments[start]
-		if !floatFits(box.w, side, c.width, first.floatInsets(), cbInsets) {
+		if !floatFits(box.w, c.width, first.floatInsets(), cbInsets) {
 			start++
 			end = max(end, start)
 			continue
@@ -209,7 +212,7 @@ outer:
 			last := c.segments[end]
 			more := last.floatInsets()
 			insets = [2]float32{fmax(insets[0], more[0]), fmax(insets[1], more[1])}
-			if !floatFits(box.w, side, c.width, insets, cbInsets) {
+			if !floatFits(box.w, c.width, insets, cbInsets) {
 				start++
 				end = max(end, start)
 				continue outer

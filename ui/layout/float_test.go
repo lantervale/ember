@@ -340,3 +340,51 @@ func TestAZeroWidthFloatLeavesABlockFormattingContextItsRoom(t *testing.T) {
 	assert.Equal(t, geom.Rect{W: 200, H: 100}, geom.Rect{W: tr.Of[bfc].Rect().W, H: tr.Of[bfc].Rect().H},
 		"its negative margins reach past the float of no width, as Chrome's")
 }
+
+// A float too wide for its padded block goes under a float before the block only where that
+// one reaches into its content.
+func TestAFloatTooWideForItsBlockStandsBesideAFloatInThePadding(t *testing.T) {
+	for outer, top := range map[float32]float32{22: 0, 30: 0, 31: 30} {
+		for _, side := range []computed.Float{computed.FloatLeft, computed.FloatRight} {
+			wide := el(dom.Div, float(side, 90, 12))
+			block := el(dom.Div, func(st *computed.Computed) {
+				st.Display = computed.Block
+				st.Size.Width = computed.Px(40)
+				st.Padding.Left, st.Padding.Right = computed.Px(30), computed.Px(30)
+			}, wide)
+			before := el(dom.Div, float(computed.FloatLeft, outer, 30))
+
+			tr := lay(el(dom.Div, width(200), before, block), 600)
+
+			assert.InDelta(t, top, at(tr.Of[wide]).Y, 0.01, "beside a float %v wide", outer)
+		}
+	}
+}
+
+// A float in a block wider than its formatting context goes to the block's own edge, on the
+// side the block overflows too, with a float before the block as without one.
+func TestAFloatInABlockWiderThanItsContextGoesToTheBlocksEdge(t *testing.T) {
+	for dir, left := range map[computed.Direction]float32{computed.LTR: 0, computed.RTL: -60} {
+		for _, before := range []float32{0, 22} {
+			first := el(dom.Div, float(computed.FloatLeft, 20, 12))
+			last := el(dom.Div, float(computed.FloatRight, 20, 12))
+			block := el(dom.Div, width(260), first, last)
+			kids := []*dom.Node{block}
+			beside := float32(0)
+			if before > 0 {
+				kids = []*dom.Node{el(dom.Div, float(computed.FloatLeft, before, 30)), block}
+				beside = before - left
+			}
+			context := func(st *computed.Computed) {
+				st.Display, st.Dir = computed.Block, dir
+				st.Size.Width = computed.Px(200)
+			}
+
+			tr := lay(el(dom.Div, context, kids...), 600)
+
+			assert.InDelta(t, left, tr.Of[block].Pos.X, 0.01)
+			assert.InDelta(t, beside, tr.Of[first].Pos.X, 0.01, "%v, after a float %v wide", dir, before)
+			assert.InDelta(t, 240, tr.Of[last].Pos.X, 0.01, "%v, after a float %v wide", dir, before)
+		}
+	}
+}

@@ -961,7 +961,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			// sharing the room left; its top is estimated, the margins it collapses
 			// through not known yet.
 			width := fmax(known.w, it.pbSum.w)
-			left := estimatedLeft(st, margin, nonAuto.l, fmax(0, stretchW-width)) + insetL
+			left := estimatedLeft(st, margin, nonAuto.l, room-width) + insetL
 			estimated := committed + active.collapseWithMargin(nonAuto.t).resolve()
 			childY := fmax(estimated, clearPos)
 			child := &it.ctx
@@ -1219,8 +1219,13 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 }
 
 // estimatedLeft is how far right of its room a block with margins margin (left the
-// resolved left one) stands in a container of style st, free being the room it leaves.
-func estimatedLeft(st *computed.Computed, margin rect, left, free float32) float32 {
+// resolved left one) stands in a container of style st, rest being the room it leaves: under
+// zero where it overflows, on the left under direction rtl.
+func estimatedLeft(st *computed.Computed, margin rect, left, rest float32) float32 {
+	if rest < 0 && st.Dir == computed.RTL {
+		return left + rest
+	}
+	free := fmax(rest, 0)
 	switch {
 	case !some(margin.l) && !some(margin.r):
 		return free / 2
