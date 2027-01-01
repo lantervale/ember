@@ -335,6 +335,14 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		tin.knownIsDefinite.w = true
 	}
 	out := t.computeChildIn(n, tin, nil)
+
+	return t.turnedBack(n, out, outer.Margin, in.parent.w, from, to)
+}
+
+// turnedBack is out, the layout of n in its own frame from, as its parent's frame to has it, with
+// n's margins resolved against basis.
+func (t *tree) turnedBack(n *node, out output, margin computed.Sides[computed.Length], basis float32,
+	from, to computed.WritingMode) output {
 	turnedOut := out
 	turnedOut.size = out.size.across()
 	turnedOut.overflow = t.reframeOverflow(n, out, from, to)
@@ -345,8 +353,8 @@ func (t *tree) turnedLayout(n *node, in input) output {
 			turnedOut.across[i] = reframe(rect{t: b, b: b}, out.size, from, to).l
 		}
 	}
-	turnedOut.topMargin = marginFrom(resolveOrZero(outer.Margin.Top, in.parent.w))
-	turnedOut.bottomMargin = marginFrom(resolveOrZero(outer.Margin.Bottom, in.parent.w))
+	turnedOut.topMargin = marginFrom(resolveOrZero(margin.Top, basis))
+	turnedOut.bottomMargin = marginFrom(resolveOrZero(margin.Bottom, basis))
 	turnedOut.collapsesThrough, turnedOut.lines, turnedOut.clamped = false, 0, false
 	turnedOut.oof = nil
 	for _, c := range out.oof {
