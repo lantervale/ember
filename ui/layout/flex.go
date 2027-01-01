@@ -175,6 +175,20 @@ func (t *tree) sizedCrossKnown(it *flexItem, cross float32, avail space, parent 
 	return it.sizedCross(d, cross, c)
 }
 
+// stretchedCross is the cross size that a stretched item has while its main size is worked out: the
+// room, or that of its content where it has proportions and its line may have others beside it.
+func (t *tree) stretchedCross(it *flexItem, room space, parent size, c *flexConstants) float32 {
+	if !c.isWrap || !it.node.replaced && !some(it.aspectRatio) {
+		return room.value()
+	}
+	if c.isRow || !some(it.aspectRatio) {
+		return none
+	}
+	avail := spaces{room, maxContentSpace}
+
+	return t.measureChildSize(it.node, noSize, parent, avail, contentSize, horizontal, [2]bool{})
+}
+
 // sizedCross is cross, the cross size an item's content gives it, worked
 // through its calc-size() cross size; a stretch basis is worked where the
 // item stretches, and any other size is cross itself.
@@ -680,8 +694,8 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 		ckd.set(d.cross(), mClamp(ckd.get(d.cross()), tMin.get(d.cross()), tMax.get(d.cross())))
 		if it.alignSelf == computed.AlignStretch && !d.autoCrossStart(it.marginIsAuto) &&
 			!d.autoCrossEnd(it.marginIsAuto) && !some(ckd.get(d.cross())) {
-			ckd.set(d.cross(), crossAvail.value())
 			crossIsDefinite = !c.isWrap && c.hasDefiniteCrossSize && some(crossParent)
+			ckd.set(d.cross(), t.stretchedCross(it, crossAvail, childParent, c))
 		}
 		if l := d.crossLength(it.sizeStyle); l.Sized && l.Kind != computed.Stretch && l.Kind != computed.Fixed {
 			ckd.set(d.cross(), t.sizedCrossKnown(it, ckd.get(d.cross()), crossAvail, childParent, c))
