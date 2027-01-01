@@ -339,10 +339,13 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 
 // lineSlot is the room a line box of that height has at y between the floats and the
 // block's own edges: where it starts and how wide it is, and, when a float narrows it,
-// where the room next changes below y (none otherwise).
+// where the room next changes below y (none otherwise). As in Chrome, beside a float that
+// reaches past the other edge of the block a line has no room, and between two floats that
+// overlap less than none: a line of no width stands beside the first alone.
 func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32, float32, float32) {
 	insets := cbInsets
 	next := none
+	narrowed := [2]bool{}
 	if c.active(y) {
 		bottom := y + fmax(height, 0)
 		first := none
@@ -359,12 +362,18 @@ func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32
 			for side := range 2 {
 				if s.hasFloat[side] && s.insets[side] > insets[side] {
 					insets[side] = s.insets[side]
+					narrowed[side] = true
 					next = first
 				}
 			}
 		}
 	}
-	return insets[0], c.width - insets[0] - insets[1], next
+	room := c.width - insets[0] - insets[1]
+	if narrowed[0] != narrowed[1] {
+		room = fmax(room, 0)
+	}
+
+	return insets[0], room, next
 }
 
 // floatWidths sums what a block's floats add to its intrinsic width: side by side under
