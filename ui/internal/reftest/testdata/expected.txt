@@ -6840,6 +6840,7 @@ css/css-break/abspos-in-opacity-001.html ref
 css/css-break/abspos-in-opacity-002.html ref
 css/css-break/abspos-in-opacity-003.html ref
 css/css-break/abspos-inside-relpos-inside-monolithic.html ref
+css/css-break/avoid-border-break.html ref chrome
 css/css-break/background-image-007.html ref
 css/css-break/block-in-inline-000.html ref
 css/css-break/block-in-inline-001.html ref
@@ -6859,6 +6860,9 @@ css/css-break/block-max-height-004.html ref
 css/css-break/block-min-height-001.html ref
 css/css-break/block-min-height-001b.html ref
 css/css-break/border-image-000.html ref
+css/css-break/borders-000.html ref chrome
+css/css-break/borders-001.html ref chrome
+css/css-break/borders-002.html ref chrome
 css/css-break/box-decoration-break-clone-003.html ref
 css/css-break/box-decoration-break-clone-005.tentative.html ref
 css/css-break/box-decoration-break-clone-007.html ref
@@ -7302,6 +7306,7 @@ css/css-break/table/break-inside-cell-001.html ref
 css/css-break/table/caption-margin-001.html ref
 css/css-break/table/caption-margin-003.html ref
 css/css-break/table/caption-margin-004.html ref
+css/css-break/table/final-border-spacing-at-fragmentainer-boundary.html ref chrome
 css/css-break/table/inside-flex-001.html ref
 css/css-break/table/monolithic-overflow-005.html ref
 css/css-break/table/oof-in-cell-with-alignment-001.html ref
@@ -9703,6 +9708,7 @@ css/css-grid/grid-definition/grid-repeat-integer-005.html ref chrome
 css/css-grid/grid-definition/grid-support-named-grid-lines-002.html ref chrome
 css/css-grid/grid-definition/grid-support-named-grid-lines-003.html ref chrome
 css/css-grid/grid-definition/grid-template-columns-fit-content-001.html ref
+css/css-grid/grid-definition/grid-template-rows-fit-content-001.html ref chrome
 css/css-grid/grid-flex-spanning-items-001.html chrome
 css/css-grid/grid-flexible-track-fractional-flex-factor.html ref chrome
 css/css-grid/grid-flexible-track-free-space-distribution.html ref chrome
@@ -10443,6 +10449,7 @@ css/css-grid/grid-overflowing-item-in-nonstart-cell-is-painted.html ref chrome
 css/css-grid/grid-overflowing-item-right-of-container-is-painted.html ref chrome
 css/css-grid/grid-overflowing-multiple-items-are-painted.html ref chrome
 css/css-grid/grid-with-aspect-ratio-uses-content-box-height-for-track-sizing.html ref chrome
+css/css-grid/grid-with-orthogonal-child-within-flexbox.html ref chrome
 css/css-grid/grid-within-flexbox-definite-change.html ref chrome
 css/css-grid/grid-within-flexbox-indefinite.html ref
 css/css-grid/implicit-grids/grid-support-grid-auto-columns-rows-001.html ref chrome
@@ -11565,6 +11572,7 @@ css/css-overflow/line-clamp/line-clamp-form-fieldset-004.tentative.html ref
 css/css-overflow/line-clamp/line-clamp-form-input-001.tentative.html ref
 css/css-overflow/line-clamp/line-clamp-form-input-002.tentative.html ref
 css/css-overflow/line-clamp/line-clamp-form-input-004.tentative.html ref
+css/css-overflow/line-clamp/line-clamp-form-output-001.tentative.html ref
 css/css-overflow/line-clamp/line-clamp-form-output-002.tentative.html ref
 css/css-overflow/line-clamp/line-clamp-form-output-003.tentative.html ref
 css/css-overflow/line-clamp/line-clamp-form-output-004.tentative.html ref
@@ -14879,6 +14887,7 @@ css/css-writing-modes/astral-bidi/adlam-anti-ref.html ref
 css/css-writing-modes/astral-bidi/adlam.html ref
 css/css-writing-modes/astral-bidi/cypriot-anti-ref.html ref
 css/css-writing-modes/astral-bidi/cypriot.html ref
+css/css-writing-modes/available-size-001.html ref chrome
 css/css-writing-modes/available-size-002.html ref
 css/css-writing-modes/available-size-004.html ref
 css/css-writing-modes/available-size-006.html ref
