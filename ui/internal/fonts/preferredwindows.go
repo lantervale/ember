@@ -36,6 +36,11 @@ var windowsByLocale = map[locale]windowsGenerics{
 	localeKo:     {sans: malgun, serif: malgun, mono: "GulimChe", standard: malgun},
 	localeZhHans: {sans: yaHei, serif: "SimSun", mono: "NSimSun", standard: yaHei},
 	localeZhHant: {sans: jhengHei, serif: "PMingLiU", mono: "MingLiU", standard: jhengHei},
+
+	localeArabic:     {sans: segoe, serif: timesNewRoman, mono: courierNew, standard: timesNewRoman},
+	localeUrdu:       {sans: segoe, serif: segoe, mono: courierNew, standard: segoe},
+	localeDevanagari: {sans: nirmala, serif: nirmala, mono: "Consolas", standard: nirmala},
+	localeCyrillic:   {sans: arial, serif: timesNewRoman, mono: courierNew, standard: timesNewRoman},
 }
 
 // windowsScripts are the families Chrome on Windows takes for scripts, in order.
@@ -96,15 +101,6 @@ var windowsByScript = []windowsScripts{
 //nolint:gochecknoglobals // tables, never written
 var (
 	windowsJapanese = []string{"Noto Sans JP", "Noto Sans CJK JP", "Meiryo", yuGothic}
-
-	// windowsHan are the families for Han and the punctuation shared with it.
-	windowsHan = map[locale][]string{
-		localeNone:   {"Noto Sans SC", "Noto Sans CJK SC", yaHei},
-		localeZhHans: {"Noto Sans SC", "Noto Sans CJK SC", yaHei},
-		localeZhHant: {"Noto Sans TC", "Noto Sans CJK TC", jhengHei},
-		localeJa:     windowsJapanese,
-		localeKo:     {"Noto Sans KR", "Noto Sans CJK KR", malgun},
-	}
 
 	// windowsLast are those that draw what no other table has: Chrome's own last one, and then what
 	// Windows is seen to choose.
@@ -191,10 +187,25 @@ func windowsScript(r rune, loc locale, class fallbackClass) []string {
 		}
 	}
 	if r < beyondFirstPlane && (unicode.Is(unicode.Han, r) || cjkCommon(r) && !namedByNoTable(r)) {
-		return windowsHan[loc]
+		return windowsHan(loc)
 	}
 
 	return nil
+}
+
+// windowsHan are the families for Han and the punctuation shared with it.
+func windowsHan(loc locale) []string {
+	switch loc {
+	case localeJa:
+		return windowsJapanese
+	case localeKo:
+		return []string{"Noto Sans KR", "Noto Sans CJK KR", malgun}
+	case localeZhHant:
+		return []string{"Noto Sans TC", "Noto Sans CJK TC", jhengHei}
+	case localeNone, localeZhHans, localeArabic, localeUrdu, localeDevanagari, localeCyrillic:
+	}
+
+	return []string{"Noto Sans SC", "Noto Sans CJK SC", yaHei}
 }
 
 // namedByNoTable reports whether r, which Chinese, Japanese and Korean share, is in no table of Chrome's: the
