@@ -88,12 +88,22 @@ const (
 	localeKo
 	localeZhHans
 	localeZhHant
+	// Those from here on have fonts of their own in Chrome on Windows alone (windowsLocale).
+	localeArabic
+	localeUrdu
+	localeDevanagari
+	localeCyrillic
 )
 
 // localeOf is lang's locale, as Chrome reads a BCP 47 tag: Chinese
 // written in Taiwan, Hong Kong or Macao, or said to be Traditional, is
 // Traditional, other Chinese Simplified.
 func localeOf(lang string) locale {
+	if classesByGeneric {
+		if loc, known := windowsLocale(lang); known {
+			return loc
+		}
+	}
 	language, rest := cutTag(lang)
 	switch {
 	case strings.EqualFold(language, "ja"):

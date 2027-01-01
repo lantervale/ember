@@ -57,8 +57,38 @@ func TestWindowsAsksTheFontsOfTheLanguageThenThoseOfTheScript(t *testing.T) {
 		{'ー', localeNone, classNamedAlone, []string{"Times New Roman", "Noto Sans JP"}},
 		{'。', localeNone, classNamedAlone, []string{"Times New Roman", "Noto Sans SC"}},
 		{'｡', localeNone, classNamedAlone, []string{"Times New Roman", "Lucida Sans Unicode", "MS PGothic"}},
+		{'ب', localeArabic, classSans, []string{"Segoe UI", "Times New Roman"}},
+		{'ب', localeArabic, classNamedAlone, []string{"Times New Roman", "Tahoma"}},
+		{'ب', localeUrdu, classSerif, []string{"Segoe UI", "Segoe UI"}},
+		{'क', localeDevanagari, classMono, []string{"Consolas", "Nirmala UI"}},
+		{'Ж', localeCyrillic, classMono, []string{"Courier New", "Times New Roman"}},
+		{'漢', localeArabic, classNamedAlone, []string{"Times New Roman", "Noto Sans SC"}},
 	} {
 		assert.Equal(t, c.want, windowsNames(c.r, c.loc, c.class, len(c.want)), "%c in %d, class %d", c.r, c.loc, c.class)
+	}
+}
+
+func TestALanguageHasItsFontsOnWindowsByItsScript(t *testing.T) {
+	byGeneric(t, true)
+	for lang, want := range map[string]locale{
+		"": localeNone, "en": localeNone, "th": localeNone, "he-IL": localeNone, "tr": localeNone,
+		"ar": localeArabic, "AR-eg": localeArabic, "ar_EG": localeArabic, "fa-IR": localeArabic, "ckb": localeArabic,
+		"ur": localeUrdu, "ur-PK": localeUrdu, "ks": localeUrdu, "fa-Aran": localeUrdu, "ur-Latn": localeNone,
+		"hi": localeDevanagari, "mr-IN": localeDevanagari, "ks-Deva": localeDevanagari, "kok": localeDevanagari,
+		"ru-RU": localeCyrillic, "el": localeCyrillic, "uz": localeCyrillic, "sr-Cyrl-RS": localeCyrillic,
+		"uz-Arab": localeArabic, "uz-Latn": localeNone, "en-Grek": localeCyrillic, "x-arab": localeArabic,
+		"ja": localeJa, "ja-Latn": localeNone, "en-Jpan": localeJa, "ko-KR": localeKo, "en-Hang": localeKo,
+		"zh": localeZhHans, "zh-TW": localeZhHant, "zh-Hant-HK": localeZhHant, "en-Hans": localeZhHans,
+	} {
+		assert.Equal(t, want, localeOf(lang), lang)
+		assert.Zero(t, testing.AllocsPerRun(20, func() { localeOf(lang) }), "%s is read without allocating", lang)
+	}
+}
+
+func TestOnOtherSystemsNoOtherLanguageHasFontsOfItsOwn(t *testing.T) {
+	byGeneric(t, false)
+	for _, lang := range []string{"ar", "ur", "hi", "ru", "uz-Arab", "en-Jpan"} {
+		assert.Equal(t, localeNone, localeOf(lang), lang)
 	}
 }
 
