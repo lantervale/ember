@@ -626,6 +626,15 @@ func (c *blockContext) clearedThreshold(clearing computed.Clear) float32 {
 	return c.bfc.floats.clearedThreshold(clearing) - c.y
 }
 
+// pushesDown reports whether a float of that clear would start below y, where it clears a
+// float that reaches lower or follows one that starts there.
+func (c *blockContext) pushesDown(y float32, clearing computed.Clear) bool {
+	floats := c.bfc.floats
+	top := fmax(or(floats.ceiling, negInf), or(floats.clearedThreshold(clearing), negInf))
+
+	return top-c.y > y+fitTolerance
+}
+
 // last is where the float placed last on side starts and ends, none without one.
 func (c *blockContext) last(side floatSide) (float32, float32) {
 	placed := c.bfc.floats.floats[side]

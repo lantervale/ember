@@ -3542,12 +3542,15 @@ func (c *inlineContent) floatsOn(floats []*lineFloat, l line, after int, ended b
 // besideLine places f on l, the line numbered line, at y in room wide, when it fits
 // beside what stands before it there, or nothing does, and reports whether it did: the
 // line is then broken again round it. A float that doesn't goes below the line, and the
-// floats after it too.
+// floats after it too; so does one after a word that could not start at the line's top, as
+// in Chrome.
 func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line int) bool {
 	used := c.widthBefore(l, c.pieceOf(f.run))
-	if used > 0 && used+f.box.w > room+fitTolerance {
+	tooWide := used+f.box.w > room+fitTolerance
+	if used > 0 && (tooWide || c.flow.pushesDown(y, f.clearing)) {
 		return false
 	}
+
 	if line > 0 {
 		y = c.pastCap(f, y)
 	}
