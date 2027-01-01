@@ -98,7 +98,11 @@ func (s *Set) installedFamily(name string) string {
 		return family
 	}
 	family := ""
-	if in := s.installed.family(name); in != nil {
+	in := s.installed.family(name)
+	if in == nil {
+		in = s.installed.twinOf(name)
+	}
+	if in != nil {
 		family = in.name
 		if !s.has(family) {
 			for _, f := range in.faces {

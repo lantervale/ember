@@ -20,6 +20,8 @@ import (
 // each file's name table calls it, in any case.
 type Installed struct {
 	families map[string]*installedFamily
+	// twins has a family the machine lacks drawn in one of its widths (twinOf), as on Linux.
+	twins bool
 	// coverOnce begins reading the cmap of every font, off the frame,
 	// which ends in byName, the families in order of their names.
 	coverOnce sync.Once
@@ -93,7 +95,10 @@ func Scan(dirs ...string) *Installed {
 			return nil
 		})
 	}
-	idx := &Installed{families: map[string]*installedFamily{}}
+	idx := &Installed{
+		families: map[string]*installedFamily{},
+		twins:    runtime.GOOS == "linux",
+	}
 	for i := range found {
 		idx.add(found[i].family, &found[i].installedFace)
 	}
