@@ -721,7 +721,7 @@ func (t *Transitions) Step(dt float32) bool {
 func (t *Transitions) moveClocks(dt float32) {
 	for _, a := range t.anims {
 		for _, an := range a.list {
-			if !an.Paused && !an.atEnd {
+			if !an.Paused && !an.taken && !an.atEnd {
 				an.elapsed += dt
 			}
 		}

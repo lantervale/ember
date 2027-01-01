@@ -6,8 +6,9 @@ import (
 )
 
 // ScriptAnimation is an animation a program runs on an element, after its
-// CSS animations. Its time is the program's: it shows the moment Seek
-// puts it at, and nothing else moves it.
+// CSS animations, or one of those that it took (TakeAnimation). Its time is
+// the program's: it shows the moment Seek puts it at, and nothing else moves
+// it.
 type ScriptAnimation struct {
 	run *cascade.Scripted
 }
@@ -64,4 +65,52 @@ func (d *Document) TransitionsOf(n *Node) []RunningTransition {
 // its making, as a script setting its currentTime; false when none runs.
 func (d *Document) SeekTransition(n *Node, property string, elapsed float32) bool {
 	return d.trans.SeekTransition(n, property, elapsed)
+}
+
+// RunningAnimation is an animation of @keyframes that an element's style gives
+// it, as scripts list it: its times in seconds, Elapsed with its delay.
+type RunningAnimation struct {
+	Name       string
+	Elapsed    float32
+	Delay      float32
+	Duration   float32
+	Iterations float32
+	Direction  style.AnimationDirection
+	Fill       style.AnimationFill
+	Paused     bool
+}
+
+// AnimationsOf are the animations of @keyframes that n's style gives it, in
+// the order of its animation-name, as getAnimations() lists them. One that is
+// over stays until its name leaves the style.
+func (d *Document) AnimationsOf(n *Node) []RunningAnimation {
+	running := d.trans.AnimationsOf(n)
+
+	out := make([]RunningAnimation, 0, len(running))
+	for _, r := range running {
+		out = append(out, RunningAnimation{
+			Name:       r.Name,
+			Elapsed:    r.Elapsed,
+			Delay:      r.Delay,
+			Duration:   r.Duration,
+			Iterations: r.Iterations,
+			Direction:  r.Direction,
+			Fill:       r.Fill,
+			Paused:     r.Paused,
+		})
+	}
+
+	return out
+}
+
+// TakeAnimation hands the time of the i-th of n's AnimationsOf to the program:
+// from then on only Seek moves it, whatever animation-play-state says. The rest
+// of its timing stays its style's. It is nil where n has no such animation.
+func (d *Document) TakeAnimation(n *Node, i int) *ScriptAnimation {
+	run := d.trans.Take(n, i)
+	if run == nil {
+		return nil
+	}
+
+	return &ScriptAnimation{run: run}
 }

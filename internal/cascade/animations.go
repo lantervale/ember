@@ -90,6 +90,8 @@ type animation struct {
 	// Seek moves and which tells of nothing, and off one with no effect.
 	effect        ease.Func
 	scripted, off bool
+	// taken marks a CSS one whose time a program has (Take).
+	taken bool
 	// atEnd is set for one of a shape, which stands where it ends (standAtEnd).
 	atEnd bool
 }
@@ -397,7 +399,7 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 			an, old[i] = old[i], nil
 		}
 		an.Animation, an.frames = spec, frames
-		if still && !an.Paused {
+		if still && !an.Paused && !an.taken {
 			an.standAtEnd()
 		}
 		next = append(next, an)
@@ -978,10 +980,10 @@ func (an *animation) advance(n *dom.Node, events []AnimationEvent) []AnimationEv
 	return events
 }
 
-// running reports whether an still moves: before its end and not
-// paused.
+// running reports whether an still moves by itself: before its end, not
+// paused and not a program's.
 func (an *animation) running() bool {
-	return !an.Paused && !an.atEnd && an.phaseNow() != after
+	return !an.Paused && !an.taken && !an.atEnd && an.phaseNow() != after
 }
 
 // restyle flags n DirtyStyle, and its ancestors DirtyDescendant; a

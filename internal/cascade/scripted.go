@@ -8,8 +8,9 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 )
 
-// Scripted is an animation a script runs on an element. Its time is the
-// script's to set: nothing moves it but Seek.
+// Scripted is an animation a script runs on an element, or one of its style
+// that a script took. Its time is the script's to set: nothing moves it but
+// Seek.
 type Scripted struct {
 	t  *Transitions
 	n  *dom.Node
@@ -69,6 +70,7 @@ func (s *Scripted) Remove() {
 	if a == nil {
 		return
 	}
+	s.an.off = true
 	a.scripted = slices.DeleteFunc(a.scripted, func(an *animation) bool { return an == s.an })
 	a.restyled = true
 	restyle(s.n)
