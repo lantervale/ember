@@ -126,6 +126,15 @@ func scrollContainer(o computed.Overflow) bool {
 	return o == computed.Hidden || o == computed.Scroll || o == computed.OverflowAuto
 }
 
+// leastWidth is the width of a box that asks for none, in a room basis wide: its min-width, else
+// its padding and border.
+func (n *node) leastWidth(basis float32) float32 {
+	edges := edges(n.st.Padding, basis).add(n.borders()).sum()
+	least := mAdd(resolve(n.st.MinSize.Width, basis), boxSizingAdjustment(n.st, edges).w)
+
+	return fmax(or(least, 0), edges.w)
+}
+
 func isScrollContainer(s *computed.Computed) bool {
 	return scrollContainer(s.Overflow.Width) || scrollContainer(s.Overflow.Height)
 }
