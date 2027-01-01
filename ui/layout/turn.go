@@ -332,7 +332,9 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 		return avail
 	}
 	if some(parent.w) {
-		return def(parent.w)
+		margins := edges(n.st.Margin, parent.h).horizontal()
+
+		return def(fmax(parent.w-margins, 0))
 	}
 
 	return def(t.icbAlong(mode))

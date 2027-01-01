@@ -15,7 +15,7 @@ import (
 
 // TestVerticalTextBreaksAtTheHeightOfItsParentAsInChrome has vertical text of no height of its
 // own, longer than the window is high, in parents lower and higher than the window and of no
-// height.
+// height, with margins over and under it and without.
 func TestVerticalTextBreaksAtTheHeightOfItsParentAsInChrome(t *testing.T) {
 	parents := map[string]string{
 		"block":   "display: block",
@@ -23,7 +23,15 @@ func TestVerticalTextBreaksAtTheHeightOfItsParentAsInChrome(t *testing.T) {
 		"stretch": "display: flex",
 		"cell":    "display: inline-block",
 	}
-	kinds := []string{"", "float: left", "display: inline-block", "position: absolute"}
+	kinds := []string{
+		"",
+		"float: left",
+		"display: inline-block",
+		"position: absolute",
+		"margin: 20px 0",
+		"margin: 20px 0; float: left",
+		"margin: 20px 0; display: inline-block",
+	}
 	for name, parent := range parents {
 		t.Run(name, func(t *testing.T) {
 			d := usual.Document(css.CSS(`
