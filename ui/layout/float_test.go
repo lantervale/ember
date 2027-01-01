@@ -340,3 +340,23 @@ func TestAZeroWidthFloatLeavesABlockFormattingContextItsRoom(t *testing.T) {
 	assert.Equal(t, geom.Rect{W: 200, H: 100}, geom.Rect{W: tr.Of[bfc].Rect().W, H: tr.Of[bfc].Rect().H},
 		"its negative margins reach past the float of no width, as Chrome's")
 }
+
+// A float too wide for its padded block goes under a float before the block only where that
+// one reaches into its content.
+func TestAFloatTooWideForItsBlockStandsBesideAFloatInThePadding(t *testing.T) {
+	for outer, top := range map[float32]float32{22: 0, 30: 0, 31: 30} {
+		for _, side := range []computed.Float{computed.FloatLeft, computed.FloatRight} {
+			wide := el(dom.Div, float(side, 90, 12))
+			block := el(dom.Div, func(st *computed.Computed) {
+				st.Display = computed.Block
+				st.Size.Width = computed.Px(40)
+				st.Padding.Left, st.Padding.Right = computed.Px(30), computed.Px(30)
+			}, wide)
+			before := el(dom.Div, float(computed.FloatLeft, outer, 30))
+
+			tr := lay(el(dom.Div, width(200), before, block), 600)
+
+			assert.InDelta(t, top, at(tr.Of[wide]).Y, 0.01, "beside a float %v wide", outer)
+		}
+	}
+}
