@@ -30,9 +30,11 @@ type systemFallback struct {
 	drawn map[fallbackContext]*fallbackFaces
 	// gen counts the characters chosen so far.
 	gen uint64
-	// waiting is whether a character waits for the coverage of every
-	// installed font, read off the frame.
-	waiting bool
+	// waiting are what characters wait for off the frame, each closed once it is there: the coverage of
+	// every installed font, and the order of the system's library for a language.
+	waiting map[<-chan struct{}]bool
+	// wake has what shows the text look again once something it waits for is there, nil for nothing.
+	wake func()
 }
 
 type fallbackFaces struct {
@@ -423,9 +425,8 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	}
 
 	if order := s.installed.order; order != nil {
-		sorted, done := order.in(cx.lang)
-		if !done {
-			s.fallback.waiting = true
+		sorted := order.in(cx.lang)
+		if s.waitsFor(sorted.done) {
 			return nil, false
 		}
 		if c := s.inLibrarysOrder(sorted, r, cx); c != nil {
@@ -462,7 +463,7 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	}
 	families, done := s.installed.covered()
 	if !done {
-		s.fallback.waiting = true
+		s.waitsFor(s.installed.coverage())
 		return nil, false
 	}
 	for _, fam := range families {

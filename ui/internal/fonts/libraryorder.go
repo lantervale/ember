@@ -16,9 +16,15 @@ type libraryOrder struct {
 	library fontLibrary
 	files   map[fontconfig.Font]listedFace
 	family  func(name string) *installedFamily
+	// covered is closed once the cmaps of the machine's families are read.
+	covered <-chan struct{}
 
 	mu         sync.Mutex
 	byLanguage map[string]*languageOrder
+	// queue are the languages the library is still to be asked for, one after the other, and asking is
+	// whether it is being asked.
+	queue  []string
+	asking bool
 }
 
 // fontLibrary is what is asked of the system's font library.
@@ -52,6 +58,7 @@ func (idx *Installed) orderedBy(library fontLibrary, found []scanned) {
 		library:    library,
 		files:      files,
 		family:     idx.family,
+		covered:    idx.coverage(),
 		byLanguage: map[string]*languageOrder{},
 	}
 }
@@ -65,27 +72,48 @@ func (idx *Installed) languageOf(f computed.Font) string {
 	return f.Lang
 }
 
-// in is the order for lang, done false while the library is asked.
-func (o *libraryOrder) in(lang string) (*languageOrder, bool) {
+// in is the order for lang, complete once its done is closed.
+func (o *libraryOrder) in(lang string) *languageOrder {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	order := o.byLanguage[lang]
-	if order == nil {
-		order = &languageOrder{done: make(chan struct{})}
-		o.byLanguage[lang] = order
-		go o.sort(lang, order)
+	if order := o.byLanguage[lang]; order != nil {
+		return order
 	}
 
-	select {
-	case <-order.done:
-		return order, true
-	default:
-		return nil, false
+	order := &languageOrder{done: make(chan struct{})}
+	o.byLanguage[lang] = order
+	o.queue = append(o.queue, lang)
+	if !o.asking {
+		o.asking = true
+		go o.ask()
+	}
+
+	return order
+}
+
+// ask asks the library for the languages of the queue in turn, until there is none: each call holds a thread, and
+// a page may be in hundreds of languages.
+func (o *libraryOrder) ask() {
+	<-o.covered
+	for {
+		o.mu.Lock()
+		if len(o.queue) == 0 {
+			o.asking = false
+			o.mu.Unlock()
+
+			return
+		}
+		lang := o.queue[0]
+		o.queue = o.queue[1:]
+		order := o.byLanguage[lang]
+		o.mu.Unlock()
+
+		o.sort(lang, order)
+		close(order.done)
 	}
 }
 
 func (o *libraryOrder) sort(lang string, order *languageOrder) {
-	defer close(order.done)
 	generics := linuxGenerics(lang)
 	order.behind = perClass[[]listedFace]{
 		sans:  o.fontsFor(generics.sans),
@@ -95,6 +123,10 @@ func (o *libraryOrder) sort(lang string, order *languageOrder) {
 	}
 	for _, font := range o.library.sorted(lang) {
 		order.faces = o.add(order.faces, font)
+	}
+	for _, listed := range order.faces {
+		// read here and not in a frame: its family may have left it out, and then nothing has read it
+		listed.face.coverage()
 	}
 }
 
@@ -227,19 +259,6 @@ func (o *libraryOrder) begun() []*languageOrder {
 	}
 
 	return orders
-}
-
-// settled reports whether the library has answered for every language asked.
-func (o *libraryOrder) settled() bool {
-	for _, order := range o.begun() {
-		select {
-		case <-order.done:
-		default:
-			return false
-		}
-	}
-
-	return true
 }
 
 // await waits for the library to answer for every language asked.

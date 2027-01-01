@@ -15,6 +15,7 @@ A Document drew only its own fonts: ember's faces and the files its sheets name 
 - The fonts folders are scanned once per process, off the frame, reading only names and weights; a face's file is read when text first asks for it. Text laid out before the scan lands shows in the next family of its list, then is laid out again.
 - The generic families (`serif`, `sans-serif`, `monospace`) stay ember's faces, so a Document looks the same with or without the option until a sheet names an installed family.
 - The reader is ember's own, in pure Go over x/image's sfnt, with collections (`.ttc`) unpacked; no font library of the system is called. In the browser the option finds nothing.
+- Amended 1 January 2027 (ember#2153): on Linux the system's font library is asked for the order of the machine's fonts, where it is installed ([0327](0327-linuxs-font-library-says-which-font-draws-what-a-page-lacks.md)). Fonts are found and read by ember as before, and a server's or the browser's build has no C of it.
 
 ## Alternatives
 

@@ -1,8 +1,10 @@
 package fonts
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -102,10 +104,8 @@ func TestBoldTextIsInTheBoldFontOfTheFamilyTheLibraryNames(t *testing.T) {
 	s := Builtin()
 	s.SetInstalled(idx)
 	s.Await()
-	idx.order.in("")
-	idx.order.await()
-	sorted, done := idx.order.in("")
-	require.True(t, done)
+	sorted := idx.order.in("")
+	<-sorted.done
 
 	assert.Equal(t, 400, s.inLibrarysOrder(sorted, 'a', fallbackContext{}).Weight)
 	assert.Greater(t, s.inLibrarysOrder(sorted, 'a', fallbackContext{bold: true}).Weight, 400)
@@ -119,10 +119,8 @@ func TestTheFontBehindTheGenericFamilyComesBeforeTheLibrarysOrder(t *testing.T) 
 	s.installed.order.library.match = func(family, _ string) (fontconfig.Font, bool) {
 		return fontconfig.Font{Path: second.path}, family == timesNewRoman
 	}
-	s.installed.order.in("ar")
-	s.Await()
-	order, done := s.installed.order.in("ar")
-	require.True(t, done)
+	order := s.installed.order.in("ar")
+	<-order.done
 	in := func(class fallbackClass) string {
 		return s.inLibrarysOrder(order, 'ب', fallbackContext{class: class, lang: "ar"}).Family
 	}
@@ -131,9 +129,8 @@ func TestTheFontBehindTheGenericFamilyComesBeforeTheLibrarysOrder(t *testing.T) 
 	assert.Equal(t, "Sb", in(classSans), "the standard font, where the sans-serif has none")
 	assert.Equal(t, "Sb", in(classNamedAlone))
 	s.installed.families["noto serif cjk jp"] = s.installed.family("Fa")
-	s.installed.order.in("ja")
-	s.Await()
-	order, _ = s.installed.order.in("ja")
+	order = s.installed.order.in("ja")
+	<-order.done
 	assert.Equal(t, "Fa", in(classSerif), "the font that Chrome names for the language")
 	assert.Equal(t, "Sb", in(classSans), "and another where the machine lacks that")
 }
@@ -159,4 +156,40 @@ func TestAFamilyThatTheMachineLacksIsDrawnInItsTwin(t *testing.T) {
 	assert.Equal(t, "Ti", in("arial"))
 	assert.Equal(t, "Go", in("Times"), "the machine has no twin of it")
 	assert.Equal(t, "Go", in("Georgia"))
+}
+
+func TestTheLibraryIsAskedForOneLanguageAfterTheOtherAndEachLandsAlone(t *testing.T) {
+	var asking, most atomic.Int32
+	answer := make(chan struct{})
+	s := sortedMachine(t, func(path func(string) fontconfig.Font, _ string) []fontconfig.Font {
+		most.Store(max(most.Load(), asking.Add(1)))
+		defer asking.Add(-1)
+		<-answer
+
+		return []fontconfig.Font{path("Sb")}
+	})
+	woken := make(chan struct{}, 300)
+	s.SetWake(func() { woken <- struct{}{} })
+	languages := make([]string, 300)
+	for i := range languages {
+		languages[i] = fmt.Sprintf("x-%d", i)
+		assert.Empty(t, familyIn(s, languages[i], 'ب'))
+		assert.Empty(t, familyIn(s, languages[i], 'ت'))
+	}
+
+	answer <- struct{}{}
+	<-woken
+	require.True(t, s.Land(), "the first lands while the others wait")
+	assert.False(t, s.Land())
+	assert.Equal(t, "Sb", familyIn(s, languages[0], 'ب'))
+	assert.Empty(t, familyIn(s, languages[1], 'ب'))
+
+	close(answer)
+	for range languages[1:] {
+		<-woken
+	}
+	require.True(t, s.Land())
+	assert.Equal(t, "Sb", familyIn(s, languages[299], 'ب'))
+	assert.Equal(t, int32(1), most.Load(), "one call at a time")
+	assert.Empty(t, woken, "a frame is asked for once for each language, not for each letter")
 }
