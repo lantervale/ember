@@ -620,8 +620,20 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildOptgroup(n)
 		return n
 	}
+	if showsNothingItHolds(e) {
+		t.buildChildren(n, nil)
+		return n
+	}
 	t.buildChildren(n, t.boxed(n, e))
 	return n
+}
+
+// showsNothingItHolds reports a meter or a progress: what it holds is for browsers that do not
+// know it, and is not drawn, as in Chrome.
+func showsNothingItHolds(e *dom.Node) bool {
+	tag := dom.TagOf(e)
+
+	return tag == dom.Meter || tag == dom.Progress
 }
 
 // kept is e's node from the last layout when nothing under e changed since.
