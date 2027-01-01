@@ -44,11 +44,11 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 
 	up := dom.Data(dom.Data(raised).FirstLetter()).Style
 	assert.Equal(t, float32(40), up.InitialLetter.Raise, "two lines over the first")
-	assert.InDelta(t, (20-12)/2+10-50-2, up.Margin.Top.Px, 1e-4)
+	assert.InDelta(t, 40+(20-12)/2+10-50-2, up.Margin.Top.Px, 1e-4, "from the top of the room it takes")
 
 	h := dom.Data(dom.Data(half).FirstLetter()).Style
 	assert.Equal(t, float32(10), h.InitialLetter.Raise, "half a line over the first, sunk two")
-	assert.InDelta(t, 20+(20-12)/2+10-40, h.Margin.Top.Px, 1e-4, "its baseline on the second line's")
+	assert.InDelta(t, 10+20+(20-12)/2+10-40, h.Margin.Top.Px, 1e-4, "its baseline on the second line's")
 }
 
 // The box of a drop cap ends at its baseline, or at the bottom of its ink

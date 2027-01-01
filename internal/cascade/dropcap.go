@@ -56,7 +56,7 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	}
 	firstBaseline := (lh-para.Ascent-para.Descent)/2 + para.Ascent
 	st.InitialLetter.Raise = max(il.Size-float32(il.Sink), 0) * lh
-	top := firstBaseline + float32(il.Sink-1)*lh - own.Cap
+	top := st.InitialLetter.Raise + firstBaseline + float32(il.Sink-1)*lh - own.Cap
 	written := *side.margin
 	*side.margin = written.Plus(computed.Px(top - side.padding.Px - *side.border))
 }

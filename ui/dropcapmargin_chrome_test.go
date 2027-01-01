@@ -3,7 +3,6 @@
 package ui_test
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/css"
@@ -32,9 +31,6 @@ func TestWordsBesideADropCapWithAMarginAsInChrome(t *testing.T) {
 	for line, moved := range margins {
 		for _, margin := range moved {
 			for _, letter := range []string{"3", "3 2", "2 1"} {
-				if letter == "2 1" && strings.HasSuffix(margin, "-30px") {
-					continue // docs/05-ui/10-missing.md, Decorations, strokes and drop caps
-				}
 				t.Run(line+", "+margin+", "+letter, func(t *testing.T) {
 					d := usual.Document(css.CSS(`
 						body { margin: 0; padding: 40px; }
