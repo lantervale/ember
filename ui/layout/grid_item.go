@@ -390,7 +390,7 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 		return 0
 	}
 	if a == horizontal && fallback.kind == minContent && it.asksNoWidth() {
-		return it.leastWidth(area)
+		return it.node.leastWidth(area.w)
 	}
 	known := it.knownDimensions(area)
 	if hasContentLimit(it.st) {
@@ -465,19 +465,11 @@ func (it *gridItem) asksNoWidth() bool {
 	return hasPercent(it.st.Size.Width) || hasPercent(it.st.MaxSize.Width)
 }
 
-// leastWidth is the width of a picture that asks for none: its min-width, else its edges.
-func (it *gridItem) leastWidth(area size) float32 {
-	edges := it.paddingBorderSize(area.w)
-	least := mAdd(resolve(it.st.MinSize.Width, area.w), boxSizingAdjustment(it.st, edges).w)
-
-	return fmax(or(least, 0), edges.w)
-}
-
 // minimumContribution is the item's automatic minimum size in a, Taffy's
 // minimum_contribution.
 func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, area, inner size) float32 {
 	if a == horizontal && it.asksNoWidth() {
-		return it.leastWidth(area)
+		return it.node.leastWidth(area.w)
 	}
 	st := it.st
 	ratio := ratioOf(it.node, st)
