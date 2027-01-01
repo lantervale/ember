@@ -24,7 +24,8 @@ func (d *Document) Animate(n *Node, frames []style.Keyframe, timing style.Timing
 }
 
 // Seek puts the animation at local seconds into its timing, its delay
-// included; with on false it has no effect, as an idle animation.
+// included; with on false it has no effect, as an idle animation, and stays
+// where it was.
 func (a *ScriptAnimation) Seek(local float64, on bool) {
 	a.run.Seek(local, on)
 }
@@ -82,7 +83,9 @@ type RunningAnimation struct {
 
 // AnimationsOf are the animations of @keyframes that n's style gives it, in
 // the order of its animation-name, as getAnimations() lists them. One that is
-// over stays until its name leaves the style.
+// over stays until its name leaves the style, or a program that took it
+// removes it. They are those of the style last worked out: that of a style just
+// changed is once a frame has run or a value was asked (css.ComputedValue).
 func (d *Document) AnimationsOf(n *Node) []RunningAnimation {
 	running := d.trans.AnimationsOf(n)
 

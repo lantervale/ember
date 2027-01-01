@@ -90,8 +90,9 @@ type animation struct {
 	// Seek moves and which tells of nothing, and off one with no effect.
 	effect        ease.Func
 	scripted, off bool
-	// taken marks a CSS one whose time a program has (Take).
-	taken bool
+	// taken marks a CSS one whose time a program has (Take), and removed one
+	// it took off for good.
+	taken, removed bool
 	// atEnd is set for one of a shape, which stands where it ends (standAtEnd).
 	atEnd bool
 }
@@ -492,12 +493,13 @@ func (t *Transitions) warnOfNoFrames(n *dom.Node, name string) {
 	})
 }
 
-// cancel tells of the animations of list that were running.
+// cancel tells of the animations of list that were running, each at its time
+// with its delay, as Chrome does.
 func (t *Transitions) cancel(n *dom.Node, list []*animation) {
 	for _, an := range list {
 		if an != nil && (an.phase == before || an.phase == active) {
 			t.events = append(t.events, AnimationEvent{Node: n, Name: an.Name, Kind: AnimationCancel,
-				Elapsed: max(an.elapsed-an.Delay, 0)})
+				Elapsed: max(an.elapsed, 0)})
 		}
 	}
 }
@@ -889,11 +891,13 @@ func (an *animation) standAtEnd() {
 func (an *animation) phaseNow() phase {
 	local := float64(an.elapsed - an.Delay)
 	switch {
+	case an.off:
+		return idle
 	case an.atEnd && an.endless():
 		return active
 	case an.atEnd:
 		return after
-	case local < 0:
+	case local < 0 || an.elapsed < 0:
 		return before
 	case local >= an.activeDuration():
 		return after
@@ -914,6 +918,9 @@ func (an *animation) progress() (float32, bool) {
 	case before:
 		if an.Fill != computed.FillBackwards && an.Fill != computed.FillBoth {
 			return 0, false
+		}
+		if an.Duration > 0 {
+			overall = max(local, 0) / float64(an.Duration)
 		}
 	case after:
 		if an.Fill != computed.FillForwards && an.Fill != computed.FillBoth {
@@ -953,30 +960,52 @@ func (an *animation) progress() (float32, bool) {
 	return directed, true
 }
 
-// advance appends the events of an's move to where it is now.
+// advance appends the events of an's move to where it is now, as CSS
+// Animations has them: a program may have moved it back, or taken it off.
 func (an *animation) advance(n *dom.Node, events []AnimationEvent) []AnimationEvent {
 	now := an.phaseNow()
 	ev := func(kind AnimationEventKind, elapsed float64) {
 		events = append(events, AnimationEvent{Node: n, Name: an.Name, Kind: kind, Elapsed: float32(elapsed)})
 	}
+	first, last := min(max(float64(-an.Delay), 0), an.activeDuration()), an.activeDuration()
 	iteration := 0.0
 	if now == active {
 		iteration = math.Floor(float64(an.elapsed-an.Delay) / float64(an.Duration))
 	}
-	switch {
-	case now == an.phase:
-		if now == active && iteration != an.iteration {
+
+	switch was := an.phase; now {
+	case active:
+		switch {
+		case was == after:
+			ev(AnimationStart, last)
+		case was != active:
+			ev(AnimationStart, first)
+		case iteration > an.iteration:
 			ev(AnimationIteration, iteration*float64(an.Duration))
+		case iteration < an.iteration:
+			ev(AnimationIteration, (iteration+1)*float64(an.Duration))
 		}
-	case now == active && an.phase != after:
-		ev(AnimationStart, max(float64(-an.Delay), 0))
-	case now == after && an.phase != after:
-		if an.phase != active {
-			ev(AnimationStart, min(max(float64(-an.Delay), 0), an.activeDuration()))
+	case after:
+		if was == idle || was == before {
+			ev(AnimationStart, first)
 		}
-		ev(AnimationEnd, an.activeDuration())
+		if was != after {
+			ev(AnimationEnd, last)
+		}
+	case before:
+		if was == after {
+			ev(AnimationStart, last)
+		}
+		if was == active || was == after {
+			ev(AnimationEnd, first)
+		}
+	case idle:
+		if was == before || was == active {
+			ev(AnimationCancel, max(float64(an.elapsed), 0))
+		}
 	}
 	an.phase, an.iteration = now, iteration
+
 	return events
 }
 

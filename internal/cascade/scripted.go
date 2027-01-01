@@ -52,9 +52,13 @@ func (t *Transitions) Animate(n *dom.Node, frames []rules.ProgramKeyframe, timin
 }
 
 // Seek puts the animation at local seconds into its timing, its delay
-// included; with on false it has no effect, as an idle animation.
+// included; with on false it has no effect, as an idle animation, and stays
+// where it was.
 func (s *Scripted) Seek(local float64, on bool) {
 	s.t.touch()
+	if !on {
+		local = float64(s.an.elapsed)
+	}
 	if s.an.elapsed == float32(local) && s.an.off == !on {
 		return
 	}
@@ -70,7 +74,7 @@ func (s *Scripted) Remove() {
 	if a == nil {
 		return
 	}
-	s.an.off = true
+	s.an.off, s.an.removed = true, true
 	a.scripted = slices.DeleteFunc(a.scripted, func(an *animation) bool { return an == s.an })
 	a.restyled = true
 	restyle(s.n)

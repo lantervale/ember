@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"fmt"
 	"math"
 	"testing"
 
@@ -99,21 +100,103 @@ func TestATakenAnimationMovesByItsProgramAlone(t *testing.T) {
 	assert.Equal(t, "10px", a.width(), "nor once it is removed")
 }
 
-func TestATakenAnimationTellsWhereItsProgramPutsIt(t *testing.T) {
-	a := animate(t, "grow 10s linear")
-	var ended world.Reader[ui.AnimationEnded]
-	taken := a.doc.TakeAnimation(a.card, 0)
+// heardAnimations reads the animation events of frames frames, in the order of their kinds.
+type heardAnimations struct {
+	starts  world.Reader[ui.AnimationStarted]
+	turns   world.Reader[ui.AnimationIterated]
+	ends    world.Reader[ui.AnimationEnded]
+	cancels world.Reader[ui.AnimationCanceled]
+}
 
-	taken.Seek(10, true)
-	ends := 0
-	for range 3 {
-		a.world.RunFrames(1)
-		for range ended.Read(a.world) {
-			ends++
+func (r *heardAnimations) after(w *world.World, frames int) []string {
+	var said []string
+	say := func(kind string, elapsed float32) { said = append(said, fmt.Sprintf("%s %v", kind, elapsed)) }
+	for range frames {
+		w.RunFrames(1)
+		for e := range r.starts.Read(w) {
+			say("start", e.Elapsed)
+		}
+		for e := range r.turns.Read(w) {
+			say("iteration", e.Elapsed)
+		}
+		for e := range r.ends.Read(w) {
+			say("end", e.Elapsed)
+		}
+		for e := range r.cancels.Read(w) {
+			say("cancel", e.Elapsed)
 		}
 	}
 
-	assert.Equal(t, 1, ends)
+	return said
+}
+
+// What each tells is Chrome 158's, of an animation paused and moved by its currentTime.
+func TestATakenAnimationTellsWhereItsProgramPutsIt(t *testing.T) {
+	const off = math.MaxFloat64
+
+	for name, c := range map[string]struct {
+		animation string
+		to        []float64
+		want      []string
+	}{
+		"to its end":          {"grow 10s linear", []float64{5, 10}, []string{"end 10"}},
+		"back into it":        {"grow 10s linear", []float64{5, 40, 5}, []string{"end 10", "start 10"}},
+		"back before it":      {"grow 10s 2s linear both", []float64{5, 1}, []string{"start 0", "end 0"}},
+		"from over to before": {"grow 10s linear", []float64{40, -1}, []string{"end 10", "start 10", "end 0"}},
+		"an iteration on":     {"grow 10s linear 3", []float64{5, 15}, []string{"iteration 10"}},
+		"an iteration back":   {"grow 10s linear 3", []float64{25, 5}, []string{"iteration 20", "iteration 10"}},
+		"off":                 {"grow 10s linear", []float64{5, off}, []string{"cancel 5"}},
+		"off, with a delay":   {"grow 10s 2s linear", []float64{5, off}, []string{"start 0", "cancel 5"}},
+		"off when over":       {"grow 10s linear", []float64{40, off}, []string{"end 10"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := animate(t, c.animation)
+			taken := a.doc.TakeAnimation(a.card, 0)
+			var events heardAnimations
+			events.after(a.world, 2)
+
+			var said []string
+			for _, at := range c.to {
+				taken.Seek(at, at != off)
+				said = append(said, events.after(a.world, 3)...)
+			}
+
+			assert.Equal(t, c.want, said)
+		})
+	}
+}
+
+func TestAnAnimationWhoseNameLeavesTellsItsTimeWithItsDelay(t *testing.T) {
+	a := animate(t, "grow 10s 2s linear")
+	a.doc.TakeAnimation(a.card, 0).Seek(5, true)
+	var events heardAnimations
+	events.after(a.world, 2)
+
+	css.SetStyle(a.card, "animation: none")
+
+	assert.Equal(t, []string{"cancel 5"}, events.after(a.world, 3))
+}
+
+func TestATimeBeforeATakenAnimationShowsNothingOfIt(t *testing.T) {
+	a := animate(t, "grow 10s -5s linear 2")
+	taken := a.doc.TakeAnimation(a.card, 0)
+
+	taken.Seek(-1, true)
+	assert.Equal(t, "10px", a.width())
+
+	css.SetStyle(a.card, "animation-fill-mode: both")
+	a.world.RunFrames(1)
+	assert.Equal(t, "40px", a.width(), "but where it fills backwards")
+}
+
+func TestARemovedAnimationIsNotListed(t *testing.T) {
+	a := animate(t, "grow 10s linear, fade 10s")
+	a.doc.TakeAnimation(a.card, 0).Remove()
+
+	running := a.doc.AnimationsOf(a.card)
+
+	require.Len(t, running, 1)
+	assert.Equal(t, "fade", running[0].Name)
 }
 
 func TestAnAnimationThatIsNotThereIsNotTaken(t *testing.T) {
