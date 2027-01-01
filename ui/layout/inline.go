@@ -3386,19 +3386,22 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 		if kept == 0 {
 			from, y = c.findCap(y, strut-t.trimmedOver(c, over))
 		}
+		// held is set once a float stands on the line after a word: the line stays there
+		held := false
 		for tries := 0; ; tries++ {
 			x, room, next := c.flow.lineSlot(from, h)
 			room -= indent
-			b.out = b.out[:kept]
-			b.open(i, x-c.flowLeft+c.startInset(indent), room, y-bottom)
-			b.cur.beside = c.besideStart(x-c.flowLeft, room+indent, width)
-			b.indent(indent)
-			was := c.useFirst(b.cur.first)
-			after, ended := b.one(i, room)
-			c.useFirst(was)
-			l := b.broken(kept, ended)
+			slot := lineRoom{
+				number: kept,
+				x:      x - c.flowLeft,
+				wide:   room,
+				indent: indent,
+				push:   y - bottom,
+				beside: c.besideStart(x-c.flowLeft, room+indent, width),
+			}
+			l, after, ended := b.lineIn(slot, i, 0)
 			last := tries >= 16
-			if !last && lower && some(next) && l.width > room+fitTolerance {
+			if !last && !held && lower && some(next) && l.width > room+fitTolerance {
 				from, h = c.underCap(next), strut
 				y = max(y, from)
 				continue
@@ -3409,9 +3412,16 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				continue
 			}
 			on := c.floatsOn(floats, l, after, ended)
-			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept) {
-				floats = floats[1:]
-				continue
+			if fits, follows := c.besideLine(on, l, y, room); fits {
+				around, end, _ := b.lineIn(slot, i, on[0].box.w)
+				if !follows || c.pieceOf(on[0].run) <= end {
+					c.placeBeside(on[0], y, kept)
+					floats, held = floats[1:], held || follows
+					continue
+				}
+				// its word has no room beside it: both go to the next line, as in Chrome
+				l, after, on = around, end, nil
+				lh, _ = t.lineBox(c, l)
 			}
 			i = after
 			y += lh
@@ -3429,6 +3439,30 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	c.placeFloats(floats, y, len(b.out))
 	c.clearedAfter = y - bottom
 	return c.reshaped(t.styledBeside(c, width, b.close()))
+}
+
+// lineRoom is where a line among floats stands: its number, its start and room in its block,
+// its indent, how far it is pushed below the line before and the room the floats at its start
+// take.
+type lineRoom struct {
+	number          int
+	x, wide, indent float32
+	push, beside    float32
+}
+
+// lineIn breaks the line that stands in slot from piece i, as though its room were spare
+// narrower, and returns it, where the next begins and whether a break ended it.
+func (b *breaker) lineIn(slot lineRoom, i int, spare float32) (line, int, bool) {
+	c := b.c
+	b.out = b.out[:slot.number]
+	b.open(i, slot.x+c.startInset(slot.indent), slot.wide, slot.push)
+	b.cur.beside = slot.beside
+	b.indent(slot.indent)
+	was := c.useFirst(b.cur.first)
+	after, ended := b.one(i, slot.wide-spare)
+	c.useFirst(was)
+
+	return b.broken(slot.number, ended), after, ended
 }
 
 // broken is the line b just broke, the one numbered k, which ended reports a break ended.
@@ -3539,24 +3573,32 @@ func (c *inlineContent) floatsOn(floats []*lineFloat, l line, after int, ended b
 	return floats[:n]
 }
 
-// besideLine places f on l, the line numbered line, at y in room wide, when it fits
-// beside what stands before it there, or nothing does, and reports whether it did: the
-// line is then broken again round it. A float that doesn't goes below the line, and the
-// floats after it too; so does one after a word that could not start at the line's top, as
-// in Chrome.
-func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line int) bool {
-	used := c.widthBefore(l, c.pieceOf(f.run))
-	tooWide := used+f.box.w > room+fitTolerance
-	if used > 0 && (tooWide || c.flow.pushesDown(y, f.clearing)) {
-		return false
+// besideLine reports whether the first of floats, which stand on l, fits beside what stands
+// before it there in room wide at y, or nothing does, and whether it follows a word. A float
+// that doesn't fit goes below the line, and the floats after it too; so does one after a word
+// that could not start at the line's top, as in Chrome.
+func (c *inlineContent) besideLine(floats []*lineFloat, l line, y, room float32) (bool, bool) {
+	if len(floats) == 0 {
+		return false, false
 	}
+	f := floats[0]
+	used := c.widthBefore(l, c.pieceOf(f.run))
+	if used <= 0 {
+		return true, false
+	}
+	tooWide := used+f.box.w > room+fitTolerance
 
+	return !tooWide && !c.flow.pushesDown(y, f.clearing), true
+}
+
+// placeBeside places f on the line numbered line, at y. The line is then broken again round
+// it.
+func (c *inlineContent) placeBeside(f *lineFloat, y float32, line int) {
 	if line > 0 {
 		y = c.pastCap(f, y)
 	}
 	f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
 	f.placed, f.line, f.first = true, line, line == 0
-	return true
 }
 
 // pastCap is where f, which would start at y, starts: below the drop cap its lines go round
