@@ -3413,14 +3413,14 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			}
 			on := c.floatsOn(floats, l, after, ended)
 			if fits, follows := c.besideLine(on, l, y, room); fits {
-				around, end, broke := b.lineIn(slot, i, on[0].box.w)
+				around, end, _ := b.lineIn(slot, i, on[0].box.w)
 				if !follows || c.pieceOf(on[0].run) <= end {
 					c.placeBeside(on[0], y, kept)
 					floats, held = floats[1:], held || follows
 					continue
 				}
 				// its word has no room beside it: both go to the next line, as in Chrome
-				l, after, ended, on = around, end, broke, nil
+				l, after, on = around, end, nil
 				lh, _ = t.lineBox(c, l)
 			}
 			i = after
