@@ -97,3 +97,57 @@ func TestAWheelThatStepsANumberShowsIt(t *testing.T) {
 	assert.Equal(t, "6", page.Value(field))
 	assert.NotEqual(t, was, drawing(w, win), "in the frame of the turn")
 }
+
+func TestTheGlideOfAMousesNotchMovesThePageDrawnAhead(t *testing.T) {
+	checkKept(t)
+	page, win, w := wheeledPage(t, "p { height: 9000px; }", 3)
+	before := repaintsIn(w)
+
+	win.Input().AddWheel(geom.V2(0, 2))
+	w.RunFrames(40)
+
+	assert.Greater(t, page.Scroll(page.HTML()).Y, float32(50))
+	assert.False(t, page.replay.glided, "the glide has ended")
+	assert.Equal(t, before, repaintsIn(w), "within a screen of where it was drawn")
+}
+
+func TestTheGlideOfABoxOfThePageShowsAtEachFrame(t *testing.T) {
+	checkKept(t)
+	page, win, w := wheeledPage(t, `
+		.list { height: 300px; overflow: auto; }
+		.long { height: 900px; background: linear-gradient(red, blue); }
+	`, 0)
+	list := Div(Class("list"), Div(Class("long")))
+	page.Body().Append(list)
+	w.RunFrames(3)
+
+	win.Input().AddWheel(geom.V2(0, 2))
+	w.RunFrames(2)
+	for range 4 {
+		was, at := drawing(w, win), page.Scroll(list).Y
+		w.RunFrames(1)
+
+		assert.Greater(t, page.Scroll(list).Y, at, "it glides")
+		assert.NotEqual(t, was, drawing(w, win))
+	}
+}
+
+// TestWhatRunsOnAPageRunsAsThePageGlides has an animation run apart while the page glides: the
+// page's drawing is moved, and the animation's drawn again alone.
+func TestWhatRunsOnAPageRunsAsThePageGlides(t *testing.T) {
+	checkKept(t)
+	page, win, w := wheeledPage(t, `
+		@keyframes fade { from { opacity: 0.2; } to { opacity: 0.9; } }
+		p { height: 9000px; }
+		.runs { width: 50px; height: 50px; background: red; animation: fade 1s linear infinite alternate; }
+	`, 3)
+	page.Body().InsertBefore(Div(Class("runs")), page.Body().Children()[0])
+	w.RunFrames(4)
+	before := repaintsIn(w)
+
+	win.Input().AddWheel(geom.V2(0, 0.2))
+	w.RunFrames(20)
+
+	assert.Positive(t, page.Scroll(page.HTML()).Y)
+	assert.Equal(t, before, repaintsIn(w))
+}

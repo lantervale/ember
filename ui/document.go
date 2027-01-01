@@ -947,10 +947,9 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
 	d.replay.dragged = false
 	d.window(c)
-	gliding := d.replay.glided
 	animating := d.tick(c)
 	if animating || d.replay.animating {
-		d.reink(gliding || d.replay.glided)
+		d.reink()
 	}
 	size := d.drawSize(c)
 	d.viewport = geom.Rect{W: size.X, H: size.Y}
@@ -1108,9 +1107,6 @@ func (d *Document) tick(c *twod.Canvas) bool {
 		d.clock = now
 		d.animate()
 		d.replay.glided = d.stepScrolls()
-		if d.replay.glided {
-			animating = true
-		}
 		d.drawnIn(w.Time().Frame)
 	}
 	return animating
@@ -1232,15 +1228,19 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	moved, _ := layout.Refresh(d.tree, d.top())
 	viewportScrolled, scrollerMoved, shifted := layout.Settle(d.tree)
-	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0
+	moved = moved || viewportScrolled || scrollerMoved || len(shifted) > 0
+	asked := d.scrolled
 	d.scrolled = false
-	if !moved || d.reanchored(size) {
+	if !moved && !asked || d.reanchored(size) {
 		return
 	}
 	places := viewportScrolled && !scrollerMoved && !d.listOpen()
-	if places && d.chunked() && d.replay.live.PlacesAll(shifted) {
+	switch {
+	case !moved:
+		// a scroll to where it stands, as a glide starts with
+	case places && d.chunked() && d.replay.live.PlacesAll(shifted):
 		d.replay.scrolled = true
-	} else {
+	default:
 		d.replay.repaint = true
 	}
 	if d.nearing(size) {
