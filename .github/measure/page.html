@@ -1,0 +1,15 @@
+<!doctype html>
+<style>
+textarea { display: block; font: 14px Menlo; padding: 0; border: 0; margin: 0; }
+div { overflow: scroll; width: 100px; height: 50px; }
+</style>
+<pre></pre>
+<textarea id="plain"></textarea>
+<textarea id="hidden" style="overflow: hidden"></textarea>
+<div id="box"></div>
+<script>
+const wide = (id) => document.getElementById(id).getBoundingClientRect().width;
+const box = document.getElementById("box");
+document.querySelector("pre").textContent =
+  `RESULT bar=${wide("plain") - wide("hidden")} textarea=${wide("plain")} gutter=${box.offsetWidth - box.clientWidth}`;
+</script>

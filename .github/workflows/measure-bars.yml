@@ -1,0 +1,46 @@
+# A measurement for #2193, on this branch alone: never to land.
+name: Measure the Mac's scroll bars
+
+on:
+  push:
+    branches: [ui-engineer/2193-measure]
+
+permissions:
+  contents: read
+
+jobs:
+  bars:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: The pinned Chrome's version
+        run: |
+          echo "CHROME_VERSION=$(tr -d '[:space:]' < internal/chrome/VERSION)" >> "$GITHUB_ENV"
+          echo "EMBER_GPU_OPTIONAL=1" >> "$GITHUB_ENV"
+
+      - name: wgpu-native
+        run: task wgpu
+
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - name: Measure
+        env:
+          EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: bash .github/measure/measure.sh
