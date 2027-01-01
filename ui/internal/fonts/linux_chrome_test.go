@@ -55,7 +55,7 @@ func TestWhatNoFontOfATextHasIsInTheFontsOfChromeOnLinux(t *testing.T) {
 				}
 			}
 			t.Logf("%d of %d alike", alike, asked)
-			if share := float64(alike) / float64(max(asked, 1)); asked > 0 && share < 0.98 {
+			if share := float64(alike) / float64(max(asked, 1)); asked > 0 && share < 0.99 {
 				t.Errorf("%.3f of them in the fonts of Chrome", share)
 			}
 		})

@@ -138,7 +138,7 @@ func linuxGenerics(lang string) map[fallbackClass][][]string {
 	switch written {
 	case localeJa:
 		generics := notoCJK("JP")
-		generics[classMono] = [][]string{{"Noto Sans Mono CJK JP", genericMono}}
+		generics[classMono][0] = []string{"Noto Sans Mono CJK JP", genericMono}
 
 		return generics
 	case localeKo:
@@ -149,15 +149,15 @@ func linuxGenerics(lang string) map[fallbackClass][][]string {
 		return notoCJK("TC")
 	case localeUrdu:
 		return map[fallbackClass][][]string{
-			classSans:  {{genericSans}},
-			classSerif: {{genericSerif}},
+			classSans:  {{nastaliq, genericSans}},
+			classSerif: {{nastaliq, genericSerif}},
 			classMono:  {{genericMono}},
 		}
 	case localeDevanagari:
 		return map[fallbackClass][][]string{
 			classSans:  {{"Noto Sans Devanagari", genericSans}},
 			classSerif: {{"Noto Serif Devanagari", genericSerif}},
-			classMono:  {{"Noto Sans Mono", genericMono}},
+			classMono:  {{"Noto Sans Mono", genericMono}, {"Noto Sans Devanagari", genericSans}},
 		}
 	case localeNone, localeArabic, localeCyrillic:
 	}
@@ -169,6 +169,9 @@ func linuxGenerics(lang string) map[fallbackClass][][]string {
 		classNamedAlone: {{timesNewRoman}},
 	}
 }
+
+// nastaliq is Noto's font for the hand that Urdu is written in.
+const nastaliq = "Noto Nastaliq Urdu"
 
 // notoCJK are the families for a language of Chinese, Japanese and Korean, by what Noto calls it.
 func notoCJK(language string) map[fallbackClass][][]string {
@@ -224,7 +227,7 @@ func (s *Set) inLibrarysOrder(order *languageOrder, r rune, cx fallbackContext) 
 		return c
 	}
 	if written, _ := windowsLocale(cx.lang); written == localeUrdu && unicode.Is(unicode.Arabic, r) {
-		if c := s.firstWith(r, cx, slices.Values([]string{"Noto Nastaliq Urdu"})); c != nil {
+		if c := s.firstWith(r, cx, slices.Values([]string{nastaliq})); c != nil {
 			return c
 		}
 	}
