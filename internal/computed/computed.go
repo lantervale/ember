@@ -561,6 +561,9 @@ type Box struct {
 	// ScrollbarOverlay is a Document's overlay scrollbars on a box that
 	// shows bars: they take no gutter and draw over its content.
 	ScrollbarOverlay bool
+	// OverlayBars is whether the Document draws every bar over its content,
+	// as its option says, whatever this box asks of its own.
+	OverlayBars bool
 	// Root is set on the root element's box, where some properties act otherwise.
 	Root bool
 	// ViewportBars are the viewport's bars as the rules of this element,
