@@ -16,8 +16,9 @@ type libraryOrder struct {
 	library fontLibrary
 	files   map[fontconfig.Font]listedFace
 	family  func(name string) *installedFamily
-	// covered is closed once the cmaps of the machine's families are read.
-	covered <-chan struct{}
+	// coverage begins reading the cmaps of the machine's families, where nothing has yet, and is closed once
+	// they are read.
+	coverage func() chan struct{}
 
 	mu         sync.Mutex
 	byLanguage map[string]*languageOrder
@@ -58,7 +59,7 @@ func (idx *Installed) orderedBy(library fontLibrary, found []scanned) {
 		library:    library,
 		files:      files,
 		family:     idx.family,
-		covered:    idx.coverage(),
+		coverage:   idx.coverage,
 		byLanguage: map[string]*languageOrder{},
 	}
 }
@@ -94,7 +95,7 @@ func (o *libraryOrder) in(lang string) *languageOrder {
 // ask asks the library for the languages of the queue in turn, until there is none: each call holds a thread, and
 // a page may be in hundreds of languages.
 func (o *libraryOrder) ask() {
-	<-o.covered
+	<-o.coverage()
 	for {
 		o.mu.Lock()
 		if len(o.queue) == 0 {

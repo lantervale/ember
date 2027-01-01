@@ -193,3 +193,15 @@ func TestTheLibraryIsAskedForOneLanguageAfterTheOtherAndEachLandsAlone(t *testin
 	assert.Equal(t, int32(1), most.Load(), "one call at a time")
 	assert.Empty(t, woken, "a frame is asked for once for each language, not for each letter")
 }
+
+func TestAMachineWhoseFontsNoTextAsksForReadsNoneOfThem(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "regular.ttf"), goregular.TTF, 0o600))
+	idx, found := scan([]string{dir})
+
+	idx.orderedBy(fontLibrary{sorted: func(string) []fontconfig.Font { return nil }, match: noMatch}, found)
+	assert.Nil(t, idx.coverDone)
+
+	<-idx.order.in("en").done
+	assert.NotNil(t, idx.coverDone)
+}
