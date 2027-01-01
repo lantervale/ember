@@ -1704,7 +1704,8 @@ func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
 	w.units = slices.Clone(w.units[first:])
 	units := w.settle()
 	l := k.unrounded
-	below := l.padding.b + l.border.b
+	// columns cut the bottom edges its content goes over
+	below := fmax(fmin(l.padding.b+l.border.b, bottom-end), 0)
 	if bottom > end+columnEpsilon {
 		rest := flowUnit{
 			top:    end,
@@ -1712,7 +1713,7 @@ func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
 			space:  true,
 			appeal: appealPerfect,
 		}
-		if below > 0 && end <= bottom-below+columnEpsilon {
+		if below > 0 {
 			rest.edges = below
 			rest.seams = []float32{bottom - below}
 		}
@@ -1723,13 +1724,9 @@ func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
 	w.units, w.sorted = outer, sorted
 
 	head := units[0]
-	var edges float32
-	if end <= bottom-below+columnEpsilon {
-		edges = below
-	}
 	w.add(flowUnit{
 		head:   head.head,
-		edges:  edges,
+		edges:  below,
 		top:    head.top,
 		bottom: bottom,
 		forced: head.forced,
