@@ -1522,10 +1522,13 @@ func (w *unitWalk) box(k *node, y float32) {
 		}
 		return
 	}
-	if k.context() == contextGrid {
+	first := &w.units[before]
+	switch {
+	case k.context() == contextGrid:
 		// Chrome cuts a grid's own top edges
-		first := &w.units[before]
 		first.head = fmin(first.head, top-first.top)
+	case lowersItems(k):
+		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
 	}
 	// Positioned boxes lie beside the rest: the lowest unit ends the content.
 	low := len(w.units) - 1
@@ -1550,6 +1553,27 @@ func (w *unitWalk) box(k *node, y float32) {
 		w.units[low].bottom = fmax(end, bottom)
 		w.units[low].edges += w.units[low].bottom - end
 	}
+}
+
+// lowersItems reports a flex container whose items start below its top edges and their margins,
+// as justify-content and align-items put them: columns end in that room.
+func lowersItems(k *node) bool {
+	if k.context() != contextFlex {
+		return false
+	}
+
+	above := k.unrounded.padding.t + k.unrounded.border.t
+	room := none
+	for _, c := range k.kids {
+		if c.st.Display == computed.DisplayNone || outOfFlow(c.st.Position) {
+			continue
+		}
+
+		over := c.unrounded.location.y - c.unrounded.margin.t - above
+		room = fmin(or(room, over), over)
+	}
+
+	return some(room) && room > columnEpsilon
 }
 
 // heldMargin is the margin below the last block in k that k's bottom edges keep in it, where
@@ -1823,7 +1847,8 @@ func (f *filling) unit(i int) int {
 // holds, where more than its bottom edges has none.
 func (f *filling) lacks(u *flowUnit, used float32) {
 	short := used - f.h
-	if held := short - u.edges; held > columnEpsilon {
+	holds := u.bottom-u.top > u.head+u.edges+columnEpsilon
+	if held := short - u.edges; holds && held > columnEpsilon {
 		short = held
 	}
 	f.shortage = fmin(f.shortage, short)
