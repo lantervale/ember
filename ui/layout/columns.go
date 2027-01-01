@@ -2278,6 +2278,19 @@ func (t *tree) keepColumns(m *node) {
 	}
 }
 
+// lostSpacing is how much of the spacing below the last row of n, which ends at bottom in
+// the flow, has no room in column last: it gives way at the column's end, as a margin.
+func lostSpacing(n *node, cs *columnSet, last int, bottom float32) float32 {
+	tail := trailingSpacing(n)
+	if tail <= 0 {
+		return 0
+	}
+	end := bottom - tail + cs.shift(last).y
+	room := fmax(cs.places[last].bottom-end, 0)
+
+	return tail - fmin(room, tail)
+}
+
 // keepFlow places n, a box of m's flow whose parent's border box is at flow there, less
 // the relative offsets above it, which add up to moved, cut by the columns cs.
 func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
@@ -2287,7 +2300,6 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	}
 	n.moved()
 	cs, lc := cs.lane(n)
-	stretched := lc.end
 	n.final = n.laid()
 	n.final.scrollbar = n.barRoom(n.final.scrollbar)
 	rel := relativeShift(n)
@@ -2304,18 +2316,14 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	if breaks {
 		last = lastColumn(cs, lc, first, at.y+h-trailingSpacing(n))
 	}
-	if tail := trailingSpacing(n); tail > 0 {
-		// The spacing below the last row gives way at the column's end, as a margin.
-		end := at.y + h - tail + cs.shift(last).y
-		lost := tail - fmin(fmax(cs.places[last].bottom-end, 0), tail)
-		h -= lost
-		if last == first {
-			n.final.size.h -= lost
-		}
+	lost := lostSpacing(n, cs, last, at.y+h)
+	h -= lost
+	if last == first {
+		n.final.size.h -= lost
 	}
-	if some(stretched) && last > first {
+	if some(lc.end) && last > first {
 		// stretched to the boxes beside it, it ends where the lowest of them does
-		h = stretched - at.y
+		h = lc.end - at.y
 	}
 	by := cs.shift(first)
 	if lc.fills && last == first {
