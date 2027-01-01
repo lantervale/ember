@@ -110,9 +110,10 @@ type inlineContent struct {
 	// block after other content.
 	unindented bool
 	// cap is the drop cap the lines go round, nil for none: it took the first line's indent.
-	// capEnd is where it ends, set as the lines are broken round it and floats of their own.
-	cap    *node
-	capEnd float32
+	// capEnd is where it ends, set as the lines are broken round it and floats of their own,
+	// and capUnder where a line with no room beside it goes.
+	cap              *node
+	capEnd, capUnder float32
 	// reorders is set when the pieces' bidi levels may order a line otherwise than its
 	// text, base is the level of its first paragraph, and bases are those of all.
 	reorders bool
@@ -3357,8 +3358,12 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			indent = 0
 		}
 		h := strut
+		from := y
+		if kept == 0 {
+			from, y = c.findCap(y, strut)
+		}
 		for tries := 0; ; tries++ {
-			x, room, next := c.flow.lineSlot(y, h)
+			x, room, next := c.flow.lineSlot(from, h)
 			room -= indent
 			b.out = b.out[:kept]
 			b.open(i, x-c.flowLeft+c.startInset(indent), room, y-bottom)
@@ -3367,18 +3372,15 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			was := c.useFirst(b.cur.first)
 			after, ended := b.one(i, room)
 			c.useFirst(was)
-			l := b.cur
-			l.width = b.kept.end()
-			if ended {
-				l = b.out[kept]
-			}
+			l := b.broken(kept, ended)
 			last := tries >= 16
 			if !last && lower && some(next) && l.width > room+fitTolerance {
-				y, h = next, strut
+				from, h = c.underCap(next), strut
+				y = max(y, from)
 				continue
 			}
 			lh, _ := t.lineBox(c, l)
-			if _, taller, _ := c.flow.lineSlot(y, lh); !last && lh > h && taller-indent < room-fitTolerance {
+			if _, taller, _ := c.flow.lineSlot(from, lh); !last && lh > h && taller-indent < room-fitTolerance {
 				h = lh
 				continue
 			}
@@ -3390,10 +3392,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			i = after
 			y += lh
 			if kept == 0 {
-				// The lines after a trimmed first line rise by its trim, the floats beside
-				// it staying where it was laid out, as Chrome's.
-				top, _ := t.trims(c, []line{l})
-				y -= top
+				y -= t.riseAfter(c, l)
 			}
 			c.placeFloats(on, y, kept)
 			floats = floats[len(on):]
@@ -3406,6 +3405,55 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	c.placeFloats(floats, y, len(b.out))
 	c.clearedAfter = y - bottom
 	return c.reshaped(t.styledBeside(c, width, b.close()))
+}
+
+// broken is the line b just broke, the one numbered k, which ended reports a break ended.
+func (b *breaker) broken(k int, ended bool) line {
+	if ended {
+		return b.out[k]
+	}
+	l := b.cur
+	l.width = b.kept.end()
+
+	return l
+}
+
+// riseAfter is how far the lines after l, the first, rise by its trim, the floats beside it
+// staying where it was laid out, as Chrome's.
+func (t *tree) riseAfter(c *inlineContent, l line) float32 {
+	top, _ := t.trims(c, []line{l})
+
+	return top
+}
+
+// findCap notes where the drop cap that c's lines go round ends, and returns where its first
+// line, strut tall, looks for room and where it stands: both y without a cap. As in Chrome it
+// looks from the cap's top, which is lower where the cap found no room beside another float,
+// and stands under that by what a raised cap pushes it down.
+func (c *inlineContent) findCap(y, strut float32) (float32, float32) {
+	c.capEnd, c.capUnder = none, none
+	if c.cap == nil || c.unindented {
+		return y, y
+	}
+	// the cap was placed last, just before the first lines of its block
+	top, end := c.flow.last(sideOf(c.cap.st.Float))
+	letter := c.cap.st.InitialLetter
+	first := top + letter.Raise
+	c.capEnd, c.capUnder = end, end
+	if letter.Sink == 1 {
+		c.capUnder = max(end, first+strut)
+	}
+
+	return top, first
+}
+
+// underCap is where a line that found no room before y goes: under the drop cap where y is.
+func (c *inlineContent) underCap(y float32) float32 {
+	if !some(c.capEnd) || y < c.capEnd {
+		return y
+	}
+
+	return max(y, c.capUnder)
 }
 
 // placeFloats places floats, which stand on line, in c's flow at y.
@@ -3436,11 +3484,6 @@ func (c *inlineContent) restartFloats() []*lineFloat {
 	}
 	*c.flow.bfc.floats = *from.floats.clone()
 	c.flow.floatHeight = from.floatHeight
-	c.capEnd = none
-	if c.cap != nil && !c.unindented {
-		// the cap was placed last, just before the first lines of its block
-		c.capEnd = c.flow.lastEnd(sideOf(c.cap.st.Float))
-	}
 	for _, f := range c.lineFloats {
 		f.placed, f.first = false, false
 	}
