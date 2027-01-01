@@ -3451,9 +3451,9 @@ func (t *tree) riseAfter(c *inlineContent, l line) float32 {
 }
 
 // findCap notes where the drop cap that c's lines go round ends, and returns where its first
-// line, strut tall without what is trimmed off it, looks for room and where it stands: both y without a cap. As in Chrome it
-// looks from the cap's top, which is lower where the cap found no room beside another float,
-// and stands under that by what a raised cap pushes it down.
+// line, strut tall without what is trimmed off it, looks for room and where it stands: both y
+// without a cap. As in Chrome it looks from the cap's top, which is lower where the cap found
+// no room beside another float, and stands under that by what a raised cap pushes it down.
 func (c *inlineContent) findCap(y, strut float32) (float32, float32) {
 	c.capEnd, c.capUnder = none, none
 	if c.cap == nil || c.unindented {
