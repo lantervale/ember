@@ -4,14 +4,12 @@ package uichrome
 
 import (
 	"fmt"
-	"image"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -138,58 +136,6 @@ func (s *Session) pointUntilTaken(path []Pointer) {
 	s.t.Fatalf("Chrome never took the pointer to %v, after %d moves", last.At, pointerTries)
 }
 
-// pointedShots is how many pictures Chrome may take of a page under the pointer, while they differ from
-// ember's: now and then one shows the page as if no pointer were over it, though Chrome says that it hovers
-// what is there (ember#2205).
-const pointedShots = 3
-
-// offPage is a place over nothing of any page.
-var offPage = geom.V2(-1, -1) //nolint:gochecknoglobals // a constant place
-
-// pointAgain has the pointer go through path once more, from off the page. Where path holds the button down,
-// which would press anew, it is moved to its last place alone.
-func (s *Session) pointAgain(path []Pointer) {
-	s.t.Helper()
-
-	if slices.ContainsFunc(path, func(p Pointer) bool { return p.Down }) {
-		last := path[len(path)-1]
-		button := 0
-		if last.Down {
-			button = 1
-		}
-		s.Mouse("mouseMoved", last.At, button)
-
-		return
-	}
-
-	s.Mouse("mouseMoved", offPage, 0)
-	s.drawn()
-	s.pointUntilTaken(path)
-}
-
-// pointedShot takes a picture each time it is called, and before all but the first has the pointer go through
-// path again.
-func (s *Session) pointedShot(path []Pointer) func() (image.Image, error) {
-	took := 0
-
-	return func() (image.Image, error) {
-		s.t.Helper()
-		took++
-		if took > 1 {
-			s.pointAgain(path)
-		}
-		s.drawn()
-
-		return s.Shot(), nil
-	}
-}
-
-// drawn waits until Chrome drew the page twice more: what an event changed is then in the picture.
-func (s *Session) drawn() {
-	s.t.Helper()
-	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
-}
-
 // WithinPointing compares the page at pkg with Chrome, as Within does, with
 // the mouse moved through path in both and its left button held where a
 // place says: ember's capture plays it as EMBER_CAPTURE_MOUSE, and
@@ -234,23 +180,14 @@ func WithinPointing(t testing.TB, pkg, name string, w, h int, path []Pointer, th
 	// The page drawn before the pointer moves: what Chrome builds at its
 	// first frame, such as a box's styled bars, then takes the moves as
 	// they come.
-	s.drawn()
+	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
 	s.pointUntilTaken(path)
-	shoot := s.pointedShot(path)
-	d, took, err := settled(a, pointedShots, threshold, func() (image.Image, error) {
-		b, failed := shoot()
-		if failed == nil && b.Bounds().Size() != a.Bounds().Size() {
-			return nil, fmt.Errorf("ember's capture is %v, Chrome's %v", a.Bounds().Size(), b.Bounds().Size())
-		}
-
-		return b, failed
-	})
-	if err != nil {
-		t.Fatal(err)
+	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
+	b := s.Shot()
+	if b.Bounds().Size() != a.Bounds().Size() {
+		t.Fatalf("ember's capture is %v, Chrome's %v", a.Bounds().Size(), b.Bounds().Size())
 	}
-	if took > 1 {
-		t.Logf("Chrome's picture was taken %d times, the pointer given again before each but the first", took)
-	}
+	d := Compare(a, b)
 	full := filepath.Base(pkg) + "@" + name
 	report := filepath.Join(reports, full+".png")
 	f, err := os.Create(report) //nolint:gosec // the folder the gate names in EMBER_UI_REPORTS
