@@ -9531,6 +9531,7 @@ css/css-grid/alignment/grid-align-content-space-between-001.html ref chrome
 css/css-grid/alignment/grid-baseline-002.html ref chrome
 css/css-grid/alignment/grid-baseline-003.html ref chrome
 css/css-grid/alignment/grid-baseline-align-001.html chrome
+css/css-grid/alignment/grid-baseline-align-cycles-001.html chrome
 css/css-grid/alignment/grid-baseline-justify-001.html chrome
 css/css-grid/alignment/grid-block-axis-alignment-auto-margins-008.html ref chrome
 css/css-grid/alignment/grid-block-axis-alignment-auto-margins-explicit-row.html ref chrome
