@@ -31,3 +31,21 @@ func TestAFloatThatClearsAmongWordsGoesUnderItsLine(t *testing.T) {
 		assert.InDelta(t, top, doc.BorderBox(float).Y, 0.01, clearing)
 	}
 }
+
+// A float with no word before it on its line starts below the float it clears, not below the
+// whole line: the words after it stand beside it.
+func TestAFloatThatClearsBeforeTheWordsOfItsLineStaysOverThem(t *testing.T) {
+	t.Parallel()
+
+	doc := usual.Document(css.CSS(`
+		body { margin: 0; }
+		p { margin: 0; width: 300px; font: 16px/20px Go; }
+		i { float: left; width: 40px; height: 12px; }
+		b { float: right; width: 25px; height: 12px; clear: left; }
+	`))
+	float := html.B()
+	doc.Body().Append(html.P(ui.Text("ab"), html.Br(), html.I(), float, ui.Text("ab")))
+	doc.Layout(geom.V2(400, 400))
+
+	assert.InDelta(t, 32, doc.BorderBox(float).Y, 0.01)
+}

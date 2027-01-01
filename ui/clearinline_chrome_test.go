@@ -14,7 +14,8 @@ import (
 )
 
 // TestAFloatThatClearsAmongWordsAsInChrome has a float of each side and clear among the words
-// of a line that stands beside a float of the left, of the right, or of both.
+// of a line that stands beside a float of the left, of the right, or of both, and before its
+// first word.
 func TestAFloatThatClearsAmongWordsAsInChrome(t *testing.T) {
 	d := usual.Document(css.CSS(`
 		body { margin: 0; }
@@ -28,21 +29,39 @@ func TestAFloatThatClearsAmongWordsAsInChrome(t *testing.T) {
 	for _, beside := range besides {
 		for _, side := range []string{"left", "right"} {
 			for _, clearing := range []string{"none", "left", "right", "both"} {
-				line := []ui.Arg{}
-				for _, of := range beside {
-					if of == "left" {
-						line = append(line, html.I())
-					} else {
-						line = append(line, html.U())
-					}
-				}
-
-				float := html.B(css.Style("float: " + side + "; clear: " + clearing))
-				line = append(line, ui.Text("ab "), float, ui.Text("ab"))
-				d.Body().Append(html.P(line...))
+				style := css.Style("float: " + side + "; clear: " + clearing)
+				among := html.P(
+					html.Span(floatsOf(beside)...),
+					ui.Text("ab "),
+					html.B(style),
+					ui.Text("ab"),
+				)
+				d.Body().Append(among)
+				before := html.P(
+					ui.Text("ab"),
+					html.Br(),
+					html.Span(floatsOf(beside)...),
+					html.B(style),
+					ui.Text("ab"),
+				)
+				d.Body().Append(before)
 			}
 		}
 	}
 
 	uichrome.Match(t, d, geom.V2(600, 400))
+}
+
+// floatsOf are a float of each of sides.
+func floatsOf(sides []string) []ui.Arg {
+	floats := []ui.Arg{}
+	for _, side := range sides {
+		if side == "left" {
+			floats = append(floats, html.I())
+		} else {
+			floats = append(floats, html.U())
+		}
+	}
+
+	return floats
 }
