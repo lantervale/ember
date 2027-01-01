@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -505,4 +506,68 @@ func TestWhatFollowsABoxCutByColumnsMatchesChrome(t *testing.T) {
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
+}
+
+// TestAFormControlIsWholeInItsColumnAsInChrome has each control of HTML as a block where a column has room
+// for half of it, and two that are none, a meter and a progress, which Chrome cuts.
+func TestAFormControlIsWholeInItsColumnAsInChrome(t *testing.T) {
+	d := usual.Document(css.CSS(`
+		body {
+			margin: 0;
+		}
+
+		.columns {
+			columns: 2;
+			column-gap: 20px;
+			column-fill: auto;
+			width: 420px;
+			height: 100px;
+			margin-bottom: 200px;
+		}
+
+		.first {
+			height: 60px;
+		}
+
+		.control {
+			display: block;
+			box-sizing: border-box;
+			width: 120px;
+			height: 80px;
+		}
+
+		.line {
+			height: 20px;
+		}
+	`))
+	lines := func(n int) []ui.Arg {
+		var args []ui.Arg
+		for range n {
+			args = append(args, html.Div(ui.Class("line")))
+		}
+
+		return args
+	}
+	put := func(control *ui.Node) {
+		control.AddClass("control")
+		d.Body().Append(html.Div(ui.Class("columns"), html.Div(ui.Class("first")), control))
+	}
+	for _, kind := range []string{
+		"text", "range", "checkbox", "radio", "color", "date", "file", "number", "password", "search", "submit", "reset",
+		"button", "time", "email", "url", "tel", "month", "week", "datetime-local",
+	} {
+		put(html.Input(ui.Attr("type", kind)))
+	}
+	for _, element := range []func(...ui.Arg) *ui.Node{
+		html.Button, html.Select, html.Textarea, html.Meter, html.Progress,
+	} {
+		put(element())
+	}
+	output := func(args ...ui.Arg) *ui.Node { return ui.Element("output", args...) }
+	for _, element := range []func(...ui.Arg) *ui.Node{html.Button, output, html.Label, html.Fieldset, html.Div} {
+		put(element(append(lines(4), css.Style("height: auto"))...))
+		put(element(append(lines(7), css.Style("height: auto"))...))
+	}
+
+	uichrome.Match(t, d, geom.V2(1000, 800))
 }

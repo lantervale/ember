@@ -30,7 +30,7 @@ func TestABackgroundClippedToTextShowsThroughItsGlyphs(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil, b)))
 	require.Equal(t, []string{"begin", "text", "text", "end", "cut", "rect", "pop", "text"}, kinds(r.ops))
-	assert.Equal(t, color.White, r.ops[1].Color, "the glyphs opaque, though the text is clear")
+	assert.Equal(t, color.Black, r.ops[1].Color, "the glyphs opaque, of the weight of dark text")
 	assert.Equal(t, "held", r.ops[2].Text, "and those of what it holds")
 	assert.InDelta(t, 30+15, r.ops[2].At.Y, 0.01, "where they are")
 	assert.Equal(t, "cut 1", r.ops[4].Text)
