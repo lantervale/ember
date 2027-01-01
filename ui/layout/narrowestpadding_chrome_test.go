@@ -59,6 +59,7 @@ func TestABlockAtItsNarrowestKeepsThePaddingOfItsPictureAsInChrome(t *testing.T)
 			d := usual.Document(ui.Images(fsys), css.CSS(`
 				body { margin: 0; }
 				.narrowest { width: min-content; }
+				select { height: 20px; vertical-align: top; }
 			`))
 			for _, width := range widths {
 				if width == "max-width: 100%" && (name == "input" || name == "textarea") {
