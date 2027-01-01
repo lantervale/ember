@@ -613,7 +613,7 @@ func ScanSystem() *Scanning {
 		system = scanning(func() *Installed {
 			idx, found := scan(SystemDirs())
 			if fontconfig.Installed() {
-				idx.orderedBy(fontconfig.Sorted, found)
+				idx.orderedBy(fontLibrary{sorted: fontconfig.Sorted, match: fontconfig.Match}, found)
 			}
 
 			return idx

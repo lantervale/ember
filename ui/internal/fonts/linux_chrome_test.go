@@ -5,7 +5,6 @@ package fonts_test
 import (
 	"runtime"
 	"slices"
-	"strings"
 	"testing"
 	"unicode"
 
@@ -33,10 +32,7 @@ func TestWhatNoFontOfATextHasIsInTheFontsOfChromeOnLinux(t *testing.T) {
 	}
 	slices.Sort(names)
 
-	// a font may write the name of its family with a space more or less in one of its names than in another
-	same := func(a, b string) bool {
-		return strings.EqualFold(strings.ReplaceAll(a, " ", ""), strings.ReplaceAll(b, " ", ""))
-	}
+	same := func(a, b string) bool { return a == b || installed.SameFont(a, b) }
 	for _, lang := range []string{"en", "ja", "ko", "zh-CN", "zh-TW", "ar", "ur", "hi", "ru", "th"} {
 		t.Run("in "+lang, func(t *testing.T) {
 			asked, alike := 0, 0

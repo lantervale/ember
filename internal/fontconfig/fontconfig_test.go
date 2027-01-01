@@ -25,6 +25,17 @@ func TestTheFontsOfTheMachineAreListedOnceEach(t *testing.T) {
 	}
 }
 
+func TestAGenericFamilyHasAFontOfTheMachine(t *testing.T) {
+	font, ok := fontconfig.Match("monospace", "en")
+	if len(fontconfig.Sorted("en")) == 0 {
+		assert.False(t, ok)
+		t.Skip("no font library here, or no font")
+	}
+
+	assert.True(t, ok)
+	assert.True(t, filepath.IsAbs(font.Path), font.Path)
+}
+
 func TestTheLibraryIsAskedFromSeveralPlacesAtOnce(t *testing.T) {
 	want := fontconfig.Sorted("ja")
 	for range 4 {

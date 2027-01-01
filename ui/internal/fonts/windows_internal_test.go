@@ -14,9 +14,9 @@ import (
 // byGeneric has the platform fall back by the generic family behind a named one, or not, for the test.
 func byGeneric(t *testing.T, on bool) {
 	t.Helper()
-	was := classesByGeneric
-	classesByGeneric = on
-	t.Cleanup(func() { classesByGeneric = was })
+	generic, locales := classesByGeneric, localesOfWindows
+	classesByGeneric, localesOfWindows = on, on
+	t.Cleanup(func() { classesByGeneric, localesOfWindows = generic, locales })
 }
 
 // windowsNames are the families of Windows for r, the first of them as many as wanted.

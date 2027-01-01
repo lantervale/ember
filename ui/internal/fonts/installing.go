@@ -93,13 +93,18 @@ func (s *Set) Warnings() []error {
 // installedFamily is the family name draws with, its faces added the
 // first time: a family the set already has in another case, else the
 // machine's. What is measured stays: a text that names the family had it
-// looked up then. Fallback alone finds a family no text named.
+// looked up then. Fallback alone finds a family no text named. On a machine
+// with a font library one it lacks is drawn in its twin.
 func (s *Set) installedFamily(name string) string {
 	if family, ok := s.named[name]; ok {
 		return family
 	}
 	family := ""
-	if in := s.installed.family(name); in != nil {
+	in := s.installed.family(name)
+	if in == nil {
+		in = s.installed.twinOf(name)
+	}
+	if in != nil {
 		family = in.name
 		if !s.has(family) {
 			for _, f := range in.faces {

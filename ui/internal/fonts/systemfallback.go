@@ -101,7 +101,7 @@ const (
 // written in Taiwan, Hong Kong or Macao, or said to be Traditional, is
 // Traditional, other Chinese Simplified.
 func localeOf(lang string) locale {
-	if classesByGeneric {
+	if localesOfWindows {
 		if loc, known := windowsLocale(lang); known {
 			return loc
 		}
@@ -428,7 +428,7 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 			s.fallback.waiting = true
 			return nil, false
 		}
-		if c := s.firstSorted(sorted, r, cx); c != nil {
+		if c := s.inLibrarysOrder(sorted, r, cx); c != nil {
 			return c, true
 		}
 	}
