@@ -1367,15 +1367,10 @@ func (s Style) Font() *Font {
 	if s.Pixelated {
 		return face.PixelSize(size)
 	}
-	if s.Exact {
+	if s.Exact && face.weighing != ChromesOnWindows {
 		return face.ExactSize(size)
 	}
-	if face.byTone {
-		if more := toneWeight(s.Color, s.density()); more > 0 {
-			return face.heavierSize(size, more)
-		}
-	}
-	return face.Size(size)
+	return face.weighed(size, s.Color, s.density())
 }
 
 // over is how many times the size text is drawn at in s the font f is: a

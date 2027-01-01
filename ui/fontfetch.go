@@ -602,10 +602,21 @@ func drawLook(c *fonts.Face, ch *fonts.Chain) draw.Look {
 	return look
 }
 
-// weighsByTone is whether Chrome draws light text heavier here, as ember does for it: measured on macOS.
+// pagesWeighing is how heavy Chrome's text is here, which a web page's is too: measured on macOS and on Windows.
 //
 //nolint:gochecknoglobals // the platform's, set apart by tests
-var weighsByTone = runtime.GOOS == "darwin"
+var pagesWeighing = weighingOn(runtime.GOOS)
+
+func weighingOn(system string) draw.Weighing {
+	switch system {
+	case "darwin":
+		return draw.ChromesOnMacOS
+	case "windows":
+		return draw.ChromesOnWindows
+	default:
+		return draw.OneWeight
+	}
+}
 
 // parseFace is c as twod draws it, its text of the room and, in a web page, of the weight that Chrome gives it.
 func (d *Document) parseFace(c *fonts.Face) (*draw.Face, error) {
@@ -621,8 +632,8 @@ func (d *Document) parseFace(c *fonts.Face) (*draw.Face, error) {
 	}
 
 	df = df.LaidOutAt(d.fonts.Pixels())
-	if d.browserSheets && weighsByTone {
-		df = df.WeighedByTone()
+	if d.browserSheets {
+		df = df.WeighedAs(pagesWeighing)
 	}
 
 	return df, nil
