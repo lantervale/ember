@@ -616,6 +616,7 @@ func TestBalancedColumnsHoldWhatIsNeverCutAsInChrome(t *testing.T) {
 		.field {
 			display: block;
 			box-sizing: border-box;
+			width: 100px;
 		}
 
 		.spaced {
