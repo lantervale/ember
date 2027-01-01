@@ -84,7 +84,8 @@ func (c *floatContext) subdivide(i int, at float32) {
 // floats leave its containing block, or whatever its width where none of them reaches into
 // the block, as in Chrome.
 func floatFits(width, bfcWidth float32, floatInsets, cbInsets [2]float32) bool {
-	if floatInsets[0] <= cbInsets[0] && floatInsets[1] <= cbInsets[1] {
+	reaches := func(side floatSide) bool { return floatInsets[side] > cbInsets[side]+fitTolerance }
+	if !reaches(floatLeft) && !reaches(floatRight) {
 		return true
 	}
 	left := fmax(floatInsets[0], cbInsets[0])

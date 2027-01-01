@@ -58,3 +58,36 @@ func TestAFloatTooWideForItsBlockAsInChrome(t *testing.T) {
 		}
 	}
 }
+
+// TestTheFloatsOfRules3And7StandAsInChrome has the four pages of CSS2's rules 3 and 7 where
+// Chrome, and every other browser, parts from the standard: a float too wide for its block,
+// and another in the same formatting context that does not reach into the block
+// (css/CSS2/floats, floats-rule3-outside-left-002 and -right-002, floats-rule7-outside-left-001
+// and -right-001).
+func TestTheFloatsOfRules3And7StandAsInChrome(t *testing.T) {
+	pages := []struct{ name, before, block, wide string }{
+		{"rule3-outside-left-002", "right", "margin-right: 100px", "float: left; width: 475px"},
+		{"rule3-outside-right-002", "left", "margin-left: 100px", "float: right; width: 475px"},
+		{"rule7-outside-left-001", "left", "margin-left: 100px", "float: left; width: 425px"},
+		{"rule7-outside-right-001", "right", "margin-right: 100px", "float: right; width: 425px"},
+	}
+	d := usual.Document(css.CSS(`
+		section { display: flow-root; width: 600px; }
+		main { float: left; width: 500px; height: 500px; }
+		i { width: 50px; height: 300px; }
+		b { height: 10px; }
+	`))
+	var floats []*ui.Node
+	for _, page := range pages {
+		wide := html.B(css.Style(page.wide))
+		before := html.I(css.Style("float: " + page.before))
+		d.Body().Append(html.Section(html.Main(before, html.Div(css.Style(page.block), wide))))
+		floats = append(floats, wide)
+	}
+	uichrome.Match(t, d, geom.V2(700, 2100))
+	for i, wide := range floats {
+		context := d.BorderBox(wide.Parent().Parent())
+		at := d.BorderBox(wide)
+		t.Logf("%s: %v %v, %v wide", pages[i].name, at.X-context.X, at.Y-context.Y, at.W)
+	}
+}
