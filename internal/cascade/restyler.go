@@ -115,6 +115,8 @@ type restyler struct {
 	partReads []string
 	// restyles counts why the elements were visited (Transitions.Restyles).
 	restyles Restyles
+	// shows is set once something visited may be drawn otherwise than before (pointedAt).
+	shows bool
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
 	la, lb *computed.Computed
@@ -376,6 +378,7 @@ func (r *restyler) visitElement(n *dom.Node, data *dom.Pipeline, parent *compute
 	var passed *customsChange
 	anew, own := data.Style == nil, r.unstyled(n, data, moved)
 	r.tellDrawing(n, dirty, own, r.mayReach(force, deep))
+	r.shows = r.shows || !pointedAt(data, dirty, moved)
 	if force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
@@ -687,13 +690,18 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 		case !r.inCache:
 			r.spare = s
 		}
-		if r.redrawn != nil && drawnByState(n, data) {
-			r.redrawn(n)
+		if drawnByState(n, data) {
+			r.shows = true
+			if r.redrawn != nil {
+				r.redrawn(n)
+			}
 		}
 		r.generate(n, data, rem)
+		r.shows = r.shows || generated(data)
 		r.numbered(n, data, old)
 		return false, nil
 	}
+	r.shows = true
 	data.Style = s
 	if r.changed != nil {
 		r.changed(n, old, s)
@@ -710,6 +718,25 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	r.generate(n, data, rem)
 	r.numbered(n, data, old)
 	return change != inheritsSame, r.passed(old, s, change)
+}
+
+// pointedAt reports whether the element of pipeline data, dirty so and of states moved, is
+// dirty for nothing but the pointer that came over it, pressed on it or left it: it is drawn as
+// before then, unless its style says otherwise.
+func pointedAt(data *dom.Pipeline, dirty dom.Dirty, moved dom.State) bool {
+	const byPointer = dom.Hover | dom.Active
+	if data.Style == nil || dirty&^(dom.DirtyStyle|dom.DirtyState|dom.DirtyDescendant) != 0 {
+		return false
+	}
+
+	return dirty&dom.DirtyStyle == 0 && moved == 0 || moved != 0 && moved&^byPointer == 0
+}
+
+// generated reports whether the element of pipeline data has boxes of its pseudo-elements, which
+// may have taken another style while it kept its own.
+func generated(data *dom.Pipeline) bool {
+	return data.Before != nil || data.After != nil || data.Backdrop() != nil || data.Marker() != nil ||
+		data.HasMarkerText()
 }
 
 // drawnByState reports whether the element n, of pipeline data, is drawn otherwise since its state

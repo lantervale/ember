@@ -61,6 +61,9 @@ type replay struct {
 	// this one, so far, changed nothing: interact then reuses its last
 	// hit tests.
 	replayedLast, quiet bool
+	// slid is set by a scroll until the next hit test: something else may lie under a pointer
+	// that stays.
+	slid bool
 	// movedUnder is whether something that moves may have been under the pointer in the last
 	// frame (movesUnder).
 	movedUnder bool
@@ -136,7 +139,8 @@ func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool)
 }
 
 // inputArrived reports whether input the paint may show arrived this
-// frame: anything but a pointer move alone, a drag among them, which
+// frame: anything but a pointer move or a turn of the wheel alone, whose
+// scroll asks for what it needs (refresh); a drag is among them, which
 // moves what it holds (a slider's thumb, a field's selection).
 func inputArrived(c *twod.Canvas) bool {
 	in := c.Input()
@@ -148,7 +152,7 @@ func inputArrived(c *twod.Canvas) bool {
 		return false
 	}
 
-	return !feed.OnlyPointerMoved() || dragging(in)
+	return !feed.OnlyPointed() || dragging(in)
 }
 
 // dragging reports a mouse button held.
@@ -158,11 +162,8 @@ func dragging(in *input.State) bool {
 
 // movesApart reports whether what moved this frame, or in the last one and
 // stopped, is only what elements show, each in a stacking context the last paint drew in a gap of its
-// own, which a replay round them draws again: no scroll glided.
+// own, which a replay round them draws again.
 func (d *Document) movesApart() bool {
-	if d.replay.glided {
-		return false
-	}
 	for n := range d.moving() {
 		if !d.replay.live.Apart(n) {
 			return false
@@ -178,20 +179,24 @@ func (d *Document) movesApart() bool {
 }
 
 // quietNow is whether nothing changed this frame before interact: no input, nothing css or
-// layout saw, no scroll glided, and the last frame replayed, so what lies under the pointer is
-// what lay there. Transitions and animations may run, away from the pointer.
+// layout saw, nothing scrolled since the last hit test, and the last frame
+// replayed, so what lies under the pointer is what lay there. Transitions
+// and animations may run, away from the pointer.
 func (d *Document) quietNow(c *twod.Canvas) bool {
 	in := c.Input()
 	switched := in != d.replay.in
 	d.replay.in = in
 
+	slid := d.replay.slid
+	d.replay.slid = false
+
 	was := d.replay.movedUnder
 	d.replay.movedUnder = d.movesUnder(d.mouse(c))
-	if was || d.replay.movedUnder {
+	if slid || was || d.replay.movedUnder {
 		return false
 	}
 
-	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed && !d.replay.glided &&
+	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed &&
 		(in == nil || !inputfeed.Of(in).Changed())
 }
 
@@ -215,14 +220,9 @@ func (d *Document) inked() *box.Tree {
 }
 
 // reink has the ink of what transitions and animations move in this frame,
-// or moved in the last one, worked out again where the tree stands: that of
-// those elements alone, or of the whole page while a scroll glides.
-func (d *Document) reink(gliding bool) {
+// or moved in the last one, worked out again where the tree stands.
+func (d *Document) reink() {
 	if d.tree == nil {
-		return
-	}
-	if gliding {
-		d.tree.DropInk()
 		return
 	}
 
