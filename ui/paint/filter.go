@@ -278,9 +278,9 @@ func (p *painter) filterEffects(
 
 // blurEffects appends a Gaussian blur of deviation sigma pixels, across
 // then down, to fx, in the passes blurPasses splits it into, each named
-// by its way and its step; none for a blur under a hundredth of a pixel.
+// by its way and its step; none for a blur that shows nothing.
 func blurEffects(on Pictures, fx []*render.Effect, sigma float32) []*render.Effect {
-	if sigma < 0.01 {
+	if !blurs(sigma) {
 		return fx
 	}
 	passes := blurPasses(sigma)
@@ -303,6 +303,13 @@ func blurEffects(on Pictures, fx []*render.Effect, sigma float32) []*render.Effe
 	return fx
 }
 
+// blurs reports whether a blur of deviation sigma pixels shows: one under a hundredth of a pixel does not.
+func blurs(sigma float32) bool { return sigma >= 0.01 }
+
+// widestBlur is the deviation past which a wider blur shows no other picture: it reaches several times
+// across the largest surface there is.
+const widestBlur = 1 << 16
+
 // A blurPass blurs by a Gaussian of deviation sigma pixels, read every
 // stride pixels.
 type blurPass struct {
@@ -317,6 +324,8 @@ type blurPass struct {
 // 4 strides, the last up to narrowBlur strides. A blur of 64 pixels reads
 // 75 taps a pixel each way where one pass reads 385.
 func blurPasses(sigma float32) []blurPass {
+	sigma = min(sigma, widestBlur)
+
 	var passes []blurPass
 	stride := float32(1)
 	var blurred float32
