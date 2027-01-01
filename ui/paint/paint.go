@@ -368,7 +368,7 @@ type painter struct {
 	// chain is use's room for a clip chain.
 	chain []*clip
 	// glyphsOnly draws text as the shape of its glyphs and decorations,
-	// opaque white: the picture background-clip: text shows through.
+	// opaque: the picture background-clip: text shows through.
 	glyphsOnly bool
 	// lineDecorated is set while the parts of a vertical line are drawn,
 	// whose text decorations are drawn along the whole line instead.
