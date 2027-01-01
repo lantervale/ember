@@ -40,16 +40,18 @@ func (p *painter) readersIn(b *box.Box, at geom.Vec2) reading {
 		return outOfSight
 	}
 	st := shown(b)
-	moves := st.Transformed() || st.Position == computed.FixedPosition || st.Position == computed.Sticky
 	inside := b.Kind == box.Element && st.KeepsFloats() // it may scroll, a hidden one by a script
-	if moves || inside && b.Escapes {
+	if movesUnpainted(st) || inside && b.Escapes {
 		return inSight // it may come into view with nothing painted
 	}
 
 	seen := outOfSight
-	reads := st.BlendMode != computed.BlendNormal || len(st.BackdropFilters) > 0
-	if b.Kind == box.Element && (reads || inside) {
-		seen = p.sightOf(geom.Rect{X: at.X + b.Ink.X, Y: at.Y + b.Ink.Y, W: b.Ink.W, H: b.Ink.H})
+	switch {
+	case b.Kind != box.Element:
+	case inside || st.BlendMode != computed.BlendNormal:
+		seen = p.allOf(b, at)
+	case len(st.BackdropFilters) > 0:
+		seen = p.sightOf(b, at)
 	}
 	if inside {
 		return seen // any part of it may be scrolled into view
@@ -66,8 +68,33 @@ func (p *painter) readersIn(b *box.Box, at geom.Vec2) reading {
 	return seen
 }
 
-// sightOf is where ink is.
-func (p *painter) sightOf(ink geom.Rect) reading {
+// movesUnpainted reports a box that may come into view with nothing painted.
+func movesUnpainted(st *computed.Computed) bool {
+	return st.Transformed() || st.Position == computed.FixedPosition || st.Position == computed.Sticky
+}
+
+// allOf is where b is, whose corner is at, with the boxes in it that its ink leaves out.
+func (p *painter) allOf(b *box.Box, at geom.Vec2) reading {
+	seen := p.sightOf(b, at)
+	scroll := p.scrollOf(b)
+	for _, c := range b.Children {
+		switch {
+		case seen == inSight:
+			return seen
+		case !c.Loose:
+		case movesUnpainted(shown(c)):
+			return inSight
+		default:
+			seen = max(seen, p.allOf(c, at.Add(c.Pos).Sub(scroll)))
+		}
+	}
+
+	return seen
+}
+
+// sightOf is where the ink of b is, whose corner is at.
+func (p *painter) sightOf(b *box.Box, at geom.Vec2) reading {
+	ink := geom.Rect{X: at.X + b.Ink.X, Y: at.Y + b.Ink.Y, W: b.Ink.W, H: b.Ink.H}
 	switch {
 	case shows(ink, p.window):
 		return inSight

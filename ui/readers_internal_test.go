@@ -234,3 +234,49 @@ func TestAReaderThatStandsElsewhereThanInTheFlowIsSeen(t *testing.T) {
 		})
 	}
 }
+
+// TestAReaderIsSeenByWhatItHoldsElsewhere scrolls a page past a box that blends as one with what it holds, or
+// that holds what blends, to where a child of it stands: placed there, or moved there by no layout.
+func TestAReaderIsSeenByWhatItHoldsElsewhere(t *testing.T) {
+	blends := "mix-blend-mode: difference"
+	for name, c := range map[string]struct {
+		holder, child string
+		seen          bool
+	}{
+		"placed in view":                  {blends, "position: absolute; top: 520px", true},
+		"placed out of view":              {blends, "position: absolute; top: 20px", false},
+		"fixed":                           {blends, "position: fixed; top: 20px", true},
+		"moved":                           {blends, "translate: 0 520px", true},
+		"moved, and the child blends":     {"display: flow-root", blends + "; translate: 0 520px", true},
+		"placed, and the child blends":    {"display: flow-root", blends + "; position: absolute; top: 520px", true},
+		"out of view, and the child does": {"display: flow-root", blends + "; position: absolute; top: 20px", false},
+	} {
+		for _, deep := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, deeper: %v", name, deep), func(t *testing.T) {
+				eachWay(t, func(t *testing.T, framed bool) {
+					held := Div(Class("child"), Attr("style", c.child))
+					if deep {
+						held = Div(held)
+					}
+					p := newReaderPage(t, framed, `
+						.holder {
+							position: relative;
+							height: 30px;
+						}
+
+						.child {
+							width: 100px;
+							height: 30px;
+							background: white;
+						}
+					`, Div(Class("holder"), Attr("style", c.holder), held))
+
+					p.scrollTo(500)
+
+					assert.Equal(t, c.seen, p.pictures() > 0)
+					assert.Empty(t, p.wrong)
+				})
+			})
+		}
+	}
+}
