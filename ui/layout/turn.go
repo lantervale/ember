@@ -294,7 +294,11 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		out.overflow = t.reframeOverflow(n, out, from, to)
 		return out
 	}
-	n.st = paddedIn(n.inner, in.parent.w)
+	padded := paddedIn(n.inner, in.parent.w)
+	placed := outOfFlow(n.st.Position) && padded != n.inner
+	if !placed {
+		n.st = padded
+	}
 	tin := in
 	tin.known, tin.parent, tin.avail = in.known.across(), in.parent.across(), in.avail.across()
 	// the length of its lines is its width in its own frame: what it holds may take a share of
@@ -314,14 +318,19 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		// flow's blocks take their content's, as Chrome's
 		tin.avail.h = maxContentSpace
 	}
+	if placed && !some(tin.known.w) {
+		// Chrome finds how long a placed box is with its padding as shares of its container's
+		// height, and lays it out at that length with shares of its width
+		tin.known.w = t.lengthIn(n, tin)
+		tin.knownIsDefinite.w = true
+	}
+	n.st = padded
 	if in.axis == axisHorizontal && !some(tin.known.w) && !outOfFlow(n.st.Position) {
 		// it is as wide as its lines are at the length they come to, of which what it holds
 		// may take a share
 		tin.known.w = stretchedAlong(n, tin.parent, from)
 		if !some(tin.known.w) {
-			length := tin
-			length.axis = axisHorizontal
-			tin.known.w = t.computeChildIn(n, length, nil).size.w
+			tin.known.w = t.lengthIn(n, tin)
 		}
 		tin.knownIsDefinite.w = true
 	}
@@ -348,6 +357,13 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		turnedOut.area = &oofArea{size: size{r.r - r.l, r.b - r.t}, offset: point{r.l, r.t}}
 	}
 	return turnedOut
+}
+
+// lengthIn is how long the lines of n come to in the layout in asks of it, in its own frame.
+func (t *tree) lengthIn(n *node, in input) float32 {
+	in.run, in.axis = computeSize, axisHorizontal
+
+	return t.computeChildIn(n, in, nil).size.w
 }
 
 // stretchedAlong is how long the lines of n are where it stretches over its row in a grid, or
