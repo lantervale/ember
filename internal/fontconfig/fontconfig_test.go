@@ -37,6 +37,7 @@ func TestAGenericFamilyHasAFontOfTheMachine(t *testing.T) {
 }
 
 func TestTheLibraryIsAskedFromSeveralPlacesAtOnce(t *testing.T) {
+	t.Parallel()
 	want := fontconfig.Sorted("ja")
 	for range 4 {
 		t.Run("asked", func(t *testing.T) {

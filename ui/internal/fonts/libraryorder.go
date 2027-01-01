@@ -37,7 +37,7 @@ type listedFace struct {
 // class, and then faces, all that the library sorts.
 type languageOrder struct {
 	done   chan struct{}
-	behind map[fallbackClass][]listedFace
+	behind perClass[[]listedFace]
 	faces  []listedFace
 }
 
@@ -86,13 +86,12 @@ func (o *libraryOrder) in(lang string) (*languageOrder, bool) {
 
 func (o *libraryOrder) sort(lang string, order *languageOrder) {
 	defer close(order.done)
-	order.behind = map[fallbackClass][]listedFace{}
-	for class, families := range linuxGenerics(lang) {
-		for _, alternatives := range families {
-			if font, ok := o.firstOf(alternatives); ok {
-				order.behind[class] = append(order.behind[class], font)
-			}
-		}
+	generics := linuxGenerics(lang)
+	order.behind = perClass[[]listedFace]{
+		sans:  o.fontsFor(generics.sans),
+		serif: o.fontsFor(generics.serif),
+		mono:  o.fontsFor(generics.mono),
+		alone: o.fontsFor(generics.alone),
 	}
 	for _, font := range o.library.sorted(lang) {
 		order.faces = o.add(order.faces, font)
@@ -107,6 +106,18 @@ func (o *libraryOrder) add(faces []listedFace, font fontconfig.Font) []listedFac
 	}
 
 	return append(faces, listed)
+}
+
+// fontsFor are the fonts for families, each with what it takes where the machine lacks it.
+func (o *libraryOrder) fontsFor(families [][]string) []listedFace {
+	var fonts []listedFace
+	for _, alternatives := range families {
+		if font, ok := o.firstOf(alternatives); ok {
+			fonts = append(fonts, font)
+		}
+	}
+
+	return fonts
 }
 
 // firstOf is the font for the first of alternatives there is one for: a family that the machine has, or the last
@@ -127,10 +138,28 @@ func (o *libraryOrder) firstOf(alternatives []string) (listedFace, bool) {
 	return listed, ok && listed.family != nil
 }
 
+// perClass is something for a text of each class there is where the generic family of a font list says it
+// (classesByGeneric).
+type perClass[T any] struct{ sans, serif, mono, alone T }
+
+func (p perClass[T]) of(class fallbackClass) T {
+	switch class {
+	case classSans:
+		return p.sans
+	case classSerif:
+		return p.serif
+	case classMono:
+		return p.mono
+	case classNamedAlone, classNamedSerif, classNamedSerifBeforeSerif, classSansBeforeSerif:
+	}
+
+	return p.alone
+}
+
 // linuxGenerics are the families that Chrome on Linux tries for a text of each class before it asks the library for
 // a letter, in lang, each with what it takes where the machine lacks it: the generic one of the class, and then its
 // standard font. It asks for them in no language.
-func linuxGenerics(lang string) map[fallbackClass][][]string {
+func linuxGenerics(lang string) perClass[[][]string] {
 	written, known := windowsLocale(lang)
 	if !known {
 		written = localeOf(lang)
@@ -138,7 +167,7 @@ func linuxGenerics(lang string) map[fallbackClass][][]string {
 	switch written {
 	case localeJa:
 		generics := notoCJK("JP")
-		generics[classMono][0] = []string{"Noto Sans Mono CJK JP", genericMono}
+		generics.mono[0] = []string{"Noto Sans Mono CJK JP", genericMono}
 
 		return generics
 	case localeKo:
@@ -148,25 +177,25 @@ func linuxGenerics(lang string) map[fallbackClass][][]string {
 	case localeZhHant:
 		return notoCJK("TC")
 	case localeUrdu:
-		return map[fallbackClass][][]string{
-			classSans:  {{nastaliq, genericSans}},
-			classSerif: {{nastaliq, genericSerif}},
-			classMono:  {{genericMono}},
+		return perClass[[][]string]{
+			sans:  [][]string{{nastaliq, genericSans}},
+			serif: [][]string{{nastaliq, genericSerif}},
+			mono:  [][]string{{genericMono}},
 		}
 	case localeDevanagari:
-		return map[fallbackClass][][]string{
-			classSans:  {{"Noto Sans Devanagari", genericSans}},
-			classSerif: {{"Noto Serif Devanagari", genericSerif}},
-			classMono:  {{"Noto Sans Mono", genericMono}, {"Noto Sans Devanagari", genericSans}},
+		return perClass[[][]string]{
+			sans:  [][]string{{"Noto Sans Devanagari", genericSans}},
+			serif: [][]string{{"Noto Serif Devanagari", genericSerif}},
+			mono:  [][]string{{"Noto Sans Mono", genericMono}, {"Noto Sans Devanagari", genericSans}},
 		}
 	case localeNone, localeArabic, localeCyrillic:
 	}
 
-	return map[fallbackClass][][]string{
-		classSans:       {{arial}, {timesNewRoman}},
-		classSerif:      {{timesNewRoman}},
-		classMono:       {{genericMono}, {timesNewRoman}},
-		classNamedAlone: {{timesNewRoman}},
+	return perClass[[][]string]{
+		sans:  [][]string{{arial}, {timesNewRoman}},
+		serif: [][]string{{timesNewRoman}},
+		mono:  [][]string{{genericMono}, {timesNewRoman}},
+		alone: [][]string{{timesNewRoman}},
 	}
 }
 
@@ -174,14 +203,14 @@ func linuxGenerics(lang string) map[fallbackClass][][]string {
 const nastaliq = "Noto Nastaliq Urdu"
 
 // notoCJK are the families for a language of Chinese, Japanese and Korean, by what Noto calls it.
-func notoCJK(language string) map[fallbackClass][][]string {
+func notoCJK(language string) perClass[[][]string] {
 	standard := []string{"Noto Sans CJK " + language, timesNewRoman}
 
-	return map[fallbackClass][][]string{
-		classSans:       {{"Noto Sans CJK " + language, arial}, standard},
-		classSerif:      {{"Noto Serif CJK " + language, timesNewRoman}, standard},
-		classMono:       {{genericMono}, standard},
-		classNamedAlone: {standard},
+	return perClass[[][]string]{
+		sans:  [][]string{{"Noto Sans CJK " + language, arial}, standard},
+		serif: [][]string{{"Noto Serif CJK " + language, timesNewRoman}, standard},
+		mono:  [][]string{{genericMono}, standard},
+		alone: [][]string{standard},
 	}
 }
 
@@ -223,7 +252,7 @@ func (o *libraryOrder) await() {
 // inLibrarysOrder is the face of order that draws r in cx: one behind the font list of the text, then the font
 // of Urdu's own hand where the text is in it, which the library may not know it by, then the first the library sorts.
 func (s *Set) inLibrarysOrder(order *languageOrder, r rune, cx fallbackContext) *Face {
-	if c := s.firstSorted(order.behind[cx.class], r, cx); c != nil {
+	if c := s.firstSorted(order.behind.of(cx.class), r, cx); c != nil {
 		return c
 	}
 	if written, _ := windowsLocale(cx.lang); written == localeUrdu && unicode.Is(unicode.Arabic, r) {

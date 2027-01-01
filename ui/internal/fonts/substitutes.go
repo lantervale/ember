@@ -10,9 +10,9 @@ import (
 //
 //nolint:gochecknoglobals // a table, never written
 var metricTwins = [][]string{
-	{"Arial", "Helvetica", "Liberation Sans", "Arimo"},
-	{"Times New Roman", "Times", "Liberation Serif", "Tinos"},
-	{"Courier New", "Courier", "Liberation Mono", "Cousine"},
+	{arial, "Helvetica", "Liberation Sans", "Arimo"},
+	{timesNewRoman, times, "Liberation Serif", "Tinos"},
+	{courierNew, "Courier", "Liberation Mono", "Cousine"},
 }
 
 // twinOf is the machine's family of the widths of the one called name, which it lacks; nil for none.
