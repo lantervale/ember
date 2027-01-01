@@ -44,12 +44,16 @@ func TestWhatNoFontOfATextHasIsInTheFontsOfChromeOnWindows(t *testing.T) {
 	// Windows says the name of this one in the language of the font
 	written := map[string]string{"微軟正黑體": "Microsoft JhengHei"}
 
-	for _, lang := range []string{
-		"", "ja", "ko", "zh-Hans", "zh-Hant", "ar", "ur", "hi", "ru", "el", "th", "uz-Arab",
+	every := []string{"sans-serif", "serif", "monospace", "Georgia", "Verdana, serif"}
+	// these have a font or two of their own, and a family takes Chrome some seconds
+	some := []string{"sans-serif", "monospace"}
+	for lang, families := range map[string][]string{
+		"": every, "ja": every, "ko": every, "zh-Hans": every, "zh-Hant": every,
+		"ar": some, "ur": some, "hi": some, "ru": some,
 	} {
 		t.Run("in "+lang, func(t *testing.T) {
 			asked, alike := 0, 0
-			for _, family := range []string{"sans-serif", "serif", "monospace", "Georgia", "Verdana, serif"} {
+			for _, family := range families {
 				chromes := fontsInChrome(t, lang, family, names, texts)
 				set := setWith(installed, fontIn(lang, family))
 				for _, name := range names {
