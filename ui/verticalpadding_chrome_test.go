@@ -58,3 +58,39 @@ func TestPaddingInPercentOfVerticalTextAsInChrome(t *testing.T) {
 		})
 	}
 }
+
+// TestLimitsOfPlacedVerticalTextAsInChrome has placed boxes of vertical text with a padding in
+// percent whose least or greatest height is their content's.
+func TestLimitsOfPlacedVerticalTextAsInChrome(t *testing.T) {
+	limits := []string{
+		"min-height: max-content",
+		"max-height: max-content",
+		"max-height: min-content",
+		"min-height: max-content; max-height: max-content",
+		"height: 30px; min-height: max-content",
+		"height: 300px; max-height: max-content",
+		"height: max-content",
+		"height: fit-content",
+	}
+	for _, container := range []string{"height: 20px", "height: 300px", "display: flex; height: 300px"} {
+		t.Run(container, func(t *testing.T) {
+			d := usual.Document(css.CSS(`
+				body { margin: 0; font: 16px/20px Go; }
+				section { display: flow-root; width: 400px; height: 500px; }
+				section > div { position: relative; ` + container + `; }
+				article { position: absolute; writing-mode: vertical-rl; }
+			`))
+			for _, limit := range limits {
+				for _, padding := range []string{"10%", "0 0 5%", "2% 4px 6% 8%"} {
+					for _, sizing := range []string{"content-box", "border-box"} {
+						style := css.Style("padding: " + padding + "; box-sizing: " + sizing + "; " + limit)
+						text := html.Article(style, html.Span(ui.Text("some words that wrap")))
+						d.Body().Append(html.Section(html.Div(text)))
+					}
+				}
+			}
+
+			uichrome.Match(t, d, geom.V2(600, 400))
+		})
+	}
+}

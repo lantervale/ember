@@ -150,7 +150,11 @@ func (t *tree) contentMaxHeight(n *node, l computed.Length, in input, w, adjH fl
 // lines: its longest word or all its words, as wide as they then are.
 func (t *tree) contentLength(n *node, l computed.Length, parent size, adjH float32) float32 {
 	outer := n.st
-	n.st, n.inside = paddedIn(n.inner, parent.w), true
+	n.st, n.inside = n.inner, true
+	if !outOfFlow(n.st.Position) {
+		// Chrome limits a placed box by its length with shares of its container's height
+		n.st = paddedIn(n.inner, parent.w)
+	}
 	defer func() { n.st, n.inside = outer, false }()
 
 	return t.contentWidth(n, l, parent.across(), size{adjH, none}, parent.h)

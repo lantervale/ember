@@ -278,6 +278,17 @@ func paddedIn(st *computed.Computed, width float32) *computed.Computed {
 	return padded
 }
 
+// unlimitLength takes the content keywords from the least and the greatest width of st, which its
+// length keeps to already.
+func unlimitLength(st *computed.Computed) {
+	if contentKeyword(st.MinSize.Width) {
+		st.MinSize.Width = computed.Length{Kind: computed.Auto}
+	}
+	if contentKeyword(st.MaxSize.Width) {
+		st.MaxSize.Width = computed.Length{Kind: computed.None}
+	}
+}
+
 // turnedLayout lays out n, whose content is in another frame than its parent's: in its
 // own, with its own style, the space it is given and the size it takes turned across
 // when the two frames' lines run on other axes.
@@ -318,11 +329,12 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		// flow's blocks take their content's, as Chrome's
 		tin.avail.h = maxContentSpace
 	}
-	if placed && !some(tin.known.w) {
+	if placed {
 		// Chrome finds how long a placed box is with its padding as shares of its container's
 		// height, and lays it out at that length with shares of its width
-		tin.known.w = t.lengthIn(n, tin)
+		tin.known.w = t.placedLength(n, tin)
 		tin.knownIsDefinite.w = true
+		unlimitLength(padded)
 	}
 	n.st = padded
 	if in.axis == axisHorizontal && !some(tin.known.w) && !outOfFlow(n.st.Position) {
@@ -372,6 +384,23 @@ func (t *tree) lengthIn(n *node, in input) float32 {
 	in.run, in.axis = computeSize, axisHorizontal
 
 	return t.computeChildIn(n, in, nil).size.w
+}
+
+// placedLength is how long the lines of n, a placed box, are in the layout in asks of it: the
+// length it is given, else what they come to, between its least and its greatest.
+func (t *tree) placedLength(n *node, in input) float32 {
+	if !some(in.known.w) {
+		return t.lengthIn(n, in)
+	}
+	if n.limiting || !hasContentLimit(n.st) {
+		return in.known.w
+	}
+	n.limiting = true
+	defer func() { n.limiting = false }()
+
+	lowest, highest := t.contentLimits(n, in, none)
+
+	return mClamp(in.known.w, lowest.w, highest.w)
 }
 
 // stretchedAlong is how long the lines of n are where it stretches over its row in a grid, or
