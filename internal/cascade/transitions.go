@@ -906,6 +906,13 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 			delete(a.customs, name)
 		}
 	}
+	if next.Display == computed.DisplayNone && a.runs[displayIndex] == nil {
+		// Its transition of display kept the box, and is over.
+		t.cancelAll(n, a)
+		delete(t.nodes, n)
+
+		return nil
+	}
 	if a.ending = len(over) > 0; a.ending {
 		computed.Set(&a.after, next)
 	}
@@ -964,7 +971,7 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed
 		return false
 	}
 	tr, ok := transitionFor(next.Transitions, "display", properties.FlowOf(next))
-	if ok && tr.Discrete {
+	if ok && tr.Discrete && tr.Duration+tr.Delay > 0 {
 		return false
 	}
 	t.cancelAll(n, a)
