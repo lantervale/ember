@@ -1000,8 +1000,9 @@ type flowUnit struct {
 	// lead and tail are what text-box-trim takes off a line's top when it starts a
 	// column, and off its bottom when it ends one.
 	lead, tail float32
-	// edges is how much of the unit is the bottom edges of the boxes it ends.
-	edges float32
+	// head is how much of it is the top edges of the boxes it starts, and edges the bottom
+	// edges of those it ends: no column ends in them.
+	head, edges float32
 }
 
 // lane is one of boxes side by side in the flow, a flex or grid row's item, a row's cell
@@ -1039,10 +1040,7 @@ type unitWalk struct {
 }
 
 func (w *unitWalk) emit(u flowUnit) {
-	if some(w.top) {
-		u.top = fmin(u.top, w.top)
-		w.top = none
-	}
+	w.crown(&u)
 	u.appeal = appealPerfect
 	switch w.pending {
 	case computed.BreakColumn:
@@ -1053,6 +1051,18 @@ func (w *unitWalk) emit(u flowUnit) {
 	}
 	w.pending, w.keep = computed.BreakAuto, 0
 	w.add(u)
+}
+
+// crown gives u the top edges of the boxes it is the first content of.
+func (w *unitWalk) crown(u *flowUnit) {
+	if !some(w.top) {
+		return
+	}
+	if over := u.top - w.top; over > 0 {
+		u.top = w.top
+		u.head += over
+	}
+	w.top = none
 }
 
 func (w *unitWalk) add(u flowUnit) {
@@ -1137,10 +1147,10 @@ func settled(units []flowUnit, sorted bool) []flowUnit {
 			}
 			if c.top > r.top+columnEpsilon {
 				piece := r
-				piece.bottom = c.top
+				piece.bottom, piece.edges = c.top, 0
 				out = append(out, piece)
 			}
-			r.top = c.bottom
+			r.top, r.head = c.bottom, 0
 		}
 		if r.bottom > r.top+columnEpsilon {
 			out = append(out, r)
@@ -1443,7 +1453,9 @@ func stretch(ws []walked) {
 				l := s.boxes[0].unrounded
 				edges := l.padding.b + l.border.b
 				s.units[n-2].bottom += edges
-				s.units[n-2].edges += edges
+				if !s.units[n-2].space {
+					s.units[n-2].edges += edges
+				}
 				s.units[n-1].top += edges
 				s.units[n-1].stretch = true
 				break
@@ -1456,10 +1468,7 @@ func stretch(ws []walked) {
 // break asked before it, a forced one keeping margin.
 func (w *unitWalk) splice(units []flowUnit, margin float32) {
 	u := &units[0]
-	if some(w.top) {
-		u.top = fmin(u.top, w.top)
-		w.top = none
-	}
+	w.crown(u)
 	switch w.pending {
 	case computed.BreakColumn:
 		if !u.forced {
@@ -1503,9 +1512,23 @@ func (w *unitWalk) box(k *node, y float32) {
 			w.top = none
 		}
 		if l.size.h > 0 {
-			w.emit(flowUnit{top: top, bottom: bottom, space: true})
+			w.emit(flowUnit{
+				top:    top,
+				bottom: bottom,
+				space:  true,
+				head:   l.padding.t + l.border.t,
+				edges:  l.padding.b + l.border.b,
+			})
 		}
 		return
+	}
+	first := &w.units[before]
+	switch {
+	case k.context() == contextGrid:
+		// Chrome cuts a grid's own top edges
+		first.head = fmin(first.head, top-first.top)
+	case lowersItems(k):
+		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
 	}
 	// Positioned boxes lie beside the rest: the lowest unit ends the content.
 	low := len(w.units) - 1
@@ -1519,7 +1542,8 @@ func (w *unitWalk) box(k *node, y float32) {
 		return
 	}
 	bottom -= trailingSpacing(k)
-	if end := w.units[low].bottom; bottom-end > l.padding.b+l.border.b+columnEpsilon {
+	edges := l.padding.b + l.border.b
+	if end := w.units[low].bottom; bottom-end > edges+heldMargin(k)+columnEpsilon {
 		w.emit(flowUnit{top: end, bottom: bottom, space: true})
 	} else {
 		if bottom > end+columnEpsilon {
@@ -1529,6 +1553,44 @@ func (w *unitWalk) box(k *node, y float32) {
 		w.units[low].bottom = fmax(end, bottom)
 		w.units[low].edges += w.units[low].bottom - end
 	}
+}
+
+// lowersItems reports a flex container whose items start below its top edges and their margins,
+// as justify-content and align-items put them: columns end in that room.
+func lowersItems(k *node) bool {
+	if k.context() != contextFlex {
+		return false
+	}
+
+	above := k.unrounded.padding.t + k.unrounded.border.t
+	room := none
+	for _, c := range k.kids {
+		if c.st.Display == computed.DisplayNone || outOfFlow(c.st.Position) {
+			continue
+		}
+
+		over := c.unrounded.location.y - c.unrounded.margin.t - above
+		room = fmin(or(room, over), over)
+	}
+
+	return some(room) && room > columnEpsilon
+}
+
+// heldMargin is the margin below the last block in k that k's bottom edges keep in it, where
+// columns end no more than in those edges.
+func heldMargin(k *node) float32 {
+	if k.context() != contextBlock || k.unrounded.padding.b+k.unrounded.border.b <= 0 {
+		return 0
+	}
+	for _, c := range slices.Backward(k.kids) {
+		if c.st.Display == computed.DisplayNone || outOfFlow(c.st.Position) || c.st.Float != computed.FloatNone {
+			continue
+		}
+
+		return fmax(c.unrounded.margin.b, 0)
+	}
+
+	return 0
 }
 
 // apart reports that the bottom of k, a box columns cut, does not move with what breaks
@@ -1581,7 +1643,14 @@ func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
 	w.units, w.sorted = outer, sorted
 
 	head := units[0]
+	l := k.unrounded
+	var edges float32
+	if end <= bottom+columnEpsilon {
+		edges = l.padding.b + l.border.b
+	}
 	w.add(flowUnit{
+		head:   head.head,
+		edges:  edges,
 		top:    head.top,
 		bottom: bottom,
 		forced: head.forced,
@@ -1618,7 +1687,7 @@ func (w *unitWalk) join(first int) {
 // merge makes u part of v, which takes u's trims where u's edges are its own.
 func (v *flowUnit) merge(u flowUnit) {
 	if u.top < v.top {
-		v.top, v.lead = u.top, u.lead
+		v.top, v.lead, v.head = u.top, u.lead, u.head
 	}
 	if u.bottom > v.bottom {
 		v.bottom, v.tail, v.edges = u.bottom, u.tail, u.edges
@@ -1729,7 +1798,8 @@ func (f *filling) unit(i int) int {
 	u := &f.units[i]
 	// a break where the column starts gives a unit no more room
 	start := i == f.first || u.top <= f.s+columnEpsilon
-	if !start && u.sideCut(f.s, f.h) {
+	edged := !start && u.edged(f.s, f.h)
+	if !start && !edged && u.sideCut(f.s, f.h) {
 		var shortage float32
 		if start, shortage = lanesStart(u.lanes, f.s, f.h); !start {
 			f.shortage = fmin(f.shortage, shortage)
@@ -1754,8 +1824,8 @@ func (f *filling) unit(i int) int {
 			f.take(u)
 		}
 	case u.stretch:
-	case u.space && u.top < f.s+f.h-columnEpsilon:
-		f.shortage = fmin(f.shortage, used-f.h)
+	case u.space && !edged && u.top < f.s+f.h-columnEpsilon:
+		f.lacks(u, used)
 		f.start(i, f.s+f.h)
 		return i
 	case start:
@@ -1777,7 +1847,8 @@ func (f *filling) unit(i int) int {
 // holds, where more than its bottom edges has none.
 func (f *filling) lacks(u *flowUnit, used float32) {
 	short := used - f.h
-	if held := short - u.edges; held > columnEpsilon {
+	holds := u.bottom-u.top > u.head+u.edges+columnEpsilon
+	if held := short - u.edges; holds && held > columnEpsilon {
 		short = held
 	}
 	f.shortage = fmin(f.shortage, short)
@@ -1847,6 +1918,20 @@ func (f *filled) column(u *flowUnit, y float32) float32 {
 	return y + u.lead
 }
 
+// edged reports that a column of height h from s ends in the edges of the boxes v starts or
+// ends, which Chrome never cuts.
+func (v *flowUnit) edged(s, h float32) bool {
+	end := s + h
+	if end <= v.top+columnEpsilon || end >= v.bottom-columnEpsilon {
+		return false
+	}
+
+	atTop := v.head > 0 && end <= v.top+v.head+columnEpsilon
+	atBottom := v.edges > 0 && end >= v.bottom-v.edges-columnEpsilon
+
+	return atTop || atBottom
+}
+
 // sideCut reports boxes side by side, or one laid apart, that start in the column of height
 // h from s and that it cuts.
 func (v *flowUnit) sideCut(s, h float32) bool {
@@ -1866,7 +1951,8 @@ func lanesStart(lanes []lane, s, h float32) (bool, float32) {
 	for _, l := range lanes {
 		f := fillColumns(l.units, s, h)
 		shortage = fmin(shortage, f.shortage)
-		if u := l.units[0]; !u.space && u.bottom-s > h+columnEpsilon || f.appeal != appealPerfect {
+		if u := l.units[0]; !u.space && u.bottom-s > h+columnEpsilon || u.edged(s, h) ||
+			f.appeal != appealPerfect {
 			ok = false
 		}
 	}
@@ -2217,6 +2303,19 @@ func (t *tree) keepColumns(m *node) {
 	}
 }
 
+// lostSpacing is how much of the spacing below the last row of n, which ends at bottom in
+// the flow, has no room in column last: it gives way at the column's end, as a margin.
+func lostSpacing(n *node, cs *columnSet, last int, bottom float32) float32 {
+	tail := trailingSpacing(n)
+	if tail <= 0 {
+		return 0
+	}
+	end := bottom - tail + cs.shift(last).y
+	room := fmax(cs.places[last].bottom-end, 0)
+
+	return tail - fmin(room, tail)
+}
+
 // keepFlow places n, a box of m's flow whose parent's border box is at flow there, less
 // the relative offsets above it, which add up to moved, cut by the columns cs.
 func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
@@ -2226,7 +2325,6 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	}
 	n.moved()
 	cs, lc := cs.lane(n)
-	stretched := lc.end
 	n.final = n.laid()
 	n.final.scrollbar = n.barRoom(n.final.scrollbar)
 	rel := relativeShift(n)
@@ -2243,14 +2341,14 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	if breaks {
 		last = lastColumn(cs, lc, first, at.y+h-trailingSpacing(n))
 	}
-	if tail := trailingSpacing(n); last > first && tail > 0 {
-		// The spacing below the last row gives way at the column's end, as a margin.
-		end := at.y + h - tail + cs.shift(last).y
-		h -= tail - fmin(fmax(cs.places[last].bottom-end, 0), tail)
+	lost := lostSpacing(n, cs, last, at.y+h)
+	h -= lost
+	if last == first {
+		n.final.size.h -= lost
 	}
-	if some(stretched) && last > first {
+	if some(lc.end) && last > first {
 		// stretched to the boxes beside it, it ends where the lowest of them does
-		h = stretched - at.y
+		h = lc.end - at.y
 	}
 	by := cs.shift(first)
 	if lc.fills && last == first {
