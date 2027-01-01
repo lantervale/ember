@@ -971,7 +971,7 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed
 		return false
 	}
 	tr, ok := transitionFor(next.Transitions, "display", properties.FlowOf(next))
-	if ok && tr.Discrete && tr.Duration+tr.Delay > 0 {
+	if ok && tr.Discrete {
 		return false
 	}
 	t.cancelAll(n, a)
