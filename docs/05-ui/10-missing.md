@@ -498,6 +498,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a picture drawn smaller than it holds, after it was drawn larger | keeps the pixels of its largest draw: never decoded again smaller |
 | a fetched picture, the frames its first decoding takes | clear until its decoding at the size it is shown at lands, off the frame |
 | a canvas drawn by a page's script, `getContext("2d")` | no 2D context in ui: a `html.Canvas` draws with Go on a `twod.Canvas`, its object-fit and object-view-box placed as an `img`'s; light answers `getContext()` with null, so the `object-view-box-*-canvas` tests of css-images show their canvas blank |
+| `overflow: visible` on a picture, a canvas or an iframe | still cut to its content box and its round corners, where Chrome shows what `object-fit` or `object-view-box` puts outside and leaves the corners square |
 | `object-view-box` on a `video`, an `object` and an `embed` | no such elements in ui; an `iframe` ignores it, as in Chrome |
 | AVIF | no picture, and a warning; `web.Images` does not ask for it: no reader in pure Go ([decision 0138](../99-decisions/0138-animated-pictures-play-as-one-texture-per-address.md)) |
 | a `source` of AVIF (`type="image/avif"`) | passed over, where Chrome takes it: the next source, or the `img`'s own pictures |
