@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"iter"
 	"math"
 	"slices"
 	"strings"
@@ -1427,15 +1428,20 @@ type mesh struct {
 	indices []int
 }
 
-// shadowMeshes keeps the meshes made, up to maxMeshes, then starts over.
+// shadowMeshes keeps the meshes made, up to maxMeshes and, all told,
+// maxMeshPoints, then starts over with the last; shadowPoints are theirs.
 //
 //nolint:gochecknoglobals // a cache every paint shares, under its mutex
 var (
 	shadowMeshes   = map[shadowKey]*mesh{}
+	shadowPoints   int
 	shadowMeshesMu sync.Mutex
 )
 
-const maxMeshes = 256
+const (
+	maxMeshes     = 256
+	maxMeshPoints = 1 << 21
+)
 
 // shadowMesh is the mesh of k's shadow in its box's own space, made once.
 func shadowMesh(k shadowKey) *mesh {
@@ -1446,10 +1452,16 @@ func shadowMesh(k shadowKey) *mesh {
 	}
 	if len(shadowMeshes) >= maxMeshes {
 		clear(shadowMeshes)
+		shadowPoints = 0
 	}
-	m := buildInsetMesh(k)
+	build := buildInsetMesh
 	if k.outer {
-		m = buildOuterMesh(k)
+		build = buildOuterMesh
+	}
+	m := build(k)
+	if shadowPoints += len(m.points); shadowPoints > maxMeshPoints {
+		clear(shadowMeshes)
+		shadowPoints = len(m.points)
 	}
 	shadowMeshes[k] = m
 	return m
@@ -1474,11 +1486,11 @@ func buildOuterMesh(k shadowKey) *mesh {
 		lo, hi := -3*sigma, length+3*sigma
 		out := blurNodes(lo, hi, 0, length, sigma)
 		if !k.rounding.zero() {
-			for d := float32(0); d < corner; d += step {
+			for d := range stepsThrough(0, corner, step, maxCornerSteps) {
 				out = append(out, min(lo+d, hi), max(hi-d, lo))
 			}
 		}
-		for d := boxStep(boxCorner); d < boxCorner; d += boxStep(boxCorner) {
+		for d := range stepsThrough(boxStep(boxCorner), boxCorner, boxStep(boxCorner), maxCornerSteps) {
 			out = append(out, b0+d, b1-d)
 		}
 		out = slices.DeleteFunc(out, func(v float32) bool { return v < lo || v > hi })
@@ -1518,6 +1530,28 @@ func buildOuterMesh(k shadowKey) *mesh {
 		}
 		return clip * blur(x, y)
 	})
+}
+
+// How many steps a mesh takes through a corner at most, an inset shadow's and any other: a wider corner has
+// a flatter arc, and wider steps through it.
+const (
+	maxInsetSteps  = 512
+	maxCornerSteps = 1024
+)
+
+// stepsThrough are the places from first to before end, step apart, or wider where that would be more than
+// most.
+func stepsThrough(first, end, step float32, most int) iter.Seq[float32] {
+	step = max(step, (end-first)/float32(most))
+
+	return func(yield func(float32) bool) {
+		for i := range most + 1 {
+			at := first + float32(i)*step
+			if !(at < end) || !yield(at) {
+				return
+			}
+		}
+	}
 }
 
 // minNodeGap is how close two mesh nodes along an axis may be, but for
@@ -1583,10 +1617,25 @@ func buildInsetMesh(k shadowKey) *mesh {
 		k.A = c.A * float32(0.5*math.Erfc(-float64(roundedDistance(q, hole, holeRadii)/sigma)/math.Sqrt2))
 		return k
 	}
+	shows := func(y float32, into []bool) []bool {
+		into = into[:0]
+		for _, x := range xs {
+			into = append(into, shade(geom.V2(x, y)).A > leastAlpha)
+		}
+		return into
+	}
 	m := &mesh{}
-	for j := 0; j+1 < len(ys); j++ {
+	above, below := shows(ys[0], nil), []bool(nil)
+	for j := 0; j+1 < len(ys); j, above, below = j+1, below, above {
+		below = shows(ys[j+1], below)
 		for i := 0; i+1 < len(xs); i++ {
+			if !above[i] && !above[i+1] && !below[i] && !below[i+1] {
+				continue
+			}
 			cell := []geom.Vec2{{X: xs[i], Y: ys[j]}, {X: xs[i+1], Y: ys[j]}, {X: xs[i+1], Y: ys[j+1]}, {X: xs[i], Y: ys[j+1]}}
+			if outsideAll(cell, pad, rounding) {
+				continue
+			}
 			if !insideAll(cell, pad, rounding) {
 				cell = clipConvex(cell, edge)
 			}
@@ -1605,6 +1654,9 @@ func buildInsetMesh(k shadowKey) *mesh {
 	return m
 }
 
+// leastAlpha is the alpha under which a shadow shows nothing.
+const leastAlpha = 1.0 / 1024
+
 // inside are the radii of the box edges e inside a box rounded by r: each
 // corner less the wider of the two edges it joins, never below 0.
 func (r radii) inside(e box.Edges) radii {
@@ -1616,11 +1668,15 @@ func (r radii) inside(e box.Edges) radii {
 }
 
 // cornerNodes adds to nodes a point every point of length through the
-// corner zones: within outer of lo and hi, and within inner of the hole's
-// a and b.
+// corner zones, or every stepsThrough of a wide one: within outer of lo and
+// hi, and within inner of the hole's a and b.
 func cornerNodes(nodes []float32, lo, hi, outer, a, b, inner float32) []float32 {
 	for _, zone := range [][2]float32{{lo, lo + outer}, {hi - outer, hi}, {a, a + inner}, {b - inner, b}} {
-		for v := zone[0]; v <= zone[1]; v++ {
+		from, to := zone[0], math.Nextafter32(min(zone[1], hi), hi+1)
+		if from < lo {
+			from += float32(math.Floor(float64(lo - from)))
+		}
+		for v := range stepsThrough(from, to, 1, maxInsetSteps) {
 			if v > lo && v < hi {
 				nodes = append(nodes, v)
 			}
@@ -1659,8 +1715,15 @@ func insideAll(cell []geom.Vec2, r geom.Rect, rounding radii) bool {
 	return true
 }
 
+// outsideAll reports whether cell, a rectangle from its first corner to its third, is further from r
+// rounded by its radii than it is across, and so has no part in it.
+func outsideAll(cell []geom.Vec2, r geom.Rect, rounding radii) bool {
+	return roundedDistance(cell[0], r, rounding) > cell[2].Sub(cell[0]).Len()
+}
+
 // roundedPolygon is r's outline rounded by its radii, clockwise on screen,
-// each arc in segments of about a point and a half.
+// each arc in segments of about a point and a half, or as many as
+// maxCornerSteps.
 func roundedPolygon(r geom.Rect, rounding radii) []geom.Vec2 {
 	var out []geom.Vec2
 	centres := [4]geom.Vec2{
@@ -1671,7 +1734,7 @@ func roundedPolygon(r geom.Rect, rounding radii) []geom.Vec2 {
 	}
 	for i, from := range [4]float64{math.Pi, 1.5 * math.Pi, 0, 0.5 * math.Pi} {
 		rad := rounding[i]
-		n := max(int(math.Ceil(float64(rad)/1.5)), 1)
+		n := max(int(math.Ceil(min(float64(rad)/1.5, maxCornerSteps))), 1)
 		if rad <= 0 {
 			n = 0
 		}
@@ -1969,12 +2032,16 @@ func (p *painter) dashes(r geom.Rect, across, dotted bool, c color.Color) {
 	}
 }
 
+// maxDashes is how many dashes or dots a side is drawn in at most: one of more is drawn solid. At two pixels
+// each, the least there is, they go along half a million pixels.
+const maxDashes = 1 << 18
+
 // dashPattern is the dashes Chrome strokes along a side length long and
 // w wide, both in whole device pixels: each one's start and length, or
 // for round dots their centres; false for a solid side.
 func dashPattern(length, w float32, dotted bool) ([][2]float32, bool, bool) {
 	var pieces [][2]float32
-	if dotted && w > 3 {
+	if dotted && w > 3 && length <= 2*maxDashes*w {
 		if length < 2*w {
 			return [][2]float32{{w / 2, 0}}, true, true
 		}
@@ -1992,7 +2059,7 @@ func dashPattern(length, w float32, dotted bool) ([][2]float32, bool, bool) {
 			dash, gap = 2*w, w
 		}
 	}
-	if length <= 2*dash {
+	if length <= 2*dash || length > maxDashes*(dash+gap) {
 		return nil, false, false
 	}
 	if dotted {
