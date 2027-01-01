@@ -1000,6 +1000,8 @@ type flowUnit struct {
 	// lead and tail are what text-box-trim takes off a line's top when it starts a
 	// column, and off its bottom when it ends one.
 	lead, tail float32
+	// edges is how much of the unit is the bottom edges of the boxes it ends.
+	edges float32
 }
 
 // lane is one of boxes side by side in the flow, a flex or grid row's item, a row's cell
@@ -1441,6 +1443,7 @@ func stretch(ws []walked) {
 				l := s.boxes[0].unrounded
 				edges := l.padding.b + l.border.b
 				s.units[n-2].bottom += edges
+				s.units[n-2].edges += edges
 				s.units[n-1].top += edges
 				s.units[n-1].stretch = true
 				break
@@ -1524,6 +1527,7 @@ func (w *unitWalk) box(k *node, y float32) {
 			w.units[low].tail = 0
 		}
 		w.units[low].bottom = fmax(end, bottom)
+		w.units[low].edges += w.units[low].bottom - end
 	}
 }
 
@@ -1617,7 +1621,7 @@ func (v *flowUnit) merge(u flowUnit) {
 		v.top, v.lead = u.top, u.lead
 	}
 	if u.bottom > v.bottom {
-		v.bottom, v.tail = u.bottom, u.tail
+		v.bottom, v.tail, v.edges = u.bottom, u.tail, u.edges
 	}
 }
 
@@ -1659,6 +1663,9 @@ type filled struct {
 	// tall is how much of the flow a column takes, by column, where what columns never
 	// cut makes it more than the column's height.
 	tall map[int]float32
+	// tight is whether a box is too tall under the margin above it, first in its column:
+	// balanced columns grow to hold both, those of a given height stay.
+	tight bool
 }
 
 // takes records that the last column takes used of the flow, past its height h.
@@ -1748,18 +1755,32 @@ func (f *filling) unit(i int) int {
 		}
 	case u.stretch:
 	case u.space && u.top < f.s+f.h-columnEpsilon:
+		f.shortage = fmin(f.shortage, used-f.h)
 		f.start(i, f.s+f.h)
 		return i
 	case start:
-		f.shortage = fmin(f.shortage, used-f.h)
+		f.lacks(u, used)
+		if u.top > f.s+columnEpsilon {
+			f.tight = true
+		}
 		f.takes(used, f.h)
 		f.take(u)
 	default:
-		f.shortage = fmin(f.shortage, used-f.h)
+		f.lacks(u, used)
 		return f.back(i)
 	}
 
 	return i + 1
+}
+
+// lacks records the room the column lacks for u, which goes used down it: for what u
+// holds, where more than its bottom edges has none.
+func (f *filling) lacks(u *flowUnit, used float32) {
+	short := used - f.h
+	if held := short - u.edges; held > columnEpsilon {
+		short = held
+	}
+	f.shortage = fmin(f.shortage, short)
 }
 
 // start starts a column at y in the flow with unit i.
@@ -1839,16 +1860,14 @@ func (v *flowUnit) sideCut(s, h float32) bool {
 // lanesStart reports boxes side by side that each have room for their first unit in a
 // column of height h starting at s in the flow, and break where no rule is broken, as
 // Chrome pushes a row to the next column rather than leave too few lines of an item; and
-// when they don't, the least room more of them would ask.
+// when they don't, the least room more any of them would ask.
 func lanesStart(lanes []lane, s, h float32) (bool, float32) {
 	ok, shortage := true, float32(math.Inf(1))
 	for _, l := range lanes {
-		if u := l.units[0]; !u.space && u.bottom-s > h+columnEpsilon {
-			ok, shortage = false, fmin(shortage, u.bottom-s-h)
-			continue
-		}
-		if f := fillColumns(l.units, s, h); f.appeal != appealPerfect {
-			ok, shortage = false, fmin(shortage, f.shortage)
+		f := fillColumns(l.units, s, h)
+		shortage = fmin(shortage, f.shortage)
+		if u := l.units[0]; !u.space && u.bottom-s > h+columnEpsilon || f.appeal != appealPerfect {
+			ok = false
 		}
 	}
 	return ok, shortage
@@ -1865,6 +1884,7 @@ func (f *filled) apart(l *lane, s, h float32) map[int]float32 {
 	}
 	f.shortage = fmin(f.shortage, fill.shortage)
 	f.appeal = min(f.appeal, fill.appeal)
+	f.tight = f.tight || fill.tight
 
 	base := len(f.starts) - 1
 	f.beyond = max(f.beyond, base+count)
@@ -1896,6 +1916,7 @@ func (f *filled) side(u *flowUnit, s, h float32) float32 {
 		low = fmax(low, l.bottom)
 		f.shortage = fmin(f.shortage, fills[i].shortage)
 		f.appeal = min(f.appeal, fills[i].appeal)
+		f.tight = f.tight || fills[i].tight
 	}
 	base := len(f.starts) - 1
 	for _, fl := range fills {
@@ -1997,6 +2018,7 @@ func (f *filled) beside(b lane, h float32) int {
 	fill := fillColumns(b.units, f.starts[k], h)
 	f.shortage = fmin(f.shortage, fill.shortage)
 	f.appeal = min(f.appeal, fill.appeal)
+	f.tight = f.tight || fill.tight
 	f.lane(b.boxes[0], laneCut{first: 0, last: len(fill.starts) - 1, starts: fill.starts, end: none}, k)
 	f.nested(fill.lanes, k)
 	return k + fill.columns()
@@ -2045,7 +2067,8 @@ func (c *columnSet) addLanes(lanes map[*node]laneCut, first int) {
 // from top, and the positioned boxes beside it in count columns, found as Chrome finds
 // it: from the flow's height shared among the columns, no less than its content runs ask
 // where breaks are forced nor than the tallest unit, grown by the least shortage a fill
-// reports until the columns are few enough and no break they take breaks a rule.
+// reports until the columns are few enough, no break they take breaks a rule and no box is
+// too tall under its margin.
 func balancedHeight(units []flowUnit, beside []lane, top, flowH float32, count int) float32 {
 	steps := unitCount(units) + 1
 	for _, b := range slices.Concat(beside, besideIn(units)) {
@@ -2059,7 +2082,8 @@ func balancedHeight(units []flowUnit, beside []lane, top, flowH float32, count i
 		for _, b := range beside {
 			cols = max(cols, f.beside(b, h))
 		}
-		if cols <= count && f.appeal == appealPerfect || math.IsInf(float64(f.shortage), 1) {
+		fits := cols <= count && f.appeal == appealPerfect && !f.tight
+		if fits || math.IsInf(float64(f.shortage), 1) {
 			break
 		}
 		h += f.shortage

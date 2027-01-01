@@ -1530,7 +1530,7 @@ css/CSS2/floats/floats-placement-001.html ref chrome
 css/CSS2/floats/floats-placement-002.html ref chrome
 css/CSS2/floats/floats-placement-003.html ref chrome
 css/CSS2/floats/floats-placement-004.html ref chrome
-css/CSS2/floats/floats-placement-005.html chrome
+css/CSS2/floats/floats-placement-005.html ref chrome
 css/CSS2/floats/floats-placement-006.html ref chrome
 css/CSS2/floats/floats-placement-007.html ref chrome
 css/CSS2/floats/floats-placement-008.html ref chrome
@@ -6805,6 +6805,7 @@ css/css-break/flexbox/flex-container-fragmentation-004.html ref
 css/css-break/flexbox/flex-container-fragmentation-005.html ref
 css/css-break/flexbox/flex-container-fragmentation-008.html ref
 css/css-break/flexbox/flex-container-fragmentation-009.html ref
+css/css-break/flexbox/flex-fragmented-with-float-descendant-001.html ref
 css/css-break/flexbox/flex-item-content-overflow-001a.html ref
 css/css-break/flexbox/flex-item-content-overflow-001b.html ref
 css/css-break/flexbox/flex-item-content-overflow-002a.html ref
@@ -6987,6 +6988,7 @@ css/css-break/flexbox/single-line-row-flex-fragmentation-047.html ref
 css/css-break/flexbox/single-line-row-flex-fragmentation-048.html ref
 css/css-break/flexbox/single-line-row-flex-fragmentation-049.html ref
 css/css-break/flexbox/single-line-row-flex-fragmentation-050.html ref
+css/css-break/float-000.html ref
 css/css-break/float-001.html ref
 css/css-break/float-002.html ref
 css/css-break/float-003.html ref
@@ -10548,6 +10550,10 @@ css/css-inline/initial-letter/Initial-letter-breaking.html ref
 css/css-inline/initial-letter/initial-letter-block-position-drop-under-ruby.html ref
 css/css-inline/initial-letter/initial-letter-block-position-fractional-drop.html ref
 css/css-inline/initial-letter/initial-letter-block-position-fractional-size.html ref
+css/css-inline/initial-letter/initial-letter-block-position-margins-rtl.html ref
+css/css-inline/initial-letter/initial-letter-block-position-margins-slr.html ref
+css/css-inline/initial-letter/initial-letter-block-position-margins-srl.html ref
+css/css-inline/initial-letter/initial-letter-block-position-margins.html ref
 css/css-inline/initial-letter/initial-letter-breaking-slr.html ref
 css/css-inline/initial-letter/initial-letter-breaking-srl.html ref
 css/css-inline/initial-letter/initial-letter-drop-initial-rtl.html ref
@@ -10558,6 +10564,7 @@ css/css-inline/initial-letter/initial-letter-float-001-rtl.html ref
 css/css-inline/initial-letter/initial-letter-float-001-slr.html ref
 css/css-inline/initial-letter/initial-letter-float-001-srl.html ref
 css/css-inline/initial-letter/initial-letter-float-001.html ref
+css/css-inline/initial-letter/initial-letter-float-004.html ref
 css/css-inline/initial-letter/initial-letter-indentation-rtl.html ref
 css/css-inline/initial-letter/initial-letter-indentation.html ref
 css/css-inline/initial-letter/initial-letter-layout-text-decoration-underline.html ref
@@ -11447,6 +11454,7 @@ css/css-pseudo/first-letter-c0.tentative.html ref
 css/css-pseudo/first-letter-capitalize-supplementary-char.html ref
 css/css-pseudo/first-letter-input-textarea.tentative.html ref
 css/css-pseudo/first-letter-opacity-001-ref.html ref
+css/css-pseudo/first-letter-require-first-formatted-line.html ref
 css/css-pseudo/first-letter-trailing-punctuation.html ref
 css/css-pseudo/first-letter-width.html ref
 css/css-pseudo/first-letter-with-before-after.html ref
@@ -11517,6 +11525,7 @@ css/css-ruby/rt-text-indent-001.html ref
 css/css-ruby/ruby-align-001.html ref
 css/css-ruby/ruby-align-002.html ref
 css/css-ruby/ruby-align-002a.html ref
+css/css-ruby/ruby-annotation-with-margin.html ref
 css/css-ruby/ruby-base-different-size.html ref
 css/css-ruby/ruby-bidi-001.html ref
 css/css-ruby/ruby-intra-level-whitespace-001.html ref
@@ -14862,6 +14871,7 @@ css/css-writing-modes/text-orientation-021.html ref
 css/css-writing-modes/text-orientation-initial.html ref
 css/css-writing-modes/text-orientation-upright-directionality-001.html ref
 css/css-writing-modes/three-levels-of-orthogonal-flows.html ref
+css/css-writing-modes/two-levels-of-orthogonal-flows-fixed.html ref
 css/css-writing-modes/two-levels-of-orthogonal-flows.html ref
 css/css-writing-modes/vertical-alignment-002.xht ref
 css/css-writing-modes/vertical-alignment-003.xht ref
