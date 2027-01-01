@@ -103,6 +103,10 @@ type inlineContent struct {
 	// the context they are placed from while pending.
 	lineFloats []*lineFloat
 	floatsFrom *floatsFrom
+	// allWide is how wide the lines are where only forced breaks end them, and rows each of
+	// them, by the breaks before it, none kept for a single one.
+	allWide float32
+	rows    []float32
 	// placesCut has placeText gather where the lines hold the spans blocks cut, for their
 	// container's layout to ask (cutEnds).
 	placesCut bool
@@ -2117,9 +2121,7 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 	was := c.useFirst(true)
 	defer c.useFirst(was)
 	t.sizeAtomics(c, maxContentSpace, parent)
-	for _, l := range c.measured() {
-		maxW = max(maxW, l.indent+l.width+l.trail)
-	}
+	maxW = c.measureRows(c.measured())
 	t.sizeAtomics(c, minContentSpace, parent)
 	c.compress()
 	if !c.anyWraps() {
@@ -2129,6 +2131,28 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 		return minW, maxW
 	}
 	return c.minContent(), maxW
+}
+
+// measureRows is the widest of ls, which only forced breaks end, each kept for the floats
+// that stand on it.
+func (c *inlineContent) measureRows(ls []line) float32 {
+	c.allWide, c.rows = 0, c.rows[:0]
+	row, from := 0, 0
+	for _, l := range ls {
+		width := l.indent + l.width + l.trail
+		c.allWide = max(c.allWide, width)
+		if len(ls) == 1 && l.from == 0 {
+			break
+		}
+		row += c.breaksBefore(from, l.from)
+		from = l.from
+		for len(c.rows) <= row {
+			c.rows = append(c.rows, 0)
+		}
+		c.rows[row] = max(c.rows[row], width)
+	}
+
+	return c.allWide
 }
 
 // minContent is the widest unbreakable segment of the content, which wraps.

@@ -97,7 +97,8 @@ func (c *inlineContent) keptBytes() int {
 	bytes += piecesBytes(c.pieces) + piecesBytes(c.firstPieces)
 	bytes += memsize.Slice(c.runs) + memsize.Slice(c.spans) + memsize.Slice(c.splits)
 	bytes += memsize.Slice(c.broken) + memsize.Slice(c.unbroken) + memsize.Slice(c.lineBoxes)
-	bytes += memsize.Slice(c.anchors) + memsize.Slice(c.meetings) + memsize.Slice(c.lineFloats)
+	bytes += memsize.Slice(c.anchors) + memsize.Slice(c.meetings) + memsize.Slice(c.lineFloats) +
+		memsize.Slice(c.rows)
 	bytes += memsize.Slice(c.pending) + memsize.Slice(c.bases)
 	bytes += memsize.Map(c.ties) + memsize.Map(c.metrics) + memsize.Map(c.oofs) + memsize.Map(c.isolated)
 
