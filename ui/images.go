@@ -112,6 +112,14 @@ type fetches struct {
 	whole bool
 }
 
+// open makes the slots, before the first work that takes one: a fetch, or a picture of the program's own
+// drawn beside the frame.
+func (f *fetches) open() {
+	if f.slots == nil {
+		f.slots = make(chan struct{}, fetchesAtOnce)
+	}
+}
+
 // ImagesLoading is how many of the Document's pictures are on their way:
 // asked for and not yet landed, fetched, drawn or decoded at a size off
 // the frame.
@@ -158,9 +166,7 @@ func (d *Document) ImageState(url string) ImageState {
 // once it sorted it among the others asked for (fetchQueued).
 func (d *Document) fetchImage(url string) {
 	f := &d.fetching
-	if f.slots == nil {
-		f.slots = make(chan struct{}, fetchesAtOnce)
-	}
+	f.open()
 	if f.onWay == nil {
 		f.onWay = map[string]bool{}
 	}

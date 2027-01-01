@@ -35,6 +35,9 @@ func (k keptPictures) Stats() caches.Stats {
 		for _, drawn := range v.rasters {
 			keep(bytesOf(drawn.tex.Image))
 		}
+		for _, tile := range v.tiles {
+			keep(bytesOf(tile.tex.Image))
+		}
 	}
 	for _, pic := range k.d.pictures {
 		stats.Bytes += memsize.Slice(pic.data)

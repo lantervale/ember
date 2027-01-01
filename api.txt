@@ -3205,6 +3205,7 @@ svg: func (*FormatError) Error() string
 svg: func (*FormatError) Unwrap() error
 svg: func (*Picture) CurrentColor() color.NRGBA
 svg: func (*Picture) Draw(dst *image.RGBA, r image.Rectangle)
+svg: func (*Picture) DrawScaled(dst *image.RGBA, r image.Rectangle, scale float64)
 svg: func (*Picture) ElementAt(at Point, w, h float64) (int, bool)
 svg: func (*Picture) Filter(id string, bbox Box) (*Filter, bool)
 svg: func (*Picture) Height() (float64, bool)
