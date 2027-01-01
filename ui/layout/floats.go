@@ -53,8 +53,8 @@ type floatContext struct {
 	placed   int
 	floats   [2][]placedFloat
 	segments []segment
-	// lastPlaced is the segments [start, end) the last float of each side went in.
-	lastPlaced [2][2]int
+	// latest is the lowest segment a float starts in: no later float starts above it.
+	latest int
 	// clearBottoms is the bottom of each side's lowest float, none before its first;
 	// ceiling the top of the lowest-starting float, which no later float goes above.
 	clearBottoms [2]float32
@@ -112,20 +112,6 @@ func (c *floatContext) clearedThreshold(clearing computed.Clear) float32 {
 	return none
 }
 
-// clearedSegment is the segment the last float clearing goes below ended at, -1 without one.
-func (c *floatContext) clearedSegment(clearing computed.Clear) int {
-	l, r := c.lastPlaced[0][1], c.lastPlaced[1][1]
-	switch {
-	case clearing == computed.ClearLeft && l > 0:
-		return l
-	case clearing == computed.ClearRight && r > 0:
-		return r
-	case clearing == computed.ClearBoth && (l > 0 || r > 0):
-		return max(l, r)
-	}
-	return -1
-}
-
 // segmentFrom is the first segment from index from on that ends below minY, len(segments)
 // for none.
 func (c *floatContext) segmentFrom(from int, minY float32) int {
@@ -173,19 +159,8 @@ func (c *floatContext) placeInner(box size, minY float32, cbInsets [2]float32, s
 	slot := int(side)
 	minY = fmax(minY, fmax(or(c.ceiling, negInf), or(c.clearedThreshold(clearing), negInf)))
 
-	floatStart := max(c.lastPlaced[0][0], c.lastPlaced[1][0])
-	hwm := floatStart
-	switch clearing {
-	case computed.ClearLeft:
-		hwm = max(floatStart, c.lastPlaced[0][1]+1)
-	case computed.ClearRight:
-		hwm = max(floatStart, c.lastPlaced[1][1]+1)
-	case computed.ClearBoth:
-		hwm = max(c.lastPlaced[0][1], c.lastPlaced[1][1]) + 1
-	case computed.ClearNone:
-	}
-
-	start := c.segmentFrom(hwm, minY)
+	// what it clears ends above minY, so the bands from there on are all it may stand in
+	start := c.segmentFrom(c.latest, minY)
 	startY := minY
 	end := start
 	found, foundEnd := false, false
@@ -230,6 +205,15 @@ outer:
 		}
 	}
 
+	lastEnd := negInf
+	if n := len(c.segments); n > 0 {
+		lastEnd = c.segments[n-1].bottom
+	}
+	gap := !found && startY > lastEnd
+	if !found {
+		startY = fmax(lastEnd, startY)
+	}
+
 	// A float without height takes no segment; one without width still does, its edge
 	// one no box that avoids floats goes past.
 	if box.h == 0 {
@@ -237,19 +221,14 @@ outer:
 	}
 
 	if !found {
-		lastEnd := negInf
-		if n := len(c.segments); n > 0 {
-			lastEnd = c.segments[n-1].bottom
-		}
-		if startY > lastEnd {
+		if gap {
 			c.segments = append(c.segments, segment{top: lastEnd, bottom: startY})
 		}
-		startY = fmax(lastEnd, startY)
 		s := segment{top: startY, bottom: startY + box.h, insets: cbInsets}
 		s.insets[slot] += box.w
 		s.hasFloat[slot] = box.w > 0
 		c.segments = append(c.segments, s)
-		c.notePlaced(side, len(c.segments)-1, len(c.segments))
+		c.latest = len(c.segments) - 1
 		return placedFloat{width: box.w, height: box.h, y: startY, inset: cbInsets[slot]}
 	}
 
@@ -262,7 +241,7 @@ outer:
 	}
 	endY := startY + box.h
 	if !foundEnd {
-		if lastEnd := c.segments[len(c.segments)-1].bottom; endY > lastEnd {
+		if endY > lastEnd {
 			c.segments = append(c.segments, segment{top: lastEnd, bottom: endY, insets: cbInsets})
 		}
 		end = len(c.segments) - 1
@@ -278,13 +257,8 @@ outer:
 		c.segments[i].insets[slot] = inset + box.w
 		c.segments[i].hasFloat[slot] = c.segments[i].hasFloat[slot] || box.w > 0
 	}
-	c.notePlaced(side, start, end+1)
+	c.latest = max(c.latest, start)
 	return placedFloat{width: box.w, height: box.h, y: startY, inset: inset}
-}
-
-func (c *floatContext) notePlaced(side floatSide, start, end int) {
-	c.lastPlaced[side][0] = max(c.lastPlaced[side][0], start)
-	c.lastPlaced[side][1] = max(c.lastPlaced[side][1], end)
 }
 
 // bfcSlot is room beside the floats for a box that must not overlap them: one that
@@ -309,7 +283,7 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 		return open
 	}
 	minY = fmax(minY, or(c.clearedThreshold(clearing), negInf))
-	i := c.segmentFrom(max(after+1, c.clearedSegment(clearing)+1), minY)
+	i := c.segmentFrom(after+1, minY)
 	if i >= len(c.segments) {
 		open.y = fmax(c.segments[len(c.segments)-1].bottom, minY)
 		return open
