@@ -138,7 +138,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	outerW := known.w
 	if !some(outerW) {
 		availW := in.avail.w.mSub(inset.horizontal())
-		intrinsic := t.blockContentWidth(items, availW) + inset.horizontal()
+		intrinsic := t.blockContentWidth(items, availW, contentBoxSize.h) + inset.horizontal()
 		outerW = mMax(mClamp(intrinsic, minSize.w, maxSize.w), pbSize.w)
 	}
 	if in.run == computeSize && (ctx.root || !n.holdsFloats) && in.clamp.lines == 0 {
@@ -627,9 +627,9 @@ func inlineOffset(st *computed.Computed, parent size) geom.Vec2 {
 func collapsibleIf(same bool) [2]bool { return [2]bool{same, same} }
 
 // blockContentWidth is the width the in-flow and floating children of a
-// block take in availW, a calc-size() width worked on the width its basis
-// gives the child, as its layout works it.
-func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
+// block of height, none for one its content gives it, take in availW, a calc-size() width
+// worked on the width its basis gives the child, as its layout works it.
+func (t *tree) blockContentWidth(items []*blockItem, availW space, height float32) float32 {
 	maxW := float32(0)
 	floats := floatWidths{avail: availW}
 	for _, it := range items {
@@ -644,7 +644,13 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 			if k, s := resolveSizingKeyword(it.sizeStyle.Width, none, none); k == keywordMeasure {
 				itemAvail = s
 			}
-			w = t.measureChildSize(it.node, known, noSize, spaces{itemAvail, minContentSpace},
+			parent, availH := noSize, minContentSpace
+			if it.node.across && some(height) {
+				// the lines of an orthogonal flow are as long as the block is high
+				marginY := edges(it.node.st.Margin, availW.value()).vertical()
+				parent.h, availH = height, def(fmax(height-marginY, 0))
+			}
+			w = t.measureChildSize(it.node, known, parent, spaces{itemAvail, availH},
 				inherentSize, horizontal, collapsibleIf(it.inSameBFC))
 			w = sizedContribution(it, w)
 		}
