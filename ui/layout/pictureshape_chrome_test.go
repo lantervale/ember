@@ -3,7 +3,6 @@
 package layout_test
 
 import (
-	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -73,11 +72,7 @@ func TestAPictureKeepsItsShapeInAFlexBoxAsInChrome(t *testing.T) {
 				.room { display: flow-root; width: 60px; height: 160px; }
 				.box { display: flex; `+box+`; }
 			`))
-			wrappingColumn := strings.Contains(box, "column; flex-wrap")
 			for _, align := range aligned {
-				if wrappingColumn && (align == "normal" || align == "stretch") {
-					continue // its line is not as wide as Chrome's (ember#2027)
-				}
 				for _, size := range sizes {
 					for _, picture := range pictures {
 						held := html.Div(ui.Class("box"), css.Style("align-items: "+align), picture(size))
