@@ -47,6 +47,8 @@ type fallbackContext struct {
 	locale       locale
 	class        fallbackClass
 	bold, italic bool
+	// lang is the language of the text as it is written, where the system's library sorts the fonts by it.
+	lang string
 	// behind are the machine's families that the font list names behind the one text is drawn
 	// with, nil for none: one list for all that name the same, so it is compared as a number is.
 	behind *familyList
@@ -237,6 +239,7 @@ func rangesOf(runes []rune) []Range {
 func (s *Set) contextOf(f computed.Font) fallbackContext {
 	return fallbackContext{
 		locale: localeOf(f.Lang),
+		lang:   s.installed.languageOf(f),
 		class:  s.classOf(f.Family),
 		bold:   f.Weight >= 600,
 		italic: f.Italic,
@@ -406,7 +409,8 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 
 // choose is the face drawing r in cx, settled false while the coverage
 // of the machine's fonts it needs is read: for an emoji, the machine's
-// font of them; the first the font list names that has r; the first face of
+// font of them; the first the font list names that has r; the first in the order of
+// the system's library, where there is one; the first face of
 // the platform's families for r and cx that has r; for a character of no
 // script, one already chosen in cx; then the first installed family, by name,
 // that has it; and the font of emoji for what is in no other, as 🏳.
@@ -416,6 +420,17 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	}
 	if c := s.inNamedBehind(r, cx); c != nil {
 		return c, true
+	}
+
+	if order := s.installed.order; order != nil {
+		sorted, done := order.in(cx.lang)
+		if !done {
+			s.fallback.waiting = true
+			return nil, false
+		}
+		if c := s.firstSorted(sorted, r, cx); c != nil {
+			return c, true
+		}
 	}
 
 	_, ok := scriptOf(r)

@@ -59,7 +59,7 @@ func (s *Set) landCoverage() bool {
 	if !s.fallback.waiting || s.installed == nil {
 		return false
 	}
-	if _, done := s.installed.covered(); !done {
+	if _, done := s.installed.covered(); !done || !s.installed.order.settled() {
 		return false
 	}
 	s.fallback.waiting = false
@@ -77,6 +77,7 @@ func (s *Set) Await() {
 	}
 	if idx != nil && s.fallback.on {
 		<-idx.coverage()
+		idx.order.await()
 	}
 }
 

@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf16"
+
+	"github.com/lantervale/ember/internal/fontconfig"
 )
 
 // Installed is the font files under some directories, by family: what
@@ -25,6 +27,8 @@ type Installed struct {
 	coverOnce sync.Once
 	coverDone chan struct{}
 	byName    []*installedFamily
+	// order has the fonts as the system's library sorts them, nil where it is not asked.
+	order *libraryOrder
 }
 
 type installedFamily struct {
@@ -35,8 +39,10 @@ type installedFamily struct {
 // installedFace is one font of a file: the file itself, or the font of a
 // collection whose table directory is at offset.
 type installedFace struct {
-	path       string
-	offset     uint32
+	path   string
+	offset uint32
+	// index is which font of the collection it is.
+	index      int
 	collection bool
 	weight     int
 	width      int
@@ -77,6 +83,13 @@ func SystemDirs() []string {
 // and style, the one of the more normal width is kept, then the first
 // found. A file that can't be read is left out.
 func Scan(dirs ...string) *Installed {
+	idx, _ := scan(dirs)
+
+	return idx
+}
+
+// scan is Scan, with the fonts as their files name them.
+func scan(dirs []string) (*Installed, []scanned) {
 	var found []scanned
 	for _, dir := range dirs {
 		if dir == "" {
@@ -106,7 +119,7 @@ func Scan(dirs ...string) *Installed {
 			idx.add(found[i].legacy, &found[i].installedFace)
 		}
 	}
-	return idx
+	return idx, found
 }
 
 // scanned is a font as its file names it: family the typographic family
@@ -221,12 +234,12 @@ func scanFile(path string) []scanned {
 		return nil
 	}
 	var out []scanned
-	for _, off := range offsets {
+	for i, off := range offsets {
 		s, bad := scanFont(f, off)
 		if bad != nil {
 			continue
 		}
-		s.path, s.offset, s.collection = path, off, collection
+		s.path, s.offset, s.index, s.collection = path, off, i, collection
 		out = append(out, s)
 	}
 	return out
@@ -573,10 +586,15 @@ type Scanning struct {
 
 // ScanDirs scans dirs on a goroutine of its own.
 func ScanDirs(dirs ...string) *Scanning {
+	return scanning(func() *Installed { return Scan(dirs...) })
+}
+
+// scanning is scan begun, off the frame.
+func scanning(scan func() *Installed) *Scanning {
 	s := &Scanning{done: make(chan struct{})}
 	go func() {
 		defer close(s.done)
-		s.idx = Scan(dirs...)
+		s.idx = scan()
 	}()
 	return s
 }
@@ -588,9 +606,19 @@ var (
 )
 
 // ScanSystem is the scan of SystemDirs, begun the first time it is asked
-// for and shared from then on.
+// for and shared from then on, in the order of the system's font library
+// where there is one.
 func ScanSystem() *Scanning {
-	systemOnce.Do(func() { system = ScanDirs(SystemDirs()...) })
+	systemOnce.Do(func() {
+		system = scanning(func() *Installed {
+			idx, found := scan(SystemDirs())
+			if fontconfig.Installed() {
+				idx.orderedBy(fontconfig.Sorted, found)
+			}
+
+			return idx
+		})
+	})
 	return system
 }
 

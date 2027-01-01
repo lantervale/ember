@@ -166,6 +166,11 @@ func fontIn(lang, family string) computed.Font {
 func fontOf(set *fonts.Set, lang, family string, r rune) string {
 	f := fontIn(lang, family)
 	set.Advance(f, string(r))
+	set.Await()
+	if set.Land() {
+		// a font library has just sorted the fonts for lang
+		set.Advance(f, string(r))
+	}
 	for _, fallback := range set.SystemFaces(f) {
 		for _, drawn := range fallback.Ranges {
 			if drawn.Lo <= r && r <= drawn.Hi {
