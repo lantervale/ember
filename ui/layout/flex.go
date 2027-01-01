@@ -1342,8 +1342,8 @@ func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexCon
 			outer = s
 		case a.kind == minContent && c.isRow:
 			outer = t.narrowestRow(avail, lines, c) + inset
-		case a.kind == minContent && c.isWrap:
-			outer = longestLine() + inset
+		case !c.isRow:
+			outer = highestLine(lines, c) + inset
 		default:
 			outer = t.flexIntrinsicMainSize(avail, lines, c) + inset
 		}
@@ -1353,6 +1353,21 @@ func (t *tree) flexContainerMainSize(avail spaces, lines []*flexLine, c *flexCon
 	c.containerSize.set(d.main(), outer)
 	c.innerContainerSize.set(d.main(), inner)
 	c.nodeInnerSize.set(d.main(), inner)
+}
+
+// highestLine is the height of a column of no height of its own, which its items make before they
+// grow or shrink in it.
+func highestLine(lines []*flexLine, c *flexConstants) float32 {
+	highest := float32(0)
+	for _, l := range lines {
+		height := sumAxisGaps(c.gap.h, len(l.items))
+		for _, it := range l.items {
+			height += it.hypotheticalOuterSize.h
+		}
+		highest = fmax(highest, height)
+	}
+
+	return highest
 }
 
 // contentMain is the main size of what the item holds in the room avail, or the one its
@@ -1399,7 +1414,7 @@ func (it *flexItem) fractionOf(diff float32) float32 {
 	return 0
 }
 
-//nolint:funlen // Taffy's determine_container_main_size, kept in its shape
+// flexIntrinsicMainSize is the width of a row that holds its items at their widest.
 func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexConstants) float32 {
 	d := c.dir
 	mainSize := float32(0)
@@ -1409,10 +1424,7 @@ func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexCon
 			marginSum := d.mainSum(it.margin)
 			stylePreferred := it.size.get(d.main())
 			styleMax := it.maxSize.get(d.main())
-			clampingBasis := it.flexBasis
-			if c.isRow {
-				clampingBasis = mMax(it.flexBasis, stylePreferred)
-			}
+			clampingBasis := mMax(it.flexBasis, stylePreferred)
 			basisMin, basisMax := none, none
 			if it.shrink == 0 {
 				basisMin = mMin(clampingBasis, styleMax)
@@ -1433,24 +1445,13 @@ func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexCon
 				contribution = it.flexBasis + marginSum
 			case some(stylePreferred):
 				pb := d.mainSum(it.padding) + d.mainSum(it.border)
-				innerMain := fmax(stylePreferred, pb)
-				if c.isRow {
-					contribution = mClamp(innerMain, styleMin, styleMax) + marginSum
-				} else {
-					contribution = mClamp(fmax(innerMain, it.flexBasis), styleMin, styleMax) + marginSum
-				}
+				contribution = mClamp(fmax(stylePreferred, pb), styleMin, styleMax) + marginSum
 			default:
-				innerMain := t.contentMain(it, avail, c)
-				if c.isRow {
-					contribution = mClamp(innerMain, styleMin, styleMax) + marginSum
-				} else {
-					contribution = mClamp(fmax(innerMain, it.flexBasis), styleMin, styleMax) + marginSum
-				}
+				contribution = mClamp(t.contentMain(it, avail, c), styleMin, styleMax) + marginSum
 			}
 			contribution = fmax(contribution, it.heldBasis(d))
 			it.contentFlexFraction = it.fractionOf(contribution - marginSum - it.flexBasis)
 		}
-		floor := c.isWrap && c.isRow
 		largest := float32(0)
 		sum := float32(0)
 		for _, it := range l.items {
@@ -1465,7 +1466,7 @@ func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexCon
 				}
 			}
 			s := it.flexBasis + contribution + d.mainSum(it.margin)
-			if floor {
+			if c.isWrap {
 				largest = fmax(largest, s)
 			}
 			sum += s
