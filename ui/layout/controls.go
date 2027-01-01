@@ -27,9 +27,49 @@ const maxCharFactor = 1.875
 // one: its caret stands there, and the textarea scrolls to it.
 const emptyLine = "\u00a0"
 
-// overlayBarMore is how much wider than a classic scroll bar the overlay bar of a Mac is, which Chrome
-// leaves room for in a textarea's width. Where Chrome shows classic bars, it leaves a point less.
-const overlayBarMore = 1
+// How thick Chrome draws the bars of a Mac: its classic ones, its overlay ones, and each of them thin.
+const (
+	classicBar     = 15
+	classicThinBar = 11
+	overlayBar     = 16
+	overlayThinBar = 14
+)
+
+// barOf is how thick the system's bars are in a Document as st's, for a box that asks for them as st does.
+func barOf(st *computed.Computed) float32 {
+	switch {
+	case st.ScrollbarNone:
+		return 0
+	case st.OverlayBars && st.ScrollbarThin:
+		return overlayThinBar
+	case st.OverlayBars:
+		return overlayBar
+	case st.ScrollbarThin:
+		return classicThinBar
+	}
+
+	return classicBar
+}
+
+// textareaRoom is what a textarea's content has beside its columns and below its rows: room for the system's
+// bars, the vertical one wherever it may scroll and the horizontal one where it always shows, as Chrome leaves,
+// less the gutter its own bars take, which is not its content's.
+func (n *node) textareaRoom() point {
+	room := point{}
+	if n.st.Overflow.Height != computed.Hidden && n.st.Overflow.Height != computed.Clip {
+		room.x = barOf(n.st)
+	}
+	if n.st.Overflow.Width == computed.Scroll {
+		room.y = barOf(n.st)
+	}
+
+	gutter := n.ownGutter()
+
+	return point{
+		x: room.x - gutter.x,
+		y: room.y - gutter.y,
+	}
+}
 
 func controlOf(e *dom.Node) controlKind {
 	if dom.Data(e).Shadow() == nil || dom.ImageButton(e) {
@@ -362,7 +402,7 @@ func intAttr(e *dom.Node, name string, fallback int) int {
 
 // measureControl is a control's content size as Chrome sizes it: its text never widens
 // it. An input is size (20) average characters, a textarea cols (20) by rows (2) with
-// room for its scrollbar, unless its gutter already holds it, a select its widest option,
+// room for its scrollbars, a select its widest option,
 // its placeholder counted while it shows it, as Chrome counts the hidden option that holds it.
 func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 	st := n.st
@@ -370,7 +410,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 	lh, base := t.lineHeight(n.inline, n.inline.rootStyle())
 	avg := t.fonts.Advance(st.Font, "x")
 	rows := 1
-	var w float32
+	var w, below float32
 	switch n.control {
 	case inputControl:
 		if isButtonInput(e) {
@@ -379,13 +419,10 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 		}
 		w = float32(math.Ceil(float64(avg*float32(intAttr(e, "size", 20))))) + (maxCharFactor-1)*avg
 	case textareaControl:
-		w = float32(math.Ceil(float64(avg * float32(intAttr(e, "cols", 20)))))
-		if st.Overflow.Height != computed.Hidden && st.Overflow.Height != computed.Clip {
-			w += overlayBarMore
-			if n.ownGutter().x == 0 {
-				w += st.ScrollbarWidth
-			}
-		}
+		room := n.textareaRoom()
+		columns := math.Ceil(float64(avg * float32(intAttr(e, "cols", 20))))
+		w = max(float32(columns)+room.x, 0)
+		below = room.y
 		rows = intAttr(e, "rows", 2)
 	case selectControl:
 		for _, o := range dom.Options(e) {
@@ -397,7 +434,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 		w = float32(math.Ceil(float64(w)))
 	case noControl:
 	}
-	s := size{or(known.w, w), or(known.h, float32(rows)*lh)}
+	s := size{or(known.w, w), or(known.h, max(float32(rows)*lh+below, 0))}
 	return s, base, base + float32(rows-1)*lh
 }
 

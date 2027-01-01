@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"image"
 	"image/png"
-	"os"
 	"runtime"
 	"testing"
 	"testing/fstest"
@@ -27,6 +26,14 @@ const sentence = "The quick brown fox jumps over the lazy dog, then naps in the 
 func page(nodes ...*ui.Node) *ui.Document {
 	d := usual.Document()
 	d.Body().Append(nodes...)
+	return d
+}
+
+// overlayPage is page with the overlay bars that Chrome has on a Mac, and leaves room for in a textarea.
+func overlayPage(nodes ...*ui.Node) *ui.Document {
+	d := usual.Document(ui.OverlayScrollbars())
+	d.Body().Append(nodes...)
+
 	return d
 }
 
@@ -259,7 +266,7 @@ func TestLayoutMatchesChrome(t *testing.T) {
 			html.Div(html.Select(ui.Placeholder("+ Add an object to the tile"),
 				html.Option(ui.Selected(), ui.Text("body")), html.Option(ui.Text("shadow")))),
 		),
-		"a textarea of three lines": page(
+		"a textarea of three lines": overlayPage(
 			html.Div(html.Textarea(ui.Text("First line\nSecond line\nThird line"))),
 			html.Div(html.Textarea(ui.Attr("rows", "3"), css.Style("width: 200px"), ui.Text(sentence))),
 		),
@@ -438,9 +445,6 @@ func TestLayoutMatchesChrome(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if controlSizes[name] && runtime.GOOS != "darwin" {
 				t.Skip("controls' default sizes are Chrome on macOS's")
-			}
-			if name == "a textarea of three lines" && os.Getenv("CI") != "" {
-				t.Skip("a cols-sized textarea is a point narrower in the macOS runner's Chrome than on a desktop Mac")
 			}
 			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
