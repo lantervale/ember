@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -505,4 +506,90 @@ func TestWhatFollowsABoxCutByColumnsMatchesChrome(t *testing.T) {
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
+}
+
+// TestBalancedColumnsHoldWhatIsNeverCutAsInChrome has boxes columns never cut among some they do: the columns
+// are as tall as Chrome's, which grow by the least room any of them lacks.
+func TestBalancedColumnsHoldWhatIsNeverCutAsInChrome(t *testing.T) {
+	high := func(h int) ui.Arg { return css.Style(fmt.Sprintf("height: %dpx", h)) }
+	room := func(h int) *ui.Node { return html.Div(high(h)) }
+	scroller := func(h int) *ui.Node { return html.Div(ui.Class("scroller"), room(h)) }
+	whole := func(h int) *ui.Node { return html.Div(ui.Class("whole"), room(h)) }
+	field := func(h int) *ui.Node { return html.Textarea(ui.Class("field"), high(h)) }
+	spaced := func(h int) *ui.Node { return html.Div(ui.Class("spaced"), scroller(h)) }
+	framed := func(h int) *ui.Node { return html.Div(ui.Class("framed"), scroller(h)) }
+	row := func(h, beside int) *ui.Node { return html.Div(ui.Class("row"), scroller(h), room(beside)) }
+
+	d := usual.Document(css.CSS(`
+		body {
+			margin: 0;
+		}
+
+		.two {
+			columns: 2;
+		}
+
+		.three {
+			columns: 3;
+		}
+
+		.two,
+		.three {
+			column-gap: 20px;
+			width: 420px;
+			margin-bottom: 10px;
+		}
+
+		.scroller {
+			overflow: auto;
+		}
+
+		.whole {
+			break-inside: avoid;
+		}
+
+		.field {
+			display: block;
+			box-sizing: border-box;
+		}
+
+		.spaced {
+			margin: 8px 0;
+		}
+
+		.framed {
+			padding: 7px 0;
+			border: 3px solid;
+		}
+
+		.row {
+			display: flex;
+		}
+
+		.row > div {
+			width: 50px;
+		}
+	`))
+	for _, columns := range []string{"two", "three"} {
+		for _, boxes := range [][]*ui.Node{
+			{room(60), scroller(80), room(30)},
+			{room(60), whole(80), room(30)},
+			{room(60), field(80), room(30)},
+			{room(60), scroller(80)},
+			{room(60), scroller(80), room(90)},
+			{room(40), scroller(20), room(80)},
+			{spaced(60), scroller(10)},
+			{spaced(100), room(40), room(60)},
+			{room(60), whole(50), room(78), framed(30)},
+			{framed(40), room(50), framed(60), room(20)},
+			{room(100), row(40, 30), row(50, 35)},
+			{room(60), row(50, 35), scroller(10), room(70), scroller(50)},
+		} {
+			container := html.Div(ui.Class(columns))
+			container.Append(boxes...)
+			d.Body().Append(container)
+		}
+	}
+
+	uichrome.Match(t, d, geom.V2(900, 600))
 }

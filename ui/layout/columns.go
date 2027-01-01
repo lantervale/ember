@@ -1000,6 +1000,8 @@ type flowUnit struct {
 	// lead and tail are what text-box-trim takes off a line's top when it starts a
 	// column, and off its bottom when it ends one.
 	lead, tail float32
+	// edges is how much of the unit is the bottom edges of the boxes it ends.
+	edges float32
 }
 
 // lane is one of boxes side by side in the flow, a flex or grid row's item, a row's cell
@@ -1524,6 +1526,7 @@ func (w *unitWalk) box(k *node, y float32) {
 			w.units[low].tail = 0
 		}
 		w.units[low].bottom = fmax(end, bottom)
+		w.units[low].edges += w.units[low].bottom - end
 	}
 }
 
@@ -1617,7 +1620,7 @@ func (v *flowUnit) merge(u flowUnit) {
 		v.top, v.lead = u.top, u.lead
 	}
 	if u.bottom > v.bottom {
-		v.bottom, v.tail = u.bottom, u.tail
+		v.bottom, v.tail, v.edges = u.bottom, u.tail, u.edges
 	}
 }
 
@@ -1748,18 +1751,33 @@ func (f *filling) unit(i int) int {
 		}
 	case u.stretch:
 	case u.space && u.top < f.s+f.h-columnEpsilon:
+		f.shortage = fmin(f.shortage, used-f.h)
 		f.start(i, f.s+f.h)
 		return i
 	case start:
-		f.shortage = fmin(f.shortage, used-f.h)
+		f.lacks(u, used)
+		if u.top > f.s+columnEpsilon {
+			// the margin above it takes the room it lacks: higher columns hold both
+			f.appeal = min(f.appeal, appealAvoid)
+		}
 		f.takes(used, f.h)
 		f.take(u)
 	default:
-		f.shortage = fmin(f.shortage, used-f.h)
+		f.lacks(u, used)
 		return f.back(i)
 	}
 
 	return i + 1
+}
+
+// lacks records the room the column lacks for u, which goes used down it: for what u
+// holds, where more than its bottom edges has none.
+func (f *filling) lacks(u *flowUnit, used float32) {
+	short := used - f.h
+	if held := short - u.edges; held > columnEpsilon {
+		short = held
+	}
+	f.shortage = fmin(f.shortage, short)
 }
 
 // start starts a column at y in the flow with unit i.
@@ -1839,16 +1857,14 @@ func (v *flowUnit) sideCut(s, h float32) bool {
 // lanesStart reports boxes side by side that each have room for their first unit in a
 // column of height h starting at s in the flow, and break where no rule is broken, as
 // Chrome pushes a row to the next column rather than leave too few lines of an item; and
-// when they don't, the least room more of them would ask.
+// when they don't, the least room more any of them would ask.
 func lanesStart(lanes []lane, s, h float32) (bool, float32) {
 	ok, shortage := true, float32(math.Inf(1))
 	for _, l := range lanes {
-		if u := l.units[0]; !u.space && u.bottom-s > h+columnEpsilon {
-			ok, shortage = false, fmin(shortage, u.bottom-s-h)
-			continue
-		}
-		if f := fillColumns(l.units, s, h); f.appeal != appealPerfect {
-			ok, shortage = false, fmin(shortage, f.shortage)
+		f := fillColumns(l.units, s, h)
+		shortage = fmin(shortage, f.shortage)
+		if u := l.units[0]; !u.space && u.bottom-s > h+columnEpsilon || f.appeal != appealPerfect {
+			ok = false
 		}
 	}
 	return ok, shortage
