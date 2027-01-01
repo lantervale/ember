@@ -48,3 +48,21 @@ func TestTheMachinesFontsLandingOffTheFrameAskForAFrame(t *testing.T) {
 		return now
 	}, 5*time.Second, time.Millisecond, "the frame that draws in them")
 }
+
+func TestWhatLandsInAPagesFirstFrameAsksForTheNext(t *testing.T) {
+	d := usualDocument()
+	win := platform.NewWindow(platform.Size(320, 200), platform.FramesOnDemand())
+	win.Add(d)
+	w := ember.New().AddEntities(win)
+	d.asker.ask()
+
+	w.RunFrames(1)
+	now, _ := win.TakeFrameRequest()
+	assert.True(t, now, "the page had no window to ask yet")
+
+	w.RunFrames(1)
+	win.TakeFrameRequest()
+	w.RunFrames(1)
+	now, _ = win.TakeFrameRequest()
+	assert.False(t, now, "asked once")
+}
