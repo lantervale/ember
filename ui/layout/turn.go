@@ -278,7 +278,9 @@ func (t *tree) turnedLayout(n *node, in input) output {
 	}
 	tin := in
 	tin.known, tin.parent, tin.avail = in.known.across(), in.parent.across(), in.avail.across()
-	tin.knownIsDefinite = bools{in.knownIsDefinite.h, in.knownIsDefinite.w}
+	// the length of its lines is its width in its own frame: what it holds may take a share of
+	// it as soon as it is known
+	tin.knownIsDefinite = bools{in.knownIsDefinite.h || some(tin.known.w), in.knownIsDefinite.w}
 	switch in.axis {
 	case axisHorizontal:
 		tin.axis = axisVertical

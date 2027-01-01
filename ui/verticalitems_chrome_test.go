@@ -123,8 +123,8 @@ func TestAShareOfNoHeightBoundsVerticalTextAsInChrome(t *testing.T) {
 }
 
 // TestKeywordBoundsOfVerticalItemsAsInChrome has vertical items whose least and greatest
-// heights are words, with a child in percent and without, in a grid as wide as its content, in
-// a flex column lower than they are and in a row.
+// heights are words, with a child in percent and without, as blocks and as rows of their own,
+// in a grid as wide as its content, in a flex column lower than they are and in a row.
 func TestKeywordBoundsOfVerticalItemsAsInChrome(t *testing.T) {
 	containers := []string{
 		"display: grid; height: 300px; width: max-content",
@@ -150,12 +150,14 @@ func TestKeywordBoundsOfVerticalItemsAsInChrome(t *testing.T) {
 			`))
 			for _, bound := range bounds {
 				for _, share := range []string{"auto", "50%"} {
-					item := html.Article(
-						css.Style(bound),
-						html.Div(ui.Text("some words")),
-						html.Div(css.Style("height: "+share), ui.Text("a few more words that wrap")),
-					)
-					d.Body().Append(html.Section(html.Div(item)))
+					for _, kind := range []string{"block", "flex"} {
+						item := html.Article(
+							css.Style("display: "+kind+"; "+bound),
+							html.Div(ui.Text("some words")),
+							html.Div(css.Style("height: "+share), ui.Text("a few more words that wrap")),
+						)
+						d.Body().Append(html.Section(html.Div(item)))
+					}
 				}
 			}
 
