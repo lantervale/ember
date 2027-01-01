@@ -1,6 +1,7 @@
 package fonts
 
 import (
+	"errors"
 	"fmt"
 
 	"golang.org/x/image/font"
@@ -139,7 +140,8 @@ func (s *Set) read(c *Face) bool {
 	return false
 }
 
-// parse reads the face's file and checks it draws Latin text. A font
+// parse reads the face's file and checks it draws Latin text, in outlines
+// or, as Noto Color Emoji has its figures, in pictures alone. A font
 // whose kern table can't be read draws without it.
 func (c *Face) parse() error {
 	ttf, err := c.file.read()
@@ -167,7 +169,7 @@ func (c *Face) parse() error {
 		if g == 0 {
 			continue
 		}
-		if _, err = f.LoadGlyph(&buf, g, ppem, nil); err != nil {
+		if _, err = f.LoadGlyph(&buf, g, ppem, nil); err != nil && !errors.Is(err, sfnt.ErrColoredGlyph) {
 			return err
 		}
 		if _, err = f.GlyphAdvance(&buf, g, ppem, font.HintingNone); err != nil {
