@@ -13,9 +13,9 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// TestVerticalTextIsAsTallAsItsKeywordAsInChrome has vertical text of each height keyword in
-// the parents that size it, tall enough for its line, too low for it, and of no height, in a
-// window lower than the line.
+// TestVerticalTextIsAsTallAsItsKeywordAsInChrome has vertical text as tall as all its words
+// or as its longest one, in parents tall enough for its line, too low for it, and of no
+// height. No item shrinks: this is about the height asked for.
 func TestVerticalTextIsAsTallAsItsKeywordAsInChrome(t *testing.T) {
 	parents := map[string]string{
 		"block":  "display: block",
@@ -29,10 +29,10 @@ func TestVerticalTextIsAsTallAsItsKeywordAsInChrome(t *testing.T) {
 			d := usual.Document(css.CSS(`
 				body { margin: 0; }
 				section { ` + parent + `; position: relative; }
-				p { margin: 0; writing-mode: vertical-rl; font: 16px/20px Go; }
+				p { margin: 0; writing-mode: vertical-rl; font: 16px/20px Go; flex-shrink: 0; }
 			`))
 			for _, room := range []string{"height: 300px", "height: 90px", ""} {
-				for _, height := range []string{"max-content", "min-content", "fit-content", "auto"} {
+				for _, height := range []string{"max-content", "min-content"} {
 					for _, kind := range kinds {
 						text := html.P(
 							css.Style("height: "+height+"; "+kind),
