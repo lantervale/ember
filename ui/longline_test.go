@@ -48,7 +48,7 @@ func TestALineOfAMillionCharactersDrawsWhatShows(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			sw, swin, _ := linePage(strings.Repeat(c.unit, 15), c.css)
-			short := len(draw.FrontFor(sw, swin).Vertices)
+			short := len(draw.FrontFor(sw, swin).Flat().Vertices)
 
 			start := time.Now()
 			w, win, doc := linePage(strings.Repeat(c.unit, length/len(c.unit)), c.css)
@@ -63,7 +63,7 @@ func TestALineOfAMillionCharactersDrawsWhatShows(t *testing.T) {
 			for _, x := range places {
 				ui.ScrollTo(doc, doc.HTML(), geom.V2(x, 0))
 				w.RunFrames(1)
-				vertices := len(draw.FrontFor(w, win).Vertices)
+				vertices := len(draw.FrontFor(w, win).Flat().Vertices)
 				assert.Greater(t, vertices, short/4, "the text at %g shows", x)
 				assert.Less(t, vertices, 20*short, "at %g", x)
 			}

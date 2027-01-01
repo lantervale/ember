@@ -2,12 +2,14 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/world"
@@ -150,4 +152,41 @@ func TestWhatRunsOnAPageRunsAsThePageGlides(t *testing.T) {
 
 	assert.Positive(t, page.Scroll(page.HTML()).Y)
 	assert.Equal(t, before, repaintsIn(w))
+}
+
+// TestAFieldDraggedPastItsEdgeShowsWhatScrollsIn holds a selection past the edge of a field,
+// still: its text goes on scrolling, with no input to paint for.
+func TestAFieldDraggedPastItsEdgeShowsWhatScrollsIn(t *testing.T) {
+	fields := map[string]func() *Node{
+		"a line":  func() *Node { return Input(Type("text"), Value(strings.Repeat("many words ", 30))) },
+		"an area": func() *Node { return Textarea(Text(strings.Repeat("many words\n", 30))) },
+	}
+	for name, field := range fields {
+		t.Run(name, func(t *testing.T) {
+			checkKept(t)
+			rules := `
+				input, textarea {
+					display: block;
+					margin: 100px;
+					width: 100px;
+					height: 40px;
+				}
+			`
+			page, win, w := wheeledPage(t, rules, 0)
+			n := field()
+			page.Body().Append(n)
+			win.Input().SetMouse(geom.V2(150, 120))
+			w.RunFrames(3)
+
+			win.Input().SetMouseButton(input.MouseLeft, true)
+			w.RunFrames(2)
+			win.Input().SetMouse(geom.V2(260, 200))
+			w.RunFrames(2)
+			was, painted := page.tree.Of[n].Scroll, repaintsIn(w)
+			w.RunFrames(20)
+
+			assert.NotEqual(t, was, page.tree.Of[n].Scroll, "the text goes on")
+			assert.GreaterOrEqual(t, repaintsIn(w), painted+10)
+		})
+	}
 }
