@@ -118,6 +118,9 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 		// Headless Chrome loads lazy pictures at once unless told.
 		"--blink-settings=lazyLoadEnabled=true",
 		fmt.Sprintf("--window-size=%d,%d", int(size.X), int(size.Y)),
+		// The page's own scale, and not the emulated one alone: a picture drops the emulation for a moment, and
+		// Chrome then reads the pointer's place at the scale it was started with (ember#2205).
+		fmt.Sprintf("--force-device-scale-factor=%g", scale),
 		"about:blank",
 	)
 	//nolint:gosec // the Chrome found on this machine, run on our own page
