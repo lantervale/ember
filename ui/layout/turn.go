@@ -328,36 +328,51 @@ func (t *tree) roomAlong(n *node, parent size, avail space, mode computed.Writin
 		return t.boundedRoom(n, parent, maxContentSpace)
 	case computed.Auto, computed.Fixed, computed.FitContent, computed.Stretch, computed.Fr, computed.None:
 	}
+	lowest, highest := boundsAlong(n, parent)
 	if avail.definite() {
-		return avail
+		return def(mClamp(avail.v, lowest, highest))
 	}
 
 	length := or(parent.w, t.icbAlong(mode))
 	margins := edges(n.st.Margin, parent.h).horizontal()
+	room := fmax(length-margins, 0)
 
-	return def(fmax(length-margins, 0))
+	return def(mClamp(room, lowest, highest))
 }
 
 // boundedRoom is room, what n's content asks for along its lines, or the min or max size that
 // cuts the size it comes to: the lines break there, as in Chrome.
 func (t *tree) boundedRoom(n *node, parent size, room space) space {
-	st := n.st
-	border := edges(st.Padding, parent.w).add(n.borders()).sum()
-	adj := boxSizingAdjustment(st, border)
-	lowest := resolveMinSize(st, parent).mAdd(adj)
-	highest := resolveMaxSize(st, parent).mAdd(adj)
-	if !some(lowest.w) && !some(highest.w) {
+	lowest, highest := boundsAlong(n, parent)
+	if !some(lowest) && !some(highest) {
 		return room
 	}
 
 	// a grid or a flex container is measured within its bounds
-	asked := t.contentWidth(n, st.Size.Width, parent, adj, none)
-	bounded := mClamp(asked, lowest.w, highest.w)
-	if bounded == lowest.w || bounded == highest.w {
+	asked := t.contentWidth(n, n.st.Size.Width, parent, adjustmentOf(n, parent), none)
+	bounded := mClamp(asked, lowest, highest)
+	if bounded == lowest || bounded == highest {
 		return def(bounded)
 	}
 
 	return room
+}
+
+// boundsAlong are the min and max sizes of n along its lines, of its border box, in a
+// container of parent: none for one it has not.
+func boundsAlong(n *node, parent size) (float32, float32) {
+	adj := adjustmentOf(n, parent)
+	lowest := resolveMinSize(n.st, parent).mAdd(adj)
+	highest := resolveMaxSize(n.st, parent).mAdd(adj)
+
+	return lowest.w, highest.w
+}
+
+// adjustmentOf is what n's sizes leave out of its border box in a container of parent.
+func adjustmentOf(n *node, parent size) size {
+	border := edges(n.st.Padding, parent.w).add(n.borders()).sum()
+
+	return boxSizingAdjustment(n.st, border)
 }
 
 // icbAlong is the length of the initial containing block along the lines of mode.
