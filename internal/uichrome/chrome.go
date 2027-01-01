@@ -469,8 +469,8 @@ func MatchScaled(t testing.TB, d *ui.Document, size geom.Vec2, scale float32) Re
 var features []string //nolint:gochecknoglobals // set for the length of one MatchWith
 
 // classicBars has Chrome draw its classic bars in gutters, for the length
-// of one WithinClassicBars.
-var classicBars bool //nolint:gochecknoglobals // set for the length of one WithinClassicBars
+// of one WithinClassicBars or MatchClassicBars.
+var classicBars bool //nolint:gochecknoglobals // set for the length of one comparison
 
 // MatchWith is Match on a Chrome running with the Blink features named
 // on, those it ships behind a flag: CSSLineClamp for line-clamp.
@@ -491,6 +491,19 @@ func MatchWithin(t testing.TB, d *ui.Document, size geom.Vec2, within float32) R
 	t.Helper()
 	tolerance = within
 	defer func() { tolerance = Tolerance }()
+	return Match(t, d, size)
+}
+
+// MatchClassicBars is Match on a Chrome that draws its classic bars, in gutters beside the content, as ui
+// does by default: those of macOS, so it runs there alone.
+func MatchClassicBars(t testing.TB, d *ui.Document, size geom.Vec2) Report {
+	t.Helper()
+	if runtime.GOOS != darwin {
+		t.Skip("chrome: classic bars are macOS's look on macOS alone")
+	}
+	classicBars = true
+	defer func() { classicBars = false }()
+
 	return Match(t, d, size)
 }
 

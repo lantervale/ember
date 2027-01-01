@@ -70,7 +70,7 @@ func TestABlockControlIsAsWideAsItsContentAsInChrome(t *testing.T) {
 		{name: "justified", own: "justify-self: end"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d := usual.Document(css.CSS(`
+			d := usual.Document(ui.OverlayScrollbars(), css.CSS(`
 				body { margin: 0; font: 14px Go; }
 				input, select, button, textarea { display: block; font: 14px Go; }
 				select { height: 24px; }

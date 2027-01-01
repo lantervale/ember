@@ -72,6 +72,8 @@ type Canvas struct {
 	keptUsed int
 	open     []*Picture
 	effects  map[string]*effects
+	// taken are the kept passes and effects this frame took, in order.
+	taken []takenAt
 	// pictureName names the passes of the pictures begun now
 	// (NamePictures), "" for picture.
 	pictureName string

@@ -17,10 +17,10 @@ type Mark struct {
 }
 
 // pictureState is where a Canvas's pictures stand in a frame: the kept passes
-// and the effects used so far, the pictures open and the passes ended.
+// and the effects used so far, both in taken, the pictures open and the passes ended.
 type pictureState struct {
-	kept, open, ended int
-	effects           []used
+	kept, taken, open, ended int
+	effects                  []used
 }
 
 // used is how many effects of a shader a frame used.
@@ -43,6 +43,8 @@ type Recording struct {
 	// replay takes them again, kept passes and effects as they were left.
 	from, to pictureState
 	passes   []*draw.Pass
+	// taken are those kept passes and effects as the drawing left them.
+	taken []takenAt
 }
 
 // Room is the memory r holds for what it recorded, in bytes, its parts'
@@ -66,7 +68,13 @@ func (u *Canvas) Mark() Mark {
 
 // pictureState is where u's pictures stand now, its effects in room.
 func (u *Canvas) pictureState(room []used) pictureState {
-	p := pictureState{kept: u.keptUsed, open: len(u.open), ended: len(u.ended), effects: room[:0]}
+	p := pictureState{
+		kept:    u.keptUsed,
+		taken:   len(u.taken),
+		open:    len(u.open),
+		ended:   len(u.ended),
+		effects: room[:0],
+	}
 	for shader, e := range u.effects {
 		if e.used > 0 {
 			p.effects = append(p.effects, used{shader, e.used})
@@ -162,14 +170,33 @@ func (u *Canvas) keepRange(from, to Mark, r *Recording) bool {
 	r.from.effects = append(r.from.effects[:0:0], from.pictures.effects...)
 	r.to = to.pictures
 	r.to.effects = append(r.to.effects[:0:0], to.pictures.effects...)
+	clear(r.taken)
+	r.taken = append(r.taken[:0], u.taken[from.pictures.taken:to.pictures.taken]...)
+
 	return u.list.RecordRangePictured(from.m, to.m, &r.r, r.passes)
+}
+
+// standing reports whether the pictures of r can be shown again: u's pictures stand as when r began, and
+// no other drawing took r's kept passes and effects since, as another page shown in the same window does.
+func (u *Canvas) standing(r *Recording) bool {
+	if len(r.passes) == 0 {
+		return true
+	}
+
+	for _, t := range r.taken {
+		if !t.untouched() {
+			return false
+		}
+	}
+
+	return u.samePictures(r.from)
 }
 
 // Replay draws r again, at the same place, and reports whether it did:
 // not when r holds nothing replayable, u's transform, modulate, blend or
 // clip are not what they were when r was recorded, or, when it drew
 // pictures, u's pictures do not stand as they did then: their kept passes
-// and effects are another drawing's this frame.
+// and effects are another drawing's this frame, or were since.
 func (u *Canvas) Replay(r *Recording) bool { return u.ReplayAt(r, Placing{}) }
 
 // takePictures has u's pictures stand as r left them: its kept passes
@@ -182,6 +209,7 @@ func (u *Canvas) takePictures(r *Recording) {
 	for _, s := range r.to.effects {
 		u.effects[s.shader].used = s.n
 	}
+	u.taken = append(u.taken, r.taken...)
 	u.ended = append(u.ended, r.passes...)
 }
 
@@ -234,6 +262,8 @@ func (u *Canvas) restorePictures(p pictureState) {
 	for _, s := range p.effects {
 		u.effects[s.shader].used = s.n
 	}
+	clear(u.taken[p.taken:])
+	u.taken = u.taken[:p.taken]
 	clear(u.ended[p.ended:])
 	u.ended = u.ended[:p.ended]
 }
@@ -258,7 +288,7 @@ func (u *Canvas) ReplayAt(r *Recording, p Placing) bool {
 	if r.gapped {
 		return false
 	}
-	if len(r.passes) > 0 && !u.samePictures(r.from) {
+	if !u.standing(r) {
 		return false
 	}
 	if !u.list.ReplayAt(&r.r, p.draw()) {
@@ -283,7 +313,7 @@ func (u *Canvas) ReplayAroundAt(r *Recording, p Placing, fill func(gap int)) boo
 		if i == 0 {
 			return u.ReplayAt(k, p)
 		}
-		if len(k.passes) > 0 && !u.samePictures(k.from) || !u.list.Refer(&k.r, p.draw()) {
+		if !u.standing(k) || !u.list.Refer(&k.r, p.draw()) {
 			return false
 		}
 		u.takePictures(k)
