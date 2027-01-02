@@ -1268,7 +1268,7 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	for _, b := range shifted {
 		if b.Node != nil && !d.replay.live.PlacesAll([]*box.Box{b}) {
 			class, _ := b.Node.Attr("class")
-			d.why("  not placed: %s.%s", b.Node.TagName(), class)
+			d.why("  not placed: %s.%s: %s", b.Node.TagName(), class, d.replay.live.WhyNotPlaced(b))
 		}
 	}
 	switch {
