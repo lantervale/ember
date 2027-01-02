@@ -115,3 +115,37 @@ func TestANegativeMarginGivesNoRoomBesideAFloat(t *testing.T) {
 	assert.InDelta(t, -10, free.x, 0.01)
 	assert.InDelta(t, 120, free.stretchWidth, 0.01)
 }
+
+func TestAFloatOfNoHeightHoldsBackTheLinesThatCrossIt(t *testing.T) {
+	edges := [2]float32{}
+	floats := newFloatContext()
+	floats.width = 100
+	floats.place(size{30, 12}, 0, edges, floatLeft, computed.ClearNone)
+	floats.place(size{100, 0}, 0, edges, floatLeft, computed.ClearNone)
+
+	tests := map[string]struct {
+		y, height, room, next float32
+	}{
+		"a line that ends there":   {y: 3, height: 9, room: 70, next: 12},
+		"a line that crosses it":   {y: 9, height: 9, room: 0, next: 12},
+		"a line that starts there": {y: 12, height: 9, room: 100, next: none},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, room, next := floats.lineSlot(tt.y, tt.height, edges)
+
+			assert.InDelta(t, tt.room, room, 0.01)
+			assert.Equal(t, some(tt.next), some(next))
+			if some(tt.next) {
+				assert.InDelta(t, tt.next, next, 0.01)
+			}
+		})
+	}
+}
+
+func TestABlockSeesTheFloatsOfNoHeight(t *testing.T) {
+	before, after := newRootContext(), newRootContext()
+	after.place(size{40, 0}, 12, floatLeft, computed.ClearNone, false)
+
+	assert.False(t, before.seenFrom(0).same(after.seenFrom(0)), "its layout is not kept beside one that came")
+}
