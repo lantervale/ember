@@ -436,8 +436,8 @@ func TestAnotherPictureFromAScriptLaysOutItsPath(t *testing.T) {
 	live.SetAttr("src", "b.png")
 	src = "b.png"
 	lays, _ := a.layout()
-	assert.Equal(t, 1, lays, "it shows as one without a picture")
-	a.matchesFresh("b.png on its way")
+	assert.Equal(t, 1, lays)
+	assert.InDelta(t, 120, a.d.BorderBox(live).W, 0.01, "it shows a.png until b.png lands")
 	lays, _ = a.land("b.png")
 	assert.Equal(t, 1, lays)
 	a.matchesFresh("b.png landed")

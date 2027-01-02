@@ -122,7 +122,7 @@ func (d *Document) holdsListed(n *Node) bool {
 
 // isListed reports whether the walks that make the lists do anything with n.
 func (d *Document) isListed(n *Node) bool {
-	if ordersOthers(n) || d.machine(n) != nil || progresses(n) || pictures(n) {
+	if ordersOthers(n) || d.machine(n) != nil || progresses(n) || dom.ShowsItsPicture(n) {
 		return true
 	}
 	if dom.TagOf(n) == dom.Form || dom.TagOf(n) == dom.Fieldset {
