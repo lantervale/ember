@@ -32,7 +32,15 @@ func (s *Set) SetInstalled(idx *Installed) {
 
 // Scan has the set take the index scanning makes, when Land finds it
 // done.
-func (s *Set) Scan(scanning *Scanning) { s.scanning = scanning }
+func (s *Set) Scan(scanning *Scanning) {
+	s.scanning = scanning
+	if wake := s.fallback.wake; wake != nil {
+		go func() {
+			scanning.Wait()
+			wake()
+		}()
+	}
+}
 
 // Land takes the index of Scan once its scan is done, and reports
 // whether it just did: text measured before then was measured without
@@ -53,20 +61,54 @@ func (s *Set) Land() bool {
 	return true
 }
 
-// landCoverage reports whether the coverage of every installed font a
-// character waited for has just been read: the text it is in was
-// measured without its face, and is measured again.
-func (s *Set) landCoverage() bool {
-	if !s.fallback.waiting || s.installed == nil {
+// waitsFor reports whether done is still to be closed, and then has the set wait for it: Land tells when it is,
+// and the set's wake is called for a frame that asks.
+func (s *Set) waitsFor(done <-chan struct{}) bool {
+	select {
+	case <-done:
 		return false
+	default:
 	}
-	if _, done := s.installed.covered(); !done {
-		return false
+	if s.fallback.waiting[done] {
+		return true
 	}
-	s.fallback.waiting = false
-	s.forget()
+
+	if s.fallback.waiting == nil {
+		s.fallback.waiting = map[<-chan struct{}]bool{}
+	}
+	s.fallback.waiting[done] = true
+	if wake := s.fallback.wake; wake != nil {
+		go func() {
+			<-done
+			wake()
+		}()
+	}
 
 	return true
+}
+
+// SetWake has the set call wake, from any goroutine, once something that a text of it waits for is there.
+func (s *Set) SetWake(wake func()) { s.fallback.wake = wake }
+
+// landCoverage reports whether something a character waited for is there
+// now, the coverage of every installed font or the order of the library
+// for a language: the text it is in was measured without its face, and is
+// measured again. What others wait for lands later, by itself.
+func (s *Set) landCoverage() bool {
+	landed := false
+	for done := range s.fallback.waiting {
+		select {
+		case <-done:
+			delete(s.fallback.waiting, done)
+			landed = true
+		default:
+		}
+	}
+	if landed {
+		s.forget()
+	}
+
+	return landed
 }
 
 // Await waits for the scan Land takes, however long it has left, and
@@ -78,6 +120,7 @@ func (s *Set) Await() {
 	}
 	if idx != nil && s.fallback.on {
 		<-idx.coverage()
+		idx.order.await()
 	}
 }
 
@@ -92,13 +135,18 @@ func (s *Set) Warnings() []error {
 // installedFamily is the family name draws with, its faces added the
 // first time: a family the set already has in another case, else the
 // machine's. What is measured stays: a text that names the family had it
-// looked up then. Fallback alone finds a family no text named.
+// looked up then. Fallback alone finds a family no text named. On a machine
+// with a font library one it lacks is drawn in its twin.
 func (s *Set) installedFamily(name string) string {
 	if family, ok := s.named[name]; ok {
 		return family
 	}
 	family := ""
-	if in := s.installed.family(name); in != nil {
+	in := s.installed.family(name)
+	if in == nil {
+		in = s.installed.twinOf(name)
+	}
+	if in != nil {
 		family = in.name
 		if !s.has(family) {
 			for _, f := range in.faces {

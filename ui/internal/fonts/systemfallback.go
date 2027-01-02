@@ -30,9 +30,11 @@ type systemFallback struct {
 	drawn map[fallbackContext]*fallbackFaces
 	// gen counts the characters chosen so far.
 	gen uint64
-	// waiting is whether a character waits for the coverage of every
-	// installed font, read off the frame.
-	waiting bool
+	// waiting are what characters wait for off the frame, each closed once it is there: the coverage of
+	// every installed font, and the order of the system's library for a language.
+	waiting map[<-chan struct{}]bool
+	// wake has what shows the text look again once something it waits for is there, nil for nothing.
+	wake func()
 }
 
 type fallbackFaces struct {
@@ -47,6 +49,8 @@ type fallbackContext struct {
 	locale       locale
 	class        fallbackClass
 	bold, italic bool
+	// lang is the language of the text as it is written, where the system's library sorts the fonts by it.
+	lang string
 	// behind are the machine's families that the font list names behind the one text is drawn
 	// with, nil for none: one list for all that name the same, so it is compared as a number is.
 	behind *familyList
@@ -99,7 +103,7 @@ const (
 // written in Taiwan, Hong Kong or Macao, or said to be Traditional, is
 // Traditional, other Chinese Simplified.
 func localeOf(lang string) locale {
-	if classesByGeneric {
+	if localesOfWindows {
 		if loc, known := windowsLocale(lang); known {
 			return loc
 		}
@@ -237,6 +241,7 @@ func rangesOf(runes []rune) []Range {
 func (s *Set) contextOf(f computed.Font) fallbackContext {
 	return fallbackContext{
 		locale: localeOf(f.Lang),
+		lang:   s.installed.languageOf(f),
 		class:  s.classOf(f.Family),
 		bold:   f.Weight >= 600,
 		italic: f.Italic,
@@ -406,7 +411,8 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 
 // choose is the face drawing r in cx, settled false while the coverage
 // of the machine's fonts it needs is read: for an emoji, the machine's
-// font of them; the first the font list names that has r; the first face of
+// font of them; the first the font list names that has r; the first in the order of
+// the system's library, where there is one; the first face of
 // the platform's families for r and cx that has r; for a character of no
 // script, one already chosen in cx; then the first installed family, by name,
 // that has it; and the font of emoji for what is in no other, as 🏳.
@@ -416,6 +422,16 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	}
 	if c := s.inNamedBehind(r, cx); c != nil {
 		return c, true
+	}
+
+	if order := s.installed.order; order != nil {
+		sorted := order.in(cx.lang)
+		if s.waitsFor(sorted.done) {
+			return nil, false
+		}
+		if c := s.inLibrarysOrder(sorted, r, cx); c != nil {
+			return c, true
+		}
 	}
 
 	_, ok := scriptOf(r)
@@ -447,7 +463,7 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	}
 	families, done := s.installed.covered()
 	if !done {
-		s.fallback.waiting = true
+		s.waitsFor(s.installed.coverage())
 		return nil, false
 	}
 	for _, fam := range families {

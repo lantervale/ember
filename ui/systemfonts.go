@@ -32,6 +32,7 @@ func SystemFonts() DocumentOption {
 	return func(d *Document) {
 		d.systemFonts = true
 		d.fonts.SetSystemFallback(true)
+		d.fonts.SetWake(d.asker.ask)
 		d.fonts.Scan(fonts.ScanSystem())
 	}
 }
