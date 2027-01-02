@@ -536,6 +536,23 @@ func (it *gridItem) asksNoWidth() bool {
 	return hasPercent(it.st.Size.Width) || hasPercent(it.st.MaxSize.Width)
 }
 
+// ownThrough is the border box that an item of style st asks for in area, a height it leaves open given by ratio
+// for the width that its limits leave.
+func ownThrough(st *computed.Computed, ratio float32, area, adj, pbSize size) size {
+	own := resolveSize(st.Size, area).mAdd(adj)
+	inset := ratioInset(st, pbSize)
+	through := ratioThrough(own, ratio, inset)
+	if some(own.h) || !some(own.w) {
+		return through
+	}
+
+	least, most := resolveMinSize(st, area).mAdd(adj), resolveMaxSize(st, area).mAdd(adj)
+	held := size{mClamp(own.w, least.w, most.w), none}
+	through.h = ratioThrough(held, ratio, inset).h
+
+	return through
+}
+
 // minimumContribution is the item's automatic minimum size in a, Taffy's
 // minimum_contribution.
 func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, area, inner size) float32 {
@@ -550,12 +567,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	if a == vertical {
 		sizeStyle, minStyle, maxStyle = st.Size.Height, st.MinSize.Height, st.MaxSize.Height
 	}
-	own := resolveSize(st.Size, area).mAdd(adj)
-	if a == vertical && !some(own.h) {
-		// the ratio takes the width that its limits leave
-		own.w = mClamp(own.w, resolveMinSize(st, area).mAdd(adj).w, resolveMaxSize(st, area).mAdd(adj).w)
-	}
-	if v := ratioThrough(own, ratio, ratioInset(st, pbSize)).get(a); some(v) {
+	if v := ownThrough(st, ratio, area, adj, pbSize).get(a); some(v) {
 		if minStyle.Kind == computed.Auto && (maxStyle.Kind == computed.Auto || maxStyle.Kind == computed.None) {
 			return v
 		}
