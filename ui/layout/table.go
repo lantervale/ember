@@ -26,7 +26,7 @@ const (
 
 // isTable reports an element laid out as a table: display table or inline-table.
 func isTable(e *dom.Node) bool {
-	if e.IsText() {
+	if e.IsText() || showsNothingItHolds(e) {
 		return false
 	}
 	st := styleOf(e)
@@ -44,7 +44,7 @@ func partOf(e *dom.Node) computed.TablePart {
 		return computed.NoTablePart
 	}
 	switch dom.TagOf(e) { //nolint:exhaustive // the replaced elements, never a table's parts
-	case dom.Svg, dom.Canvas, dom.Iframe:
+	case dom.Svg, dom.Canvas, dom.Iframe, dom.Meter, dom.Progress:
 		return computed.NoTablePart
 	}
 	if pictured(e) {

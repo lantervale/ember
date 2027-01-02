@@ -1424,8 +1424,20 @@ func isBlockLevel(st *computed.Computed) bool {
 	return true
 }
 
-// elementBlockLevel is isBlockLevel for an element, which a table always is.
-func elementBlockLevel(e *dom.Node) bool { return isBlockLevel(styleOf(e)) }
+// elementBlockLevel is isBlockLevel for an element, which a table always is. A meter with its
+// own look shown as a part of a table stands on a line instead, as in Chrome.
+func elementBlockLevel(e *dom.Node) bool {
+	st := styleOf(e)
+	if meterAsTablePart(e, st) {
+		return outOfFlow(st.Position)
+	}
+
+	return isBlockLevel(st)
+}
+
+func meterAsTablePart(e *dom.Node, st *computed.Computed) bool {
+	return dom.TagOf(e) == dom.Meter && st.Appearance.Native() && st.TablePart != computed.NoTablePart
+}
 
 // hasBlockChild reports a child that makes the container lay blocks out: one in the flow
 // that is block-level, as a float is, or an inline element with a float inside.

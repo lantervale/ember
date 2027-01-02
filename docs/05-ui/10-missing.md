@@ -140,6 +140,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 |---|---|
 | a part's `:focus`, `:focus-visible` and `:focus-within`, an author's `!important` `width` on a progress's value, a thumb hovered where it overhangs its range's box | the rule dropped with a warning, the value's width its fraction, and the thumb hovered only within the range's box, where Chrome reads the pseudo-classes and matches nothing, takes the width, and hovers the thumb wherever it is drawn |
 | a progress or a meter of its own look given a border or a background | keeps ui's own bar, where Chrome drops its native one and draws the parts of its sheet |
+| a progress, or a meter of `appearance: none`, of `display: inline`, `list-item`, `table-cell` or `table-row`, and either with a margin, a border or a padding as an `inline-flex` or an `inline-grid` | keeps the size of its bar and stands on its line by the edge of its box, where Chrome lays out the bar inside it: no width in a line or a row, a line for the marker, and its lower edges below the line |
 | a meter of its own look whose parts a sheet styles | ui's flat bar in the parts' `background-color`s, where Chrome draws its rounded native bar in them |
 | `currentcolor` in `scrollbar-color` | that colour transparent, where Chrome takes the element's `color` |
 | `scrollbar-gutter: stable` on the root | the page keeps no gutter and `vw` counts it in, where Chrome keeps one and leaves it out of `vw` |
