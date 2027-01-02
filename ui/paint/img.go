@@ -41,9 +41,13 @@ func (p *painter) img(e entry, alpha float32) {
 	p.s.SmoothImage(place.whole, tex, texels(tex), fade(color.White, alpha))
 }
 
-// elementPicture draws the picture of e, tinted where a selection holds it, as
-// Chrome's.
+// elementPicture draws the picture of e cut to its round corners, tinted where a selection
+// holds it, as Chrome's.
 func (p *painter) elementPicture(e entry, alpha float32) {
+	if p.cutToCorners(e) {
+		defer p.s.PopClip()
+	}
+
 	p.img(e, alpha)
 	if p.sel == nil || !p.sel.Holds(e.b.Node) {
 		return
@@ -64,8 +68,7 @@ type placement struct {
 // placed is where a picture of natural size goes in box, the content box
 // of an element of style st: its object-view-box placed by object-fit and
 // object-position as the whole picture is without one, the picture drawn
-// round it at the scale it lands at and cut to it; cut to box where it
-// overflows.
+// round it at the scale it lands at; cut to box where it overflows.
 func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *computed.Computed) placement {
 	kept, cropped := st.ObjectViewBox.In(natural)
 	if !cropped {
@@ -83,7 +86,7 @@ func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *computed.Computed
 		H: natural.Y * scaleY,
 	}
 
-	return placement{whole: drawn, clip: intersect(at, box), clipped: true}
+	return placement{whole: drawn, clip: box, clipped: true}
 }
 
 // shapesImg draws an img whose picture is drawn from shapes: placed as

@@ -920,7 +920,7 @@ func (p *painter) canvasElement(e entry, c geom.Rect) {
 		return
 	}
 	if p.record(livePart{kind: liveCanvas, e: e, rect: c, timed: m.Live}, c) {
-		p.drawCanvas(m, p.canvasPlacement(e, c))
+		p.drawCanvas(m, e, p.canvasPlacement(e, c))
 		p.endGap()
 	}
 }
@@ -961,11 +961,14 @@ func canvasSize(n *dom.Node) geom.Vec2 {
 
 // drawCanvas has m draw over place.whole, its origin there and its size
 // that, clipped to place.clip: the content box but where object-fit or
-// object-view-box place the drawing elsewhere.
-func (p *painter) drawCanvas(m *control.Canvas, place placement) {
+// object-view-box place the drawing elsewhere, and to the round corners of e, its element.
+func (p *painter) drawCanvas(m *control.Canvas, e entry, place placement) {
 	tc, onto := p.s.(*twod.Canvas)
 	if !onto {
 		return
+	}
+	if p.cutToCorners(e) {
+		defer tc.PopClip()
 	}
 	c := place.whole
 	xf, size := tc.Transform(), tc.Size()
