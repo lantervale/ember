@@ -21,6 +21,7 @@ import (
 	"golang.org/x/image/font/gofont/gomonoitalic"
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/gofont/gosmallcaps"
+	"golang.org/x/image/font/sfnt"
 )
 
 // collection packs fonts into one .ttc file.
@@ -338,4 +339,36 @@ func TestTextShownBackwardsIsMeasuredAsItsPairsAreSeen(t *testing.T) {
 	assert.InDelta(t, apart, s.Advance(f, "eT"), 0.01)
 	assert.InDelta(t, apart, s.Advance(backwards, "Te"), 0.01)
 	assert.InDelta(t, apart-300, s.Advance(backwards, "eT"), 0.01)
+}
+
+// TestAKernTableThatSfntRefusesKerns has two bytes more in its subtable than its pairs take,
+// as that of macOS's Baskerville.
+func TestAKernTableThatSfntRefusesKerns(t *testing.T) {
+	src, err := sfnt.Parse(goregular.TTF)
+	require.NoError(t, err)
+	var buf sfnt.Buffer
+	left, err := src.GlyphIndex(&buf, 'T')
+	require.NoError(t, err)
+	right, err := src.GlyphIndex(&buf, 'e')
+	require.NoError(t, err)
+
+	table := kerntest.Microsoft([]kerntest.Pair{{Left: uint16(left), Right: uint16(right), Value: -300}})
+	table = append(table, 0, 0)
+	length := table[6:8]
+	binary.BigEndian.PutUint16(length, binary.BigEndian.Uint16(length)+2)
+	ttf := kerntest.With(goregular.TTF, table)
+	_, err = sfnt.Parse(ttf)
+	require.Error(t, err)
+
+	s := Builtin()
+	require.NoError(t, s.Add("Kerned", 400, false, ttf))
+	f := computed.Font{Family: []string{"Kerned"}, Size: 2048, Weight: 400}
+	assert.InDelta(t, s.Advance(f, "T")+s.Advance(f, "e")-300, s.Advance(f, "Te"), 0.01)
+}
+
+func TestOfTwoFontsOfOneWeightTheOneOfLettersIsKept(t *testing.T) {
+	dir := fontDir(t, map[string][]byte{"A-Go-Medium.ttf": withoutCmap(t, gomedium.TTF)})
+	idx := Scan(dir)
+
+	assert.True(t, idx.family("Go Medium").faces[0].coverage().has('a'), "not the one of none, first by its file")
 }

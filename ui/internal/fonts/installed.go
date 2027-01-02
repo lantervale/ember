@@ -126,13 +126,25 @@ func (idx *Installed) add(family string, f *installedFace) {
 	}
 	for i, o := range fam.faces {
 		if o.weight == f.weight && o.italic == f.italic {
-			if abs(f.width-normalWidth) < abs(o.width-normalWidth) {
+			if f.before(o) {
 				fam.faces[i] = f
 			}
 			return
 		}
 	}
 	fam.faces = append(fam.faces, f)
+}
+
+// before reports whether f is the family's face, and not other of its weight and style: the one
+// nearer the normal width, and of two as wide the one of letters, as Hoefler Text beside the
+// ornaments of its family.
+func (f *installedFace) before(other *installedFace) bool {
+	wide, otherWide := abs(f.width-normalWidth), abs(other.width-normalWidth)
+	if wide != otherWide {
+		return wide < otherWide
+	}
+
+	return !other.coverage().has('a') && f.coverage().has('a')
 }
 
 // normalWidth is OS/2's usWidthClass for a face neither condensed nor
@@ -206,7 +218,6 @@ const (
 	tagName = 0x6e616d65
 	tagOS2  = 0x4f532f32
 	tagHead = 0x68656164
-	tagKern = 0x6b65726e
 )
 
 // scanFile is the fonts of the file at path, none when it is no font.
@@ -424,9 +435,9 @@ func ascii(b []byte) string {
 	return string(b)
 }
 
-// readOnce are the fonts installed faces were read as, by face and the
-// tables left out: each is read once a process, whatever the sets
-// drawing with it, as a browser keeps the machine's fonts for every page.
+// readOnce are the fonts installed faces were read as, by face: each is
+// read once a process, whatever the sets drawing with it, as a browser
+// keeps the machine's fonts for every page.
 //
 //nolint:gochecknoglobals // the fonts the process read
 var readOnce = struct {
@@ -435,17 +446,17 @@ var readOnce = struct {
 }{fonts: map[string][]byte{}}
 
 // read is the face's font as a file of its own: the file, or the tables
-// of its font in a collection, put together as one font. without leaves
-// the tables of those tags out. Each is read once a process (readOnce).
-func (f *installedFace) read(without ...uint32) ([]byte, error) {
-	key := fmt.Sprintf("%s\x00%d\x00%v", f.path, f.offset, without)
+// of its font in a collection, put together as one font. Each is read
+// once a process (readOnce).
+func (f *installedFace) read() ([]byte, error) {
+	key := fmt.Sprintf("%s\x00%d", f.path, f.offset)
 	readOnce.Lock()
 	ttf, kept := readOnce.fonts[key]
 	readOnce.Unlock()
 	if kept {
 		return ttf, nil
 	}
-	ttf, err := f.readFile(without...)
+	ttf, err := f.readFile()
 	if err != nil {
 		return nil, err
 	}
@@ -459,9 +470,9 @@ func (f *installedFace) read(without ...uint32) ([]byte, error) {
 }
 
 // readFile is read: a file of a font alone as fileBytes has it, a font of a
-// collection, or one without some tables, as mapFont or copyFont do.
-func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
-	if !f.collection && len(without) == 0 {
+// collection as mapFont or copyFont do.
+func (f *installedFace) readFile() ([]byte, error) {
+	if !f.collection {
 		return fileBytes(f.path)
 	}
 	file, err := os.Open(f.path)
@@ -469,17 +480,11 @@ func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
 		return nil, err
 	}
 	defer file.Close()
-	version, all, err := tableDirectory(file, f.offset)
+	version, tables, err := tableDirectory(file, f.offset)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", f.path, err)
 	}
 
-	var tables []tableRecord
-	for _, t := range all {
-		if !contains(without, t.tag) {
-			tables = append(tables, t)
-		}
-	}
 	if ttf, mapped := mapFont(file, version, tables); mapped {
 		return ttf, nil
 	}
@@ -554,15 +559,6 @@ func (c *Face) Alone() []byte {
 	}
 
 	return alone
-}
-
-func contains(tags []uint32, tag uint32) bool {
-	for _, t := range tags {
-		if t == tag {
-			return true
-		}
-	}
-	return false
 }
 
 // Scanning is an index on its way, scanned off the frame.
