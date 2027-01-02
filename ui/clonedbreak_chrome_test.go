@@ -27,41 +27,40 @@ func TestAClonedInlineStandsWhereChromesDoes(t *testing.T) {
 	}
 	floated := func() *ui.Node { return html.Div(css.Style("float: left; width: 60px; height: 50px")) }
 
-	for name, build := range map[string]func() (string, []*ui.Node){
-		"words":   func() (string, []*ui.Node) { return "", []*ui.Node{span("", words)} },
-		"centred": func() (string, []*ui.Node) { return "text-align: center", []*ui.Node{span("", words)} },
-		"justified": func() (string, []*ui.Node) {
-			return "text-align: justify", []*ui.Node{span("", words)}
+	for name, build := range map[string]func() (string, []ui.Arg){
+		"words":   func() (string, []ui.Arg) { return "", []ui.Arg{span("", words)} },
+		"centred": func() (string, []ui.Arg) { return "text-align: center", []ui.Arg{span("", words)} },
+		"justified": func() (string, []ui.Arg) {
+			return "text-align: justify", []ui.Arg{span("", words)}
 		},
-		"from right to left": func() (string, []*ui.Node) { return "direction: rtl", []*ui.Node{span("", words)} },
-		"broken anywhere": func() (string, []*ui.Node) {
-			return "", []*ui.Node{span("overflow-wrap: anywhere", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")}
+		"from right to left": func() (string, []ui.Arg) { return "direction: rtl", []ui.Arg{span("", words)} },
+		"broken anywhere": func() (string, []ui.Arg) {
+			return "", []ui.Arg{span("overflow-wrap: anywhere", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")}
 		},
-		"after text and before it": func() (string, []*ui.Node) {
-			return "", []*ui.Node{ui.Text("xx "), span("", words), ui.Text(" yy")}
+		"after text and before it": func() (string, []ui.Arg) {
+			return "", []ui.Arg{ui.Text("xx "), span("", words), ui.Text(" yy")}
 		},
-		"one in another": func() (string, []*ui.Node) {
+		"one in another": func() (string, []ui.Arg) {
 			outer := html.Span(css.Style(clonedEdges+"clone"), ui.Text("aa "), span("", words), ui.Text(" ff"))
 
-			return "", []*ui.Node{outer}
+			return "", []ui.Arg{outer}
 		},
-		"one in a sliced one": func() (string, []*ui.Node) {
+		"one in a sliced one": func() (string, []ui.Arg) {
 			outer := html.Span(css.Style(clonedEdges+"slice"), ui.Text("aa "), span("", words), ui.Text(" ff"))
 
-			return "", []*ui.Node{outer}
+			return "", []ui.Arg{outer}
 		},
-		"round a block": func() (string, []*ui.Node) {
+		"round a block": func() (string, []ui.Arg) {
 			cut := html.Span(css.Style(clonedEdges+"clone"), ui.Text("aaaa"), html.Div(ui.Text("bb")), ui.Text("cccc"))
 
-			return "", []*ui.Node{cut}
+			return "", []ui.Arg{cut}
 		},
-		"beside a float": func() (string, []*ui.Node) { return "", []*ui.Node{floated(), span("", words)} },
+		"beside a float": func() (string, []ui.Arg) { return "", []ui.Arg{floated(), span("", words)} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, width := range []string{"100px", "130px", "153px", "200px", "230px", "min-content", "max-content"} {
 				style, content := build()
-				box := html.Div(css.Style("width: " + width + "; " + style))
-				box.Append(content...)
+				box := html.Div(append(content, css.Style("width: "+width+"; "+style))...)
 				matchSpans(t, width, box)
 			}
 		})

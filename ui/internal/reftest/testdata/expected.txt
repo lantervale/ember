@@ -6869,6 +6869,7 @@ css/css-break/box-decoration-break-clone-007.html ref
 css/css-break/box-decoration-break-clone-009.html ref
 css/css-break/box-decoration-break-clone-011.html ref
 css/css-break/box-decoration-break-clone-013.html ref
+css/css-break/box-decoration-break-clone-split-inline.html ref
 css/css-break/box-shadow-001.html ref
 css/css-break/box-shadow-005.html ref
 css/css-break/br-clear-all.html ref
