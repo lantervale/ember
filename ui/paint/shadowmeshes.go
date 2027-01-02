@@ -58,7 +58,6 @@ func dropShadowMeshes() {
 // shadowMeshCache is the meshes as one cache of the program's (caches.Cache).
 type shadowMeshCache struct{}
 
-//nolint:gochecknoglobals // listed once, and bounded through ui
 var _ = listShadowMeshes()
 
 func listShadowMeshes() func() {
