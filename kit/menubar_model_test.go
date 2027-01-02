@@ -227,3 +227,27 @@ func TestAModelItemThatLeavesItsKeyToTheWindowShowsItAndRunsByAClick(t *testing.
 	s.click(find)
 	assert.Equal(t, 1, found)
 }
+
+// About stays where the program put it in the window's bar. With no action there is nothing for it to do.
+func TestAnAboutItemStaysInItsMenuAndIsGreyWithoutAnAction(t *testing.T) {
+	var opened int
+	model := menu.New("",
+		menu.Submenu("Help",
+			menu.NewItem("About this light", menu.WithRole(menu.About), menu.Action(func() { opened++ })),
+			menu.NewItem("About nothing", menu.WithRole(menu.About)),
+		),
+	)
+
+	s := shownBar(t, model)
+
+	assert.Equal(t, []string{"Edit", "Help"}, barTitles(s))
+	body := s.doc.Body()
+	_, grey := titled(t, body, "About this light").Attr("aria-disabled")
+	assert.False(t, grey)
+	disabled, _ := titled(t, body, "About nothing").Attr("aria-disabled")
+	assert.Equal(t, "true", disabled)
+
+	s.click(barItem(t, s, "Help"))
+	s.click(titled(t, body, "About this light"))
+	assert.Equal(t, 1, opened)
+}

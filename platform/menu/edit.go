@@ -7,7 +7,9 @@ import "github.com/lantervale/ember/input"
 // a Mac's Edit menu presses Command-C into the window in front for Copy.
 type Role uint8
 
-// The roles of the standard Edit menu.
+// The roles of the standard Edit menu, and About, which says what the program is: macOS has it at the top of the
+// program's own menu, in place of the standard one, wherever the program puts it among its menus. With no action it
+// opens the system's standard panel there, and is greyed out in a bar the window draws.
 const (
 	NoRole Role = iota
 	Undo
@@ -16,6 +18,7 @@ const (
 	Copy
 	Paste
 	SelectAll
+	About
 )
 
 // EditTitle is the title of the Edit menu.
