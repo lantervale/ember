@@ -650,6 +650,10 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space, height float3
 				marginY := edges(it.node.st.Margin, availW.value()).vertical()
 				parent.h, availH = height, def(fmax(height-marginY, 0))
 			}
+			if it.node.wrapsColumn() {
+				// a share of the block's height is where its lines break
+				parent.h = height
+			}
 			w = t.measureChildSize(it.node, known, parent, spaces{itemAvail, availH},
 				inherentSize, horizontal, collapsibleIf(it.inSameBFC))
 			w = sizedContribution(it, w)

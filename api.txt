@@ -3205,6 +3205,7 @@ svg: func (*FormatError) Error() string
 svg: func (*FormatError) Unwrap() error
 svg: func (*Picture) CurrentColor() color.NRGBA
 svg: func (*Picture) Draw(dst *image.RGBA, r image.Rectangle)
+svg: func (*Picture) DrawScaled(dst *image.RGBA, r image.Rectangle, scale float64)
 svg: func (*Picture) ElementAt(at Point, w, h float64) (int, bool)
 svg: func (*Picture) Filter(id string, bbox Box) (*Filter, bool)
 svg: func (*Picture) Height() (float64, bool)
@@ -6690,6 +6691,7 @@ ui: const ReferrerPolicyStrictOriginWhenCrossOrigin
 ui: const ReferrerPolicyUnsafeURL
 ui: func (*Document) Animate(n *Node, frames []style.Keyframe, timing style.Timing) *ScriptAnimation
 ui: func (*Document) AnimatedPictures() PicturePlay
+ui: func (*Document) AnimationsOf(n *Node) []RunningAnimation
 ui: func (*Document) Blur()
 ui: func (*Document) Body() *Node
 ui: func (*Document) BorderBox(n *Node) geom.Rect
@@ -6807,6 +6809,7 @@ ui: func (*Document) Sort(grid *Node, column int, descending bool)
 ui: func (*Document) SortBy(grid *Node, compare func(a, b *Node, column int, descending bool) int)
 ui: func (*Document) StyleSheets() []*Sheet
 ui: func (*Document) SystemFonts() bool
+ui: func (*Document) TakeAnimation(n *Node, i int) *ScriptAnimation
 ui: func (*Document) Target() *Node
 ui: func (*Document) TextDragImage() *Node
 ui: func (*Document) TextRects(n *Node, from, to int) []geom.Rect
@@ -7122,6 +7125,15 @@ ui: type Run field Name string
 ui: type Run field Parent int
 ui: type Run field Took time.Duration
 ui: type Run struct
+ui: type RunningAnimation field Delay float32
+ui: type RunningAnimation field Direction style.AnimationDirection
+ui: type RunningAnimation field Duration float32
+ui: type RunningAnimation field Elapsed float32
+ui: type RunningAnimation field Fill style.AnimationFill
+ui: type RunningAnimation field Iterations float32
+ui: type RunningAnimation field Name string
+ui: type RunningAnimation field Paused bool
+ui: type RunningAnimation struct
 ui: type RunningTransition field Delay float32
 ui: type RunningTransition field Duration float32
 ui: type RunningTransition field Elapsed float32

@@ -106,15 +106,19 @@ func (p *painter) shapesImg(e entry, v Vector, st *computed.Computed, alpha floa
 	if at.W <= 0 || at.H <= 0 {
 		return
 	}
-	tex := p.drawn(v, geom.V2(at.W, at.H))
-	if tex == nil {
-		return
-	}
+	tint := fade(color.White, alpha)
+	within := at
 	if place.clipped {
+		within = place.clip
 		p.s.PushClip(place.clip)
 		defer p.s.PopClip()
 	}
-	p.s.SmoothImage(at, tex, whole, fade(color.White, alpha))
+	if p.large(at) && p.shapesInTiles(v, at, within, tint) {
+		return
+	}
+	if tex := p.drawn(v, geom.V2(at.W, at.H)); tex != nil {
+		p.s.SmoothImage(at, tex, whole, tint)
+	}
 }
 
 // withoutViewBox is st with no object-view-box, a copy where it has one.

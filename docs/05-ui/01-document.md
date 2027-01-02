@@ -520,7 +520,7 @@ An SVG may ask for a width and a height, have only a `viewBox`, or neither. ui s
 - A picture from a file system is drawn in the frame that first shows it; a fetched one off the frame, as it was read.
 - When its size changes (a resize, a transition of `background-size`), the picture already drawn is stretched while the size moves, and drawn again once the size has held for a frame.
 - A Document keeps up to 32 sizes of one picture, 16 million pixels in all. Past that, a size no longer shown makes room; if every one is showing, the nearest is stretched.
-- A picture larger than 8192 pixels on a side is drawn at that and stretched.
+- One larger than the window is drawn in tiles, as wide as the window and a quarter as high, each as it first comes into view: it is as sharp as a small one, and costs the memory of what was seen of it. A repeated background, a mask, a border image and one that is turned or skewed are drawn whole: larger than 8192 pixels on a side, at that, and stretched.
 - A `border-image` from an SVG is drawn at the size the file asks for, one pixel a point.
 
 ### What is drawn

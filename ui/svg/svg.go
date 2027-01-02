@@ -23,6 +23,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/colourfont/svgglyph"
+	"github.com/lantervale/ember/internal/redrawn"
 	"github.com/lantervale/ember/svg"
 	"github.com/lantervale/ember/ui"
 )
@@ -124,6 +125,15 @@ type picture struct{ *svg.Picture }
 func (p picture) Rasterise(w, h int, scale float64) (*image.RGBA, error) {
 	w, h, scale = fit(w, h, scale)
 	return p.RasteriseScaled(w, h, scale)
+}
+
+// RasterisePart draws part of the picture as Rasterise would w×h pixels large, however large that is. Its
+// pixels are in a redrawn.Room.
+func (p picture) RasterisePart(w, h int, scale float64, part image.Rectangle) (*image.RGBA, error) {
+	img := redrawn.Room(part.Dx(), part.Dy())
+	p.DrawScaled(img, image.Rect(0, 0, w, h).Sub(part.Min), scale)
+
+	return img, nil
 }
 
 // PlaceAt is the place, among the elements of the file, of the one a pointer finds at at in the

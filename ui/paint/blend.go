@@ -262,7 +262,7 @@ fn effect(vUV: vec2f) -> vec4f {
 // then down, reading inside edges, to fx, in the passes blurPasses splits
 // it into.
 func mirroredBlur(on Pictures, fx []*render.Effect, sigma float32, edges geom.Vec4) []*render.Effect {
-	if sigma < 0.01 {
+	if !blurs(sigma) {
 		return fx
 	}
 	passes := blurPasses(sigma)

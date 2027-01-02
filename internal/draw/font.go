@@ -739,7 +739,12 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 	var mp image.Point
 	var ok bool
 	byIndex := r < 0 || f.sources[face].LargeCmap()
-	if l := f.looks[face]; l.Bold || l.Oblique || l.varied() != nil || byIndex || f.stroke > 0 {
+	l := f.looks[face]
+	if f.pastAtlas(face, idx, l) {
+		f.refused++
+		return g
+	}
+	if l.Bold || l.Oblique || l.varied() != nil || byIndex || f.stroke > 0 {
 		dr, mask, ok = f.synthetic(face, idx, dot, l)
 	} else {
 		dr, mask, mp, _, ok = f.faces[face].Glyph(dot, r)
@@ -766,6 +771,30 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 		g.rect = dst
 	}
 	return g
+}
+
+// largeEm is the em, in pixels of the raster, from which a glyph is measured before it is drawn: any fits
+// the atlas below it, or is refused at no great cost.
+const largeEm = MaxAtlasSide / 8
+
+// pastAtlas reports whether glyph idx of source face is longer on a side than any atlas with l, which place
+// would refuse once it was drawn.
+func (f *Font) pastAtlas(face int, idx sfnt.GlyphIndex, l Look) bool {
+	em := f.size * l.scale() * oversample
+	stroke := f.stroke * oversample * miterLimit
+	if em < largeEm && stroke < largeEm {
+		return false
+	}
+
+	segs, err := f.sources[face].LoadGlyph(&f.buf, idx, fixed.I(largeEm), nil)
+	if err != nil || len(segs) == 0 {
+		return false
+	}
+	bounds := segs.Bounds()
+	width, height := bounds.Max.X-bounds.Min.X, bounds.Max.Y-bounds.Min.Y
+	side := float32(max(width, height)) / 64 * em / largeEm
+
+	return !(side+stroke <= MaxAtlasSide)
 }
 
 // darkening is how far stem darkening moves a glyph's edges out, in

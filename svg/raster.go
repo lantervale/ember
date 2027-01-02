@@ -35,9 +35,21 @@ func (p *Picture) RasteriseScaled(w, h int, scale float64) (*image.RGBA, error) 
 // fits it into its image, and nothing outside r.
 func (p *Picture) Draw(dst *image.RGBA, r image.Rectangle) { p.draw(dst, r, 1) }
 
+// DrawScaled is Draw for a screen of scale pixels a CSS pixel, as RasteriseScaled is Rasterise. Where r
+// reaches past dst, dst has the part of the picture that lies in it, as it is in the whole.
+func (p *Picture) DrawScaled(dst *image.RGBA, r image.Rectangle, scale float64) {
+	if !(scale > 0) || math.IsInf(scale, 0) {
+		scale = 1
+	}
+	p.draw(dst, r, scale)
+}
+
+// maxFitted is the longest side of what a picture is fitted into, of which dst has a part.
+const maxFitted = 1 << 24
+
 func (p *Picture) draw(dst *image.RGBA, r image.Rectangle, unit float64) {
 	clip := r.Intersect(dst.Bounds())
-	if clip.Empty() || r.Dx() > MaxSide || r.Dy() > MaxSide {
+	if clip.Empty() || clip.Dx() > MaxSide || clip.Dy() > MaxSide || r.Dx() > maxFitted || r.Dy() > maxFitted {
 		return
 	}
 	if p.hasWidth && p.width == 0 || p.hasHeight && p.height == 0 {
@@ -59,6 +71,8 @@ type drawer struct {
 	// unit is pixels a CSS pixel, what a stroke that does not scale is
 	// measured in.
 	unit   float64
+	flat   flattener
+	stroke stroker
 	cover  coverage
 	shader shader
 	layers []*image.RGBA
@@ -270,7 +284,7 @@ func (d *drawer) shape(dst *image.RGBA, clip image.Rectangle, s *Shape, fade flo
 	if stroked {
 		reach = s.StrokeWidth / 2 * scale
 	}
-	subs := flatten(s.Path, scale, reach)
+	subs := d.flat.flatten(s.Path, scale, reach)
 	fill := func() {
 		if s.Fill.Kind == NoPaint {
 			return
@@ -294,7 +308,7 @@ func (d *drawer) shape(dst *image.RGBA, clip image.Rectangle, s *Shape, fade flo
 			lines = dash(s.Path, subs, pattern, s.DashOffset)
 		}
 		d.cover.reset(clip)
-		for _, poly := range strokeOutline(lines, s, scale) {
+		for _, poly := range d.stroke.outline(lines, s, scale) {
 			d.cover.add(poly, m)
 		}
 		d.paint(dst, s.Stroke, m, fade, false)
@@ -366,6 +380,7 @@ func (d *drawer) screenStroke(dst *image.RGBA, clip image.Rectangle, s *Shape, m
 	if !(u > 0) {
 		u = 1
 	}
+	// not in the room of d.flat: the polylines of the shape are there, for a fill that may come after
 	lines := flatten(s.Path, m.stretch(), s.StrokeWidth/2*u)
 	for i := range lines {
 		pts := make([]Point, len(lines[i].pts))
@@ -385,7 +400,7 @@ func (d *drawer) screenStroke(dst *image.RGBA, clip image.Rectangle, s *Shape, m
 		lines = dash(s.Path, lines, pattern, screen.DashOffset)
 	}
 	d.cover.reset(clip)
-	for _, poly := range strokeOutline(lines, &screen, 1) {
+	for _, poly := range d.stroke.outline(lines, &screen, 1) {
 		d.cover.add(poly, Identity())
 	}
 	d.paint(dst, s.Stroke, m, fade, false)

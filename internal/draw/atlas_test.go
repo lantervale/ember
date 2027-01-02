@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/image/math/fixed"
 )
 
 func TestAHugeFontsAtlasStaysWithinWhatADeviceTakes(t *testing.T) {
@@ -65,5 +67,37 @@ func TestATallGlyphKeepsItsPlaceOnceItsRowIsFull(t *testing.T) {
 			}
 		}
 		placed = append(placed, at)
+	}
+}
+
+// A glyph longer than any atlas is refused before it is drawn, and keeps its advance: of a large font, and
+// of one stroked wide.
+func TestAGlyphLongerThanAnyAtlasIsNotDrawn(t *testing.T) {
+	for _, f := range []*Font{
+		Regular.Size(30_000),
+		Regular.Size(1e9),
+		Regular.Size(1e30),
+		Regular.stroked(40, 1e5, exact),
+		Regular.stroked(40, 1e30, exact),
+	} {
+		g := f.glyphAt('W', 0)
+
+		assert.True(t, g.rect.Empty(), "%v", f.size)
+		assert.Positive(t, g.advance, "%v", f.size)
+		assert.Positive(t, f.refused, "%v", f.size)
+	}
+}
+
+// Only what the atlas would refuse is refused.
+func TestAGlyphThatFitsAnAtlasIsNotPastIt(t *testing.T) {
+	f := Regular.Size(5000)
+	for _, r := range ".iW" {
+		idx, err := f.sources[0].GlyphIndex(&f.buf, r)
+		require.NoError(t, err)
+
+		drawn, _, ok := f.synthetic(0, idx, fixed.Point26_6{}, f.looks[0])
+		require.True(t, ok)
+
+		assert.Equal(t, max(drawn.Dx(), drawn.Dy()) > MaxAtlasSide, f.pastAtlas(0, idx, f.looks[0]), "%c", r)
 	}
 }

@@ -27,8 +27,13 @@ type flattener struct {
 	subs     []subpath
 }
 
+// moveTo starts a polyline at p, in the room of the one that was there for the path before.
 func (f *flattener) moveTo(p Point) {
-	f.subs = append(f.subs, subpath{pts: []Point{p}})
+	var room []Point
+	if n := len(f.subs); n < cap(f.subs) {
+		room = f.subs[:n+1][n].pts[:0]
+	}
+	f.subs = append(f.subs, subpath{pts: append(room, p)})
 }
 
 func (f *flattener) lineTo(p Point) {
@@ -80,13 +85,19 @@ func (f *flattener) cubicTo(p0, c1, c2, p Point) {
 // flatten is path as polylines for a drawing at scale pixels per unit,
 // its stroke reach pixels to each side.
 func flatten(path Path, scale, reach float64) []subpath {
+	return new(flattener).flatten(path, scale, reach)
+}
+
+// flatten is flatten in the room of what f gave last, which is no more then.
+func (f *flattener) flatten(path Path, scale, reach float64) []subpath {
 	curves := 0
 	for _, v := range path.Verbs {
 		if v == QuadTo || v == CubicTo {
 			curves++
 		}
 	}
-	f := &flattener{scale: scale, reach: reach, maxSteps: min(256, max(1, maxFlatPoints/max(curves, 1)))}
+	f.scale, f.reach, f.subs = scale, reach, f.subs[:0]
+	f.maxSteps = min(256, max(1, maxFlatPoints/max(curves, 1)))
 	var cur, start Point
 	open := false
 	i := 0
