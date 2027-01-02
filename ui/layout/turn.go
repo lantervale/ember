@@ -790,7 +790,7 @@ func turnLines(c *inlineContent, in size, mode computed.WritingMode, runRects []
 		}
 		u := lines[0].r
 		for _, part := range lines[1:] {
-			u = unionRect(u, part.r, true)
+			u = roundParts(u, part.r, true)
 		}
 		parts.rects[k] = u
 	}
