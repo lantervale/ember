@@ -752,7 +752,8 @@ func (t *tree) slotBesideFloats(ctx *blockContext, it *blockItem, parent size, m
 		default:
 			w = stretch
 		}
-		if mClamp(w, it.minSize.w, it.maxSize.w) <= slot.borderWidth+fitTolerance {
+		needed := fmax(mClamp(w, it.minSize.w, it.maxSize.w), it.pbSum.w)
+		if needed <= slot.borderWidth+fitTolerance {
 			return slot
 		}
 		after = at

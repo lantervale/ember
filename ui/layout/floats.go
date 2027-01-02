@@ -315,13 +315,36 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 		fit[1] = fmin(marginInsets[1], cbInsets[1])
 		stretch[1] = marginInsets[1]
 	}
+	y := fmax(s.top, minY)
+
 	return bfcSlot{
 		segment:      i,
 		x:            fit[0],
-		y:            fmax(s.top, minY),
-		borderWidth:  c.width - fit[0] - fit[1],
+		y:            y,
+		borderWidth:  c.borderRoom(s, y, cbInsets, fit),
 		stretchWidth: c.width - stretch[0] - stretch[1],
 	}
+}
+
+// borderRoom is the room between fit in the band s at y. Floats of one side alone that leave
+// none, or reach past the block's other edge, leave room for a box of no width, as in
+// Chrome. A left margin may reach past the block's own edge, but not past a float's.
+func (c *floatContext) borderRoom(s segment, y float32, cbInsets, fit [2]float32) float32 {
+	left := cbInsets[0]
+	if s.hasFloat[0] {
+		left = fmax(s.insets[0], left)
+	}
+	edge := c.width - fit[1]
+	crossed := left > edge
+	if crossed && c.holdsEmptyLine(y) {
+		edge = left
+	}
+	room := edge - fit[0]
+	if crossed || s.hasFloat[1] {
+		return room
+	}
+
+	return fmax(room, 0)
 }
 
 // lineSlot is the room a line box of that height has at y between the floats and the
