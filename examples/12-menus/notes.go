@@ -86,6 +86,12 @@ func newNotes() *notes {
 		menu.Submenu("View",
 			n.wrap,
 		),
+		menu.Submenu("Help",
+			menu.NewItem("About Notes",
+				menu.WithRole(menu.About),
+				menu.Action(func() { n.say("Notes, a window with menus of its own") }),
+			),
+		),
 	)
 
 	return n

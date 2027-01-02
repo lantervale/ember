@@ -87,3 +87,14 @@ func TestWrapChecksAndUnchecksItself(t *testing.T) {
 	wrap.Activate()
 	assert.True(t, wrap.Checked())
 }
+
+func TestAboutSaysWhatTheProgramIs(t *testing.T) {
+	n, _, frames := opened(t)
+	about := item(t, n.menus, "About Notes")
+	require.Equal(t, menu.About, about.Role())
+
+	about.Activate()
+	frames(1)
+
+	assert.Equal(t, "Notes, a window with menus of its own", n.status.Text())
+}

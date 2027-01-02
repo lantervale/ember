@@ -3,7 +3,8 @@
 // kit.MenuBarOf draws the same menus at the top of the window. File's New
 // empties the note and Save is greyed out until the note changes; Edit
 // holds the standard items and the program's Find; View's Wrap checks and
-// unchecks itself. Each runs once, chosen or by its shortcut.
+// unchecks itself; Help's About is in the program's menu on macOS. Each
+// runs once, chosen or by its shortcut.
 //
 //	go run ./examples/12-menus
 package main

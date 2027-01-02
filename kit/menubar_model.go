@@ -99,7 +99,9 @@ func modelItem(it *menu.Item) *ui.Node {
 	if edit, ok := fieldEdits[it.Role()]; ok && !it.HasAction() {
 		args = append(args, ui.Edits(edit))
 	}
-	if it.Disabled() {
+	// a window has no standard About panel to open
+	idle := it.Role() == menu.About && !it.HasAction()
+	if it.Disabled() || idle {
 		args = append(args, ui.Attr("aria-disabled", "true"))
 	}
 	if it.Checked() {
