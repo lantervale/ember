@@ -305,6 +305,7 @@ func (d *Document) dropDrawing() {
 	d.replay.live = paint.LiveSet{}
 	d.replay.chunk, d.replay.refused = scrollChunk{}, scrollChunk{}
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 }
 
 // stillLeavingTop reports whether a popover hidden is still in the top

@@ -17,6 +17,7 @@ func (d *Document) compose(in *input.State, n *Node, t *control.Text) bool {
 	c := in.Composition()
 	if t.Compose(c.Text, c.From, c.To) {
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 	composes := t.Composes()
 

@@ -73,6 +73,7 @@ func (d *Document) followCaret(size geom.Vec2) {
 	if off != b.Scroll {
 		d.setScroll(b, off)
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 }
 
