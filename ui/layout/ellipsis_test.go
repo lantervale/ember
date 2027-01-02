@@ -51,3 +51,20 @@ func TestACutRightToLeftWordKeepsTheLettersBesideThoseShown(t *testing.T) {
 	assert.True(t, right[1].Ellipsis)
 	assert.Equal(t, int32(5), right[1].Start)
 }
+
+// The first line's text fits, and the padding it repeats alone stands past the box.
+func TestAnEdgeRepeatedPastTheBoxCutsNoText(t *testing.T) {
+	span := el(dom.Span, func(st *computed.Computed) {
+		st.Padding.Right = computed.Px(20)
+		st.ClonesDecoration = true
+	}, text("HH HH HH"))
+	p := el(dom.P, func(st *computed.Computed) {
+		width(50)(st)
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+		st.Ellipsis = true
+	}, span)
+
+	tr := lay(el(dom.Div, block, p), 200)
+
+	assert.Equal(t, []string{"HH HH", "HH"}, lines(tr.Of[span]), "as in Chrome 159")
+}

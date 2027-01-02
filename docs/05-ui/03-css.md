@@ -259,7 +259,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `backdrop-filter` (the same functions and `url(#id)` on what lies behind the element in its rounded border box, up to its backdrop root)
 - `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`; `mix-blend-mode` also `plus-lighter`, the element's colours and alpha added to its backdrop's up to white, as Chrome adds them)
 - `isolation` (decision 0130)
-- `box-decoration-break` (slice, clone; clone is computed and drawn as slice: [What is missing](10-missing.md#backgrounds-and-borders))
+- `box-decoration-break` (slice, clone; a box cut by columns is drawn as slice whatever it says: [What is missing](10-missing.md#backgrounds-and-borders))
 - `clip-path` (basic shapes and reference boxes, below)
 - `offset-path`, `offset-distance`, `offset-position`, `offset-anchor` and `offset-rotate` (a `ray()`, a basic shape, a box or a `path()`, positions and angles; computed and animated as Chrome's, two `path()`s of the same commands number by number, but the box is not yet moved along its path: [What is missing](10-missing.md#clips-masks-and-transforms))
 - `shape-outside`, `shape-margin` and `shape-image-threshold` (a basic shape and a box, `margin-box` by default, or an image; computed and animated as Chrome's, but lines still go round a float's margin box: [What is missing](10-missing.md#line-boxes-and-boxes-of-text))
@@ -551,7 +551,7 @@ A background shows in the box `background-clip` names (the border box, so it sho
 - The `background` shorthand takes them in any order with its other parts: one box is the origin and the clip, two the origin then the clip, and `text` the clip alone.
 - `background-clip: text` shows the layer through the glyphs and decorations of the element's text and of all it holds ([decision 0144](../99-decisions/0144-a-background-clipped-to-text-shows-through-a-picture-of-its-glyphs.md)); the text draws over it in its own colour, so a gradient heading is `background: linear-gradient(90deg, #c33, #36c) text; color: transparent`, or, as pages write it under `ui.BrowserSheets()`, `-webkit-background-clip: text; -webkit-text-fill-color: transparent`.
 - Under a `transform`, on the element or round it, a `fixed` picture is placed in the element's box, as Chrome places it.
-- An inline element over several lines is one box sliced by its lines (`box-decoration-break: slice`): its picture is placed in the lines laid end to end, so one at the right shows after the last word.
+- An inline element over several lines is one box sliced by its lines (`box-decoration-break: slice`): its picture is placed in the lines laid end to end, so one at the right shows after the last word. Under `clone` each line's part is a box of its own: its borders, padding, margins, corners, shadow and background. As in Chrome 159, a line does not break sooner for the room of the edges repeated at its end: they may stand past the box.
 
 A background has as many layers as `background-image` has pictures, comma-separated, the first on top: `background: linear-gradient(transparent, rgba(0, 0, 0, 0.6)), url(beach.png) center / cover` darkens a picture's bottom.
 

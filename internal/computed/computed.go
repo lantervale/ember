@@ -2259,8 +2259,8 @@ type Look struct {
 	// BackfaceHidden is backface-visibility: hidden, computed and never
 	// drawn: ember draws 3D transforms flattened.
 	BackfaceHidden bool
-	// ClonesDecoration is box-decoration-break: clone, computed and not drawn yet: a box
-	// over several lines or columns is cut as for slice.
+	// ClonesDecoration is box-decoration-break: clone: each line's part of an inline element has
+	// edges, corners and shadows of its own. A box cut by columns is still sliced.
 	ClonesDecoration bool
 	Transitions      []Transition
 	Animations       []Animation

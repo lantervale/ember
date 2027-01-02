@@ -35,7 +35,7 @@ func (b *breaker) overflow(i int, width float32) (int, bool) {
 		return 0, false
 	}
 
-	at := c.pen(0)
+	at := c.opened(i)
 	breaks := false
 	for k := i; k < len(c.pieces); k++ {
 		switch c.pieces[k].kind {
