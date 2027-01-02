@@ -11,12 +11,15 @@ import (
 // browser on macOS, ember's own otherwise.
 const facesOf = "EMBER_REFTEST_FACES"
 
+// InMacFaces reports whether the pages are drawn in a Mac's faces.
+func InMacFaces() bool { return os.Getenv(facesOf) == "mac" }
+
 // faces are the options that draw a page in the faces EMBER_REFTEST_FACES
 // names: a Mac's installed fonts, the generic families and a page that
 // names none in Chrome's, as light draws them. The fonts are found before a
 // page is drawn: one shot sooner would be in ember's own.
 func faces() []ui.DocumentOption {
-	if os.Getenv(facesOf) != "mac" {
+	if !InMacFaces() {
 		return nil
 	}
 

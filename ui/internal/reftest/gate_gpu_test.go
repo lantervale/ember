@@ -18,6 +18,9 @@ import (
 // expected is the gate's list: the reftests that pass now.
 const expected = "testdata/expected.txt"
 
+// failingOnAMac are the tests of the list that fail in a Mac's faces, which CI does not draw.
+const failingOnAMac = "testdata/failing-mac.txt"
+
 // checkout is the WPT checkout: EMBER_WPT, else light's beside ember
 // (task wpt:setup in light). Without one the gate is skipped.
 func checkout(t *testing.T) string {
@@ -30,6 +33,15 @@ func checkout(t *testing.T) string {
 		t.Skipf("no WPT checkout at %s (EMBER_WPT): %v", root, err)
 	}
 	return root
+}
+
+// dirsAsked are the folders EMBER_REFTEST_DIRS names by commas, else the default ones.
+func dirsAsked() []string {
+	if named := os.Getenv("EMBER_REFTEST_DIRS"); named != "" {
+		return strings.Split(named, ",")
+	}
+
+	return reftest.Dirs
 }
 
 // survey draws the tests only lists ("" for every test of the
@@ -47,11 +59,7 @@ func survey(t *testing.T, root, only string) ([]reftest.Result, *reftest.Rendere
 	if out == "" {
 		out = t.TempDir()
 	}
-	dirs := reftest.Dirs
-	if d := os.Getenv("EMBER_REFTEST_DIRS"); d != "" {
-		dirs = strings.Split(d, ",")
-	}
-	r := &reftest.Runner{Root: root, Dirs: dirs, Only: only, Renderer: reftest.Renderer{
+	r := &reftest.Runner{Root: root, Dirs: dirsAsked(), Only: only, Renderer: reftest.Renderer{
 		Binary: bin, Args: []string{"-worker", "-wpt", root}, Root: root, Out: out,
 		Workers: min(4, runtime.NumCPU()), Timeout: 30 * time.Second,
 	}}
@@ -60,42 +68,50 @@ func survey(t *testing.T, root, only string) ([]reftest.Result, *reftest.Rendere
 		logTrace(t, r.Renderer.Picture(page))
 	}
 
-	results, _, err := r.Run(context.WithoutCancel(t.Context()))
+	results, missing, err := r.Run(context.WithoutCancel(t.Context()))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(missing) > 0 {
+		t.Fatalf("the checkout has no reftest in %s", strings.Join(missing, ", "))
 	}
 	return results, &r.Renderer
 }
 
-// TestReftestsStillPass draws every test of the gate's list marked ref
-// and its references, and fails for each that no longer matches them.
+// TestReftestsStillPass draws every test of the gate's list marked ref in the folders asked for, and its references,
+// and fails for each that no longer matches them. In a Mac's faces it knows those that fail today.
 func TestReftestsStillPass(t *testing.T) {
 	root := checkout(t)
 	want, err := reftest.ReadExpectations(expected)
 	if err != nil {
 		t.Fatal(err)
 	}
+	held := reftest.Held{Listed: want, Dirs: dirsAsked()}
+	if reftest.InMacFaces() {
+		held.Failing, err = reftest.ReadExpectations(failingOnAMac)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	start := time.Now()
 	results, _ := survey(t, root, expected)
-	seen := map[string]bool{}
+	for _, line := range held.Broken(results) {
+		t.Error(line)
+	}
+
 	passing := 0
 	for _, r := range results {
-		seen[r.Path] = true
-		if !want[r.Path].Ref {
-			continue
-		}
-		if r.Status != reftest.Pass {
-			t.Errorf("%s: %s: %s", r.Path, r.Status, r.Reason)
-			continue
-		}
-		passing++
-	}
-	for p, e := range want {
-		if e.Ref && !seen[p] {
-			t.Errorf("%s: not in the checkout's manifest", p)
+		if want[r.Path].Ref && r.Status == reftest.Pass {
+			passing++
 		}
 	}
-	t.Logf("%d reftests pass in %s (WPT %s)", passing, time.Since(start).Round(time.Second), reftest.Commit(root))
+	drawnIn := "ember's own faces"
+	if reftest.InMacFaces() {
+		drawnIn = "a Mac's faces"
+	}
+	took := time.Since(start).Round(time.Second)
+	t.Logf("%d reftests pass in %s, in %s (WPT %s)", passing, drawnIn, took, reftest.Commit(root))
 }
 
 // logTrace logs where the worker that hung drawing picture was: the folder the trace is in
