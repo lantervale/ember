@@ -214,6 +214,7 @@ select:dir(rtl):-ember-base-select {
   font-variant-east-asian: inherit;
   font-variant-alternates: inherit;
   font-variant-position: inherit;
+  font-variant-emoji: inherit;
   font-feature-settings: inherit;
   font-kerning: inherit;
 }

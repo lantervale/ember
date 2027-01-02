@@ -555,7 +555,7 @@ func (d *Document) chainFace(ch *fonts.Chain) *twod.Face {
 		look := drawLook(c, ch)
 		colour := d.colourLook(c.Family, ch.Font().Palette)
 		look.NoSVG, look.Palette = colour.NoSVG, colour.Palette
-		df = df.Styled(look)
+		df = df.Styled(look).Signs(fonts.PresentationOf(ch.Font()))
 		if i == 0 {
 			df = df.Blank(ch.Loading()).Hidden(ch.Hidden(d.fonts))
 		}

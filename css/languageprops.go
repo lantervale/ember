@@ -175,6 +175,7 @@ var languageProps = func() map[string]languageProp {
 		}).prop(),
 		"line-height":           reads(one(readLineHeight)).prop(),
 		computed.PropCaps:       keywords(capsWords).prop(),
+		computed.PropEmoji:      keywords(emojiWords).prop(),
 		computed.PropLigatures:  variantLanguage(computed.PropLigatures).prop(),
 		computed.PropNumeric:    variantLanguage(computed.PropNumeric).prop(),
 		computed.PropEastAsian:  variantLanguage(computed.PropEastAsian).prop(),
@@ -375,6 +376,10 @@ var languageProps = func() map[string]languageProp {
 		"backface-visibility": keywords(map[string]bool{
 			"visible": false,
 			"hidden":  true,
+		}).prop(),
+		"box-decoration-break": keywords(map[string]bool{
+			"slice": false,
+			"clone": true,
 		}).prop(),
 		"transform-origin":           reads(readOrigin).writtenAs(originDeclared).prop(),
 		"perspective":                lengthLanguage().prop(),

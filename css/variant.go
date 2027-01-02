@@ -21,6 +21,16 @@ var capsWords = map[string]computed.FontCaps{kwNormal: computed.NormalCaps, kwSm
 	"all-small-caps": computed.AllSmallCaps, "petite-caps": computed.PetiteCaps, "all-petite-caps": computed.AllPetiteCaps,
 	"unicase": computed.Unicase, "titling-caps": computed.TitlingCaps}
 
+// emojiWords are font-variant-emoji's keywords.
+//
+//nolint:gochecknoglobals // a grammar table
+var emojiWords = map[string]computed.FontEmoji{
+	kwNormal:  computed.NormalEmoji,
+	kwText:    computed.TextEmoji,
+	"emoji":   computed.PictureEmoji,
+	"unicode": computed.UnicodeEmoji,
+}
+
 // variantGroup is the group of the longhand name word belongs to, -1 for
 // none.
 func variantGroup(name, word string) int {
@@ -106,6 +116,8 @@ func expandVariant(v []Component, out map[string][]Component) error {
 				return fmt.Errorf("font-variant: %q is a second capitals keyword", c.String())
 			}
 			into = computed.PropCaps
+		case emojiWords[strings.ToLower(c.Text)] != computed.NormalEmoji:
+			into = computed.PropEmoji
 		default:
 			for _, l := range computed.VariantLonghands {
 				if variantGroup(l, c.Text) >= 0 {

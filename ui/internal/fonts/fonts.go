@@ -470,8 +470,11 @@ func (s *Set) AdvanceAmid(f computed.Font, text, lead, trail, before, after stri
 	if lead == "" && trail == "" {
 		return s.AdvanceIn(f, text, before, after)
 	}
-	if f.Caps != computed.NormalCaps && s.Caps(f, lead+text+trail).SmallCaps(text) != nil {
-		return s.AdvanceIn(f, text, before+lead, trail+after)
+	if f.Caps != computed.NormalCaps {
+		drawn := s.Caps(f, lead+text+trail)
+		if runs := drawn.SmallCaps(text); runs != nil {
+			return s.capitalsAmid(drawn, runs, lead, trail)
+		}
 	}
 	return s.advanceAmid(f, text, lead, trail, before, after)
 }
@@ -528,7 +531,7 @@ func (s *Set) measureIn(f computed.Font, text, before, after string, own part) f
 		}
 		return w
 	}
-	if (s.emoji == nil || isASCII(text)) && !shape.MayAskForEmoji(text) {
+	if (s.emoji == nil || isASCII(text)) && !PresentationOf(f).MayAskForEmoji(text) {
 		return s.advance(f, text, before, after, own)
 	}
 	var w float32
@@ -770,7 +773,8 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 	if fb == c {
 		fb = nil
 	}
-	if fb == nil && !s.fallback.on || isASCII(text) && s.drawsASCII(c) {
+	asks := PresentationOf(f).MayAskForEmoji(text)
+	if fb == nil && !s.fallback.on || !asks && isASCII(text) && s.drawsASCII(c) {
 		return box.Metrics{}, false
 	}
 	var out box.Metrics
@@ -784,7 +788,6 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 		out.Ascent, out.Descent = max(out.Ascent, m.Ascent), max(out.Descent, m.Descent)
 		out.LineGap = max(out.LineGap, m.LineGap)
 	}
-	asks := shape.MayAskForEmoji(text)
 	for i, r := range text {
 		if asks {
 			if emoji, _ := s.asked(f, text, i, r); emoji != nil && emoji != seen {
@@ -828,7 +831,7 @@ func (s *Set) Draws(f computed.Font, text string) bool {
 	var g string
 	for len(rest) > 0 {
 		g, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		if s.emoji != nil && s.emoji(g) {
+		if s.ownPicture(g) {
 			continue
 		}
 		bare := presentation.Replace(g)

@@ -409,6 +409,7 @@ func fontResets() []string {
 		computed.PropEastAsian,
 		computed.PropAlternates,
 		computed.PropPosition,
+		computed.PropEmoji,
 		computed.PropFeatures,
 		computed.PropKerning,
 		computed.PropOpticalSizing,
