@@ -2,6 +2,7 @@ package svg //nolint:testpackage // white-box: reads the parsed model's unexport
 
 import (
 	"fmt"
+	"image"
 	"os"
 	"strings"
 	"testing"
@@ -82,4 +83,30 @@ func BenchmarkFile(b *testing.B) {
 		b.Fatal(err)
 	}
 	benchmarkPicture(b, data)
+}
+
+// BenchmarkGradient draws a part of a tall picture that a gradient fills, as a tile of a page is.
+func BenchmarkGradient(b *testing.B) {
+	const stops = `<stop stop-color="#123"/><stop offset="1" stop-color="#fb8"/>`
+	gradients := []struct{ name, source string }{
+		{"down", `<linearGradient id="g" x2="0" y2="1">` + stops + `</linearGradient>`},
+		{"across", `<linearGradient id="g">` + stops + `</linearGradient>`},
+		{"slanted", `<linearGradient id="g" x2="1" y2="1">` + stops + `</linearGradient>`},
+		{"radial", `<radialGradient id="g">` + stops + `</radialGradient>`},
+	}
+	for _, gradient := range gradients {
+		b.Run(gradient.name, func(b *testing.B) {
+			p, err := NewPicture([]byte(`<svg ` + xmlns + ` viewBox="0 0 1280 8000">` + gradient.source +
+				`<rect width="1280" height="8000" fill="url(#g)"/></svg>`))
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			tile := image.NewRGBA(image.Rect(0, 0, 2560, 448))
+			whole := image.Rect(0, -7000, 2560, 9000)
+			for b.Loop() {
+				p.DrawScaled(tile, whole, 2)
+			}
+		})
+	}
 }

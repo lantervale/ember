@@ -4,6 +4,7 @@ package uichrome
 
 import (
 	"fmt"
+	"image"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
@@ -112,6 +113,17 @@ func (s *Session) Hovers(at geom.Vec2) bool {
 	return hovered
 }
 
+// moveAgain moves Chrome's mouse to p, where it is already, its button as it is.
+func (s *Session) moveAgain(p Pointer) {
+	s.t.Helper()
+	button := 0
+	if p.Down {
+		button = 1
+	}
+
+	s.Mouse("mouseMoved", p.At, button)
+}
+
 // pointUntilTaken moves Chrome's mouse through path and waits until the page
 // hovers what is at its last place, moving there again when it does not.
 func (s *Session) pointUntilTaken(path []Pointer) {
@@ -119,21 +131,52 @@ func (s *Session) pointUntilTaken(path []Pointer) {
 	s.Point(path)
 
 	last := path[len(path)-1]
-	button := 0
-	if last.Down {
-		button = 1
-	}
-
 	for range pointerTries {
 		if s.Hovers(last.At) {
 			return
 		}
 
 		s.t.Logf("Chrome has not taken the pointer to %v: moved there again", last.At)
-		s.Mouse("mouseMoved", last.At, button)
+		s.moveAgain(last)
 	}
 
 	s.t.Fatalf("Chrome never took the pointer to %v, after %d moves", last.At, pointerTries)
+}
+
+// steady is the picture that take gives twice in a row, again called between the two, or the last one
+// where no two in a row are the same after tries.
+func steady(tries int, take func() image.Image, again func()) image.Image {
+	last := take()
+	for range tries {
+		again()
+		next := take()
+		if samePicture(last, next) {
+			return next
+		}
+		last = next
+	}
+
+	return last
+}
+
+// samePicture reports whether a and b have the same pixels.
+func samePicture(a, b image.Image) bool {
+	return a.Bounds().Size() == b.Bounds().Size() && Compare(a, b).Pixels == 0
+}
+
+// shotUnderPointer is Chrome's picture with the mouse at the last place of path. That an element is
+// hovered does not say that its parts are drawn so yet: the mouse moves there again until two pictures
+// are the same.
+func (s *Session) shotUnderPointer(path []Pointer) image.Image {
+	s.t.Helper()
+	s.pointUntilTaken(path)
+
+	return steady(pointerTries, func() image.Image {
+		s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
+		return s.Shot()
+	}, func() {
+		s.moveAgain(path[len(path)-1])
+	})
 }
 
 // WithinPointing compares the page at pkg with Chrome, as Within does, with
@@ -181,9 +224,7 @@ func WithinPointing(t testing.TB, pkg, name string, w, h int, path []Pointer, th
 	// first frame, such as a box's styled bars, then takes the moves as
 	// they come.
 	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
-	s.pointUntilTaken(path)
-	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
-	b := s.Shot()
+	b := s.shotUnderPointer(path)
 	if b.Bounds().Size() != a.Bounds().Size() {
 		t.Fatalf("ember's capture is %v, Chrome's %v", a.Bounds().Size(), b.Bounds().Size())
 	}

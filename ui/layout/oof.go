@@ -362,8 +362,8 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		t.resolveAbsoluteSizingKeywords(n, &known, st.Size, area, inset, margin, minSize, maxSize, contentSize)
 		known = known.withAspectRatio(ratio).mClamp(minSize, maxSize)
 	}
-	stretchW := !some(known.w) && h.isStretchSized(n.replaced || st.Table)
-	stretchH := !some(known.h) && v.isStretchSized(n.replaced || st.Table)
+	stretchW := !some(known.w) && h.isStretchSized(n.keepsItsSize() || st.Table)
+	stretchH := !some(known.h) && v.isStretchSized(n.keepsItsSize() || st.Table)
 	stretchRatio := ratio
 	if stretchW && stretchH && h.alignment == oofStretch && v.alignment == oofStretch {
 		stretchRatio = none

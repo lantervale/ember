@@ -17,20 +17,33 @@ import (
 type frameAsker struct {
 	mu  sync.Mutex
 	win *platform.Window
+	// owed is whether a frame was asked for before there was a window.
+	owed bool
 }
 
-// follow keeps the window the Document is drawn in.
+// follow keeps the window the Document is drawn in, and asks it for the
+// frame that something asked for before.
 func (f *frameAsker) follow(win *platform.Window) {
 	f.mu.Lock()
 	f.win = win
+	owed := f.owed && win != nil
+	if owed {
+		f.owed = false
+	}
 	f.mu.Unlock()
+
+	if owed {
+		win.RequestFrame()
+	}
 }
 
-// ask asks the window for a frame as soon as the loop can run one. Safe
-// from any goroutine.
+// ask asks the window for a frame as soon as the loop can run one, once
+// the Document has a window: it gets its own at the end of its first
+// frame. Safe from any goroutine.
 func (f *frameAsker) ask() {
 	f.mu.Lock()
 	win := f.win
+	f.owed = f.owed || win == nil
 	f.mu.Unlock()
 
 	if win != nil {
@@ -56,7 +69,7 @@ func (d *Document) askFrames(c *twod.Canvas) {
 	switch {
 	case d.replay.animating, d.trans.Active():
 		why = "a transition or an animation"
-	case d.replay.glided, d.scrollsSettling():
+	case d.replay.glided, d.replay.slid, d.scrollsSettling():
 		why = "a scroll"
 	case d.replay.dragged:
 		why = "a drag's scroll"

@@ -40,7 +40,7 @@ func TestLeavingTheWindowIsAMoveOfThePointer(t *testing.T) {
 
 	in.SetPointerInside(false)
 	begin(in)
-	assert.True(t, inputfeed.Of(in).OnlyPointerMoved(), "what it was over changes, though its place does not")
+	assert.True(t, inputfeed.Of(in).OnlyPointed(), "what it was over changes, though its place does not")
 
 	begin(in)
 	assert.False(t, inputfeed.Of(in).Changed(), "it is away, and nothing moves")
@@ -65,7 +65,7 @@ func TestAPointerThatDragsIsNotGoneUntilItLetsGo(t *testing.T) {
 
 	begin(in)
 	assert.True(t, inputfeed.Of(in).PointerGone())
-	assert.True(t, inputfeed.Of(in).OnlyPointerMoved())
+	assert.True(t, inputfeed.Of(in).OnlyPointed())
 }
 
 func TestTheWheelDoesNotBringAPointerBack(t *testing.T) {

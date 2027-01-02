@@ -14,7 +14,7 @@ import (
 // and the picture snap to device pixels as Chrome's do, so a pixelated
 // picture's texels fall on whole pixels as a background's do.
 func (p *painter) img(e entry, alpha float32) {
-	src, hasSrc := dom.Picture(e.b.Node)
+	src, _ := dom.Picture(e.b.Node)
 	st := shown(e.b)
 	if v := p.shapes(src); v != nil {
 		p.shapesImg(e, v, st, alpha)
@@ -22,7 +22,7 @@ func (p *painter) img(e entry, alpha float32) {
 	}
 	tex := p.find(computed.Image{Source: src}, st)
 	if tex == nil {
-		if (hasSrc || dom.ImageButton(e.b.Node)) && p.image != nil {
+		if dom.AsksForPicture(e.b.Node) && p.image != nil {
 			p.brokenImage(e, alpha)
 		}
 		return
@@ -106,15 +106,19 @@ func (p *painter) shapesImg(e entry, v Vector, st *computed.Computed, alpha floa
 	if at.W <= 0 || at.H <= 0 {
 		return
 	}
-	tex := p.drawn(v, geom.V2(at.W, at.H))
-	if tex == nil {
-		return
-	}
+	tint := fade(color.White, alpha)
+	within := at
 	if place.clipped {
+		within = place.clip
 		p.s.PushClip(place.clip)
 		defer p.s.PopClip()
 	}
-	p.s.SmoothImage(at, tex, whole, fade(color.White, alpha))
+	if p.large(at) && p.shapesInTiles(v, at, within, tint) {
+		return
+	}
+	if tex := p.drawn(v, geom.V2(at.W, at.H)); tex != nil {
+		p.s.SmoothImage(at, tex, whole, tint)
+	}
 }
 
 // withoutViewBox is st with no object-view-box, a copy where it has one.

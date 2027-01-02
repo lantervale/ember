@@ -61,7 +61,7 @@ func newGridItem(n *node, alignItems, justifyItems computed.Align, order int) *g
 		justify = justifyItems
 	}
 	self, justify = sided(self, n, n.parent, vertical), sided(justify, n, n.parent, horizontal)
-	if n.replaced {
+	if n.keepsItsSize() {
 		// A replaced box keeps its own size where it isn't told to stretch, CSS Box
 		// Alignment §6.1.
 		self, justify = normalAsStart(self), normalAsStart(justify)

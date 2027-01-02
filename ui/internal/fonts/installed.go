@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf16"
+
+	"github.com/lantervale/ember/internal/fontconfig"
 )
 
 // Installed is the font files under some directories, by family: what
@@ -25,6 +27,8 @@ type Installed struct {
 	coverOnce sync.Once
 	coverDone chan struct{}
 	byName    []*installedFamily
+	// order has the fonts as the system's library sorts them, nil where it is not asked.
+	order *libraryOrder
 }
 
 type installedFamily struct {
@@ -35,8 +39,10 @@ type installedFamily struct {
 // installedFace is one font of a file: the file itself, or the font of a
 // collection whose table directory is at offset.
 type installedFace struct {
-	path       string
-	offset     uint32
+	path   string
+	offset uint32
+	// index is which font of the collection it is.
+	index      int
 	collection bool
 	weight     int
 	width      int
@@ -77,6 +83,13 @@ func SystemDirs() []string {
 // and style, the one of the more normal width is kept, then the first
 // found. A file that can't be read is left out.
 func Scan(dirs ...string) *Installed {
+	idx, _ := scan(dirs)
+
+	return idx
+}
+
+// scan is Scan, with the fonts as their files name them.
+func scan(dirs []string) (*Installed, []scanned) {
 	var found []scanned
 	for _, dir := range dirs {
 		if dir == "" {
@@ -106,7 +119,7 @@ func Scan(dirs ...string) *Installed {
 			idx.add(found[i].legacy, &found[i].installedFace)
 		}
 	}
-	return idx
+	return idx, found
 }
 
 // scanned is a font as its file names it: family the typographic family
@@ -126,13 +139,25 @@ func (idx *Installed) add(family string, f *installedFace) {
 	}
 	for i, o := range fam.faces {
 		if o.weight == f.weight && o.italic == f.italic {
-			if abs(f.width-normalWidth) < abs(o.width-normalWidth) {
+			if f.before(o) {
 				fam.faces[i] = f
 			}
 			return
 		}
 	}
 	fam.faces = append(fam.faces, f)
+}
+
+// before reports whether f is the family's face, and not other of its weight and style: the one
+// nearer the normal width, and of two as wide the one of letters, as Hoefler Text beside the
+// ornaments of its family.
+func (f *installedFace) before(other *installedFace) bool {
+	wide, otherWide := abs(f.width-normalWidth), abs(other.width-normalWidth)
+	if wide != otherWide {
+		return wide < otherWide
+	}
+
+	return !other.coverage().has('a') && f.coverage().has('a')
 }
 
 // normalWidth is OS/2's usWidthClass for a face neither condensed nor
@@ -206,7 +231,6 @@ const (
 	tagName = 0x6e616d65
 	tagOS2  = 0x4f532f32
 	tagHead = 0x68656164
-	tagKern = 0x6b65726e
 )
 
 // scanFile is the fonts of the file at path, none when it is no font.
@@ -221,12 +245,12 @@ func scanFile(path string) []scanned {
 		return nil
 	}
 	var out []scanned
-	for _, off := range offsets {
+	for i, off := range offsets {
 		s, bad := scanFont(f, off)
 		if bad != nil {
 			continue
 		}
-		s.path, s.offset, s.collection = path, off, collection
+		s.path, s.offset, s.index, s.collection = path, off, i, collection
 		out = append(out, s)
 	}
 	return out
@@ -424,9 +448,9 @@ func ascii(b []byte) string {
 	return string(b)
 }
 
-// readOnce are the fonts installed faces were read as, by face and the
-// tables left out: each is read once a process, whatever the sets
-// drawing with it, as a browser keeps the machine's fonts for every page.
+// readOnce are the fonts installed faces were read as, by face: each is
+// read once a process, whatever the sets drawing with it, as a browser
+// keeps the machine's fonts for every page.
 //
 //nolint:gochecknoglobals // the fonts the process read
 var readOnce = struct {
@@ -435,17 +459,17 @@ var readOnce = struct {
 }{fonts: map[string][]byte{}}
 
 // read is the face's font as a file of its own: the file, or the tables
-// of its font in a collection, put together as one font. without leaves
-// the tables of those tags out. Each is read once a process (readOnce).
-func (f *installedFace) read(without ...uint32) ([]byte, error) {
-	key := fmt.Sprintf("%s\x00%d\x00%v", f.path, f.offset, without)
+// of its font in a collection, put together as one font. Each is read
+// once a process (readOnce).
+func (f *installedFace) read() ([]byte, error) {
+	key := fmt.Sprintf("%s\x00%d", f.path, f.offset)
 	readOnce.Lock()
 	ttf, kept := readOnce.fonts[key]
 	readOnce.Unlock()
 	if kept {
 		return ttf, nil
 	}
-	ttf, err := f.readFile(without...)
+	ttf, err := f.readFile()
 	if err != nil {
 		return nil, err
 	}
@@ -459,9 +483,9 @@ func (f *installedFace) read(without ...uint32) ([]byte, error) {
 }
 
 // readFile is read: a file of a font alone as fileBytes has it, a font of a
-// collection, or one without some tables, as mapFont or copyFont do.
-func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
-	if !f.collection && len(without) == 0 {
+// collection as mapFont or copyFont do.
+func (f *installedFace) readFile() ([]byte, error) {
+	if !f.collection {
 		return fileBytes(f.path)
 	}
 	file, err := os.Open(f.path)
@@ -469,17 +493,11 @@ func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
 		return nil, err
 	}
 	defer file.Close()
-	version, all, err := tableDirectory(file, f.offset)
+	version, tables, err := tableDirectory(file, f.offset)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", f.path, err)
 	}
 
-	var tables []tableRecord
-	for _, t := range all {
-		if !contains(without, t.tag) {
-			tables = append(tables, t)
-		}
-	}
 	if ttf, mapped := mapFont(file, version, tables); mapped {
 		return ttf, nil
 	}
@@ -556,15 +574,6 @@ func (c *Face) Alone() []byte {
 	return alone
 }
 
-func contains(tags []uint32, tag uint32) bool {
-	for _, t := range tags {
-		if t == tag {
-			return true
-		}
-	}
-	return false
-}
-
 // Scanning is an index on its way, scanned off the frame.
 type Scanning struct {
 	done chan struct{}
@@ -573,10 +582,15 @@ type Scanning struct {
 
 // ScanDirs scans dirs on a goroutine of its own.
 func ScanDirs(dirs ...string) *Scanning {
+	return scanning(func() *Installed { return Scan(dirs...) })
+}
+
+// scanning is scan begun, off the frame.
+func scanning(scan func() *Installed) *Scanning {
 	s := &Scanning{done: make(chan struct{})}
 	go func() {
 		defer close(s.done)
-		s.idx = Scan(dirs...)
+		s.idx = scan()
 	}()
 	return s
 }
@@ -588,9 +602,19 @@ var (
 )
 
 // ScanSystem is the scan of SystemDirs, begun the first time it is asked
-// for and shared from then on.
+// for and shared from then on, in the order of the system's font library
+// where there is one.
 func ScanSystem() *Scanning {
-	systemOnce.Do(func() { system = ScanDirs(SystemDirs()...) })
+	systemOnce.Do(func() {
+		system = scanning(func() *Installed {
+			idx, found := scan(SystemDirs())
+			if fontconfig.Installed() {
+				idx.orderedBy(fontLibrary{sorted: fontconfig.Sorted, match: fontconfig.Match}, found)
+			}
+
+			return idx
+		})
+	})
 	return system
 }
 

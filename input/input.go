@@ -369,12 +369,14 @@ func (f feed) BeginFrame() {
 	s.noteDevice()
 }
 
-func (f feed) Changed() bool { return f.pointerMoved() || f.changedBesidesThePointer() }
+func (f feed) Changed() bool { return f.pointed() || f.changedBesidesThePointer() }
 
-// OnlyPointerMoved reports whether the pointer moved this frame and
-// nothing else arrived: what a UI may let pass without a repaint, where
-// the move changed nothing under it.
-func (f feed) OnlyPointerMoved() bool { return f.pointerMoved() && !f.changedBesidesThePointer() }
+// OnlyPointed reports whether the pointer moved or the wheel turned this
+// frame and nothing else arrived: what a UI may let pass without a repaint,
+// where it changed nothing under the pointer and scrolled nothing.
+func (f feed) OnlyPointed() bool { return f.pointed() && !f.changedBesidesThePointer() }
+
+func (f feed) pointed() bool { return f.pointerMoved() || f.s.wheel != (geom.Vec2{}) }
 
 func (f feed) pointerMoved() bool {
 	return f.s.mouse != f.s.prevMouse || f.s.pointerGone != f.s.prevPointerGone
@@ -418,11 +420,11 @@ func (s *State) leftAlone() bool {
 	return s.outside && !held
 }
 
-// changedBesidesThePointer is Changed but for the pointer's position.
+// changedBesidesThePointer is Changed but for the pointer's position and the wheel.
 func (f feed) changedBesidesThePointer() bool {
 	s := f.s
 	if s.keys != s.prevKeys || s.buttons != s.prevButtons ||
-		s.wheel != (geom.Vec2{}) || len(s.text) > 0 || len(s.dropped) > 0 || len(s.joined)+len(s.left) > 0 ||
+		len(s.text) > 0 || len(s.dropped) > 0 || len(s.joined)+len(s.left) > 0 ||
 		len(s.touches) > 0 || s.pinch != 0 || s.rotation != 0 || s.pan != (geom.Vec2{}) || s.swipe != (geom.Vec2{}) {
 		return true
 	}

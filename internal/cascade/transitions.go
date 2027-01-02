@@ -45,6 +45,8 @@ type Transitions struct {
 	computed   int
 	recustomed int
 	restyles   Restyles
+	// shows is whether the last Compute may have changed what is drawn.
+	shows bool
 	// stylesQueried is set when a container rule reads style (customspass.go).
 	stylesQueried bool
 	// cache answers an element like one restyled before (stylecache.go),
@@ -476,7 +478,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	t.SetSheets(sheets)
 	t.pass++
 	defer func() { clear(t.stopped) }() // the map may be made meanwhile
-	t.restyles = Restyles{}
+	t.restyles, t.shows = Restyles{}, false
 	t.m.defaults, t.pm.defaults = t.defaultCount, t.defaultCount
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
 	if t.changed == nil {
@@ -533,6 +535,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	t.endReturned()
 	r.learnBelow(root, false)
 	learned := t.registerLearned()
+	before := t.stale || learned || t.rekey
 	// What styles the whole page again, as the medium, a font that landed or
 	// the scale, may be read by any keyframe.
 	t.rekey = t.rekey || t.stale || learned
@@ -542,6 +545,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if len(t.anims) > 0 || t.rekey {
 		t.settle(func() { r.run(root, false) })
 	}
+	t.shows = before || r.shows
 	t.visited += r.visited
 	t.refresh()
 	t.copyUses()
@@ -657,6 +661,10 @@ func (t *Transitions) Restyles() Restyles { return t.restyles }
 // (customspass.go).
 func (t *Transitions) Recustomed() int { return t.recustomed }
 
+// Shows reports whether the last Compute may have changed what is drawn: not where the pointer
+// came over elements, or left them, and no style is another for it.
+func (t *Transitions) Shows() bool { return t.shows }
+
 // Visited counts the nodes Compute has looked at so far, restyled or not.
 func (t *Transitions) Visited() int { return t.visited }
 
@@ -721,7 +729,7 @@ func (t *Transitions) Step(dt float32) bool {
 func (t *Transitions) moveClocks(dt float32) {
 	for _, a := range t.anims {
 		for _, an := range a.list {
-			if !an.Paused && !an.atEnd {
+			if !an.Paused && !an.taken && !an.atEnd {
 				an.elapsed += dt
 			}
 		}
@@ -965,13 +973,13 @@ func (t *Transitions) replace(n *dom.Node, a *nodeAnim, i int, r, nr *run) *node
 
 // vanishes reports n made display: none by next, its transitions then
 // canceled, unless display itself moves under allow-discrete, which
-// keeps the box to the end.
+// keeps the box to the end. An animation of display leaves it no transition.
 func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed) bool {
 	if next.Display != computed.DisplayNone {
 		return false
 	}
 	tr, ok := transitionFor(next.Transitions, "display", properties.FlowOf(next))
-	if ok && tr.Discrete {
+	if ok && tr.Discrete && !t.animated(n, displayIndex) {
 		return false
 	}
 	t.cancelAll(n, a)
@@ -1107,7 +1115,8 @@ func (t *Transitions) after(n *dom.Node) *computed.Computed {
 // retarget is the transition of the longhand at place i of longhands as
 // the style goes to next from shown, r running on it: keep when r runs
 // on, or none starts or stops; else the one that starts, nil when r stops,
-// as it does once the list names its longhand no more, whatever its time.
+// as it does once the list names its longhand no more, whatever its time, and
+// once the style goes back to what still shows.
 // to is next's copy the transitions that start end at, made by the first.
 func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to **computed.Computed) (*run, bool) {
 	l := &longhands[i]
@@ -1129,6 +1138,9 @@ func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to
 	from := shown
 	if r != nil {
 		from = r.now(i, shown)
+		if t.same(i, from, next) {
+			return nil, false
+		}
 	}
 	if !tr.Discrete && !t.interpolates(i, from, next) {
 		return nil, r == nil

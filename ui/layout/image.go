@@ -37,7 +37,29 @@ func pictured(e *dom.Node) bool {
 func (t *tree) buildImage(n *node, e *dom.Node) {
 	n.replaced = true
 	n.natural, n.shape, n.sized = pictureOf(e, n.st, t.images, t.fonts)
+	n.missing = t.images != nil && !n.sized && dom.AsksForPicture(e) && !shows(e, t.images)
 	n.turnPicture()
+}
+
+// shows reports whether images finds the picture of e.
+func shows(e *dom.Node, images box.Images) bool {
+	src, _ := dom.Picture(e)
+	_, found := images.ImageSize(src)
+
+	return found
+}
+
+// keepsItsSize reports a box that no container stretches by itself, a replaced one. What stands for a
+// missing picture is none, as in Chrome: a box with an icon and a text in it, until the picture lands.
+func (n *node) keepsItsSize() bool {
+	if !n.missing {
+		return n.replaced
+	}
+	if n.st.Size.Width.Kind == computed.Auto || n.st.Size.Height.Kind == computed.Auto {
+		n.intrinsic = true
+	}
+
+	return false
 }
 
 // pictureOf is what the picture of the img e gives its box: its natural size at the
@@ -52,8 +74,8 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	if dom.BehaviourOf(e) == dom.ShowsPicture && dom.AutoSizes(e) {
 		return size{defaultWidth, defaultHeight}, box.Intrinsic{Width: defaultWidth, Height: defaultHeight}, true
 	}
-	src, ok := dom.Picture(e)
-	if !ok && !dom.ImageButton(e) {
+	src, _ := dom.Picture(e)
+	if !dom.AsksForPicture(e) {
 		return size{}, box.Intrinsic{Ratio: attributeRatio(e)}, false
 	}
 	density := dom.Density(e)
@@ -179,6 +201,7 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 			relay(e)
 		default:
 			n.natural, n.shape, n.sized = natural, shape, sized
+			n.missing = false
 		}
 	}
 }

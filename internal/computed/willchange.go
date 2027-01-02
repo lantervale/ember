@@ -28,6 +28,8 @@ const (
 	// WillPaintApart is WillStack for an inline element too, by an animation alone: it is
 	// Look.Stacks on the shown style, and never on WillChange.
 	WillPaintApart
+	// WillReshape has it stand on a whole pixel, as a box that is scaled or turned does.
+	WillReshape
 )
 
 // NewWillChange is will-change naming names.
@@ -44,8 +46,9 @@ func NewWillChange(names []string) WillChange {
 // every property its styles know (ember#1827).
 func willChangeOf(name string) WillChangeEffects {
 	switch strings.TrimPrefix(name, "-webkit-") {
-	case PropTransform, "translate", "rotate", "scale", "perspective", "transform-style",
-		"offset", "offset-path", "offset-position":
+	case PropTransform, "rotate", "scale", "perspective", "transform-style":
+		return WillTransform | WillStack | WillReshape
+	case "translate", "offset", "offset-path", "offset-position":
 		return WillTransform | WillStack
 	case "filter", "backdrop-filter":
 		return WillFilter | WillStack

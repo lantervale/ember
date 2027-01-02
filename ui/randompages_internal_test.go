@@ -11,7 +11,9 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/internal/cull"
 	"github.com/lantervale/ember/ui/internal/kept"
@@ -65,6 +67,39 @@ var randomChanges = []string{
 	"background: gold", "color: blue", "opacity: 0.4", "transform: translateY(9px)", "box-shadow: 0 9px 0 lime",
 	"outline: 3px solid blue", "height: 80px", "display: none", "position: relative; z-index: 3", "visibility: hidden",
 	"transition: background-color 0.1s; background-color: plum", "text-shadow: 0 -40px 0 lime",
+}
+
+// randomReaders are what makes an element read the page under it: a page has few, and most out of view.
+//
+//nolint:gochecknoglobals // a table of the maker
+var randomReaders = []string{
+	"backdrop-filter: invert(1)", "backdrop-filter: blur(3px)", "mix-blend-mode: difference",
+	"position: relative; z-index: 1; backdrop-filter: sepia(1)", "mix-blend-mode: multiply; box-shadow: 0 30px 0 gold",
+}
+
+// newRandomPageOfReaders is newRandomPage with readers among its elements and its changes.
+func newRandomPageOfReaders(seed uint64) *randomPage {
+	p := newRandomPage(seed)
+	r := rand.New(rand.NewPCG(seed, 1951))
+	one := func() string { return randomReaders[r.IntN(len(randomReaders))] }
+
+	var among func(b *randomBox)
+	among = func(b *randomBox) {
+		if r.IntN(12) == 0 {
+			b.styles = append(b.styles, one())
+		}
+		if r.IntN(12) == 0 {
+			b.changed = one()
+		}
+		for _, k := range b.kids {
+			among(k)
+		}
+	}
+	for _, b := range p.root.kids {
+		among(b)
+	}
+
+	return p
 }
 
 func newRandomPage(seed uint64) *randomPage {
@@ -209,7 +244,39 @@ func (p *randomPage) play(report func(what string)) {
 			hoverOver(win, nodes[at])
 		}
 		w.RunFrames(3)
+		if n := readerUnread(page, nodes); n >= 0 && len(draw.PassesFor(w, win)) == 0 {
+			say(fmt.Sprint("element ", n, " reads the page and is in view, and the page is no picture for it"))
+		}
 	}
+}
+
+// readerUnread is the first of nodes that reads what is under it and stands in view of page, by where its box
+// is on the screen, -1 for none. A whole paint asks where they are as a kept one does, and would be wrong alike.
+func readerUnread(page *Document, nodes []*Node) int {
+	view := geom.Rect{W: 300, H: 240}
+	for i, n := range nodes {
+		st := dom.Data(n).Shown
+		if st == nil || page.boxOf(n) == nil || !st.Visible {
+			continue
+		}
+		if st.BlendMode == computed.BlendNormal && len(st.BackdropFilters) == 0 || !st.ClipPath.None() {
+			continue
+		}
+		seen := draw.Intersect(dom.BorderBoxOf(n), view)
+		for up := dom.ParentOf(n); up != nil && up != page.Body(); up = dom.ParentOf(up) {
+			if b := page.boxOf(up); b != nil && b.Group {
+				seen = geom.Rect{} // it reads its group, not the page
+			}
+			if o := dom.Data(up).Shown.Overflow; o.Width != computed.Visible || o.Height != computed.Visible {
+				seen = draw.Intersect(seen, dom.BorderBoxOf(up))
+			}
+		}
+		if seen.W > 1 && seen.H > 1 {
+			return i
+		}
+	}
+
+	return -1
 }
 
 // shrunk is p less all that it is wrong without.
@@ -289,7 +356,16 @@ func (p *randomPage) String() string {
 // TestRandomPagesAreKeptAsAWholePaintDrawsThem plays random pages, straight and in an iframe,
 // each frame held to a whole paint. EMBER_RANDOM_PAGES="from count" plays others, a wrong one
 // shrunk to what it takes.
-func TestRandomPagesAreKeptAsAWholePaintDrawsThem(t *testing.T) {
+func TestRandomPagesAreKeptAsAWholePaintDrawsThem(t *testing.T) { playRandomPages(t, newRandomPage) }
+
+// TestRandomPagesOfReadersAreKeptAsAWholePaintDrawsThem is the same with elements that read the page under
+// them, by a backdrop filter or a blend mode: in view, out of it, and coming in.
+func TestRandomPagesOfReadersAreKeptAsAWholePaintDrawsThem(t *testing.T) {
+	playRandomPages(t, newRandomPageOfReaders)
+}
+
+func playRandomPages(t *testing.T, made func(seed uint64) *randomPage) {
+	t.Helper()
 	from, count := uint64(1), uint64(60)
 	asked := strings.Fields(os.Getenv("EMBER_RANDOM_PAGES"))
 	if len(asked) == 2 {
@@ -298,7 +374,7 @@ func TestRandomPagesAreKeptAsAWholePaintDrawsThem(t *testing.T) {
 	}
 
 	for seed := from; seed < from+count; seed++ {
-		p := newRandomPage(seed)
+		p := made(seed)
 		if p.wrongFrame() == "" {
 			continue
 		}

@@ -14,23 +14,38 @@ func TestAPointerMoveAloneIsToldApartFromOtherInput(t *testing.T) {
 	begin(in)
 
 	assert.False(t, inputfeed.Of(in).Changed())
-	assert.False(t, inputfeed.Of(in).OnlyPointerMoved(), "nothing moved")
+	assert.False(t, inputfeed.Of(in).OnlyPointed(), "nothing moved")
 
 	in.SetMouse(geom.V2(10, 10))
 	begin(in)
 
 	assert.True(t, inputfeed.Of(in).Changed())
-	assert.True(t, inputfeed.Of(in).OnlyPointerMoved())
+	assert.True(t, inputfeed.Of(in).OnlyPointed())
 
 	in.SetMouse(geom.V2(20, 10))
 	in.SetKey(input.KeyA, true)
 	begin(in)
 
 	assert.True(t, inputfeed.Of(in).Changed())
-	assert.False(t, inputfeed.Of(in).OnlyPointerMoved(), "a key came with the move")
+	assert.False(t, inputfeed.Of(in).OnlyPointed(), "a key came with the move")
 
 	in.SetMouseButton(input.MouseLeft, true)
 	begin(in)
 
-	assert.False(t, inputfeed.Of(in).OnlyPointerMoved(), "a press, the pointer still")
+	assert.False(t, inputfeed.Of(in).OnlyPointed(), "a press, the pointer still")
+}
+
+func TestATurnOfTheWheelAloneIsToldApartFromOtherInput(t *testing.T) {
+	in := &input.State{}
+	in.AddWheel(geom.V2(0, 1))
+	begin(in)
+
+	assert.True(t, inputfeed.Of(in).Changed())
+	assert.True(t, inputfeed.Of(in).OnlyPointed())
+
+	in.AddWheel(geom.V2(0, 1))
+	in.SetKey(input.KeyA, true)
+	begin(in)
+
+	assert.False(t, inputfeed.Of(in).OnlyPointed(), "a key came with the turn")
 }

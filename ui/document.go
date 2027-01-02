@@ -103,7 +103,9 @@ type Document struct {
 	// painted counts the paints, which they age their sizes by, and
 	// unsettled is whether one asked the last paint for a size it waits
 	// to see asked again before drawing it.
-	vectors   map[string]*vector
+	vectors map[string]*vector
+	// tiled are those of them that have tiles.
+	tiled     []*vector
 	painted   uint64
 	unsettled bool
 	// fetch gets the pictures files don't hold (FetchImages); fetching
@@ -740,10 +742,10 @@ func (d *Document) style() {
 	if dom.Data(d.top()).Dirty == 0 {
 		return
 	}
-	d.replay.changed = true
 	for _, w := range d.trans.Compute(d.top(), d.sheets) {
 		d.warn(w)
 	}
+	d.replay.changed = d.replay.changed || d.trans.Shows()
 	for _, n := range d.controls {
 		if sh := dom.Data(n).Shadow(); sh != nil {
 			dom.Data(sh).Style = dom.Data(n).Style
@@ -947,10 +949,9 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
 	d.replay.dragged = false
 	d.window(c)
-	gliding := d.replay.glided
 	animating := d.tick(c)
 	if animating || d.replay.animating {
-		d.reink(gliding || d.replay.glided)
+		d.reink()
 	}
 	size := d.drawSize(c)
 	d.viewport = geom.Rect{W: size.X, H: size.Y}
@@ -1094,6 +1095,7 @@ func (d *Document) paintBegins() {
 func (d *Document) keep(c *twod.Canvas, m twod.Mark) {
 	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), &d.replay.last)
 	d.replay.live.Keep(c)
+	d.dropTiles()
 }
 
 // tick moves the document's clock to the World's real time and steps its
@@ -1108,9 +1110,6 @@ func (d *Document) tick(c *twod.Canvas) bool {
 		d.clock = now
 		d.animate()
 		d.replay.glided = d.stepScrolls()
-		if d.replay.glided {
-			animating = true
-		}
 		d.drawnIn(w.Time().Frame)
 	}
 	return animating
@@ -1232,15 +1231,20 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	moved, _ := layout.Refresh(d.tree, d.top())
 	viewportScrolled, scrollerMoved, shifted := layout.Settle(d.tree)
-	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0
+	moved = moved || viewportScrolled || scrollerMoved || len(shifted) > 0
+	asked := d.scrolled
 	d.scrolled = false
-	if !moved || d.reanchored(size) {
+	d.replay.slid = d.replay.slid || moved
+	if !moved && !asked || d.reanchored(size) {
 		return
 	}
 	places := viewportScrolled && !scrollerMoved && !d.listOpen()
-	if places && d.chunked() && d.replay.live.PlacesAll(shifted) {
+	switch {
+	case !moved:
+		// a scroll to where it stands, as a glide starts with
+	case places && d.chunked() && d.replay.live.PlacesAll(shifted):
 		d.replay.scrolled = true
-	} else {
+	default:
 		d.replay.repaint = true
 	}
 	if d.nearing(size) {

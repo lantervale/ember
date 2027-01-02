@@ -238,5 +238,5 @@ func preferredLinux(script shape.Tag, cjk bool, loc locale, class fallbackClass)
 	case script == tagDeva:
 		return families(w400700, "Noto Sans Devanagari", "Lohit Devanagari", "FreeSans")
 	}
-	return nil
+	return families(w400700, "DejaVu Sans")
 }
