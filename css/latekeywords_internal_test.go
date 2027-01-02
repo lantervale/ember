@@ -22,6 +22,7 @@ var keywordLonghands = map[string][]string{
 	"app-region":                   {"none", "drag", "no-drag"},
 	"appearance":                   {"none", "auto", "menulist-button"},
 	"backface-visibility":          {"visible", "hidden"},
+	"box-decoration-break":         {"slice", "clone"},
 	"box-sizing":                   {"content-box", "border-box"},
 	"break-after":                  {"auto", "avoid", "page", "column"},
 	"break-before":                 {"auto", "avoid", "page", "column"},

@@ -738,6 +738,7 @@ var checks = map[string]check{
 	"mix-blend-mode":                  single(either(blendMode, words("plus-lighter"))),
 	"isolation":                       single(words("auto", "isolate")),
 	"backface-visibility":             single(words("visible", "hidden")),
+	"box-decoration-break":            single(words("slice", "clone")),
 	computed.PropBackgroundBlend:      commaList(single(blendMode)),
 	"transform-origin":                checkTransformOrigin,
 	"perspective":                     single(either(words(kwNone), dimTerm(nonNegative))),

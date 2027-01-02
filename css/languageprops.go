@@ -376,6 +376,10 @@ var languageProps = func() map[string]languageProp {
 			"visible": false,
 			"hidden":  true,
 		}).prop(),
+		"box-decoration-break": keywords(map[string]bool{
+			"slice": false,
+			"clone": true,
+		}).prop(),
 		"transform-origin":           reads(readOrigin).writtenAs(originDeclared).prop(),
 		"perspective":                lengthLanguage().prop(),
 		"perspective-origin":         reads(readPosition).prop(),

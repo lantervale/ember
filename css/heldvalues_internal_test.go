@@ -17,10 +17,11 @@ import (
 // heldTexts are the values each longhand of heldValues is given.
 func heldTexts() map[string][]string {
 	return map[string][]string{
-		"backface-visibility": {"visible", "hidden"},
-		"caption-side":        {"top", "bottom"},
-		"content-visibility":  {"visible", "auto", "hidden"},
-		"direction":           {"ltr", "rtl"},
+		"backface-visibility":  {"visible", "hidden"},
+		"box-decoration-break": {"slice", "clone"},
+		"caption-side":         {"top", "bottom"},
+		"content-visibility":   {"visible", "auto", "hidden"},
+		"direction":            {"ltr", "rtl"},
 		"display": {
 			"none", "block", "inline", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "contents",
 			"flow-root", "list-item", "table", "inline-table", "table-row", "table-cell", "table-row-group",
