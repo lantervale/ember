@@ -69,7 +69,7 @@ func (d *Document) followCaret(size geom.Vec2) {
 	} else if at.X+at.W > port.X+port.W+off.X {
 		off.X = at.X + at.W - port.X - port.W
 	}
-	off = geom.V2(max(off.X, 0), max(off.Y, 0))
+	off = geom.V2(max(off.X, b.ScrollStart.X), max(off.Y, b.ScrollStart.Y))
 	if off != b.Scroll {
 		d.setScroll(b, off)
 		d.replay.repaint = true

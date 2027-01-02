@@ -119,6 +119,29 @@ func TestATextInputScrollsAlongToKeepItsCaretInView(t *testing.T) {
 	assert.Zero(t, d.tree.Of[name].Scroll.X, "the caret brings the start back")
 }
 
+func TestARightToLeftTextareaScrollsToItsCaretAtTheLeftEndOfALongLine(t *testing.T) {
+	note := Textarea(
+		Attr("cols", "6"),
+		Attr("dir", "rtl"),
+		Attr("style", "white-space: pre"),
+		Text("a line far longer than its box"),
+	)
+	d, w, in := typed(t, note)
+
+	hit(w, in, docEdge(false)...)
+	left := d.tree.Of[note].Scroll.X
+	assert.Negative(t, left, "the left end is before the box's right one")
+	assert.True(t, caretShows(t, d, note), "the caret before the first letter shows")
+
+	in.AddText('b')
+	w.RunFrames(2)
+	assert.Less(t, d.tree.Of[note].Scroll.X, left, "the line is longer")
+	assert.True(t, caretShows(t, d, note), "and the caret still shows")
+
+	hit(w, in, docEdge(true)...)
+	assert.Zero(t, d.tree.Of[note].Scroll.X, "the caret brings the right end back")
+}
+
 func TestAClickPutsATextareasCaretOnTheLineUnderItAndADragPastItsEdgeScrolls(t *testing.T) {
 	note := Textarea(Attr("rows", "4"), Text(strings.Repeat("row\n", 12)+"last"))
 	d, w, in := typed(t, note)
