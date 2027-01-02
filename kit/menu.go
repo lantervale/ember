@@ -127,6 +127,13 @@ type shortcut string
 
 func (s shortcut) Apply(n *ui.Node) {
 	n.SetAttr("aria-keyshortcuts", string(s))
+	shownShortcut(s).Apply(n)
+}
+
+// shownShortcut is a shortcut the item shows and is not chosen by: the window hears its key.
+type shownShortcut string
+
+func (s shownShortcut) Apply(n *ui.Node) {
 	label := string(s)
 	if runtime.GOOS != "darwin" {
 		label = strings.ReplaceAll(label, "Cmd", "Ctrl")

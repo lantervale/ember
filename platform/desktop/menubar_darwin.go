@@ -8,9 +8,15 @@ package desktop
 #import <Cocoa/Cocoa.h>
 #include <stdlib.h>
 
-// The tags of the items chosen since ember last took them: by a click in
-// the bar or by a shortcut, which AppKit matches before GLFW sees the key.
-static long emberChosenTags[64];
+// An item chosen: its tag, and whether its shortcut chose it, which AppKit matches
+// before GLFW sees the key, and not a click in the bar.
+typedef struct {
+	long tag;
+	int byKey;
+} emberChoice;
+
+// The items chosen since ember last took them.
+static emberChoice emberChosenItems[64];
 static int emberChosenCount;
 
 extern void emberWakeLoop(void);
@@ -51,13 +57,20 @@ static void emberWatchKeys(void) {
 
 @interface EmberMenuTarget : NSObject
 - (void)emberChosen:(NSMenuItem *)sender;
+- (void)emberChose:(long)tag byKey:(BOOL)byKey;
 @end
 
 @implementation EmberMenuTarget
 - (void)emberChosen:(NSMenuItem *)sender {
 	emberTracef([NSString stringWithFormat:@"menu: item %@ chosen (tag %ld)", [sender title], (long)[sender tag]]);
+	[self emberChose:[sender tag] byKey:[[NSApp currentEvent] type] == NSEventTypeKeyDown];
+}
+
+- (void)emberChose:(long)tag byKey:(BOOL)byKey {
 	if (emberChosenCount < 64) {
-		emberChosenTags[emberChosenCount++] = [sender tag];
+		emberChosenItems[emberChosenCount].tag = tag;
+		emberChosenItems[emberChosenCount].byKey = byKey;
+		emberChosenCount++;
 	}
 	emberWakeLoop();
 }
@@ -131,14 +144,15 @@ static void emberMenuSetMain(void *menu, void *windows) {
 	}
 }
 
-static long emberTakeChosen(void) {
+static emberChoice emberTakeChosen(void) {
+	emberChoice first = {-1, 0};
 	if (emberChosenCount == 0) {
-		return -1;
+		return first;
 	}
-	long tag = emberChosenTags[0];
-	memmove(emberChosenTags, emberChosenTags + 1, sizeof(long) * (emberChosenCount - 1));
+	first = emberChosenItems[0];
 	emberChosenCount--;
-	return tag;
+	memmove(emberChosenItems, emberChosenItems + 1, sizeof(emberChoice) * emberChosenCount);
+	return first;
 }
 
 // emberRegularApp makes the program a regular app, which owns the menu bar
@@ -213,8 +227,13 @@ func menusAfterInit() {
 // equivalent is pressed or it is clicked.
 func feignChosen(tag int) { C.emberFeignChosen(C.long(tag)) }
 
-// takeChosenTag is the first tag chosen and not taken yet, -1 for none.
-func takeChosenTag() int { return int(C.emberTakeChosen()) }
+// takeChosen is the tag of the first item chosen and not taken yet, -1 for none, and whether its
+// shortcut chose it.
+func takeChosen() (int, bool) {
+	first := C.emberTakeChosen()
+
+	return int(first.tag), first.byKey != 0
+}
 
 // showMenus shows the menus of the window in front, else the primary's,
 // in the menu bar, building it again when they changed, then runs what
@@ -231,9 +250,9 @@ func (d *driver) showMenus() {
 	if !bar.built || program != bar.shown || program != nil && program.Version() != bar.version {
 		bar.build(program)
 	}
-	for tag := takeChosenTag(); tag >= 0; tag = takeChosenTag() {
-		keytrace.Printf("loop: takes menu tag %d", tag)
-		bar.choose(tag, front)
+	for tag, byKey := takeChosen(); tag >= 0; tag, byKey = takeChosen() {
+		keytrace.Printf("loop: takes menu tag %d, by its key %t", tag, byKey)
+		bar.choose(tag, byKey, front)
 	}
 }
 
@@ -319,12 +338,17 @@ func (b *macMenus) add(m unsafe.Pointer, e barEntry, sub unsafe.Pointer) {
 }
 
 // choose does what the entry of tag does: runs its item, or, for a role
-// without an action, presses its chord into front.
-func (b *macMenus) choose(tag int, front *platform.Window) {
+// without an action, or an item that leaves its key to the window and was
+// chosen byKey, presses its chord into front.
+func (b *macMenus) choose(tag int, byKey bool, front *platform.Window) {
 	if tag >= len(b.tags) {
 		return
 	}
 	c := b.tags[tag]
+	if byKey && c.item.KeyGoesToWindow() && front != nil {
+		press(front.Input(), c.chord)
+		return
+	}
 	if c.item.Activate() || !c.press || c.item.Disabled() || front == nil {
 		return
 	}

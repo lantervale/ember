@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/platform/menu"
 )
 
@@ -120,6 +121,39 @@ func TestAnEditItemKeepsTheHeldModifiersWhileAFieldHoldsTheKeyboard(t *testing.T
 				}
 			}
 			assert.True(t, feed.RawPressed(int(chord.Key)), "the key pressed")
+		})
+	}
+}
+
+func TestAnItemThatLeavesItsKeyToTheWindowRunsByAClickAlone(t *testing.T) {
+	for name, c := range map[string]struct {
+		options []menu.Option
+		byKey   bool
+		runs    int
+		pressed bool
+	}{
+		"by its key":                         {options: []menu.Option{menu.KeyToWindow()}, byKey: true, pressed: true},
+		"by a click":                         {options: []menu.Option{menu.KeyToWindow()}, runs: 1},
+		"by the key of one that keeps it":    {byKey: true, runs: 1},
+		"by a click of one that has its key": {runs: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			runs := 0
+			options := []menu.Option{
+				menu.Shortcut(input.KeyF, menu.Primary),
+				menu.Action(func() { runs++ }),
+			}
+			options = append(options, c.options...)
+			find := menu.NewItem("Find", options...)
+			chord, _ := find.Shortcut()
+			shown := macMenus{tags: []chosen{{item: find, chord: chord}}}
+			front := platform.NewWindow()
+
+			shown.choose(0, c.byKey, front)
+			inputfeed.Of(front.Input()).BeginFrame()
+
+			assert.Equal(t, c.runs, runs)
+			assert.Equal(t, c.pressed, front.Input().Pressed(input.KeyF))
 		})
 	}
 }
