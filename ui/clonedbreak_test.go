@@ -18,13 +18,14 @@ const clonedEdges = "border: 3px solid; padding: 2px 10px; margin: 0 7px; box-de
 // brokenSpan is the parts a span of that text takes, cut by a br after each word, and its Document.
 func brokenSpan(t *testing.T, decoration string, words ...string) []geom.Rect {
 	t.Helper()
-	span := html.Span(css.Style(clonedEdges + decoration))
+	content := []ui.Arg{css.Style(clonedEdges + decoration)}
 	for i, word := range words {
 		if i > 0 {
-			span.Append(html.Br())
+			content = append(content, html.Br())
 		}
-		span.Append(ui.Text(word))
+		content = append(content, ui.Text(word))
 	}
+	span := html.Span(content...)
 	d := usual.Document(css.CSS("body { margin: 0 }"))
 	d.Body().Append(html.Div(span))
 	d.Layout(geom.V2(400, 300))
