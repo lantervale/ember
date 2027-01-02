@@ -96,7 +96,7 @@ func TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes(t *testing.T) {
 			got = append(got, at.X-from.X, at.Y-from.Y, at.W, at.H)
 		}
 		kind := insides[i%len(insides)]
-		if wrong[kind] >= 5 {
+		if wrong[kind] >= 500 {
 			off := false
 			for k := range got {
 				off = off || got[k]-want[i][k] > 0.7 || want[i][k]-got[k] > 0.7

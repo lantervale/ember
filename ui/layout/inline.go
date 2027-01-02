@@ -3335,7 +3335,7 @@ func (b *breaker) trails() bool {
 }
 
 // holdsAnchorsAlone reports an open line, after another, of nothing but the anchors of
-// elements out of the flow.
+// elements out of the flow, and the edges of no width of those in it.
 func (b *breaker) holdsAnchorsAlone() bool {
 	if len(b.out) == 0 {
 		return false
@@ -3346,8 +3346,12 @@ func (b *breaker) holdsAnchorsAlone() bool {
 		switch p.kind {
 		case anchor:
 			held = true
+		case edge:
+			if p.width != 0 {
+				return false
+			}
 		case breakHere, emergency:
-		case word, gap, atomic, marker, newline, edge, tab, softHyphen:
+		case word, gap, atomic, marker, newline, tab, softHyphen:
 			return false
 		}
 	}
@@ -4640,6 +4644,10 @@ func (c *inlineContent) endsOf(k int) (geom.Rect, geom.Rect, bool) {
 	if len(frags) == 0 {
 		return geom.Rect{}, geom.Rect{}, false
 	}
+	for len(frags) > 1 && frags[len(frags)-1].phantom {
+		// the line of no height after a last break places nothing
+		frags = frags[:len(frags)-1]
+	}
 	sp := c.spans[k]
 	mode := frameOf(c.owner)
 	first := c.acrossLine(onLine(frags, frags[0].line), mode)
@@ -5100,6 +5108,8 @@ type spanLine struct {
 	ends box.Ends
 	// line is where the line's pieces start, which tells it from the others.
 	line int
+	// phantom is a part on a line of no height.
+	phantom bool
 }
 
 // spanParts is what a write gathers of each span, by its place among the content's
@@ -5292,9 +5302,9 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 		r = geom.Rect{X: left, Y: y}
 	}
 	p := &c.parts
-	p.rects[k] = unionRect(p.rects[k], r, p.seen[k])
+	p.rects[k] = roundParts(p.rects[k], r, p.seen[k])
 	p.seen[k] = true
-	p.lines[k] = append(p.lines[k], spanLine{r: r, ends: ends, line: l.from})
+	p.lines[k] = append(p.lines[k], spanLine{r: r, ends: ends, line: l.from, phantom: l.phantom})
 	if hides {
 		p.hidden[k]++
 	}
@@ -5739,6 +5749,20 @@ func unionRect(a, b geom.Rect, haveA bool) geom.Rect {
 	x0, y0 := min(a.X, b.X), min(a.Y, b.Y)
 	x1, y1 := max(a.X+a.W, b.X+b.W), max(a.Y+a.H, b.Y+b.H)
 	return geom.Rect{X: x0, Y: y0, W: x1 - x0, H: y1 - y0}
+}
+
+// roundParts is the box round an element's parts a, where it had one yet, and its next part b,
+// as Chrome's getBoundingClientRect: one of no area counts only beside none that has some, and
+// the last of those is the box.
+func roundParts(a, b geom.Rect, haveA bool) geom.Rect {
+	switch {
+	case !haveA || a.W <= 0 || a.H <= 0:
+		return b
+	case b.W <= 0 || b.H <= 0:
+		return a
+	}
+
+	return unionRect(a, b, true)
 }
 
 // atomsIntoSpans moves the boxes of atomic inlines inside spans from the owner's box to their
