@@ -81,7 +81,12 @@ func lostItsArrow(n *dom.Node, st *computed.Computed) bool {
 	})
 }
 
+// selectArrow draws the arrow of the select e, of style st, where its background lost it.
 func (p *painter) selectArrow(e entry, st *computed.Computed, alpha float32) {
+	if !lostItsArrow(e.b.Node, st) {
+		return
+	}
+
 	box := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	padding := inside(box, e.b.Border)
 	arrow := computed.SelectArrow(st.Dir)
@@ -210,9 +215,7 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	if dom.BehaviourOf(n) == dom.Choice {
-		if lostItsArrow(n, st) {
-			p.selectArrow(e, st, alpha)
-		}
+		p.selectArrow(e, st, alpha)
 		p.open(e)
 		return
 	}
