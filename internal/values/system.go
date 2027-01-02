@@ -1,10 +1,11 @@
 package values
 
+import "runtime"
+
 // systemColours are CSS's system colours and the deprecated ones that
 // stand for them, in the light and the dark scheme, as Chrome resolves
-// them (TestChromeResolvesSystemColoursInEachScheme), Highlight,
-// SelectedItem and their texts as on macOS, where each system has its
-// own: 0xRRGGBBAA.
+// them on macOS (TestChromeResolvesSystemColoursInEachScheme):
+// 0xRRGGBBAA. Windows has some of its own (windowsColours).
 //
 //nolint:gochecknoglobals // the system colours' table
 var systemColours = []struct {
@@ -55,6 +56,25 @@ var systemColours = []struct {
 	{"windowtext", 0x000000ff, 0xffffffff},
 }
 
+// windowsColours are those of Windows, as it is installed, that differ from systemColours: there Chrome takes
+// them from the system.
+//
+//nolint:gochecknoglobals // the system colours' table on Windows
+var windowsColours = map[string]struct{ light, dark uint32 }{
+	"buttonface":       {0xf0f0f0ff, 0x6b6b6bff},
+	"buttonhighlight":  {0xf0f0f0ff, 0x6b6b6bff},
+	"buttonshadow":     {0xf0f0f0ff, 0x6b6b6bff},
+	"threedface":       {0xf0f0f0ff, 0x6b6b6bff},
+	"linktext":         {0x0066ccff, 0x9e9effff},
+	"visitedtext":      {0x0066ccff, 0xd0adf0ff},
+	"activetext":       {0x0066ccff, 0xff0000ff},
+	"graytext":         {0x6d6d6dff, 0x808080ff},
+	"highlight":        {0x0078d4ff, 0x1967d2ff},
+	"highlighttext":    {0xffffffff, 0xffffffff},
+	"selecteditem":     {0x1967d2ff, 0x99c8ffff},
+	"selecteditemtext": {0xffffffff, 0x3b3b3bff},
+}
+
 // SystemColour is the system colour of that name, in lower case; false for no
 // system colour.
 func SystemColour(name string) (System, bool) {
@@ -63,10 +83,16 @@ func SystemColour(name string) (System, bool) {
 	return at, known
 }
 
-//nolint:gochecknoglobals // derived from the table
-var systemColoursByName = func() map[string]System {
+//nolint:gochecknoglobals // derived from the tables
+var systemColoursByName = systemColoursOn(runtime.GOOS)
+
+// systemColoursOn are the system colours by name on the system goos.
+func systemColoursOn(goos string) map[string]System {
 	byName := make(map[string]System, len(systemColours))
 	for _, named := range systemColours {
+		if own, differs := windowsColours[named.name]; differs && goos == "windows" {
+			named.light, named.dark = own.light, own.dark
+		}
 		byName[named.name] = System{
 			Name:  named.name,
 			Light: channels(named.light),
@@ -75,7 +101,7 @@ var systemColoursByName = func() map[string]System {
 	}
 
 	return byName
-}()
+}
 
 func channels(rgba uint32) Color {
 	channel := func(shift uint) float64 {
