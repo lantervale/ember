@@ -52,6 +52,13 @@ func TestTracksAreSizedForWhatSpansThem(t *testing.T) {
 			size:  geom.V2(90, 220),
 			first: geom.V2(90, 220),
 		},
+		"a column of less than one fr leaves some of the width it gave": {
+			grid:  "grid-template-columns: 0.5fr; width: max-content",
+			item:  "min-width: 0",
+			holds: "width: 120px; height: 80px",
+			size:  geom.V2(60, 80),
+			first: geom.V2(30, 80),
+		},
 		"two flexible columns are no wider than what spans them": {
 			grid:  "grid-template-columns: 1fr minmax(0, 1fr); width: max-content",
 			item:  "grid-column: span 2",

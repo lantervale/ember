@@ -125,8 +125,9 @@ func (t *tree) grid(n *node, in input) output {
 	}
 	asked := colSum + inset.horizontal()
 	limited := fmax(mClamp(asked, minSize.w, maxSize.w), floor.w)
-	settled := abs(limited-asked) <= nearlyEqual && !slices.ContainsFunc(columns, usesPercentageTrack)
-	if !some(outer.w) && !settled {
+	held := abs(limited-asked) > nearlyEqual
+	resolved := slices.ContainsFunc(columns, usesPercentageTrack)
+	if !some(outer.w) && (held || resolved || shareAnew(columns, colSum)) {
 		return t.gridOfWidth(n, in, limited)
 	}
 	t.layOutOwners(items, rowItems, columns, rows, inner, byBase)
@@ -834,19 +835,19 @@ func isFlexibleTrack(tr gridTrack) bool { return tr.isFlexible() }
 
 func usesPercentageTrack(tr gridTrack) bool { return tr.usesPercentage() }
 
-// shareAnew reports whether flexible rows, sized for their content, share out the height of their grid once it
-// is known: where their fr come to less than one, or to nothing, and leave some of it to the auto rows or to
-// none, or where its limits hold the grid lower or higher than they are.
-func shareAnew(rows []gridTrack, height float32) bool {
+// shareAnew reports whether flexible tracks, sized for their content, share out the size of their grid once it
+// is known: where their fr come to less than one, or to nothing, and leave some of it to the auto tracks or to
+// none, or where its limits hold the grid smaller or larger than they are.
+func shareAnew(tracks []gridTrack, size float32) bool {
 	fr, flexible := float32(0), false
-	for i := range rows {
-		if rows[i].isFlexible() {
-			fr += rows[i].flexFactor()
+	for i := range tracks {
+		if tracks[i].isFlexible() {
+			fr += tracks[i].flexFactor()
 			flexible = true
 		}
 	}
 
-	return flexible && (fr < 1 || abs(sumBaseSizes(rows)-height) > nearlyEqual)
+	return flexible && (fr < 1 || abs(sumBaseSizes(tracks)-size) > nearlyEqual)
 }
 
 // gridInRoom lays out n, a grid with flexible columns and no width of its own, in the room it is

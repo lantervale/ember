@@ -119,6 +119,13 @@ func TestTracksAreSizedForWhatSpansThemAsInChrome(t *testing.T) {
 			},
 		},
 		"flexible columns are as wide together as what spans them": {
+			"grid-template-columns: 0.5fr; width: max-content": {
+				{"min-width: 0", large},
+			},
+			"grid-template-columns: 0.3fr 0.3fr; float: left": {
+				{"min-width: 0", large},
+				{"min-width: 0", small},
+			},
 			"grid-template-columns: 1fr minmax(0, 1fr); width: max-content": {
 				{"grid-column: span 2", small},
 			},
