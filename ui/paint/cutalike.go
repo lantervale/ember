@@ -22,12 +22,18 @@ func (e extent) inside(o extent) bool { return e.from-inkSlack >= o.from && e.to
 // carried is something drawn, or a clip, where the paint had it and where it stands now.
 type carried struct{ was, now extent }
 
-func (c carried) by() float32 { return c.now.from - c.was.from }
+// with reports whether c and o moved as one, neither longer nor shorter than it was.
+func (c carried) with(o carried) bool {
+	starts := (c.now.from - c.was.from) - (o.now.from - o.was.from)
+	ends := (c.now.to - c.was.to) - (o.now.to - o.was.to)
+
+	return math.Abs(float64(starts)) <= pixelNoise && math.Abs(float64(ends)) <= pixelNoise
+}
 
 // cutAlike reports whether clip cuts of drawn now what it cut at the paint: they moved together, or
 // it cuts nothing of it in either place.
 func (c carried) cutAlike(clip carried) bool {
-	if math.Abs(float64(c.by()-clip.by())) <= pixelNoise {
+	if c.with(clip) {
 		return true
 	}
 
