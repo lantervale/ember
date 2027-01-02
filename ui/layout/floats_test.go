@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestABlocksContextIsMadeInTheRoomItsItemHolds(t *testing.T) {
@@ -20,4 +22,33 @@ func TestABlocksContextIsMadeInTheRoomItsItemHolds(t *testing.T) {
 	assert.Equal(t, child.insets, child.contentInsets)
 	assert.Equal(t, negInf, child.floatHeight)
 	assert.Equal(t, root.adjoining, child.adjoining)
+}
+
+func TestAFloatOfNoWidthStandsAtTheTopBesideOneThatLeavesNoRoom(t *testing.T) {
+	edges := [2]float32{}
+	tests := map[string]struct {
+		wide, side floatSide
+		width      float32
+		want       point
+	}{
+		"left past a left one":        {wide: floatLeft, side: floatLeft, want: point{x: 120}},
+		"right past a left one":       {wide: floatLeft, side: floatRight, want: point{x: 120}},
+		"left over a right one":       {wide: floatRight, side: floatLeft, want: point{}},
+		"right at the block's edge":   {wide: floatRight, side: floatRight, want: point{}},
+		"less than none past a left":  {wide: floatLeft, side: floatLeft, width: -40, want: point{x: 120}},
+		"a width goes under the wide": {wide: floatLeft, side: floatLeft, width: 1, want: point{y: 20}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			floats := newFloatContext()
+			floats.width = 100
+			floats.place(size{120, 20}, 0, edges, tt.wide, computed.ClearNone)
+
+			got := floats.place(size{tt.width, 12}, 0, edges, tt.side, computed.ClearNone)
+			next := floats.place(size{10, 12}, 0, edges, floatLeft, computed.ClearNone)
+
+			assert.Equal(t, tt.want, got)
+			assert.GreaterOrEqual(t, next.y, float32(20), "the wide one still leaves no room")
+		})
+	}
 }

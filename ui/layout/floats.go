@@ -82,10 +82,10 @@ func (c *floatContext) subdivide(i int, at float32) {
 
 // floatFits reports whether a float of that width fits between the insets: in the room the
 // floats leave its containing block, or whatever its width where none of them reaches into
-// the block, as in Chrome.
+// the block, as in Chrome. One that takes no width fits where there is no room.
 func floatFits(width, bfcWidth float32, floatInsets, cbInsets [2]float32) bool {
 	reaches := func(side floatSide) bool { return floatInsets[side] > cbInsets[side]+fitTolerance }
-	if !reaches(floatLeft) && !reaches(floatRight) {
+	if width <= 0 || !reaches(floatLeft) && !reaches(floatRight) {
 		return true
 	}
 	left := fmax(floatInsets[0], cbInsets[0])
@@ -165,6 +165,8 @@ func (c *floatContext) placeInner(box size, minY float32, cbInsets [2]float32, s
 	end := start
 	found, foundEnd := false, false
 	var inset float32
+	// how far the other side's floats reach: a right float of no width stops at their edge
+	across := cbInsets[1-slot]
 outer:
 	for {
 		if start >= len(c.segments) {
@@ -183,6 +185,7 @@ outer:
 		for {
 			if end >= len(c.segments) {
 				found, inset = true, fmax(insets[slot], cbInsets[slot])
+				across = fmax(insets[1-slot], across)
 				break outer
 			}
 			last := c.segments[end]
@@ -201,6 +204,7 @@ outer:
 				continue
 			}
 			found, foundEnd, inset = true, true, fmax(insets[slot], cbInsets[slot])
+			across = fmax(insets[1-slot], across)
 			break outer
 		}
 	}
@@ -214,10 +218,15 @@ outer:
 		startY = fmax(lastEnd, startY)
 	}
 
+	stands := inset
+	if side == floatRight {
+		stands = fmin(inset, c.width-across)
+	}
+
 	// A float without height takes no segment; one without width still does, its edge
 	// one no box that avoids floats goes past.
 	if box.h == 0 {
-		return placedFloat{width: box.w, y: startY, inset: inset}
+		return placedFloat{width: box.w, y: startY, inset: stands}
 	}
 
 	if !found {
@@ -254,11 +263,15 @@ outer:
 		}
 	}
 	for i := start; i <= end; i++ {
-		c.segments[i].insets[slot] = inset + box.w
-		c.segments[i].hasFloat[slot] = c.segments[i].hasFloat[slot] || box.w > 0
+		band := &c.segments[i]
+		if band.hasFloat[slot] && box.w < 0 {
+			continue
+		}
+		band.insets[slot] = inset + box.w
+		band.hasFloat[slot] = band.hasFloat[slot] || box.w > 0
 	}
 	c.latest = max(c.latest, start)
-	return placedFloat{width: box.w, height: box.h, y: startY, inset: inset}
+	return placedFloat{width: box.w, height: box.h, y: startY, inset: stands}
 }
 
 // bfcSlot is room beside the floats for a box that must not overlap them: one that
