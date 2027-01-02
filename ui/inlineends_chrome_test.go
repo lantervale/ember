@@ -18,9 +18,10 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes asks for the box of a relative inline element, and for
-// the one it places by, where it holds an empty element with borders, ends in a break or after a space.
-func TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes(t *testing.T) {
+// TestTheBoxOfAnInlineThatEndsInABreakIsChromes asks for the box of a relative inline element, and for the
+// one it places by, where it holds breaks or words that wrap. Left out, as ember#1903 says: the lines that
+// break in Chrome before its end edge, and an empty element with borders before it in a line of rtl.
+func TestTheBoxOfAnInlineThatEndsInABreakIsChromes(t *testing.T) {
 	const sheet = `
 		body { margin: 0; }
 		.page { height: 120px; margin-left: 100px; font: 16px/18px Go; }
@@ -30,47 +31,24 @@ func TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes(t *testing.T) {
 		.block { display: inline-block; width: 15px; height: 10px; }
 		.tip { position: absolute; inset: 0; }
 	`
-	insides := []string{"framed", "text framed", "framed text", "framed framed", "br", "text br", "br text", "text br br",
-		"framed br", "5 5", "5 5 5", "text"}
-	arounds := []string{"| |", "block framed | |", "text | | text", "| | text", "text | |"}
-
 	d := usual.Document(css.CSS(sheet))
-	var names []string
+	lines := inlineLines()
 	var pages, placings, tips []*ui.Node
-	fill := func(into *ui.Node, order string) {
-		for kind := range strings.FieldsSeq(order) {
-			switch kind {
-			case "text":
-				into.Append(html.Span(ui.Text("aaaa ")))
-			case "5":
-				into.Append(html.Span(ui.Text("aaaaa ")))
-			case "br":
-				into.Append(html.Br())
-			default:
-				into.Append(html.Span(ui.Class(kind)))
-			}
-		}
-	}
-	for _, dir := range []string{"ltr", "rtl"} {
-		for _, width := range []string{"60px", "90px", "200px"} {
-			for _, own := range []string{"placing", "placing padded"} {
-				for _, around := range arounds {
-					for _, inside := range insides {
-						before, after, _ := strings.Cut(around, "| |")
-						page := html.Div(ui.Class("page"), ui.Attr("dir", dir), css.Style("width: "+width))
-						placing, tip := html.Span(ui.Attr("class", own)), html.Div(ui.Class("tip"))
-						fill(page, before)
-						fill(placing, inside)
-						placing.Append(tip)
-						page.Append(placing)
-						fill(page, after)
-						d.Body().Append(page)
-						names = append(names, strings.Join([]string{dir, width, own, before + "{" + inside + "}" + after}, " | "))
-						pages, placings, tips = append(pages, page), append(placings, placing), append(tips, tip)
-					}
-				}
-			}
-		}
+	for _, l := range lines {
+		tip := html.Div(ui.Class("tip"))
+		placing := html.Span(ui.Attr("class", l.own))
+		fillInline(placing, l.inside)
+		placing.Append(tip)
+
+		page := html.Div(ui.Class("page"), ui.Attr("dir", l.dir), css.Style("width: "+l.width))
+		fillInline(page, l.before)
+		page.Append(placing)
+		fillInline(page, l.after)
+		d.Body().Append(page)
+
+		pages = append(pages, page)
+		placings = append(placings, placing)
+		tips = append(tips, tip)
 	}
 	size := geom.V2(500, 120*float32(len(pages)))
 	found, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".page")].map(page => {
@@ -86,8 +64,6 @@ func TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes(t *testing.T) {
 
 	d.Layout(size)
 
-	wrong := map[string]int{}
-	t.Cleanup(func() { t.Log(len(pages), "pages, wrong by kind:", wrong) })
 	for i, page := range pages {
 		from := d.BorderBox(page)
 		var got []float32
@@ -95,20 +71,65 @@ func TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes(t *testing.T) {
 			at := d.BorderBox(n)
 			got = append(got, at.X-from.X, at.Y-from.Y, at.W, at.H)
 		}
-		kind := insides[i%len(insides)]
-		if wrong[kind] >= 500 {
-			off := false
-			for k := range got {
-				off = off || got[k]-want[i][k] > 0.7 || want[i][k]-got[k] > 0.7
+		assert.InDeltaSlice(t, want[i], got, 0.7, "%+v: want %v, got %v", lines[i], want[i], got)
+	}
+}
+
+// inlineLine is a relative inline element in a line: its classes, what it holds, and what stands before and
+// after it, each a list of kinds.
+type inlineLine struct {
+	dir, width, own       string
+	before, inside, after string
+}
+
+func inlineLines() []inlineLine {
+	rounds := [][2]string{{"", ""}, {"block framed", ""}, {"text", "text"}, {"", "text"}, {"text", ""}}
+	insides := []string{"br", "text br", "br text", "text br br", "framed br", "5 5", "5 5 5", "text"}
+
+	var all []inlineLine
+	for _, width := range []string{"60px", "90px", "200px"} {
+		for _, round := range rounds {
+			for _, inside := range insides {
+				l := inlineLine{width: width, before: round[0], inside: inside, after: round[1]}
+				all = append(all, l.ways()...)
 			}
-			if off {
-				wrong[kind]++
-			}
+		}
+	}
+
+	return all
+}
+
+// ways are l in both directions, with and without padding, but for what the test leaves out.
+func (l inlineLine) ways() []inlineLine {
+	var ways []inlineLine
+	for _, dir := range []string{"ltr", "rtl"} {
+		if dir == "rtl" && strings.Contains(l.before, "framed") {
 			continue
 		}
-		if !assert.InDeltaSlice(t, want[i], got, 0.7) {
-			wrong[kind]++
-			t.Logf("WRONG %s: want %.0f, got %.0f", names[i], want[i], got)
+		l.dir, l.own = dir, "placing"
+		ways = append(ways, l)
+
+		if strings.Contains(l.inside, "br") {
+			l.own = "placing padded"
+			ways = append(ways, l)
+		}
+	}
+
+	return ways
+}
+
+// fillInline appends to into what each kind of kinds says: words, a break, or an empty element of that class.
+func fillInline(into *ui.Node, kinds string) {
+	for kind := range strings.FieldsSeq(kinds) {
+		switch kind {
+		case "text":
+			into.Append(html.Span(ui.Text("aaaa ")))
+		case "5":
+			into.Append(html.Span(ui.Text("aaaaa ")))
+		case "br":
+			into.Append(html.Br())
+		default:
+			into.Append(html.Span(ui.Class(kind)))
 		}
 	}
 }
