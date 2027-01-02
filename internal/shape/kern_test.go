@@ -55,6 +55,32 @@ func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
 	}
 }
 
+// TestATableOfMorePairsThanItsLengthCanSayKernsThemAll has 11,000 pairs, whose bytes are more than two
+// bytes count, and the pair that the text has last.
+func TestATableOfMorePairsThanItsLengthCanSayKernsThemAll(t *testing.T) {
+	src, err := fontfile.Parse(goregular.TTF)
+	require.NoError(t, err)
+	var buf sfnt.Buffer
+	left, err := src.GlyphIndex(&buf, 'T')
+	require.NoError(t, err)
+	right, err := src.GlyphIndex(&buf, 'e')
+	require.NoError(t, err)
+
+	var pairs []kerntest.Pair
+	for i := range 11000 {
+		pairs = append(pairs, kerntest.Pair{Left: uint16(20000 + i), Right: 1, Value: -10})
+	}
+	pairs = append(pairs, kerntest.Pair{Left: uint16(left), Right: uint16(right), Value: -150})
+	latn := shape.MakeTag("latn")
+	plain := shape.Parse(src, goregular.TTF).Plan(latn, "").Shape(run(t, src, "Te"))
+
+	font := kerntest.With(goregular.TTF, kerntest.Microsoft(pairs))
+	got := shape.Parse(src, font).Plan(latn, "").Shape(run(t, src, "Te"))
+
+	assert.Equal(t, plain[0].Advance-75, got[0].Advance)
+	assert.Equal(t, plain[1].Advance-75, got[1].Advance)
+}
+
 func TestAPairWrittenTwiceInASubtableIsKernedOnce(t *testing.T) {
 	src, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)

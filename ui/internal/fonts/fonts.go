@@ -470,8 +470,11 @@ func (s *Set) AdvanceAmid(f computed.Font, text, lead, trail, before, after stri
 	if lead == "" && trail == "" {
 		return s.AdvanceIn(f, text, before, after)
 	}
-	if f.Caps != computed.NormalCaps && s.Caps(f, lead+text+trail).SmallCaps(text) != nil {
-		return s.AdvanceIn(f, text, before+lead, trail+after)
+	if f.Caps != computed.NormalCaps {
+		drawn := s.Caps(f, lead+text+trail)
+		if runs := drawn.SmallCaps(text); runs != nil {
+			return s.capitalsAmid(drawn, runs, lead, trail)
+		}
 	}
 	return s.advanceAmid(f, text, lead, trail, before, after)
 }
