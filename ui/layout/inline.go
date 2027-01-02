@@ -358,6 +358,9 @@ type piece struct {
 	// wide marks an ideographic space a line may break after, and between a collapsible
 	// space with one before it and one after it (widespace.go).
 	wide, between bool
+	// breaks marks a space that wraps nothing itself with one collapsed into it that does: a line
+	// may break after it.
+	breaks bool
 	// still marks a space justify does not widen: a kept one hanging at its line's end,
 	// or one of text-justify: none. bound marks a no-break space that it does widen, a
 	// word of its own among those it holds together (nobreakspace.go).
@@ -1444,7 +1447,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[in
 		b.Reset()
 		c.addText(fonts, read)
 	}
-	removed := removedBreaks(r.text, ws)
+	removed := c.removedBreaks(i)
 	shown := collapsedBlanks(r.text, ws)
 	for at, ch := range shown {
 		turned := levels != nil && levels[n] != level
@@ -1474,6 +1477,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[in
 		case ch == ' ' || string(ch) == ideographicSpace && c.breaksAfterWide(shown, soft, i, at):
 			emit(word)
 			if ch == ' ' && collapses(ws) && afterSpace {
+				c.breaksAtLastSpace(ws)
 				continue
 			}
 			c.splitBeforeSpace(i, ch, level)
@@ -2447,7 +2451,29 @@ func pastEdge(st *computed.Computed, width float32) float32 {
 	return margins + st.Border.Left + at(st.Size.Width) + paddings + st.Border.Right
 }
 
+// breaksAtLastSpace lets a line break after the last space, as one of white-space ws is collapsed
+// into it.
+func (c *inlineContent) breaksAtLastSpace(ws computed.WhiteSpace) {
+	if !wraps(ws) {
+		return
+	}
+
+	for k := len(c.pieces) - 1; k >= 0; k-- {
+		switch c.pieces[k].kind {
+		case edge, anchor:
+		case gap:
+			c.pieces[k].breaks = true
+			return
+		case word, breakHere, newline, atomic, emergency, marker, tab, softHyphen:
+			return
+		}
+	}
+}
+
 func (c *inlineContent) wrapsAt(i int) bool {
+	if c.pieces[i].breaks {
+		return true
+	}
 	if p := c.pieces[i]; p.run < 0 || p.run >= len(c.runs) || p.kind == marker {
 		// the edges of the elements of lines holding no text, the place of an absolute box
 		// after the last text, and the marker, which is in no run: an item of a marker alone
@@ -3106,15 +3132,20 @@ func (b *breaker) mayEnd(i int, h hungUnit) bool {
 }
 
 // opensOnKept reports whether the line holds nothing yet but spaces its text keeps and
-// hangs: they stand on a line of their own where what follows does not fit after them.
+// hangs, and the edges of elements: they stand on a line of their own where what follows does
+// not fit after them.
 func (b *breaker) opensOnKept() bool {
-	return b.blank && b.pending >= 0 && b.c.hangs(b.pending)
+	if !b.blank {
+		return false
+	}
+
+	return b.pending >= 0 && b.c.hangs(b.pending) || b.spaced >= 0 && b.c.hangs(b.spaced)
 }
 
 // takeSpaces puts the kept spaces before piece end on the open line, hanging, where it
 // holds nothing else.
 func (b *breaker) takeSpaces(end int) {
-	if !b.opensOnKept() {
+	if !b.opensOnKept() || b.pending < 0 {
 		return
 	}
 
