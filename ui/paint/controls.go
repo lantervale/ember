@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/lantervale/ember/color"
@@ -62,6 +63,30 @@ func inputType(n *dom.Node) string {
 		return t
 	}
 	return "text"
+}
+
+// lostItsArrow reports whether n, of style st, is a select that drops down with its own look and a
+// background of the page's in place of the default's, whose picture is the arrow: Chrome draws
+// the arrow over it.
+func lostItsArrow(n *dom.Node, st *computed.Computed) bool {
+	if dom.TagOf(n) != dom.Select || dom.ListBox(n) {
+		return false
+	}
+	if !st.Appearance.Native() || st.Appearance == computed.AppearanceBaseSelect {
+		return false
+	}
+
+	return !slices.ContainsFunc(st.BackgroundImages, func(img computed.Image) bool {
+		return img.Source == computed.SelectArrowSource
+	})
+}
+
+func (p *painter) selectArrow(e entry, st *computed.Computed, alpha float32) {
+	box := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
+	padding := inside(box, e.b.Border)
+	arrow := computed.SelectArrow(st.Dir)
+
+	p.backgroundImage(padding, padding, radii{}, &arrow, st, alpha)
 }
 
 // marked reports whether b is a control that draws marks.
@@ -185,6 +210,9 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	if dom.BehaviourOf(n) == dom.Choice {
+		if lostItsArrow(n, st) {
+			p.selectArrow(e, st, alpha)
+		}
 		p.open(e)
 		return
 	}

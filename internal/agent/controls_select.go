@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 	"github.com/lantervale/ember/ui/selector"
@@ -17,7 +18,7 @@ func selects() []rule {
 	return []rule{
 		given(choice,
 			style.PaddingRight(style.Px(20)),
-			style.BackgroundImage(style.Picture(selectArrowAddress)),
+			style.BackgroundImage(style.Picture(computed.SelectArrowSource)),
 			style.BackgroundRepeat(style.NoRepeat),
 			style.BackgroundPosition(style.FromEnd(style.Px(6)), style.Centered),
 		).while(style.NativeLook),

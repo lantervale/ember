@@ -23,6 +23,8 @@ html.Select(ui.Placeholder("Pick one"),
 | `select` | `padding-right: 20px; background-image: url(ui:select-arrow); background-repeat: no-repeat; background-position: right 6px center` |
 | `select:disabled` | grey text, border at 30%, `opacity: 0.7` |
 
+A background of your own stands behind the arrow, as in Chrome. To have none, or your own, set `appearance: none`.
+
 The options are those it holds now: one added, removed, moved, disabled or renamed is so in the list at once. A choice stays with its option wherever that goes. As the chosen one is removed the first enabled option is chosen, and one that comes in with `selected` is, as in a browser.
 
 Its width is its widest option's, an option of a group behind four spaces, its placeholder counted while it shows. Open, its highlighted option takes its `accent-color`.
