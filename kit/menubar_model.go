@@ -94,7 +94,7 @@ func modelItem(it *menu.Item) *ui.Node {
 		ui.OnClick(func() { it.Activate() }),
 	}
 	if chord, ok := it.Shortcut(); ok {
-		args = append(args, Shortcut(shortcutOf(chord)))
+		args = append(args, shortcutArg(chord, it.KeyGoesToWindow()))
 	}
 	if edit, ok := fieldEdits[it.Role()]; ok && !it.HasAction() {
 		args = append(args, ui.Edits(edit))
@@ -106,6 +106,16 @@ func modelItem(it *menu.Item) *ui.Node {
 		return CheckMenuItem(it.Title(), true, args...)
 	}
 	return MenuItem(it.Title(), args...)
+}
+
+// shortcutArg has an item show chord and be chosen by it, or show it alone where the key goes to the window.
+func shortcutArg(chord menu.Chord, toWindow bool) ui.Arg {
+	keys := shortcutOf(chord)
+	if toWindow {
+		return shownShortcut(keys)
+	}
+
+	return Shortcut(keys)
 }
 
 // fieldEdits are the edits the standard Edit menu's roles make to the

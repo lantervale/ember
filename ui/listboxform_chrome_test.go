@@ -59,8 +59,8 @@ func listBoxColours(t *testing.T, scheme string) {
 		inks := ui.ShownInks(n)
 		for k, p := range props {
 			got, want := emberColour(inks[k]), chromeColour(t, styles[i][p])
-			if linux, ok := linuxFocusedSelection(scheme, n, focused, p); ok {
-				got = linux
+			if others, ok := focusedSelectionElsewhere(scheme, n, focused, p); ok {
+				got = others
 			}
 			if got != want {
 				t.Errorf("element %d (%s %q) %s: %v, Chrome %v", i, dom.TagOf(n), n.Text(), p, got, want)
@@ -69,16 +69,20 @@ func listBoxColours(t *testing.T, scheme string) {
 	}
 }
 
-// linuxFocusedSelection is the colour Chrome on Linux and Windows gives
+// focusedSelectionElsewhere is the colour Chrome on Linux and Windows gives
 // property p of a selected option n of the focused listbox in the light
-// scheme, where macOS's (and ui's) differ: white on its own active
-// selection, #1967d2, or on #c8c8c8 for a disabled one
+// scheme, where ui's differ: on Linux, which has a Mac's here, white on
+// #1967d2, and on both white on #c8c8c8 for a disabled one
 // (docs/05-ui/10-missing.md).
-func linuxFocusedSelection(scheme string, n, focused *ui.Node, p string) ([4]int, bool) {
+func focusedSelectionElsewhere(scheme string, n, focused *ui.Node, p string) ([4]int, bool) {
 	if runtime.GOOS == "darwin" || scheme != "light" || n.Parent() != focused {
 		return [4]int{}, false
 	}
-	switch kids := focused.Children(); {
+	kids := focused.Children()
+	if n == kids[0] && runtime.GOOS == "windows" {
+		return [4]int{}, false
+	}
+	switch {
 	case (n == kids[0] || n == kids[2]) && p == "color":
 		return [4]int{255, 255, 255, 100}, true
 	case n == kids[0]:

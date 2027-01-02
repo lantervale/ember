@@ -407,13 +407,14 @@ func annotations() []rule {
 	}
 }
 
-// links are what leads elsewhere, and the lines under or through words.
+// links are what leads elsewhere, and the lines under or through words. A link is of its own blue and red on
+// every system, as in Chrome, where LinkText and ActiveText are Windows' on Windows.
 func links() []rule {
 	link := selector.Tag("a").Link()
 
 	return []rule{
 		given(link,
-			style.Color(system("linktext")),
+			style.Color(lightDark(style.Hex("#0000ee"), style.Hex("#9e9eff"))),
 			style.Cursor(style.CursorPointer),
 			textDecoration(computed.Underline, computed.DecorationSolid),
 		),
@@ -427,7 +428,7 @@ func links() []rule {
 			textDecoration(computed.Underline, computed.DecorationDotted),
 		),
 		given(link.Active(),
-			style.Color(system("activetext")),
+			style.Color(lightDark(style.Hex("#ff0000"), style.Hex("#ff9e9e"))),
 		),
 	}
 }

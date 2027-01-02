@@ -106,11 +106,11 @@ rp {
   display: none;
 }
 
-a:link { color: LinkText; cursor: pointer; text-decoration: underline; }
+a:link { color: light-dark(#0000ee, #9e9eff); cursor: pointer; text-decoration: underline; }
 u, ins { text-decoration: underline; }
 s, del { text-decoration: line-through; }
 abbr[title] { text-decoration: underline dotted; }
-a:link:active { color: ActiveText; }
+a:link:active { color: light-dark(#ff0000, #ff9e9e); }
 code, kbd, samp, pre { font-family: "Go Mono", monospace; font-size: 0.8125em; }
 pre { margin-block: 1em; margin-inline: 0; white-space: pre; }
 button, input, select, textarea { appearance: auto; }
@@ -235,8 +235,8 @@ select:-ember-listbox option:checked {
 }
 
 select:-ember-listbox:focus option:checked {
-  background-color: light-dark(#b3d7ff, #99c8ff) !important;
-  color: light-dark(black, #3b3b3b) !important;
+  background-color: SelectedItem !important;
+  color: SelectedItemText !important;
 }
 
 select:-ember-listbox option:checked:disabled,

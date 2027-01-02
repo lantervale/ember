@@ -91,8 +91,8 @@ func listBoxes() []rule {
 			rules.Important(style.Color(lightDark(style.Hex("#101010"), white))),
 		),
 		given(listBox.Focus().Descendant(option.Checked()),
-			rules.Important(style.BackgroundColor(lightDark(style.Hex("#b3d7ff"), style.Hex("#99c8ff")))),
-			rules.Important(style.Color(lightDark(black, style.Hex("#3b3b3b")))),
+			rules.Important(style.BackgroundColor(system("selecteditem"))),
+			rules.Important(style.Color(system("selecteditemtext"))),
 		),
 		givenEach(
 			subjects(

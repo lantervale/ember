@@ -416,13 +416,14 @@ func mayHide(s string) bool {
 }
 
 // blanks turns the whitespace that collapses like a space into one.
-var blanks = strings.NewReplacer("\t", " ", "\r", " ", "\f", " ") //nolint:gochecknoglobals // a Replacer built once
+var blanks = strings.NewReplacer("\t", " ", "\r", " ") //nolint:gochecknoglobals // a Replacer built once
 
 // collapsedBlanks is text with the whitespace ws collapses turned into spaces: newlines too,
-// unless ws is pre-line.
+// unless ws is pre-line. A form feed is a character as any other there, and takes no room, as a
+// carriage return, in text that keeps its spaces.
 func collapsedBlanks(text string, ws computed.WhiteSpace) string {
 	if !collapses(ws) {
-		return text
+		return strings.ReplaceAll(text, "\f", "\r")
 	}
 	text = blanks.Replace(text)
 	if !ws.KeepsBreaks() {
@@ -454,7 +455,7 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 	}
 	visible := c.marker != nil || framedCut(items) || c.framed()
 	for _, r := range c.runs {
-		if r.atomic != nil || !collapses(r.st.WhiteSpace) || !isCollapsibleSpace(r.text) {
+		if r.atomic != nil || !collapses(r.st.WhiteSpace) || !collapsesAway(r.text) {
 			visible = true
 		}
 	}
@@ -495,7 +496,7 @@ func (c *inlineContent) placesFromSpan() bool {
 // collapsible space alone.
 func (c *inlineContent) shows() bool {
 	for _, r := range c.runs {
-		if r.atomic != nil || r.text != "" && (!collapses(r.st.WhiteSpace) || !isCollapsibleSpace(r.text)) {
+		if r.atomic != nil || r.text != "" && (!collapses(r.st.WhiteSpace) || !collapsesAway(r.text)) {
 			return true
 		}
 	}

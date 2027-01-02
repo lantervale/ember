@@ -82,10 +82,10 @@ func (c *floatContext) subdivide(i int, at float32) {
 
 // floatFits reports whether a float of that width fits between the insets: in the room the
 // floats leave its containing block, or whatever its width where none of them reaches into
-// the block, as in Chrome.
+// the block, as in Chrome. One that takes no width fits where there is no room.
 func floatFits(width, bfcWidth float32, floatInsets, cbInsets [2]float32) bool {
 	reaches := func(side floatSide) bool { return floatInsets[side] > cbInsets[side]+fitTolerance }
-	if !reaches(floatLeft) && !reaches(floatRight) {
+	if width <= 0 || !reaches(floatLeft) && !reaches(floatRight) {
 		return true
 	}
 	left := fmax(floatInsets[0], cbInsets[0])
@@ -136,6 +136,13 @@ func (s segment) floatInsets() [2]float32 {
 	return in
 }
 
+// narrows reports whether a float of s reaches into a block with those insets.
+func (s segment) narrows(cbInsets [2]float32) bool {
+	in := s.floatInsets()
+
+	return in[0] > cbInsets[0]+fitTolerance || in[1] > cbInsets[1]+fitTolerance
+}
+
 // place puts a float's margin box in the context, at or below minY, and returns its
 // top-left corner.
 func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide,
@@ -165,6 +172,8 @@ func (c *floatContext) placeInner(box size, minY float32, cbInsets [2]float32, s
 	end := start
 	found, foundEnd := false, false
 	var inset float32
+	// how far the other side's floats reach: a right float of no width stops at their edge
+	across := cbInsets[1-slot]
 outer:
 	for {
 		if start >= len(c.segments) {
@@ -183,6 +192,7 @@ outer:
 		for {
 			if end >= len(c.segments) {
 				found, inset = true, fmax(insets[slot], cbInsets[slot])
+				across = fmax(insets[1-slot], across)
 				break outer
 			}
 			last := c.segments[end]
@@ -201,6 +211,7 @@ outer:
 				continue
 			}
 			found, foundEnd, inset = true, true, fmax(insets[slot], cbInsets[slot])
+			across = fmax(insets[1-slot], across)
 			break outer
 		}
 	}
@@ -214,10 +225,15 @@ outer:
 		startY = fmax(lastEnd, startY)
 	}
 
+	stands := inset
+	if side == floatRight {
+		stands = fmin(inset, c.width-across)
+	}
+
 	// A float without height takes no segment; one without width still does, its edge
 	// one no box that avoids floats goes past.
 	if box.h == 0 {
-		return placedFloat{width: box.w, y: startY, inset: inset}
+		return placedFloat{width: box.w, y: startY, inset: stands}
 	}
 
 	if !found {
@@ -254,11 +270,15 @@ outer:
 		}
 	}
 	for i := start; i <= end; i++ {
-		c.segments[i].insets[slot] = inset + box.w
-		c.segments[i].hasFloat[slot] = c.segments[i].hasFloat[slot] || box.w > 0
+		band := &c.segments[i]
+		if band.hasFloat[slot] && box.w < 0 {
+			continue
+		}
+		band.insets[slot] = inset + box.w
+		band.hasFloat[slot] = band.hasFloat[slot] || box.w > 0
 	}
 	c.latest = max(c.latest, start)
-	return placedFloat{width: box.w, height: box.h, y: startY, inset: inset}
+	return placedFloat{width: box.w, height: box.h, y: startY, inset: stands}
 }
 
 // bfcSlot is room beside the floats for a box that must not overlap them: one that
@@ -289,6 +309,14 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 		return open
 	}
 	s := c.segments[i]
+	if s.narrows(cbInsets) {
+		// beside a float the room ends at the block's edges, as in Chrome
+		marginInsets[0] = fmax(marginInsets[0], cbInsets[0])
+		marginInsets[1] = fmax(marginInsets[1], cbInsets[1])
+	} else {
+		// a float that only touches the block is none to it
+		s.hasFloat = [2]bool{}
+	}
 	var fit, stretch [2]float32
 	fit[0] = marginInsets[0]
 	if s.hasFloat[0] {
@@ -302,13 +330,36 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 		fit[1] = fmin(marginInsets[1], cbInsets[1])
 		stretch[1] = marginInsets[1]
 	}
+	y := fmax(s.top, minY)
+
 	return bfcSlot{
 		segment:      i,
 		x:            fit[0],
-		y:            fmax(s.top, minY),
-		borderWidth:  c.width - fit[0] - fit[1],
+		y:            y,
+		borderWidth:  c.borderRoom(s, y, cbInsets, fit),
 		stretchWidth: c.width - stretch[0] - stretch[1],
 	}
+}
+
+// borderRoom is the room between fit in the band s at y. Floats of one side alone that leave
+// none, or reach past the block's other edge, leave room for a box of no width, as in
+// Chrome. A left margin may reach past the block's own edge, but not past a float's.
+func (c *floatContext) borderRoom(s segment, y float32, cbInsets, fit [2]float32) float32 {
+	left := cbInsets[0]
+	if s.hasFloat[0] {
+		left = fmax(s.insets[0], left)
+	}
+	edge := c.width - fit[1]
+	crossed := left > edge
+	if crossed && c.holdsEmptyLine(y) {
+		edge = left
+	}
+	room := edge - fit[0]
+	if crossed || s.hasFloat[1] {
+		return room
+	}
+
+	return fmax(room, 0)
 }
 
 // lineSlot is the room a line box of that height has at y between the floats and the

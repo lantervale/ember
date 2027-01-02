@@ -2066,7 +2066,12 @@ func (t *tree) strayUnder(n, c *node) {
 	}
 }
 
-func isCollapsibleSpace(s string) bool { return strings.TrimLeft(s, " \t\n\r\f") == "" }
+// isCollapsibleSpace reports a node's text of white space alone, a form feed with it: it makes no
+// box between blocks.
+func isCollapsibleSpace(s string) bool { return strings.Trim(s, blankChars+"\f") == "" }
+
+// collapsesAway reports a line's text of nothing but the characters white-space collapses.
+func collapsesAway(s string) bool { return strings.Trim(s, blankChars) == "" }
 
 // markEscapes sets Escapes on each box a containing block placed from
 // above and the boxes between it and that block, the last layout's marks
