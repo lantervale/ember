@@ -109,6 +109,8 @@ type chunk struct {
 	translating bool
 	rec         twod.Recording
 	kept        bool
+	// unclipped is a kept one whose recording holds none of the clips round it (slideBehind).
+	unclipped bool
 	// rebuild is set on a chunk owning a change of the frame (Rebuild):
 	// FillGap draws it again whole in its gap and keeps the drawing in a
 	// chunk in its place.
@@ -653,13 +655,23 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 		return
 	}
 	for i := 1; i < len(l.nodes); i++ {
-		k := &l.nodes[i]
-		k.kept = false
-		keep := k.placeable && !k.moving || k.translating || l.composed && !k.moving && k.part.kind == liveStack
-		if !k.chunk || k.pictured || !keep {
-			continue
-		}
-		k.kept = c.KeepBetween(k.from, k.to, l.gapsOf(k), &k.rec)
+		l.keepChunk(c, i)
+	}
+}
+
+// keepChunk records chunk i on c, where it is one to draw again by reference.
+func (l *LiveSet) keepChunk(c *twod.Canvas, i int) {
+	k := &l.nodes[i]
+	placed := k.placeable && !k.moving || k.translating || l.composed && !k.moving && k.part.kind == liveStack
+	keep := k.chunk && !k.pictured && placed
+	k.kept = keep && c.KeepBetween(k.from, k.to, l.gapsOf(k), &k.rec)
+}
+
+// keepHeld records the chunks in chunk i, which a drawing of i alone made anew.
+func (l *LiveSet) keepHeld(c *twod.Canvas, i int) {
+	for _, kid := range l.nodes[i].kids {
+		l.keepChunk(c, kid)
+		l.keepHeld(c, kid)
 	}
 }
 
@@ -764,36 +776,63 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	move := p.placedMove(node.part)
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
-		since := move.Add(by).Sub(node.moved)
-		cut := node.short && since != (geom.Vec2{}) || p.pastAhead(since) || by != (geom.Vec2{}) && !p.uncut(node, by)
-		between := straight(node.part.xf) && !p.onPixels(move.Sub(node.moved))
-		if cut || between {
-			p.rebuilt(set, k)
+		if p.placeKept(set, k, c, move, by) {
 			return
 		}
 		move = move.Add(by)
-		placing := twod.Placing{Offset: move.Sub(node.moved), Clip: p.placedIn, Clipped: p.placedClipped}
-		set.placed = true
-		if !wholePixels(by) {
-			kept.Between()
-		}
-		under := func() {
-			p.shift = node.moved
-			p.use(nil)
-			c.SetTransform(p.underShift(node.part.xf))
-			p.use(node.part.e.clip)
-		}
-		under()
-		replayed := c.ReplayAroundAt(&node.rec, placing, func(gap int) {
-			p.fillChunk(set, node.kids[gap])
-			under()
-		})
-		p.shift = geom.Vec2{}
-		if replayed {
-			return
-		}
 	}
 	p.drawMoved(node.part, move)
+}
+
+// placeKept draws chunk k, kept by reference, where its box is now, moved by move with the page and by
+// by by its transform: placed, or drawn again and kept where that would show it wrong. It reports
+// whether it did.
+func (p *painter) placeKept(set *LiveSet, k int, c *twod.Canvas, move, by geom.Vec2) bool {
+	node := &set.nodes[k]
+	if behind := by != (geom.Vec2{}) && !p.uncut(node, by); behind || node.unclipped {
+		if !p.slideBehind(set, k, c, move, by) {
+			p.rebuilt(set, k)
+		}
+		return true
+	}
+
+	since := move.Add(by).Sub(node.moved)
+	cut := node.short && since != (geom.Vec2{}) || p.pastAhead(since)
+	rides := p.sliding && !node.part.transformed
+	between := !rides && straight(node.part.xf) && !p.onPixels(move.Sub(node.moved))
+	if cut || between {
+		p.rebuilt(set, k)
+		return true
+	}
+
+	if !wholePixels(by) {
+		kept.Between()
+	}
+	placing := twod.Placing{Offset: since, Clip: p.placedIn, Clipped: p.placedClipped}
+
+	return p.replayPlaced(set, k, c, node.part.e.clip, placing)
+}
+
+// replayPlaced replays what was kept of chunk k under placing, its kids drawn in their gaps under round,
+// the clips round it, and reports whether it could.
+func (p *painter) replayPlaced(set *LiveSet, k int, c *twod.Canvas, round *clip, placing twod.Placing) bool {
+	node := &set.nodes[k]
+	set.placed = true
+	under := func() {
+		p.shift = node.moved
+		p.use(nil)
+		c.SetTransform(p.underShift(node.part.xf))
+		p.use(round)
+	}
+
+	under()
+	replayed := c.ReplayAroundAt(&node.rec, placing, func(gap int) {
+		p.fillChunk(set, node.kids[gap])
+		under()
+	})
+	p.shift = geom.Vec2{}
+
+	return replayed
 }
 
 // drawMoved draws part again where its box is now, which move takes it to on the surface.
@@ -933,8 +972,7 @@ func (p *painter) uncut(k *chunk, by geom.Vec2) bool {
 		// its own ink says nothing of what stands otherwise in it
 		return false
 	}
-	if dom.Data(rootOf(b)).Clipped() {
-		// the clips round the iframe the page is in are not known here
+	if rootClipped(b) {
 		return false
 	}
 
@@ -961,6 +999,10 @@ func (p *painter) uncut(k *chunk, by geom.Vec2) bool {
 
 	return true
 }
+
+// rootClipped reports whether b is in the page of an iframe that something round it cuts: what does is
+// not known here.
+func rootClipped(b *box.Box) bool { return dom.Data(rootOf(b)).Clipped() }
 
 // straight reports whether a rectangle is one under xf too, its sides along the axes: its
 // bounds hold no more than itself.
@@ -1075,8 +1117,8 @@ func (l *LiveSet) owner(b *box.Box) (int, bool) {
 // by reference again. The slots of k and its old kids are let go first,
 // so the fresh chunk takes k's slot and its recording's room, which the
 // GPU keys its buffers by, and its kids the old kids': a chunk rebuilt
-// every frame grows nothing.
-func (p *painter) rebuilt(set *LiveSet, k int) {
+// every frame grows nothing. It gives the slot of the fresh chunk.
+func (p *painter) rebuilt(set *LiveSet, k int) int {
 	node := &set.nodes[k]
 	part := node.part
 	parent := node.parent
@@ -1097,6 +1139,8 @@ func (p *painter) rebuilt(set *LiveSet, k int) {
 	c, ok := p.s.(*twod.Canvas)
 	f.kept = ok && f.chunk && (!f.moving || f.translating) && c.KeepBetween(f.from, f.to, set.gapsOf(f), &f.rec)
 	clear(set.byBox)
+
+	return fresh
 }
 
 // inPage reports whether b lies in the page: under its root element, which

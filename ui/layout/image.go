@@ -65,8 +65,12 @@ func awaits(e *dom.Node, images box.Images) bool {
 	return !found && isLoading(images, src)
 }
 
-// isLoading reports whether the picture src names is on its way to images.
+// isLoading reports whether the picture src names is on its way to images. No src names none, and nothing
+// tells the layout that it failed.
 func isLoading(images box.Images, src string) bool {
+	if src == "" {
+		return false
+	}
 	waiting, ok := images.(box.LoadingImages)
 
 	return ok && waiting.ImageLoading(src)
