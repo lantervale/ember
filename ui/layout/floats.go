@@ -136,6 +136,13 @@ func (s segment) floatInsets() [2]float32 {
 	return in
 }
 
+// narrows reports whether a float of s reaches into a block with those insets.
+func (s segment) narrows(cbInsets [2]float32) bool {
+	in := s.floatInsets()
+
+	return in[0] > cbInsets[0]+fitTolerance || in[1] > cbInsets[1]+fitTolerance
+}
+
 // place puts a float's margin box in the context, at or below minY, and returns its
 // top-left corner.
 func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide,
@@ -302,6 +309,14 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 		return open
 	}
 	s := c.segments[i]
+	if s.narrows(cbInsets) {
+		// beside a float the room ends at the block's edges, as in Chrome
+		marginInsets[0] = fmax(marginInsets[0], cbInsets[0])
+		marginInsets[1] = fmax(marginInsets[1], cbInsets[1])
+	} else {
+		// a float that only touches the block is none to it
+		s.hasFloat = [2]bool{}
+	}
 	var fit, stretch [2]float32
 	fit[0] = marginInsets[0]
 	if s.hasFloat[0] {
