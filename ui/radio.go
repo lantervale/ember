@@ -56,7 +56,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 	k := radioKeyOf(n)
 	var out []*Node
 	d.grouped++
-	dom.Walk(d.top(), func(c *Node) bool {
+	dom.Walk(d.rootOf(n), func(c *Node) bool {
 		if c.IsText() {
 			return false
 		}
@@ -68,6 +68,70 @@ func (d *Document) radioGroup(n *Node) []*Node {
 		return true
 	})
 	return out
+}
+
+// rootOf is the page for what is in it, and for any other node the top of the tree it is in.
+func (d *Document) rootOf(n *Node) *Node {
+	page := d.top()
+	if dom.IsWithin(n, page) {
+		return page
+	}
+	for dom.ParentOf(n) != nil {
+		n = dom.ParentOf(n)
+	}
+
+	return n
+}
+
+// settleRadios leaves one radio checked in each named group of the page, as HTML does when a
+// checked one comes into a group: the last that came. It looks again once the page changed.
+func (d *Document) settleRadios() {
+	if d.radiosSettled == dom.Changes() {
+		return
+	}
+	var named []*Node
+	dom.Walk(d.top(), func(n *Node) bool {
+		if d.namedRadio(n) {
+			named = append(named, n)
+		}
+
+		return !n.IsText()
+	})
+	d.settleAmong(named)
+}
+
+// settleAmong is settleRadios with the page's controls, in tree order, at hand.
+func (d *Document) settleAmong(controls []*Node) {
+	checked := map[radioKey][]*Node{}
+	for _, n := range controls {
+		if radio, ok := d.machine(n).(*control.Radio); ok && radio.Checked && has(n, "name") {
+			key := radioKeyOf(n)
+			checked[key] = append(checked[key], n)
+		}
+	}
+
+	chosen := map[radioKey]*Node{}
+	for key, group := range checked {
+		chosen[key] = d.lastCome(group, d.chosen[key])
+		for _, n := range group {
+			if n != chosen[key] {
+				d.setRadio(n, false)
+			}
+		}
+	}
+	d.chosen = chosen
+	d.radiosSettled = dom.Changes()
+}
+
+// lastCome is the last of group, the checked radios of one name, that is not the one chosen so
+// far.
+func (d *Document) lastCome(group []*Node, sofar *Node) *Node {
+	last := group[len(group)-1]
+	if last == sofar && len(group) > 1 {
+		return group[len(group)-2]
+	}
+
+	return last
 }
 
 // namedRadio reports whether n is a radio input grouped by its name.
@@ -101,6 +165,10 @@ func (d *Document) walkedGroup(n *Node) []*Node {
 // radioChecked reports whether the radio n is checked.
 func (d *Document) radioChecked(n *Node) bool {
 	if r, ok := d.machine(n).(*control.Radio); ok {
+		if r.Checked && has(n, "name") {
+			d.settleRadios()
+		}
+
 		return r.Checked
 	}
 	v, _ := n.Attr("aria-checked")
@@ -121,18 +189,24 @@ func (d *Document) setRadio(n *Node, on bool) {
 	}
 }
 
+// chooseRadio checks the radio n and unchecks the rest of its group, without events.
+func (d *Document) chooseRadio(n *Node) {
+	d.settleRadios()
+	for _, other := range d.radioGroup(n) {
+		d.setRadio(other, other == n)
+	}
+	if d.namedRadio(n) && dom.IsWithin(n, d.top()) {
+		d.chosen[radioKeyOf(n)] = n
+	}
+}
+
 // checkRadio checks n and unchecks the rest of its group, emitting Edited
 // and Changed when it wasn't checked.
 func (d *Document) checkRadio(n *Node) {
 	if disabledField(n) || d.radioChecked(n) {
 		return
 	}
-	for _, o := range d.radioGroup(n) {
-		if o != n {
-			d.setRadio(o, false)
-		}
-	}
-	d.setRadio(n, true)
+	d.chooseRadio(n)
 	d.fire(n, control.Input|control.Changed)
 }
 
