@@ -151,6 +151,47 @@ func TestAScrollOfAFramedPageDrawsNoneOfItAgain(t *testing.T) {
 	assert.Greater(t, first, still, "the first scroll draws a screen ahead")
 }
 
+// TestAFramedPageThatChangesAsItScrollsIsDrawnAsItShows changes a page at each frame of its scroll,
+// so no drawing a screen ahead would serve, then lets it rest.
+func TestAFramedPageThatChangesAsItScrollsIsDrawnAsItShows(t *testing.T) {
+	page := framedPage("")
+	_, _, _, w := framingIn("", page)
+	scrollTo := func(y int) {
+		ScrollTo(page, page.HTML(), geom.V2(0, float32(y)))
+		w.RunFrames(1)
+	}
+	rows := page.Body().Children()
+	scrollTo(10)
+	assert.True(t, page.replay.chunk.built, "the first scroll draws ahead")
+
+	for i := range 6 {
+		rows[i].SetAttr("style", "color: red")
+		scrollTo(20 + 10*i)
+		assert.False(t, page.replay.chunk.built, "change %d", i)
+	}
+
+	scrollTo(80)
+	assert.False(t, page.replay.chunk.built, "one scroll alone does not say that it rests")
+	scrollTo(90)
+	assert.True(t, page.replay.chunk.built, "two do")
+	painted := page.painted
+	scrollTo(100)
+	assert.Equal(t, painted, page.painted)
+}
+
+func TestADrawingAheadThatServedIsMadeAgain(t *testing.T) {
+	var pace scrollPace
+	assert.True(t, pace.paysAhead(false, repaintChanged))
+
+	pace.placed = worthAhead
+	assert.True(t, pace.paysAhead(true, repaintChanged), "it was placed enough")
+	pace.placed = worthAhead - 1
+	assert.False(t, pace.paysAhead(true, repaintScrolled), "it was not")
+	assert.False(t, pace.paysAhead(false, repaintChanged), "a change starts the count again")
+	assert.False(t, pace.paysAhead(false, repaintScrolled))
+	assert.True(t, pace.paysAhead(false, repaintScrolled))
+}
+
 // TestAPageItsIframeShowsNoMoreKeepsNoDrawing shows another page in its place, then it again.
 func TestAPageItsIframeShowsNoMoreKeepsNoDrawing(t *testing.T) {
 	page, other := framedPage(""), framedPage("")

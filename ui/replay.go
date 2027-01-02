@@ -83,6 +83,45 @@ type replay struct {
 	chunk    scrollChunk
 	// refused is the last chunk thrown away as it was built, for what a scroll may not move.
 	refused scrollChunk
+	pace    scrollPace
+}
+
+// scrollPace is whether drawing a page in an iframe a screen ahead has paid: a drawing ahead costs
+// more than one of what shows, and a page that changes as it scrolls throws it away.
+type scrollPace struct {
+	// placed is how many frames a scroll placed the last drawing in.
+	placed int
+	// wary is set once a drawing ahead was placed in fewer than worthAhead: the page is then drawn
+	// as it shows, until scrolls alone asked for it scrollsAlone times in a row, alone so far.
+	wary  bool
+	alone int
+}
+
+// A drawing ahead costs two drawings or so, which two frames placed make up for. Two scrolls in a
+// row that nothing else came with say that the page has come to rest.
+const (
+	worthAhead   = 2
+	scrollsAlone = 2
+)
+
+// paysAhead notes that the page is painted for why, its last drawing ahead thrown away if built, and
+// reports whether to draw it ahead.
+func (p *scrollPace) paysAhead(built bool, why string) bool {
+	if built && p.placed < worthAhead {
+		p.wary, p.alone = true, 0
+	}
+	p.placed = 0
+
+	if why == repaintScrolled {
+		p.alone++
+	} else {
+		p.alone = 0
+	}
+	if p.alone >= scrollsAlone {
+		p.wary = false
+	}
+
+	return !p.wary
 }
 
 // scrollChunk is what the last whole paint of a Document whose viewport scrolls
@@ -303,7 +342,7 @@ func (d *Document) replayAroundAt(c *twod.Canvas, p twod.Placing) bool {
 func (d *Document) dropDrawing() {
 	d.replay.last, d.replay.recorded = nil, false
 	d.replay.live = paint.LiveSet{}
-	d.replay.chunk, d.replay.refused = scrollChunk{}, scrollChunk{}
+	d.replay.chunk, d.replay.refused, d.replay.pace = scrollChunk{}, scrollChunk{}, scrollPace{}
 	d.replay.repaint = true
 }
 

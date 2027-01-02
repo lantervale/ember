@@ -981,19 +981,20 @@ func (d *Document) draw(c *twod.Canvas) {
 	why, kept := d.replayed(c, m, why, invalidated)
 	if !kept {
 		count(c, why)
-		d.paintWhole(c, m, size)
+		d.paintWhole(c, m, size, why)
 	}
 	d.changes.reset()
 }
 
 // paintWhole paints d afresh, laid out at size, from m on c, and keeps
-// the paint to replay.
-func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
+// the paint to replay. why is what asked for it.
+func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2, why string) {
 	live := &d.replay.live
 	d.paintBegins()
 	k := &d.replay.chunk
+	pays := d.framed == nil || d.replay.pace.paysAhead(k.built, why)
 	*k = scrollChunk{}
-	if d.chunked() {
+	if pays && d.chunked() {
 		*k = scrollChunk{at: d.snappedScroll(), ahead: size, built: true}
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
@@ -1061,6 +1062,9 @@ func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated
 		return repaintLive, false
 	case !d.replayAroundAt(c, p):
 		return repaintRefused, false
+	}
+	if d.replay.scrolled {
+		d.replay.pace.placed++
 	}
 	switch {
 	case d.replay.rebuilt:

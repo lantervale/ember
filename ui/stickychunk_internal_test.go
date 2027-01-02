@@ -77,6 +77,37 @@ func TestAStickyHeaderIsPlacedOnWholePixelsAsThePageIs(t *testing.T) {
 	assert.Len(t, by, 2)
 }
 
+// TestAStickyPanelInAColumnThatCutsIsPlaced scrolls a page laid out as an encyclopedia's: a list of
+// its sections that scrolls in itself, stuck in a column which cuts what it holds.
+func TestAStickyPanelInAColumnThatCutsIsPlaced(t *testing.T) {
+	doc := usualDocument(ScrollingViewport(), sheetText(`
+		body { margin: 0; }
+		.column { contain: paint; width: 120px; height: 3000px; }
+		.panel { position: sticky; top: 10px; max-height: 100px; overflow: hidden auto; background: #eee; }
+		.panel p { margin: 0; height: 30px; }
+		.title { position: sticky; top: 0; background: #fff; }
+	`))
+	panel := Div(Class("panel"), Div(Class("title"), Text("Contents")))
+	for i := range 20 {
+		panel.Append(P(Text(fmt.Sprintf("section %d", i))))
+	}
+	doc.Body().Append(Div(Class("column"), panel))
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	win.Input().SetMouse(geom.V2(290, 190))
+	ScrollTo(doc, doc.HTML(), geom.V2(0, 60))
+	w.RunFrames(3)
+	before := repaintsIn(w)
+
+	for _, y := range []float32{75, 90.5, 120} {
+		ScrollTo(doc, doc.HTML(), geom.V2(0, y))
+		w.RunFrames(1)
+	}
+
+	assert.Equal(t, before, repaintsIn(w))
+}
+
 func TestAScrolledBoxInsideThePageRepaintsIt(t *testing.T) {
 	doc := usualDocument(ScrollingViewport(), sheetText(`body { margin: 0 } p { margin: 0; height: 30px }
 		.pane { height: 60px; overflow: auto }`))
