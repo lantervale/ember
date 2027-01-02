@@ -15,7 +15,7 @@ import (
 )
 
 // choices are the imgs of a Document that choose their picture
-// (decision 0115): by a srcset, or in a picture.
+// (decision 0115): by a srcset, or in a picture, or for as long as a new src is on its way.
 type choices struct {
 	imgs []*Node
 	// stale is set when the tree was walked since they last chose,
@@ -27,11 +27,55 @@ type choices struct {
 	// dppx is the density each img last chose for: Chrome's keeps it
 	// until something has it choose again.
 	dppx map[*Node]float32
+	// srcs are the src each img that chooses none shows, and past those of before the tree
+	// was walked.
+	srcs, past map[*Node]string
+}
+
+// relist forgets the imgs, as the tree is walked anew, but for the src each showed until relisted.
+func (c *choices) relist() {
+	c.imgs = c.imgs[:0]
+	c.past = c.srcs
+	c.srcs = make(map[*Node]string, len(c.past))
+}
+
+// relisted ends the walk relist begins.
+func (c *choices) relisted() {
+	forgetPast(c.imgs)
+	c.past = nil
+}
+
+// showsSrc has the img n, which chooses no picture, show its src: at once, or once it landed where n
+// shows another picture, which it keeps meanwhile, as in Chrome. It reports whether n shows it.
+func (d *Document) showsSrc(n *Node) bool {
+	c := &d.choices
+	src, _ := n.Attr("src")
+	shown, chose := dom.Chosen(n)
+	if !chose {
+		shown = c.past[n]
+	}
+	if src != "" && shown != src && d.hasPicture(shown) && d.landing(src) {
+		if !chose {
+			dom.Choose(n, shown, 1, nil)
+		}
+
+		return false
+	}
+
+	dom.Unchoose(n)
+	if src != "" {
+		c.srcs[n] = src
+	}
+
+	return true
 }
 
 // choosesPicture reports whether the img n chooses its picture: one
 // that loads lazily shows none until it nears the viewport.
 func choosesPicture(n *Node) bool {
+	if !pictures(n) {
+		return false
+	}
 	if _, ok := n.Attr("srcset"); ok || lazy(n) {
 		return true
 	}
@@ -70,6 +114,15 @@ func (d *Document) choosePictures(m conditions.Media, laid bool) bool {
 			at.Resolution = dppx
 		}
 		c.dppx[n] = at.Resolution
+		if !choosesPicture(n) {
+			if laid {
+				continue
+			}
+			shows := d.showsSrc(n)
+			restyle = restyle || shows
+			c.waiting = c.waiting || !shows
+			continue
+		}
 		if lazy(n) && !dom.Data(n).Near() {
 			if !laid {
 				dom.Choose(n, "", 0, nil)
