@@ -828,7 +828,7 @@ func (s *Set) Draws(f computed.Font, text string) bool {
 	var g string
 	for len(rest) > 0 {
 		g, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		if s.emoji != nil && s.emoji(g) {
+		if s.ownPicture(g) {
 			continue
 		}
 		bare := presentation.Replace(g)

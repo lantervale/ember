@@ -197,6 +197,19 @@ func TestATextHasItsSignsAsItsFontVariantEmojiSays(t *testing.T) {
 	assert.NotEqual(t, keyOf(plain), keyOf(pictured))
 }
 
+// Drawing asks for a picture of the set's own for no character of one byte, whatever font-variant-emoji says.
+func TestADigitIsNoPictureOfTheSetsOwn(t *testing.T) {
+	t.Parallel()
+	s := Builtin()
+	s.SetEmoji(func(string) bool { return true })
+	plain := inList("Go")
+	pictured := plain
+	pictured.Emoji = computed.PictureEmoji
+
+	assert.InDelta(t, s.Advance(plain, "1"), s.Advance(pictured, "1"), 0)
+	assert.InDelta(t, pictured.Size, s.Advance(pictured, "☺"), 0, "a sign of more bytes is")
+}
+
 func TestTheEmojiThatNoSelectorAsksFor(t *testing.T) {
 	t.Parallel()
 	for _, r := range "🌐😀✨⌛👍🏽👨🏴🇪🀄" {

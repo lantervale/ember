@@ -60,13 +60,19 @@ func PresentationOf(f computed.Font) shape.Presentation {
 	return shape.ByItself
 }
 
+// ownPicture reports whether one of the set's own emoji draws cluster: never a character of one byte, a digit, as
+// drawing asks for none.
+func (s *Set) ownPicture(cluster string) bool {
+	return s.emoji != nil && len(cluster) > 1 && s.emoji(cluster)
+}
+
 // pictureAdvance is the advance of cluster where a picture draws it whole: one of the set's own emoji, an em
 // wide, or a glyph of the font of emoji it asks for; false for any other.
 func (s *Set) pictureAdvance(f computed.Font, cluster string) (float32, bool) {
 	if len(cluster) == 1 && f.Emoji != computed.PictureEmoji {
 		return 0, false
 	}
-	if s.emoji != nil && s.emoji(cluster) {
+	if s.ownPicture(cluster) {
 		return f.Size, true
 	}
 	first, _ := utf8.DecodeRuneInString(cluster)
