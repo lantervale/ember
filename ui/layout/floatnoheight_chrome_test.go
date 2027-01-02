@@ -54,3 +54,55 @@ i {
 		})
 	}
 }
+
+// A float of no height makes no room for a box whose margin goes past a wide float.
+func TestABoxPastAWideFloatGoesBelowItBesideAFloatOfNoHeightAsInChrome(t *testing.T) {
+	const sheet = `.room {
+	display: flow-root;
+	margin-left: 200px;
+	width: 100px;
+}
+
+.box {
+	display: flex;
+	overflow: hidden;
+	height: 30px;
+	margin-left: 130px;
+}`
+	float := func(style string) *ui.Node { return html.B(css.Style(style)) }
+	room := html.Div(
+		ui.Class("room"),
+		float("float: left; width: 120px; height: 12px"),
+		float("float: right; width: 90px; height: 20px"),
+		float("float: right; width: 30px; height: 0"),
+		html.Div(ui.Class("box")),
+	)
+
+	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{"a margin past it": styled(sheet, room)})
+}
+
+// A box that reaches past the wide float it stands beside stays there beside the next.
+func TestATallBoxOfNoWidthStaysBesideTwoFloatsAsInChrome(t *testing.T) {
+	const sheet = `.room {
+	display: flow-root;
+	margin-left: 200px;
+	width: 100px;
+}
+
+.block {
+	margin-left: 40px;
+}
+
+.box {
+	overflow: hidden;
+	height: 30px;
+}`
+	room := html.Div(
+		ui.Class("room"),
+		html.B(css.Style("float: left; width: 120px; height: 20px")),
+		html.B(css.Style("float: left; clear: left; width: 10px; height: 40px")),
+		html.Div(ui.Class("block"), html.Div(ui.Class("box"))),
+	)
+
+	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{"two bands": styled(sheet, room)})
+}

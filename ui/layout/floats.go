@@ -293,6 +293,8 @@ type bfcSlot struct {
 	segment                   int
 	x, y                      float32
 	borderWidth, stretchWidth float32
+	// edge is where the floats and the block leave room from, whatever the margin.
+	edge float32
 }
 
 // findBFCSlot is the first band at or below minY, after the band after, for such a box
@@ -302,7 +304,7 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 	after int) bfcSlot {
 	marginInsets := [2]float32{cbInsets[0] + margins[0], cbInsets[1] + margins[1]}
 	free := c.width - marginInsets[0] - marginInsets[1]
-	open := bfcSlot{segment: -1, x: marginInsets[0], y: minY, borderWidth: free, stretchWidth: free}
+	open := bfcSlot{segment: -1, x: marginInsets[0], y: minY, borderWidth: free, stretchWidth: free, edge: cbInsets[0]}
 	if !c.active(minY) {
 		return open
 	}
@@ -342,17 +344,20 @@ func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, c
 		y:            y,
 		borderWidth:  c.borderRoom(s, y, cbInsets, fit),
 		stretchWidth: c.width - stretch[0] - stretch[1],
+		edge:         s.leftEdge(cbInsets),
 	}
+}
+
+// leftEdge is how far the floats of s, or the block's own edge, reach in from the left.
+func (s segment) leftEdge(cbInsets [2]float32) float32 {
+	return fmax(s.floatInsets()[0], cbInsets[0])
 }
 
 // borderRoom is the room between fit in the band s at y. Floats of one side alone that leave
 // none, or reach past the block's other edge, leave room for a box of no width, as in
 // Chrome. A left margin may reach past the block's own edge, but not past a float's.
 func (c *floatContext) borderRoom(s segment, y float32, cbInsets, fit [2]float32) float32 {
-	left := cbInsets[0]
-	if s.hasFloat[0] {
-		left = fmax(s.insets[0], left)
-	}
+	left := s.leftEdge(cbInsets)
 	edge := c.width - fit[1]
 	crossed := left > edge
 	if crossed && c.holdsEmptyLine(y) {
@@ -664,6 +669,7 @@ func (c *blockContext) findBFCSlot(minY float32, margins [2]float32, clearing co
 	s := c.bfc.floats.findBFCSlot(minY+c.y, c.contentInsets, margins, clearing, after)
 	s.y -= c.y
 	s.x -= c.insets[0]
+	s.edge -= c.insets[0]
 	return s
 }
 
@@ -679,13 +685,25 @@ func (c *blockContext) slotDown(slot bfcSlot, h float32, margins [2]float32, cle
 		if below.segment < 0 {
 			continue
 		}
-		left := fmax(slot.x, below.x)
-		right := fmin(slot.x+slot.borderWidth, below.x+below.borderWidth)
 		slot.stretchWidth = fmin(slot.stretchWidth, below.stretchWidth)
-		slot.x, slot.borderWidth = left, right-left
+		slot = c.narrowed(slot, below.x, below.edge, below.x+below.borderWidth)
 	}
 
 	return c.slotBesideFlat(slot, h)
+}
+
+// narrowed is slot held between left and right, where edge is left without the margin. One that
+// had room keeps room for a box of no width beside floats of one side alone (borderRoom).
+func (c *blockContext) narrowed(slot bfcSlot, left, edge, right float32) bfcSlot {
+	slot.edge = fmax(slot.edge, edge)
+	right = fmin(slot.x+slot.borderWidth, right)
+	if slot.borderWidth >= 0 && c.bfc.floats.holdsEmptyLine(slot.y+c.y) {
+		right = fmax(right, slot.edge)
+	}
+	slot.x = fmax(slot.x, left)
+	slot.borderWidth = right - slot.x
+
+	return slot
 }
 
 // slotBesideFlat is slot narrowed by the floats of no height that a box h tall would cross.
@@ -696,12 +714,8 @@ func (c *blockContext) slotBesideFlat(slot bfcSlot, h float32) bfcSlot {
 			continue
 		}
 		in := s.floatInsets()
-		left := fmax(slot.x, in[0]-c.insets[0])
-		right := fmin(slot.x+slot.borderWidth, floats.width-in[1]-c.insets[0])
-		if floats.holdsEmptyLine(slot.y + c.y) {
-			right = fmax(right, left)
-		}
-		slot.x, slot.borderWidth = left, right-left
+		left := in[0] - c.insets[0]
+		slot = c.narrowed(slot, left, left, floats.width-in[1]-c.insets[0])
 		slot.stretchWidth = fmin(slot.stretchWidth, slot.borderWidth)
 	}
 
