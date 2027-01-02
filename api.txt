@@ -5287,6 +5287,10 @@ ui/style: const FontVariantEastAsianProportionalWidth FontVariantEastAsianKind
 ui/style: const FontVariantEastAsianRuby FontVariantEastAsianKind
 ui/style: const FontVariantEastAsianSimplified FontVariantEastAsianKind
 ui/style: const FontVariantEastAsianTraditional FontVariantEastAsianKind
+ui/style: const FontVariantEmojiEmoji
+ui/style: const FontVariantEmojiNormal
+ui/style: const FontVariantEmojiText
+ui/style: const FontVariantEmojiUnicode
 ui/style: const FontVariantLigaturesCommon FontVariantLigaturesKind
 ui/style: const FontVariantLigaturesContextual FontVariantLigaturesKind
 ui/style: const FontVariantLigaturesDiscretionary FontVariantLigaturesKind
@@ -5679,6 +5683,7 @@ ui/style: func FontStyle[V FontStyleValue](value V) Declaration
 ui/style: func FontVariantAlternates[V FontVariantAlternatesValue](value V) Declaration
 ui/style: func FontVariantCaps[V FontVariantCapsValue](value V) Declaration
 ui/style: func FontVariantEastAsian[V FontVariantEastAsianValue](value V) Declaration
+ui/style: func FontVariantEmoji[V FontVariantEmojiValue](value V) Declaration
 ui/style: func FontVariantLigatures[V FontVariantLigaturesValue](value V) Declaration
 ui/style: func FontVariantNumeric[V FontVariantNumericValue](value V) Declaration
 ui/style: func FontVariantPosition[V FontVariantPositionValue](value V) Declaration
@@ -6118,9 +6123,13 @@ ui/style: type FontVariantCapsValue interface
 ui/style: type FontVariantEastAsianKind string
 ui/style: type FontVariantEastAsianValue embeds FontVariantEastAsianKind | []FontVariantEastAsianKind | Keyword | *Late[[]FontVariantEastAsianKind]
 ui/style: type FontVariantEastAsianValue interface
+ui/style: type FontVariantEmojiKind = computed.FontEmoji
+ui/style: type FontVariantEmojiValue embeds FontVariantEmojiKind | Keyword | *Late[FontVariantEmojiKind]
+ui/style: type FontVariantEmojiValue interface
 ui/style: type FontVariantKind field Alternates FontVariantAlternatesKind
 ui/style: type FontVariantKind field Caps FontVariantCapsKind
 ui/style: type FontVariantKind field EastAsian []FontVariantEastAsianKind
+ui/style: type FontVariantKind field Emoji FontVariantEmojiKind
 ui/style: type FontVariantKind field Ligatures []FontVariantLigaturesKind
 ui/style: type FontVariantKind field Numeric []FontVariantNumericKind
 ui/style: type FontVariantKind field Position FontVariantPositionKind

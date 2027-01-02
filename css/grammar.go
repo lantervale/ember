@@ -571,6 +571,7 @@ var checks = map[string]check{
 	"letter-spacing":            single(either(lengthPercent, words("normal"))),
 	computed.PropCaps: single(words("normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps",
 		"unicase", "titling-caps")),
+	computed.PropEmoji:             single(words(kwNormal, "text", "emoji", "unicode")),
 	computed.PropLigatures:         checkVariant(computed.PropLigatures),
 	computed.PropNumeric:           checkVariant(computed.PropNumeric),
 	computed.PropEastAsian:         checkVariant(computed.PropEastAsian),

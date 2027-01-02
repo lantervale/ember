@@ -81,6 +81,9 @@ var compared = map[string]func(s *computed.Computed) string{
 		return [...]string{"normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase",
 			"titling-caps"}[s.Font.Caps]
 	},
+	"font-variant-emoji": func(s *computed.Computed) string {
+		return [...]string{"normal", "text", "emoji", "unicode"}[s.Font.Emoji]
+	},
 	"font-variant-ligatures":  func(s *computed.Computed) string { return orNormal(s.FontVariant.Ligatures) },
 	"font-variant-numeric":    func(s *computed.Computed) string { return orNormal(s.FontVariant.Numeric) },
 	"font-variant-east-asian": func(s *computed.Computed) string { return orNormal(s.FontVariant.EastAsian) },

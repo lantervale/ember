@@ -270,6 +270,8 @@ func refusesFont(property string, specified any) bool {
 		return value.Kind == values.StretchPercent && !fromZero(value.Percent)
 	case computed.FontCaps:
 		return value > computed.TitlingCaps
+	case computed.FontEmoji:
+		return value > computed.UnicodeEmoji
 	case string:
 		return refusedVariant(property, value)
 	case computed.DecorationLine:

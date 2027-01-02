@@ -330,7 +330,8 @@ var engineProps = func() map[string]engineProp {
 			(*ctx).resolveLineHeight,
 			lineHeights,
 		).engine(),
-		computed.PropCaps: describedKeyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }).engine(),
+		computed.PropCaps:  describedKeyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }).engine(),
+		computed.PropEmoji: describedKeyword(func(c *computed.Computed) *computed.FontEmoji { return &c.Font.Emoji }).engine(),
 		computed.PropLigatures: describedPlain(
 			func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
 			flips[string](),

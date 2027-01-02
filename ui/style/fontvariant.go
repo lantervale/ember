@@ -203,6 +203,34 @@ func FontVariantPosition[V FontVariantPositionValue](value V) Declaration {
 	return declareWord[FontVariantPositionKind](computed.PropPosition, value)
 }
 
+// FontVariantEmojiKind is what FontVariantEmoji takes: how the signs of a text that may
+// be emoji are drawn.
+type FontVariantEmojiKind = computed.FontEmoji
+
+// The forms of a sign that may be an emoji, as a heart.
+const (
+	// FontVariantEmojiNormal leaves it to the fonts.
+	FontVariantEmojiNormal = computed.NormalEmoji
+	// FontVariantEmojiText draws it as text, in one colour.
+	FontVariantEmojiText = computed.TextEmoji
+	// FontVariantEmojiEmoji draws it as an emoji, in colours.
+	FontVariantEmojiEmoji = computed.PictureEmoji
+	// FontVariantEmojiUnicode draws it as Unicode says of the sign.
+	FontVariantEmojiUnicode = computed.UnicodeEmoji
+)
+
+// FontVariantEmojiValue is what FontVariantEmoji is given: a FontVariantEmojiKind, a
+// keyword of the cascade, or a late value.
+type FontVariantEmojiValue interface {
+	FontVariantEmojiKind | Keyword | *Late[FontVariantEmojiKind]
+}
+
+// FontVariantEmoji is how the signs of an element's text that may be emoji are drawn,
+// which what it holds inherits. A selector behind a sign in the text wins over it.
+func FontVariantEmoji[V FontVariantEmojiValue](value V) Declaration {
+	return declare[FontVariantEmojiKind](computed.PropEmoji, value)
+}
+
 // FontVariantKind is what FontVariant takes: each of its longhands' values, the zero
 // value of one its normal.
 type FontVariantKind struct {
@@ -212,6 +240,7 @@ type FontVariantKind struct {
 	EastAsian  []FontVariantEastAsianKind
 	Alternates FontVariantAlternatesKind
 	Position   FontVariantPositionKind
+	Emoji      FontVariantEmojiKind
 }
 
 // FontVariantValue is what FontVariant is given: a FontVariantKind, a keyword of the
@@ -240,6 +269,7 @@ func FontVariant[V FontVariantValue](value V) Group {
 		declareFrom(computed.PropPosition, value, func(v FontVariantKind) string {
 			return variantWords(computed.PropPosition, []FontVariantPositionKind{v.Position})
 		}),
+		declareFrom(computed.PropEmoji, value, func(v FontVariantKind) FontVariantEmojiKind { return v.Emoji }),
 	}
 }
 

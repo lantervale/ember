@@ -40,6 +40,7 @@ var keywordLonghands = map[string][]string{
 	"font-synthesis-style":         {"auto", "none", "oblique-only"},
 	"font-synthesis-weight":        {"auto", "none"},
 	"font-variant-caps":            {"normal", "small-caps", "all-petite-caps"},
+	"font-variant-emoji":           {"normal", "text", "emoji", "unicode"},
 	"hyphens":                      {"none", "manual", "auto"},
 	"image-orientation":            {"from-image", "none"},
 	"image-rendering":              {"auto", "pixelated"},

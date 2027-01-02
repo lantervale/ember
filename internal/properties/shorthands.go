@@ -175,7 +175,7 @@ var Shorthands = map[string][]string{
 	"font": {
 		"font-style", "font-weight", "font-stretch", "font-size", "line-height", "font-family", computed.PropCaps,
 		computed.PropLigatures, computed.PropNumeric, computed.PropEastAsian, computed.PropAlternates,
-		computed.PropPosition, computed.PropFeatures, computed.PropKerning, computed.PropOpticalSizing,
+		computed.PropPosition, computed.PropEmoji, computed.PropFeatures, computed.PropKerning, computed.PropOpticalSizing,
 	},
 	computed.ShortVariant: computed.VariantLonghands,
 	"transition": {"transition-property", "transition-duration", "transition-timing-function", "transition-delay",
