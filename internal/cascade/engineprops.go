@@ -331,6 +331,9 @@ var engineProps = func() map[string]engineProp {
 			lineHeights,
 		).engine(),
 		computed.PropCaps: describedKeyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }).engine(),
+		computed.PropEmoji: describedKeyword(
+			func(c *computed.Computed) *computed.FontEmoji { return &c.Font.Emoji },
+		).engine(),
 		computed.PropLigatures: describedPlain(
 			func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
 			flips[string](),
@@ -752,6 +755,9 @@ var engineProps = func() map[string]engineProp {
 		"isolation": describedKeyword(func(c *computed.Computed) *bool { return &c.Isolate }).engine(),
 		"backface-visibility": describedKeyword(
 			func(c *computed.Computed) *bool { return &c.BackfaceHidden },
+		).engine(),
+		"box-decoration-break": describedKeyword(
+			func(c *computed.Computed) *bool { return &c.ClonesDecoration },
 		).engine(),
 		"transform-origin": describedOrigin().engine(),
 		"perspective": describedLength(

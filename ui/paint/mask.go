@@ -279,18 +279,10 @@ func (p *painter) maskLayer(on Pictures, e entry, st *computed.Computed, l *comp
 	}
 	b := e.b
 	ps := p.pieces(b, e.at)
-	radius := radiiOf(st, framed(b))
-	if len(b.Fragments) > 1 {
-		radius = radii{}
-	}
-	total, laid := float32(0), float32(0)
-	if len(ps) > 1 && !b.Broken {
-		for _, pc := range ps {
-			total += pc.rect.W
-		}
-	}
+	total, laid := slicedWidth(b, st, ps), float32(0)
 	for _, pc := range ps {
 		r := p.snap(pc.rect)
+		radius := pieceRadii(b, st, decoratedSize(b, st, pc))
 		strip := r
 		if total > 0 {
 			strip = geom.Rect{X: r.X - laid, Y: r.Y, W: total, H: r.H}

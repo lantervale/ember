@@ -17,7 +17,7 @@ import (
 // for. One ember takes one day fails here, for its line to go.
 //
 //nolint:gochecknoglobals // a test's table
-var notInEmber = []string{"font-language-override", "font-variant-emoji"}
+var notInEmber = []string{"font-language-override"}
 
 // Chrome gives a font told a keyword the longhands Font gives it in Go, each with
 // that keyword, and the longhands of notInEmber.

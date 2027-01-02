@@ -1,6 +1,7 @@
 package css_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -51,7 +52,7 @@ func TestAShorthandIsWrittenFromItsLonghands(t *testing.T) {
 	assert.Equal(t, "", css.ShorthandOf("font-variant", noneAndCaps), "none joins no other longhand")
 	assert.Equal(t, "small-caps", css.ShorthandOf("font-variant", caps))
 	revertOne := append([]string{"revert"}, normal[1:]...)
-	revertAll := []string{"revert", "revert", "revert", "revert", "revert", "revert"}
+	revertAll := slices.Repeat([]string{"revert"}, len(variant))
 	assert.Equal(t, "", css.ShorthandOf("font-variant", revertOne), "a wide keyword alone")
 	assert.Equal(t, "revert", css.ShorthandOf("font-variant", revertAll))
 	assert.Equal(t, "2px 1px 1px", css.ShorthandOf("margin", []string{"2px", "1px", "1px", "1px"}))

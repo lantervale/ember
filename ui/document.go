@@ -1139,7 +1139,12 @@ func (d *Document) face(f computed.Font) *twod.Face {
 		return d.chainFace(ch)
 	}
 	ff := d.fonts.Face(f)
-	key := faceKey{ff, f.Palette, d.fonts.FallbackContext(f)}
+	key := faceKey{
+		face:     ff,
+		palette:  f.Palette,
+		emoji:    f.Emoji,
+		fallback: d.fonts.FallbackContext(f),
+	}
 	if tf, ok := d.faces[key]; ok {
 		return tf
 	}
@@ -1155,7 +1160,9 @@ func (d *Document) face(f computed.Font) *twod.Face {
 	}
 	tf := twod.Regular()
 	if df, err := d.parseFace(ff); err == nil {
-		if wrapped, ok := draw.Wrap(df.Styled(d.colourLook(ff.Family, f.Palette))).(*twod.Face); ok {
+		look := d.colourLook(ff.Family, f.Palette)
+		styled := df.Styled(look).Signs(fonts.PresentationOf(f))
+		if wrapped, ok := draw.Wrap(styled).(*twod.Face); ok {
 			tf = wrapped.With(opts...)
 		}
 	}
@@ -1187,6 +1194,7 @@ func (d *Document) systemFaces(f computed.Font) []*twod.Face {
 type faceKey struct {
 	face     *fonts.Face
 	palette  string
+	emoji    computed.FontEmoji
 	fallback fonts.FallbackContext
 }
 

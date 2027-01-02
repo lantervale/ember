@@ -49,6 +49,7 @@ func selects() []rule {
 			inherited("font-variant-east-asian"),
 			inherited("font-variant-alternates"),
 			inherited("font-variant-position"),
+			inherited("font-variant-emoji"),
 			inherited("font-feature-settings"),
 			inherited("font-kerning"),
 		).while(style.BaseSelectLook),
