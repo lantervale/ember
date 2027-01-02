@@ -96,8 +96,9 @@ func TestAStickyPanelInAColumnThatCutsIsPlaced(t *testing.T) {
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	win.Input().SetMouse(geom.V2(290, 190))
-	ScrollTo(doc, doc.HTML(), geom.V2(0, 60))
 	w.RunFrames(3)
+	ScrollTo(doc, doc.HTML(), geom.V2(0, 60))
+	w.RunFrames(2)
 	before := repaintsIn(w)
 
 	for _, y := range []float32{75, 90.5, 120} {

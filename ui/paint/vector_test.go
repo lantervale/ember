@@ -49,7 +49,7 @@ func (i *icon) Tile(_, _ int, _ float32, part image.Rectangle) *twod.Texture {
 
 func (i *icon) Soon(_, _ int, _ float32, part image.Rectangle) { i.soon = append(i.soon, part) }
 
-func (i *icon) Stands(int, int, float32, image.Rectangle, Standing) {}
+func (i *icon) Stands(int, int, float32, image.Rectangle, box.TilePlace) {}
 
 // shapesOf paints b once, i its picture of shapes: not also the two times
 // EMBER_UI_CULL=check paints to compare, which would ask i for its texture

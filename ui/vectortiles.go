@@ -8,7 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/redrawn"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/paint"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // A picture of shapes larger than the window is shown in tiles, as Chrome's. Each has its own clip, and is
@@ -28,7 +28,7 @@ type vectorTile struct {
 	tex  *twod.Texture
 	used uint64
 	// at is where it stood in the last paint that went past the window.
-	at paint.Standing
+	at box.TilePlace
 }
 
 // TileSize is the size to ask for tiles of, for the picture shown w×h pixels large on a screen of scale
@@ -103,7 +103,7 @@ func (v *vector) Soon(w, h int, scale float32, part image.Rectangle) {
 }
 
 // Stands notes where the tile of part stands in the page that is being painted.
-func (v *vector) Stands(w, h int, scale float32, part image.Rectangle, at paint.Standing) {
+func (v *vector) Stands(w, h int, scale float32, part image.Rectangle, at box.TilePlace) {
 	tile, ok := v.tiles[drawnAt{w: w, h: h, scale: scale, part: part}]
 	if ok {
 		tile.at = at

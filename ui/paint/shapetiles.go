@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // tiled is a Vector that is shown in tiles where it is larger than the window.
@@ -21,13 +22,7 @@ type tiled interface {
 	Soon(w, h int, scale float32, part image.Rectangle)
 	// Stands says where such a part that was drawn stands, in a paint that goes past the window: what a
 	// scroll shows next is then known without another paint.
-	Stands(w, h int, scale float32, part image.Rectangle, at Standing)
-}
-
-// Standing is how far under the window a tile starts and how far over it one ends, less than 0 where it does
-// not, and how high a row of tiles is, in points.
-type Standing struct {
-	Under, Over, Row float32
+	Stands(w, h int, scale float32, part image.Rectangle, at box.TilePlace)
 }
 
 // maxShapeTiles is how many tiles a picture of shapes is shown in at most: one that would take more, far
@@ -124,8 +119,8 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 	return true
 }
 
-func (p *painter) tileStands(tile geom.Rect, row float32) Standing {
-	return Standing{
+func (p *painter) tileStands(tile geom.Rect, row float32) box.TilePlace {
+	return box.TilePlace{
 		Under: tile.Y - (p.window.Y + p.window.H),
 		Over:  p.window.Y - (tile.Y + tile.H),
 		Row:   row,
