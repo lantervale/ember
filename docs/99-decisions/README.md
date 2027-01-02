@@ -300,6 +300,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0325 | [Lines break between words by Chrome's lists, imported where wanted](0325-lines-break-between-words-by-chromes-lists-imported-where-wanted.md) | rendering |
 | 0326 | [The pointer hits by a whole CSS pixel everywhere](0326-the-pointer-hits-by-a-whole-css-pixel-everywhere.md) | rendering |
 | 0327 | [Linux's font library says which font draws what a page lacks](0327-linuxs-font-library-says-which-font-draws-what-a-page-lacks.md) | rendering |
+| 0328 | [In a browser's page on a Mac, the machine's faces come before ember's](0328-in-a-browsers-page-on-a-mac-the-machines-faces-come-before-embers.md) | rendering |
 
 ## Writing one
 

@@ -13476,6 +13476,7 @@ css/css-text/white-space/text-wrap-balance-overflow-002.html ref
 css/css-text/white-space/text-wrap-balance-text-indent-001.html ref
 css/css-text/white-space/text-wrap-balance-word-spacing-001.html ref
 css/css-text/white-space/text-wrap-nowrap-001.html ref
+css/css-text/white-space/textarea-always-preserves-spaces-001.tentative.html ref
 css/css-text/white-space/textarea-break-spaces-001.html ref
 css/css-text/white-space/textarea-break-spaces-002.html ref
 css/css-text/white-space/textarea-pre-wrap-001.html ref
@@ -13532,6 +13533,7 @@ css/css-text/white-space/trailing-space-and-text-alignment-003.html ref
 css/css-text/white-space/trailing-space-and-text-alignment-005.html ref
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-001.html ref
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-003.html ref
+css/css-text/white-space/trailing-space-and-text-alignment-rtl-004.html ref
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-005.html ref
 css/css-text/white-space/trailing-space-rtl-001.html ref
 css/css-text/white-space/white-space-applies-to-text-001.html ref

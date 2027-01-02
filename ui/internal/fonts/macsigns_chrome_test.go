@@ -18,7 +18,7 @@ func undrawn(family string) bool {
 }
 
 // TestASignIsInTheFaceOfChromeOnAMac asks Chrome the face of every sign from U+2000 to U+2BFF beside a font
-// of each kind, and ember the same, for those that Go and Go Mono lack.
+// of each kind, and ember the same, as in a browser's page: the machine's faces before Go Mono.
 func TestASignIsInTheFaceOfChromeOnAMac(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("the faces are the Mac's")
@@ -34,6 +34,7 @@ func TestASignIsInTheFaceOfChromeOnAMac(t *testing.T) {
 	for _, family := range []string{"Helvetica", "Times", "Menlo"} {
 		chromes := fontsInChrome(t, "", family, names, texts)
 		set := setWith(installed, fontIn("", family))
+		set.SetMachineFirst(true)
 		asked, alike := 0, 0
 		for _, name := range names {
 			for _, r := range texts[name] {
