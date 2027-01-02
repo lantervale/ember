@@ -48,7 +48,9 @@ type gridTrack struct {
 	baseSizePlannedIncrease    float32
 	growthLimitPlannedIncrease float32
 	infinitelyGrowable         bool
-	fitContentLimit            float32
+	// asked is set once an item in the track alone said how far it grows, be it nothing
+	asked           bool
+	fitContentLimit float32
 }
 
 var inf = float32(math.Inf(1)) //nolint:gochecknoglobals // +Inf is never a constant

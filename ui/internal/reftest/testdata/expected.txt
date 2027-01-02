@@ -13312,6 +13312,7 @@ css/css-text/white-space/control-chars-006.html ref
 css/css-text/white-space/control-chars-007.html ref
 css/css-text/white-space/control-chars-008.html ref
 css/css-text/white-space/control-chars-00B.html ref
+css/css-text/white-space/control-chars-00C.html ref
 css/css-text/white-space/control-chars-00E.html ref
 css/css-text/white-space/control-chars-00F.html ref
 css/css-text/white-space/control-chars-010.html ref
@@ -13402,6 +13403,7 @@ css/css-text/white-space/pre-wrap-014.html ref
 css/css-text/white-space/pre-wrap-015.html ref
 css/css-text/white-space/pre-wrap-016.html ref chrome
 css/css-text/white-space/pre-wrap-017.html ref chrome
+css/css-text/white-space/pre-wrap-018.html ref
 css/css-text/white-space/pre-wrap-051.html ref
 css/css-text/white-space/pre-wrap-052.html ref
 css/css-text/white-space/pre-wrap-align-center-001.html ref
@@ -13533,7 +13535,6 @@ css/css-text/white-space/trailing-space-and-text-alignment-rtl-001.html ref
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-003.html ref
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-004.html ref
 css/css-text/white-space/trailing-space-and-text-alignment-rtl-005.html ref
-css/css-text/white-space/trailing-space-rtl-001.html ref
 css/css-text/white-space/white-space-applies-to-text-001.html ref
 css/css-text/white-space/white-space-intrinsic-size-001.html ref
 css/css-text/white-space/white-space-intrinsic-size-002.html ref

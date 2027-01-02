@@ -76,11 +76,11 @@ ruby { display: ruby; text-indent: 0px; }
 rt { line-height: normal; text-indent: 0px; text-emphasis-style: none; }
 ruby > rt { display: ruby-text; font-size: 50%; text-align: start; }
 rp { display: none; }
-a:link { color: linktext; cursor: pointer; text-decoration-line: underline; text-decoration-style: solid; text-decoration-color: currentcolor; text-decoration-thickness: auto; }
+a:link { color: light-dark(rgb(0, 0, 238), rgb(158, 158, 255)); cursor: pointer; text-decoration-line: underline; text-decoration-style: solid; text-decoration-color: currentcolor; text-decoration-thickness: auto; }
 u, ins { text-decoration-line: underline; text-decoration-style: solid; text-decoration-color: currentcolor; text-decoration-thickness: auto; }
 s, del { text-decoration-line: line-through; text-decoration-style: solid; text-decoration-color: currentcolor; text-decoration-thickness: auto; }
 abbr[title] { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: currentcolor; text-decoration-thickness: auto; }
-a:link:active { color: activetext; }
+a:link:active { color: light-dark(rgb(255, 0, 0), rgb(255, 158, 158)); }
 pre { margin-block-start: 1em; margin-block-end: 1em; margin-inline-start: 0px; margin-inline-end: 0px; white-space-collapse: preserve; text-wrap-mode: nowrap; white-space-trim: none; }
 button, input, select, textarea, progress, meter, img, canvas, svg, iframe { display: inline-block; }
 iframe { border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-left-width: 2px; border-top-style: inset; border-right-style: inset; border-bottom-style: inset; border-left-style: inset; border-top-color: rgb(238, 238, 238); border-right-color: rgb(238, 238, 238); border-bottom-color: rgb(238, 238, 238); border-left-color: rgb(238, 238, 238); border-image-source: none; border-image-slice: initial; border-image-width: initial; border-image-outset: initial; border-image-repeat: initial; }
@@ -144,7 +144,7 @@ select[data-ember-listbox]:dir(rtl):not([data-ember-bare]) { padding-top: 0px; p
 select[data-ember-listbox] option, select[data-ember-listbox] optgroup { line-height: normal; }
 select[data-ember-listbox] optgroup > option { padding-inline-start: 20px; }
 select[data-ember-listbox] option:checked { background-color: light-dark(rgb(206, 206, 206), rgb(84, 84, 84)) !important; color: light-dark(rgb(16, 16, 16), white) !important; }
-select[data-ember-listbox]:focus option:checked { background-color: light-dark(rgb(179, 215, 255), rgb(153, 200, 255)) !important; color: light-dark(black, rgb(59, 59, 59)) !important; }
+select[data-ember-listbox]:focus option:checked { background-color: selecteditem !important; color: selecteditemtext !important; }
 select[data-ember-listbox] option:checked:disabled, select[data-ember-listbox]:disabled option:checked { color: light-dark(gray, rgb(170, 170, 170)) !important; }
 select[data-ember-listbox]:focus option:checked:disabled { background-color: light-dark(rgb(220, 220, 220), rgba(59, 59, 59, 0.3)) !important; color: light-dark(black, rgb(59, 59, 59)) !important; }
 @media (forced-colors: active) {

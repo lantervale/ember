@@ -34,25 +34,13 @@ func (s *sizer) maxContent(it *gridItem, tracks []gridTrack) float32 {
 	return s.t.maxContentContributionCached(it, s.axis, area, avail) + it.marginSums(avail.w).get(s.axis)
 }
 
+// minimum is what the item asks the auto minimum of its tracks for: its minimum contribution, also where
+// the grid is measured for its content, as in Chrome, where the spec's text has the limited min-content
+// contribution. So a grid is as small as its items may be.
 func (s *sizer) minimum(it *gridItem, tracks []gridTrack) float32 {
 	area := s.area(it, tracks)
 	avail := area.with(s.axis, none)
 	return s.t.minimumContributionCached(it, s.axis, tracks, area, s.inner) + it.marginSums(avail.w).get(s.axis)
-}
-
-// smallest is what the item asks the auto minimum of its tracks for: its minimum contribution,
-// also where the grid is measured for its content, as in Chrome, so that a grid is as narrow
-// as its items may be. Where the spec's text has the limited min-content contribution there,
-// Chrome has it for the rows alone, and not for the flexible ones: a grid is as low as what
-// its rows hold is high.
-func (s *sizer) smallest(it *gridItem, tracks []gridTrack, flexible bool, avail space) float32 {
-	minimum := s.minimum(it, tracks)
-	if avail.kind == definite || s.axis == horizontal || flexible {
-		return minimum
-	}
-	limit := it.spannedLimit(s.axis, tracks, s.inner.get(s.axis), definiteLimit)
-
-	return fmax(mMin(s.minContent(it, tracks), limit), minimum)
 }
 
 func alignmentGutterAdjustment(a alignment, inner float32, estimate trackEstimate, tracks []gridTrack) float32 {
@@ -115,13 +103,10 @@ func markCrossings(items []*gridItem, cols, rows []gridTrack) {
 
 // trackSizing is CSS Grid §12.3's track sizing algorithm for one axis, Taffy's
 // track_sizing_algorithm.
-func (t *tree) trackSizing(a axis, axisMin, axisMax float32,
+func (t *tree) trackSizing(a axis, axisMin float32,
 	axisAlign, otherAlign alignment, availGrid spaces, inner size,
 	tracks, other []gridTrack, items []*gridItem, estimate trackEstimate, hasBaselineItem bool) {
-	percentBasis := or(inner.get(a), axisMin)
-	if !some(inner.get(a)) && !some(axisMin) {
-		percentBasis = none
-	}
+	percentBasis := inner.get(a)
 	for i := range tracks {
 		tr := &tracks[i]
 		tr.baseSize = or(definiteValue(tr.min, percentBasis), 0)
@@ -161,7 +146,7 @@ func (t *tree) trackSizing(a axis, axisMin, axisMax float32,
 	case availGrid.get(a).kind == minContent && a == horizontal:
 		expansion = minContentSpace
 	}
-	t.expandFlexibleTracks(a, tracks, other, items, axisMin, axisMax, expansion, inner, estimate)
+	t.expandFlexibleTracks(a, tracks, other, items, expansion, inner, estimate)
 	// a min-height is the flexible rows' to fill, once the height is held to it (shareAnew)
 	unsettled := a == vertical && !some(inner.h) && slices.ContainsFunc(tracks, isFlexibleTrack)
 	if axisAlign.keyword == computed.AlignStretch && !axisAlign.safe && !axisAlign.unsafe && !unsettled {
@@ -302,16 +287,6 @@ func flushGrowthIncreases(tracks []gridTrack, infinitelyGrowable bool) {
 	}
 }
 
-func crossedFlexFactorSum(tracks []gridTrack) float32 {
-	sum := float32(0)
-	for i := range tracks {
-		if tracks[i].isFlexible() {
-			sum += tracks[i].flexFactor()
-		}
-	}
-	return sum
-}
-
 //nolint:cyclop,funlen,gocognit,gocyclo,nestif // Taffy's resolve_intrinsic_track_sizes, kept in its shape
 func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, items []*gridItem, availGrid space,
 	inner size, estimate trackEstimate) {
@@ -365,7 +340,7 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 				case tr.min.Kind == computed.MaxContent:
 					newBase = fmax(tr.baseSize, s.maxContent(it, tracks))
 				case behavesAsAuto(tr.min, innerA):
-					newBase = fmax(tr.baseSize, s.smallest(it, tracks, isFlex, availGrid))
+					newBase = fmax(tr.baseSize, s.minimum(it, tracks))
 				}
 				tracks[ti].baseSize = newBase
 				tr = &tracks[ti]
@@ -383,12 +358,13 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 					planned = minContent
 				}
 				if some(planned) {
+					tracks[ti].asked = true
 					tracks[ti].growthLimitPlannedIncrease = fmax(tracks[ti].growthLimitPlannedIncrease, planned)
 				}
 			}
 			for i := range tracks {
 				tr := &tracks[i]
-				if tr.growthLimitPlannedIncrease > 0 {
+				if tr.growthLimitPlannedIncrease > 0 || tr.asked {
 					if tr.growthLimit == inf {
 						tr.growthLimit = tr.growthLimitPlannedIncrease
 					} else {
@@ -408,7 +384,7 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 			if !it.crossesIntrinsic(a) {
 				continue
 			}
-			space := s.smallest(it, tracks, isFlex, availGrid)
+			space := s.minimum(it, tracks)
 			from, to := it.trackRange(a)
 			if space > 0 {
 				if scrollable(it) {
@@ -440,7 +416,7 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 		flushBaseIncreases(tracks)
 		maxContentMin := func(tr *gridTrack) bool { return tr.min.Kind == computed.MaxContent }
 		// rows have no max-content room, only a height that is not known yet
-		if availGrid.kind == maxContent && a == horizontal {
+		if availGrid.kind == maxContent && a == horizontal && !isFlex {
 			autoMin := func(tr *gridTrack) bool { return tr.min.Kind == computed.Auto && tr.max.Kind != computed.MinContent }
 			for _, it := range batch {
 				if !it.spansTrack(a, tracks, func(tr *gridTrack) bool { return autoMin(tr) || maxContentMin(tr) }) {
@@ -450,17 +426,6 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 				limit := it.spannedLimit(a, tracks, innerA, definiteLimit)
 				space := mMin(maxContentSize, limit)
 				from, to := it.trackRange(a)
-				if isFlex {
-					spanned := tracks[from:to]
-					inflexible := float32(0)
-					for i := range spanned {
-						if !spanned[i].isFlexible() {
-							inflexible += spanned[i].baseSize
-						}
-					}
-					scale := fmin(crossedFlexFactorSum(spanned), 1)
-					space = inflexible + fmax(space-inflexible, 0)*scale
-				}
 				if space > 0 {
 					anyMaxContent := false
 					for i := from; i < to; i++ {
@@ -570,6 +535,11 @@ func distributeToBaseSize(isFlex bool, space float32, tracks []gridTrack,
 		if !minimum {
 			filter = func(tr *gridTrack) bool { return isMaxOrFitContent(tr.max) }
 		}
+		// a fit-content() track holds the smallest size of its items, whatever its limit, as in Chrome
+		beyond := func(*gridTrack) float32 { return inf }
+		if !minimum {
+			beyond = func(tr *gridTrack) float32 { return tr.fitContentLimit }
+		}
 		count := 0
 		for i := range tracks {
 			if affected(&tracks[i]) && filter(&tracks[i]) {
@@ -580,7 +550,7 @@ func distributeToBaseSize(isFlex bool, space float32, tracks []gridTrack,
 			filter = func(*gridTrack) bool { return true }
 		}
 		distributeUpToLimits(extra, tracks, func(tr *gridTrack) bool { return affected(tr) && filter(tr) }, proportion, base,
-			func(tr *gridTrack) float32 { return tr.fitContentLimit })
+			beyond)
 	}
 	for i := range tracks {
 		tr := &tracks[i]
@@ -652,7 +622,7 @@ func maximiseTracks(tracks []gridTrack, availGrid space) {
 }
 
 func (t *tree) expandFlexibleTracks(a axis, tracks, other []gridTrack, items []*gridItem,
-	axisMin, axisMax float32, expansion space, inner size, estimate trackEstimate) {
+	expansion space, inner size, estimate trackEstimate) {
 	s := &sizer{t: t, other: other, estimate: estimate, axis: a, inner: inner}
 	var fraction float32
 	switch expansion.kind {
@@ -687,23 +657,6 @@ func (t *tree) expandFlexibleTracks(a axis, tracks, other []gridTrack, items []*
 			fromItems = fmax(fromItems, findSizeOfFr(tracks[from:to], contribution))
 		}
 		fraction = fmax(fromTracks, fromItems)
-		if a == vertical {
-			break // the height is held to its limits, and shared out anew after that (shareAnew)
-		}
-		hypothetical := float32(0)
-		for i := range tracks {
-			if tracks[i].max.Kind == computed.Fr {
-				hypothetical += fmax(tracks[i].baseSize, tracks[i].flexFactor()*fraction)
-			} else {
-				hypothetical += tracks[i].baseSize
-			}
-		}
-		lo, hi := or(axisMin, 0), or(axisMax, inf)
-		if hypothetical < lo {
-			fraction = findSizeOfFr(tracks, lo)
-		} else if hypothetical > hi {
-			fraction = findSizeOfFr(tracks, hi)
-		}
 	case minContent:
 	}
 	for i := range tracks {

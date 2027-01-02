@@ -24,7 +24,7 @@ func TestTheInspectorLeavesTheNativeLookOutOfAControlOfAppearanceNone(t *testing
 	cases := map[string]struct {
 		sheet, want string
 	}{
-		"the control's edges":   {"button { appearance: none }", "#efefef"},
+		"the control's edges":   {"button { appearance: none }", css.SystemHex("buttonface")},
 		"the author's colour":   {"button { appearance: none; background-color: #0000ff }", "#0000ff"},
 		"a native one, hovered": {"button { }", "#e5e5e5"},
 	}

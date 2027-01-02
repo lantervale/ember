@@ -548,9 +548,7 @@ func rowsOf(frags []box.Fragment, text []rune) ([]row, bool) {
 			r := &out[n-1]
 			r.frags = append(r.frags, f)
 			r.start, r.end = min(r.start, start), max(r.end, end)
-			right := max(r.rect.X+r.rect.W, f.Rect.X+f.Rect.W)
-			r.rect.X = min(r.rect.X, f.Rect.X)
-			r.rect.W = right - r.rect.X
+			r.rect = acrossLine(r.rect, f.Rect)
 			continue
 		}
 		out = append(out, row{frags: []box.Fragment{f}, start: start, end: end, rect: f.Rect})
@@ -595,7 +593,11 @@ func newArea(text []rune, run *box.Box, st *computed.Computed, fonts box.Fonts, 
 		}
 		first := true
 		for ri < len(rows) && rows[ri].start >= p && (rows[ri].start < end || rows[ri].start == p && first) {
-			add(rows[ri].start, rows[ri].end, rows[ri])
+			r := rows[ri]
+			if wraps := ri+1 < len(rows) && rows[ri+1].start < end; wraps && st.WhiteSpace != computed.BreakSpaces {
+				r = a.beforeItsHungSpaces(r, text)
+			}
+			add(r.start, r.end, r)
 			first = false
 			ri++
 		}
@@ -616,6 +618,52 @@ func newArea(text []rune, run *box.Box, st *computed.Computed, fonts box.Fonts, 
 		p = end + 1
 	}
 	a.page = max(rowsShown, 1)
+	return a
+}
+
+// beforeItsHungSpaces is r, a row the text wraps after, without the spaces that hang at its end: the
+// caret after them stands at the start of the next.
+func (a *area) beforeItsHungSpaces(r row, text []rune) row {
+	end := r.end
+	for end > r.start && (text[end-1] == ' ' || text[end-1] == '\t') {
+		end--
+	}
+	if end == r.end || end == r.start {
+		return r
+	}
+
+	shown := row{start: r.start, end: end}
+	for _, f := range r.frags {
+		held := end - int(f.Start)
+		if held <= 0 {
+			continue
+		}
+
+		letters := []rune(f.Text)
+		if hung := len(letters) - held; hung > 0 {
+			room := float32(hung) * (a.space + a.spacing.letter + a.spacing.word)
+			f.Text = string(letters[:held])
+			f.Rect.W -= room
+			if f.RTL {
+				f.Rect.X += room
+			}
+		}
+		if len(shown.frags) == 0 {
+			shown.rect = f.Rect
+		}
+		shown.frags = append(shown.frags, f)
+		shown.rect = acrossLine(shown.rect, f.Rect)
+	}
+
+	return shown
+}
+
+// acrossLine is a, the room of a part of a line, as wide as it and b together.
+func acrossLine(a, b geom.Rect) geom.Rect {
+	right := max(a.X+a.W, b.X+b.W)
+	a.X = min(a.X, b.X)
+	a.W = right - a.X
+
 	return a
 }
 

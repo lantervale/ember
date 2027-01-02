@@ -509,7 +509,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 		return fmax(v, pbSize.get(a))
 	}
 	if v := automaticMinSize(st.Overflow).get(a); some(v) {
-		return v
+		return fmax(v, pbSize.get(a))
 	}
 	from, to := it.trackRange(a)
 	spansAuto, anyFr := false, false
@@ -522,7 +522,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 		}
 	}
 	if !spansAuto || (to-from != 1 && anyFr) {
-		return 0
+		return pbSize.get(a)
 	}
 	if it.node != nil && it.node.isSvg() {
 		return pbSize.get(a)
