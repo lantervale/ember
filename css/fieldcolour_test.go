@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -43,7 +44,7 @@ func TestAColourFieldReadsAColourOfCSS(t *testing.T) {
 		"light-dark(red, blue)":          "#000000",
 		"Canvas":                         "#ffffff",
 		"CanvasText":                     "#000000",
-		"LinkText":                       "#0000ee",
+		"LinkText":                       css.SystemHex("linktext"),
 		"var(--x)":                       "#000000",
 		"inherit":                        "#000000",
 		"":                               "#000000",
@@ -71,10 +72,10 @@ func TestAColourFieldReadsAColourOfCSS(t *testing.T) {
 		"color(xyz 0.4 0.2 0.1)":         "#f80053",
 		"color(srgb 2 -1 0.5)":           "#ff0080",
 		"color(foo 1 1 1)":               "#000000",
-		"ButtonFace":                     "#efefef",
+		"ButtonFace":                     css.SystemHex("buttonface"),
 		"AccentColor":                    "#000000",
-		"Highlight":                      "#80bcfe",
-		"ActiveText":                     "#ff0000",
+		"Highlight":                      css.SystemHex("highlight"),
+		"ActiveText":                     css.SystemHex("activetext"),
 		"-webkit-link":                   "#000000",
 		"Mark":                           "#ffff00",
 		"contrast-color(red)":            "#000000",

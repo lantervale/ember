@@ -748,3 +748,18 @@ func TestASelectionAfterAControlTakesTheLettersUnderThePointer(t *testing.T) {
 
 	assert.Equal(t, "\u2069漢字", l.doc.Selection().Text)
 }
+
+func TestASelectionAfterAFormFeedCoversTheLettersAsked(t *testing.T) {
+	fed := html.P(ui.Text("ab\fcd"))
+	plain := html.P(ui.Text("cd"))
+	l := selectableDoc(t, "", fed, plain)
+	width := func(n *ui.Node, from, to int) float32 {
+		l.doc.Select(ui.Position{Node: textOf(n), Offset: from}, ui.Position{Node: textOf(n), Offset: to})
+		rects := l.doc.SelectionRects()
+		require.Len(t, rects, 1)
+
+		return rects[0].W
+	}
+
+	assert.InDelta(t, width(plain, 0, 1), width(fed, 3, 4), 0.05)
+}

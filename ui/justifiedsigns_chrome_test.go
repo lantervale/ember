@@ -75,7 +75,8 @@ func TestJustifiedTextTakesRoomBesideSignsAsInChrome(t *testing.T) {
 	}
 	styles := []string{
 		"", "text-align-last: justify", "text-justify: inter-word", "text-justify: none", "letter-spacing: 2px",
-		"text-align: center", "direction: rtl", "white-space: pre-wrap",
+		"text-align: center", "direction: rtl", "white-space: pre-wrap", "white-space: break-spaces",
+		"white-space: pre-wrap; text-align-last: justify", "white-space: break-spaces; text-align-last: justify",
 	}
 
 	font := signsFont(t, texts)

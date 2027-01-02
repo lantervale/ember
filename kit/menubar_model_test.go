@@ -203,3 +203,27 @@ func TestAModelEditItemEditsTheFieldTheMenusTookTheFocusFrom(t *testing.T) {
 	assert.Equal(t, 1, pasted, "the program's Paste runs")
 	assert.Equal(t, "hello", s.doc.Value(field), "and the field is left as it was")
 }
+
+func TestAModelItemThatLeavesItsKeyToTheWindowShowsItAndRunsByAClick(t *testing.T) {
+	found := 0
+	model := menu.New("",
+		menu.Submenu("Page",
+			menu.NewItem("Find",
+				menu.Shortcut(input.KeyF1),
+				menu.KeyToWindow(),
+				menu.Action(func() { found++ }),
+			),
+		),
+	)
+	s := shownBar(t, model)
+	find := titled(t, s.doc.Body(), "Find")
+
+	s.key(input.KeyF1)
+	s.frames(2)
+	assert.Zero(t, found, "the key is the window's")
+	assert.Contains(t, find.Text(), "F1")
+
+	s.click(barItem(t, s, "Page"))
+	s.click(find)
+	assert.Equal(t, 1, found)
+}

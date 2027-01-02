@@ -72,7 +72,11 @@ func (c *inlineContent) boundAtEdge(l line, pieces []piece) int {
 		switch pieces[i].kind {
 		case edge, anchor, breakHere, emergency, newline:
 			continue
-		case word, gap, atomic, marker, tab, softHyphen:
+		case gap:
+			if pieces[i].still {
+				continue
+			}
+		case word, atomic, marker, tab, softHyphen:
 		}
 		if pieces[i].bound {
 			return i

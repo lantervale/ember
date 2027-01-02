@@ -44,8 +44,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
 | `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs, or holds circled numbers | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
+| a justified line that `break-spaces` ends with two spaces or an ideographic space after an ideograph | the ideograph takes room after it, where Chrome gives it none; before a single space both give it some |
 | a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
-| the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |
 | `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
@@ -358,7 +358,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | Missing | Today |
 |---|---|
 | Windows' and a Linux desktop's preferences told as they change | asked again only when one of the program's windows gains the focus, so a change made while it keeps the focus (a hotkey, a script) waits for the next: ember speaks no D-Bus to hear the portal's `SettingChanged` and does not listen to `WM_SETTINGCHANGE`; a desktop with neither a portal, GNOME's settings, KDE's nor GTK's files says nothing ([decision 0155](../99-decisions/0155-the-system-says-its-contrast-forced-colours-and-selection-colours-read-only.md)) |
-| the system's own system colours | Chrome's on macOS on every system, where Chrome on Windows and Linux takes `Highlight`, `SelectedItem` and their texts, and on Windows its light buttons, links and grays, from the system (a focused listbox's selected rows there: white on #1967d2, a disabled one white on #c8c8c8) |
+| the system's own system colours | Chrome's on macOS and Linux, and on Windows those it is installed with ([decision 0329](../99-decisions/0329-the-system-colours-on-windows-are-windows-own.md)). Chrome reads them from the system, so it follows an owner who changed theirs, and has others on Linux for `Highlight`, `SelectedItem` and their texts. A focused listbox's selected rows follow `SelectedItem`; a disabled one is black on #dcdcdc, where Chrome on Windows and Linux has white on #c8c8c8 |
 | a hovered accent on Linux | shaded as Chrome on macOS and Windows shades it, where Chrome on Linux draws a hovered range or checkbox in its accent at rest (pressed, it shades it as the others) |
 | a bold listbox's group label on Windows | a line of the font's height, as Chrome on macOS and Linux, where Chrome on Windows sets it 20 points high for 17; ui lays out alike everywhere |
 | a fetched face's vertical lines on Windows | as long as Chrome on macOS and Linux runs them, where Chrome 156 on Windows runs the last lines of the vertical selection test's face further, so 242 of its 1,428 presses past ui's line ends land inside Chrome's |

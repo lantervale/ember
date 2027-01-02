@@ -17,6 +17,7 @@ type Item struct {
 	submenu   *Menu
 	icon      image.Image
 	role      Role
+	toWindow  bool
 	version   uint64
 }
 
@@ -54,6 +55,14 @@ func Shortcut(key input.Key, mods ...Mods) Option {
 		}
 		it.shortcut = &chord
 	}
+}
+
+// KeyToWindow has the item show its shortcut and leave the key to the window in front, which hears it as
+// any other: no menu chooses the item by it, macOS's menu bar neither. The program runs the command from
+// the key itself, where nothing in the window keeps it, as a browser's page may. Chosen from the menu,
+// the item runs its action.
+func KeyToWindow() Option {
+	return func(it *Item) { it.toWindow = true }
 }
 
 // Action is what the item runs when chosen.
@@ -99,6 +108,9 @@ func (it *Item) Shortcut() (Chord, bool) {
 	}
 	return *it.shortcut, true
 }
+
+// KeyGoesToWindow reports whether the item leaves its shortcut to the window (KeyToWindow).
+func (it *Item) KeyGoesToWindow() bool { return it.toWindow }
 
 // Disabled reports an item shown greyed out, which runs nothing.
 func (it *Item) Disabled() bool { return it.disabled }
