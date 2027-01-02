@@ -121,6 +121,22 @@ func TestAnImgInARoundedClipIsCutByBoth(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 40, H: 30}, masks[0].Rect)
 }
 
+func TestAnImgInARoundedClipOfAClipPathLeavesBothBe(t *testing.T) {
+	img := ctl(dom.Img, 40, 30, "src", "arrow")
+	roundCorners(img, 12)
+	card := el(0, 0, 60, 60, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+	}, img)
+	roundCorners(card, 20)
+	cut := el(0, 0, 60, 60, clipped(circleOf(30)), card)
+	r := pictures(cut)
+
+	assert.Len(t, r.of("push-round"), 1, "the card's alone")
+	for _, mask := range r.of("push-mask") {
+		assert.Equal(t, geom.Rect{X: 0, Y: 0, W: 60, H: 60}, mask.Rect, "the clip-path's alone")
+	}
+}
+
 func roundCorners(b *box.Box, radius float32) {
 	corner := computed.Size[computed.Length]{Width: computed.Px(radius), Height: computed.Px(radius)}
 	b.Style.Radius = computed.Corners[computed.Size[computed.Length]]{

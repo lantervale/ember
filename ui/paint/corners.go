@@ -7,7 +7,8 @@ import (
 )
 
 // cutToCorners cuts what e, a replaced element, draws to its content box, rounded by its
-// border-radius, and reports whether it did: PopClip ends it. Square corners cut nothing.
+// border-radius, and reports whether it did: PopClip ends it. Square corners cut nothing, nor do any
+// inside both a clip-path and another rounded clip.
 func (p *painter) cutToCorners(e entry) bool {
 	b := e.b
 	edges := box.Edges{
@@ -22,9 +23,14 @@ func (p *painter) cutToCorners(e entry) bool {
 	}
 
 	area := p.snap(content(e))
-	if !p.inRoundedClip() {
+	rounded, masked := p.cutAround()
+	if !rounded {
 		p.s.PushClipRounded(area, radius)
 		return true
+	}
+	if masked {
+		// a clip of each kind is around it, and another would take the place of one
+		return false
 	}
 
 	// a rounded clip would take the place of the one around it, which a mask leaves be
@@ -42,13 +48,13 @@ func (p *painter) cutToCorners(e entry) bool {
 	return true
 }
 
-// inRoundedClip reports whether one of the clips held has round corners.
-func (p *painter) inRoundedClip() bool {
+// cutAround reports whether one of the clips held has round corners, and whether one is a mask.
+func (p *painter) cutAround() (bool, bool) {
+	var rounded, masked bool
 	for _, c := range p.chain {
-		if c.radii != (radii{}) {
-			return true
-		}
+		rounded = rounded || c.radii != (radii{})
+		masked = masked || c.shape != nil
 	}
 
-	return false
+	return rounded, masked
 }
