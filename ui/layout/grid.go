@@ -7,6 +7,9 @@ import (
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
+// nearlyEqual is how far a grid may be from the sum of its tracks by rounding alone.
+const nearlyEqual = 0.01
+
 func gridAlignContent(a computed.Align) alignment {
 	if a.Position() == computed.AlignNormal {
 		return align(computed.AlignStretch)
@@ -72,7 +75,6 @@ func (t *tree) grid(n *node, in input) output {
 		availGrid.h = maxContentSpace
 	}
 	innerMin := minSize.mSub(inset.sum())
-	innerMax := maxSize.mSub(inset.sum())
 	inner := size{mSub(outer.w, inset.horizontal()), mSub(outer.h, inset.vertical())}
 
 	if in.run == computeSize {
@@ -112,7 +114,7 @@ func (t *tree) grid(n *node, in input) output {
 	}
 	byMax := func(tr *gridTrack, parent float32) float32 { return definiteValue(tr.max, parent) }
 	byBase := func(tr *gridTrack, _ float32) float32 { return tr.baseSize }
-	t.trackSizing(horizontal, innerMin.w, innerMax.w, justifyContent,
+	t.trackSizing(horizontal, none, justifyContent,
 		alignContent, availGrid, inner, columns, rows, colItems, byMax, hasBaseline)
 	handTracks(items, horizontal, columns, gaps[horizontal], false)
 	colSum := sumBaseSizes(columns)
@@ -121,12 +123,19 @@ func (t *tree) grid(n *node, in input) output {
 		w := fmax(mClamp(colSum+inset.horizontal(), minSize.w, maxSize.w), floor.w)
 		return sizeOutput(size{w, 0})
 	}
+	asked := colSum + inset.horizontal()
+	limited := fmax(mClamp(asked, minSize.w, maxSize.w), floor.w)
+	held := abs(limited-asked) > nearlyEqual
+	resolved := slices.ContainsFunc(columns, usesPercentageTrack)
+	if !some(outer.w) && (held || resolved || shareAnew(columns, colSum)) {
+		return t.gridOfWidth(n, in, limited)
+	}
 	t.layOutOwners(items, rowItems, columns, rows, inner, byBase)
 	for _, it := range rowItems {
 		it.areaCache = nil
 	}
 	rowBaseline := hasBaseline || slices.ContainsFunc(rowItems, (*gridItem).baselineAligned)
-	t.trackSizing(vertical, innerMin.h, innerMax.h, alignContent,
+	t.trackSizing(vertical, innerMin.h, alignContent,
 		justifyContent, availGrid, inner, rows, columns, rowItems, byBase, rowBaseline)
 	handTracks(items, vertical, rows, gaps[vertical], false)
 	rowSum := sumBaseSizes(rows)
@@ -140,51 +149,30 @@ func (t *tree) grid(n *node, in input) output {
 	}
 	inner = contentBox
 
-	hasPercentColumn, hasPercentRow := false, false
-	for i := range columns {
-		hasPercentColumn = hasPercentColumn || columns[i].usesPercentage()
-	}
-	for i := range rows {
-		hasPercentRow = hasPercentRow || rows[i].usesPercentage()
-	}
-	rerunColumns := !some(outer.w) && hasPercentColumn
+	hasPercentRow := slices.ContainsFunc(rows, usesPercentageTrack)
 	columnChanged := false
-	if !rerunColumns {
-		for _, it := range colItems {
-			if !it.crossesIntrinsicColumn {
-				continue
-			}
-			area := it.gridAreaSize(horizontal, columns, rows, inner, byBase)
-			v := t.minContentContribution(it, horizontal, area, area.with(horizontal, none))
-			if !some(it.minContentCache.w) || v != it.minContentCache.w {
-				columnChanged = true
-			}
-			if it.node != nil && it.node.wrapsColumn() {
-				widest := t.maxContentContribution(it, horizontal, area, area.with(horizontal, none))
-				columnChanged = columnChanged || widest != it.maxContentCache.w
-			}
-			it.areaCache = &area
-			it.minContentCache.w = v
-			it.maxContentCache.w = none
-			it.minimumCache.w = none
+	for _, it := range colItems {
+		if !it.crossesIntrinsicColumn {
+			continue
 		}
-		rerunColumns = columnChanged
-	} else {
-		for _, it := range colItems {
-			it.areaCache = nil
-			it.minContentCache.w, it.maxContentCache.w, it.minimumCache.w = none, none, none
+		area := it.gridAreaSize(horizontal, columns, rows, inner, byBase)
+		v := t.minContentContribution(it, horizontal, area, area.with(horizontal, none))
+		if !some(it.minContentCache.w) || v != it.minContentCache.w {
+			columnChanged = true
 		}
+		if it.node != nil && it.node.wrapsColumn() {
+			widest := t.maxContentContribution(it, horizontal, area, area.with(horizontal, none))
+			columnChanged = columnChanged || widest != it.maxContentCache.w
+		}
+		it.areaCache = &area
+		it.minContentCache.w = v
+		it.maxContentCache.w = none
+		it.minimumCache.w = none
 	}
 	rerunRows := !some(outer.h) && hasPercentRow
 	rowChanged := false
-	if rerunRows {
-		for _, it := range rowItems {
-			it.areaCache = nil
-			it.minContentCache.h, it.maxContentCache.h, it.minimumCache.h = none, none, none
-		}
-	}
-	if rerunColumns {
-		t.trackSizing(horizontal, innerMin.w, innerMax.w, justifyContent,
+	if columnChanged {
+		t.trackSizing(horizontal, none, justifyContent,
 			alignContent, availGrid, inner, columns, rows, colItems, byBase, hasBaseline)
 		handTracks(items, horizontal, columns, gaps[horizontal], false)
 		t.layOutOwners(items, rowItems, columns, rows, inner, byBase)
@@ -206,12 +194,20 @@ func (t *tree) grid(n *node, in input) output {
 			rerunRows = rowChanged
 		}
 	}
+	switch {
+	case some(outer.h):
+	case hasPercentRow:
+		availGrid.h = def(contentBox.h)
+		forgetHeights(rowItems)
+	default:
+		inner.h = none // the height so far is that of rows beside other columns
+	}
 	if rerunRows {
-		t.trackSizing(vertical, innerMin.h, innerMax.h, alignContent,
+		t.trackSizing(vertical, innerMin.h, alignContent,
 			justifyContent, availGrid, inner, rows, columns, rowItems, byBase, rowBaseline)
 		handTracks(items, vertical, rows, gaps[vertical], false)
 	}
-	if columnChanged && !hasPercentColumn {
+	if columnChanged {
 		borderBox.w = fmax(mClamp(or(known.w, sumBaseSizes(columns)+inset.horizontal()), minSize.w, maxSize.w), floor.w)
 		contentBox.w = fmax(0, borderBox.w-inset.horizontal())
 	}
@@ -221,11 +217,8 @@ func (t *tree) grid(n *node, in input) output {
 	}
 	if !some(outer.h) && shareAnew(rows, contentBox.h) {
 		inner.h, availGrid.h = contentBox.h, def(contentBox.h)
-		for _, it := range rowItems {
-			it.areaCache = nil
-			it.minContentCache.h, it.maxContentCache.h, it.minimumCache.h = none, none, none
-		}
-		t.trackSizing(vertical, innerMin.h, innerMax.h, alignContent,
+		forgetHeights(rowItems)
+		t.trackSizing(vertical, innerMin.h, alignContent,
 			justifyContent, availGrid, inner, rows, columns, rowItems, byBase, rowBaseline)
 		handTracks(items, vertical, rows, gaps[vertical], false)
 	}
@@ -830,22 +823,31 @@ func (t *tree) sizedGridItem(n *node, s, inner, cb, adj size, heightMeasured boo
 	return s
 }
 
+// forgetHeights has items measured anew for the rows, in the columns as they are now.
+func forgetHeights(items []*gridItem) {
+	for _, it := range items {
+		it.areaCache = nil
+		it.minContentCache.h, it.maxContentCache.h, it.minimumCache.h = none, none, none
+	}
+}
+
 func isFlexibleTrack(tr gridTrack) bool { return tr.isFlexible() }
 
-// shareAnew reports whether flexible rows, sized for their content, share out the height of their grid once it
-// is known: where their fr come to less than one, or to nothing, and leave some of it to the auto rows or to
-// none, or where its limits hold the grid lower or higher than they are.
-func shareAnew(rows []gridTrack, height float32) bool {
-	const near = 0.01
+func usesPercentageTrack(tr gridTrack) bool { return tr.usesPercentage() }
+
+// shareAnew reports whether flexible tracks, sized for their content, share out the size of their grid once it
+// is known: where their fr come to less than one, or to nothing, and leave some of it to the auto tracks or to
+// none, or where its limits hold the grid smaller or larger than they are.
+func shareAnew(tracks []gridTrack, size float32) bool {
 	fr, flexible := float32(0), false
-	for i := range rows {
-		if rows[i].isFlexible() {
-			fr += rows[i].flexFactor()
+	for i := range tracks {
+		if tracks[i].isFlexible() {
+			fr += tracks[i].flexFactor()
 			flexible = true
 		}
 	}
 
-	return flexible && (fr < 1 || abs(sumBaseSizes(rows)-height) > near)
+	return flexible && (fr < 1 || abs(sumBaseSizes(tracks)-size) > nearlyEqual)
 }
 
 // gridInRoom lays out n, a grid with flexible columns and no width of its own, in the room it is
@@ -861,6 +863,12 @@ func (t *tree) gridInRoom(n *node, in input) output {
 		return sizeOutput(size{width, 0})
 	}
 
+	return t.gridOfWidth(n, in, width)
+}
+
+// gridOfWidth lays out n, a grid with no width of its own, in the width it comes to: its columns share that
+// one out, and not what they asked for.
+func (t *tree) gridOfWidth(n *node, in input, width float32) output {
 	in.known.w = width
 	in.knownIsDefinite.w = true
 
