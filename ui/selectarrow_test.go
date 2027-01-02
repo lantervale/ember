@@ -12,7 +12,6 @@ import (
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestASelectKeepsItsArrowOverABackgroundOfThePages(t *testing.T) {
