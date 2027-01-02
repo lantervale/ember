@@ -14,7 +14,7 @@ import (
 // and the picture snap to device pixels as Chrome's do, so a pixelated
 // picture's texels fall on whole pixels as a background's do.
 func (p *painter) img(e entry, alpha float32) {
-	src, hasSrc := dom.Picture(e.b.Node)
+	src, _ := dom.Picture(e.b.Node)
 	st := shown(e.b)
 	if v := p.shapes(src); v != nil {
 		p.shapesImg(e, v, st, alpha)
@@ -22,7 +22,7 @@ func (p *painter) img(e entry, alpha float32) {
 	}
 	tex := p.find(computed.Image{Source: src}, st)
 	if tex == nil {
-		if (hasSrc || dom.ImageButton(e.b.Node)) && p.image != nil {
+		if dom.AsksForPicture(e.b.Node) && p.image != nil {
 			p.brokenImage(e, alpha)
 		}
 		return
