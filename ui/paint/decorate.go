@@ -1437,45 +1437,6 @@ type mesh struct {
 	indices []int
 }
 
-// shadowMeshes keeps the meshes made, up to maxMeshes and, all told,
-// maxMeshPoints, then starts over with the last; shadowPoints are theirs.
-//
-//nolint:gochecknoglobals // a cache every paint shares, under its mutex
-var (
-	shadowMeshes   = map[shadowKey]*mesh{}
-	shadowPoints   int
-	shadowMeshesMu sync.Mutex
-)
-
-const (
-	maxMeshes     = 256
-	maxMeshPoints = 1 << 21
-)
-
-// shadowMesh is the mesh of k's shadow in its box's own space, made once.
-func shadowMesh(k shadowKey) *mesh {
-	shadowMeshesMu.Lock()
-	defer shadowMeshesMu.Unlock()
-	if m, ok := shadowMeshes[k]; ok {
-		return m
-	}
-	if len(shadowMeshes) >= maxMeshes {
-		clear(shadowMeshes)
-		shadowPoints = 0
-	}
-	build := buildInsetMesh
-	if k.outer {
-		build = buildOuterMesh
-	}
-	m := build(k)
-	if shadowPoints += len(m.points); shadowPoints > maxMeshPoints {
-		clear(shadowMeshes)
-		shadowPoints = len(m.points)
-	}
-	shadowMeshes[k] = m
-	return m
-}
-
 // buildOuterMesh shades each point by the Gaussian blur of the spread
 // box: separable for a square one; for a rounded one exact across each
 // row, its span's two edges, and summed down the rows within four

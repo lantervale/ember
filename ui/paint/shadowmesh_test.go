@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/internal/shadowroom"
 )
 
 // roundShadow is the key of a shadow, blurred by 9 points, of a box side long rounded as far as it goes.
@@ -79,7 +80,7 @@ func TestTheMeshesKeptAreBoundedByTheirPoints(t *testing.T) {
 	assert.Len(t, shadowMeshes, 2, "there is room")
 	assert.Equal(t, 100+len(first.points), shadowPoints)
 
-	keep(maxMeshPoints)
+	keep(shadowroom.Default)
 	last := shadowMesh(roundShadow(40, true))
 	assert.Len(t, shadowMeshes, 1, "there is none, and the last one made is kept")
 	assert.Same(t, last, shadowMeshes[roundShadow(40, true)])
