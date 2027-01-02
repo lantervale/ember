@@ -1031,7 +1031,7 @@ type flowUnit struct {
 	// is a flex or grid item's stretched to the others' content: columns never start for it.
 	space, room, stretch bool
 	// whole marks room that is cut only from where a column starts with it: where it does not
-	// fit, it goes to the next.
+	// fit, it goes to the next, and balanced columns do not grow for it.
 	whole bool
 	// forced starts a column before the unit, keep being the margin kept above it then;
 	// appeal is that of a break before it, a later line's worked out as columns fill;
@@ -1971,6 +1971,8 @@ func (f *filling) unit(i int) int {
 		}
 		f.takes(used, f.h)
 		f.take(u)
+	case u.whole:
+		return f.back(i)
 	default:
 		f.lacks(u, used)
 		return f.back(i)
