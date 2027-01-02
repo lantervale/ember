@@ -28,6 +28,12 @@ func TestABoxThatCanBeOfNoWidthStaysBesideAWideFloatAsInChrome(t *testing.T) {
 .box {
 	overflow: hidden;
 	height: 9px;
+}
+
+i {
+	display: inline-block;
+	width: 7px;
+	height: 9px;
 }`
 	boxes := map[string]string{
 		"auto":                       "",
@@ -44,6 +50,8 @@ func TestABoxThatCanBeOfNoWidthStaysBesideAWideFloatAsInChrome(t *testing.T) {
 		"a table":                    "display: table",
 		"a flex box":                 "display: flex",
 		"a grid":                     "display: grid",
+		"a table of no width":        "display: table; width: 0",
+		"a table of little width":    "display: table; width: 4px",
 	}
 
 	for name, style := range boxes {
@@ -52,7 +60,7 @@ func TestABoxThatCanBeOfNoWidthStaysBesideAWideFloatAsInChrome(t *testing.T) {
 			for _, wide := range []int{90, 99, 100, 101, 120} {
 				for _, side := range []string{"left", "right"} {
 					float := html.B(css.Style(fmt.Sprintf("float: %s; width: %dpx; height: 20px", side, wide)))
-					box := html.Div(ui.Class("box"), css.Style(style))
+					box := html.Div(ui.Class("box"), css.Style(style), html.I())
 					block := html.Div(ui.Class("block"), float, box)
 					rooms = append(rooms, html.Div(ui.Class("room"), block))
 				}
