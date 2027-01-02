@@ -772,14 +772,13 @@ func (d *Document) style() {
 // noteImg keeps n, which shows a picture, among those that choose their picture, styled
 // again when the source it chose by changed, or has it show its src.
 func (d *Document) noteImg(n *Node) {
-	if !pictures(n) {
+	if !dom.ShowsItsPicture(n) {
 		return
 	}
 	if _, ok := n.Attr("fetchpriority"); ok {
 		d.prioritized = append(d.prioritized, n)
 	}
-	if !choosesPicture(n) {
-		dom.Unchoose(n)
+	if !choosesPicture(n) && d.showsSrc(n) {
 		return
 	}
 	d.choices.imgs = append(d.choices.imgs, n)
@@ -794,7 +793,7 @@ func (d *Document) noteImg(n *Node) {
 // collectAll lists the controls, forms and pictures of the tree anew.
 func (d *Document) collectAll() {
 	d.controls, d.forms = d.controls[:0], d.forms[:0]
-	d.choices.imgs = d.choices.imgs[:0]
+	d.choices.relist()
 	d.prioritized = d.prioritized[:0]
 
 	d.restructure = true
@@ -817,7 +816,7 @@ func (d *Document) collectAll() {
 
 	forgetPast(d.controls)
 	forgetPast(d.forms)
-	forgetPast(d.choices.imgs)
+	d.choices.relisted()
 	forgetPast(d.prioritized)
 	d.gone = true
 }
