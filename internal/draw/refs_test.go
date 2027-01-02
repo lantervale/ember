@@ -231,9 +231,9 @@ func TestSameDrawingInsideHoldsWhatShowsInARect(t *testing.T) {
 
 	_, same := c.SameDrawing(a, b, c.Mark(), 0)
 	assert.False(t, same, "the clips and the far rectangles differ")
-	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100})
+	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100}, nil)
 	assert.True(t, same, what)
-	_, same = c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 200, H: 200})
+	_, same = c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 200, H: 200}, nil)
 	assert.False(t, same, "the second rectangle shows in a wider rect")
 }
 
@@ -244,7 +244,7 @@ func TestSameDrawingInsideCutsWhatReachesPastTheRect(t *testing.T) {
 	b := c.Mark()
 	c.Rect(geom.Rect{X: -300, Y: -100, W: 800, H: 400}, color.White)
 
-	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100})
+	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100}, nil)
 	assert.True(t, same, what)
 }
 
@@ -340,7 +340,7 @@ func TestSameDrawingInsideLeavesOutWhatCoversNothing(t *testing.T) {
 			c.Rect(geom.Rect{X: 5, Y: 5, W: 10, H: 10}, color.White)
 			c.PopClip()
 
-			_, same := c.SameDrawingInside(a, b, c.Mark(), within, window)
+			_, same := c.SameDrawingInside(a, b, c.Mark(), within, window, nil)
 
 			assert.Equal(t, !e.shows, same)
 		})
