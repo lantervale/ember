@@ -52,3 +52,38 @@ func TestAFloatOfNoWidthStandsAtTheTopBesideOneThatLeavesNoRoom(t *testing.T) {
 		})
 	}
 }
+
+func TestAFloatThatLeavesNoRoomLeavesItForABoxOfNoWidth(t *testing.T) {
+	type float struct {
+		side  floatSide
+		width float32
+	}
+	tests := map[string]struct {
+		floats  []float
+		margins [2]float32
+		want    float32
+	}{
+		"beside one that leaves some":     {floats: []float{{floatLeft, 90}}, want: 10},
+		"past one wider than the block":   {floats: []float{{floatLeft, 120}}, want: 0},
+		"over one to the right":           {floats: []float{{floatRight, 120}}, want: 0},
+		"a margin past the block's edge":  {floats: []float{{floatLeft, 90}}, margins: [2]float32{130}, want: 0},
+		"a margin past the wide float":    {floats: []float{{floatLeft, 120}}, margins: [2]float32{130}, want: -10},
+		"a margin past a right float":     {floats: []float{{floatRight, 120}}, margins: [2]float32{10}, want: -10},
+		"between floats of the two sides": {floats: []float{{floatLeft, 120}, {floatRight, 40}}, want: -20},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			edges := [2]float32{}
+			floats := newFloatContext()
+			floats.width = 100
+			for _, f := range tt.floats {
+				floats.place(size{f.width, 20}, 0, edges, f.side, computed.ClearNone)
+			}
+
+			slot := floats.findBFCSlot(0, edges, tt.margins, computed.ClearNone, -1)
+
+			assert.Zero(t, slot.y)
+			assert.InDelta(t, tt.want, slot.borderWidth, 0.01)
+		})
+	}
+}
