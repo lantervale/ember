@@ -13437,12 +13437,15 @@ css/css-text/white-space/pre-wrap-leading-spaces-013.html ref chrome
 css/css-text/white-space/pre-wrap-leading-spaces-014.html ref chrome
 css/css-text/white-space/pre-wrap-leading-spaces-015.html ref chrome
 css/css-text/white-space/pre-wrap-leading-spaces-016.html ref chrome
+css/css-text/white-space/pre-wrap-leading-spaces-017.html ref
 css/css-text/white-space/pre-wrap-tab-001.html ref
 css/css-text/white-space/pre-wrap-tab-002.html ref
 css/css-text/white-space/pre-wrap-tab-003.html ref
 css/css-text/white-space/pre-wrap-tab-004.html ref
 css/css-text/white-space/pre-wrap-tab-005.html ref chrome
 css/css-text/white-space/pre-wrap-tab-006.html ref chrome
+css/css-text/white-space/seg-break-transformation-018.tentative.html ref
+css/css-text/white-space/seg-break-transformation-019.tentative.html ref
 css/css-text/white-space/tab-bidi-001.html ref
 css/css-text/white-space/tab-position-with-text-align.html ref
 css/css-text/white-space/tab-stop-threshold-001.html ref
@@ -13580,6 +13583,7 @@ css/css-text/white-space/white-space-pre-wrap-trailing-spaces-022.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-023.html ref
 css/css-text/white-space/white-space-trim-break-spaces.html ref
 css/css-text/white-space/white-space-vs-joiners-002.html ref
+css/css-text/white-space/white-space-wrap-after-nowrap-001.html ref
 css/css-text/white-space/white-space-zero-fontsize-001.html ref
 css/css-text/white-space/white-space-zero-fontsize-002.html ref
 css/css-text/white-space/ws-break-spaces-applies-to-001.html ref chrome

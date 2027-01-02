@@ -42,3 +42,40 @@ func TestAKeptLinesEndBesideAZeroWidthSpaceStillBreaks(t *testing.T) {
 
 	assert.InDelta(t, 20, tr.Of[inline].Size.X, 0.01)
 }
+
+func TestALinesEndBesideAZeroWidthSpaceOfAnotherElementTakesNoRoom(t *testing.T) {
+	t.Parallel()
+
+	span := func(s string) *dom.Node { return el(dom.Span, nil, text(s)) }
+	floated := func() *dom.Node {
+		return el(dom.Span, func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Float = computed.FloatLeft
+		})
+	}
+	placed := func() *dom.Node {
+		return el(dom.Span, func(st *computed.Computed) { st.Position = computed.Absolute }, text("H"))
+	}
+	box := func() *dom.Node {
+		return el(dom.Span, func(st *computed.Computed) { st.Display = computed.InlineBlock })
+	}
+
+	for name, c := range map[string]struct {
+		content []*dom.Node
+		want    float32
+	}{
+		"before it, in a span":        {[]*dom.Node{text("HH"), span("\u200b"), text("\nHH")}, 40},
+		"after it, in a span":         {[]*dom.Node{text("HH\n"), span("\u200b"), text("HH")}, 40},
+		"with an empty span between":  {[]*dom.Node{text("HH\u200b"), span(""), text(" \n HH")}, 40},
+		"with a float between":        {[]*dom.Node{text("HH\u200b"), floated(), text("\nHH")}, 40},
+		"with a placed box between":   {[]*dom.Node{text("HH\u200b"), placed(), text("\nHH")}, 40},
+		"with a box in line between":  {[]*dom.Node{text("HH\u200b"), box(), text("\nHH")}, 50},
+		"a space, which is no end":    {[]*dom.Node{text("HH"), span("\u200b"), text(" HH")}, 50},
+		"no zero-width space between": {[]*dom.Node{text("HH"), span("H"), text("\nHH")}, 60},
+	} {
+		inline := el(dom.Span, func(st *computed.Computed) { st.Display = computed.InlineBlock }, c.content...)
+		tr := Layout(el(dom.Div, block, inline), geom.V2(400, 100), ahemFonts{})
+
+		assert.InDelta(t, c.want, tr.Of[inline].Size.X, 0.01, name)
+	}
+}
