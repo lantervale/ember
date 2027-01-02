@@ -283,6 +283,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.fonts.SetMachineFirst(machineFirst && d.browserPage())
 	d.checkLook()
 	d.trans.Tell(d.changes.restyled)
 
@@ -1144,11 +1145,8 @@ func (d *Document) face(f computed.Font) *twod.Face {
 		return tf
 	}
 	var opts []twod.FaceOption
-	if fb := d.fonts.Fallback(); fb != nil && fb != ff {
-		opts = append(opts, twod.Fallback(d.face(computed.Font{Family: []string{fb.Family}, Weight: float32(fb.Weight)})))
-	}
-	if sys := d.systemFaces(f); len(sys) > 0 {
-		opts = append(opts, twod.Fallback(sys...))
+	if others := d.otherFaces(f, ff); len(others) > 0 {
+		opts = append(opts, twod.Fallback(others...))
 	}
 	if d.emoji != nil {
 		opts = append(opts, twod.Emoji(d.emoji))
@@ -1164,6 +1162,23 @@ func (d *Document) face(f computed.Font) *twod.Face {
 	}
 	d.faces[key] = tf
 	return tf
+}
+
+// otherFaces are the faces that draw what ff, f's, lacks, in the order layout looked in them: the
+// engine's and the machine's, the machine's first in a browser's page (SetMachineFirst).
+func (d *Document) otherFaces(f computed.Font, ff *fonts.Face) []*twod.Face {
+	machines := d.systemFaces(f)
+	fb := d.fonts.Fallback()
+	if fb == nil || fb == ff {
+		return machines
+	}
+
+	engines := d.face(computed.Font{Family: []string{fb.Family}, Weight: float32(fb.Weight)})
+	if d.fonts.MachineFirst() {
+		return append(machines, engines)
+	}
+
+	return append([]*twod.Face{engines}, machines...)
 }
 
 // systemFaces are the machine's faces drawing what f's own lack, each

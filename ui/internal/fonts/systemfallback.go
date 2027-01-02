@@ -17,6 +17,8 @@ import (
 // that has them: off until SetSystemFallback.
 type systemFallback struct {
 	on bool
+	// first is whether it comes before the Fallback (SetMachineFirst).
+	first bool
 	// chosen is the face drawing each character in each context, nil
 	// where the machine has none.
 	chosen map[fallbackKey]*Face
@@ -176,6 +178,26 @@ const (
 func (s *Set) SetSystemFallback(on bool) {
 	s.fallback.on = on
 	s.forget()
+}
+
+// SetMachineFirst has the machine's faces draw what no face of a font has before the Fallback does,
+// which is left what the machine lacks: for a browser's page, whose signs are then the machine's.
+func (s *Set) SetMachineFirst(first bool) {
+	s.fallback.first = first
+	s.forget()
+}
+
+// MachineFirst reports whether SetMachineFirst turned it on, with the system fallback.
+func (s *Set) MachineFirst() bool { return s.fallback.on && s.fallback.first }
+
+// beforeFallback is systemGlyph where the machine's faces come before the Fallback, nil where they
+// come after it.
+func (s *Set) beforeFallback(f computed.Font, r rune) (*Face, sfnt.GlyphIndex) {
+	if !s.MachineFirst() {
+		return nil, 0
+	}
+
+	return s.systemGlyph(f, r)
 }
 
 // SystemFallback reports whether SetSystemFallback turned it on.

@@ -184,8 +184,12 @@ func (c *Face) outline(buf *sfnt.Buffer, g uint16, at varfont.Coords) (sfnt.Segm
 }
 
 // fallbackGlyph is r's glyph in the Fallback face when c, f's face, lacks it and it has
-// it, else in the machine's face drawing it in f, else c's missing glyph.
+// it, else in the machine's face drawing it in f (before it, for SetMachineFirst), else c's
+// missing glyph.
 func (s *Set) fallbackGlyph(f computed.Font, c *Face, r rune) (*Face, sfnt.GlyphIndex) {
+	if sc, g := s.beforeFallback(f, r); sc != nil {
+		return sc, g
+	}
 	if fb := s.Fallback(); fb != nil && fb != c {
 		if g, err := fb.font.GlyphIndex(&s.buf, r); err == nil && g != 0 {
 			return fb, g

@@ -565,6 +565,7 @@ func (d *Document) chainFace(ch *fonts.Chain) *twod.Face {
 	}
 	if len(faces) > 0 {
 		faces = append(faces, d.systemFaces(ch.Font())...)
+		faces = append(faces, d.lastFace(ch)...)
 	}
 	tf := twod.Regular()
 	if len(faces) > 0 {
@@ -585,6 +586,25 @@ func (d *Document) chainFace(ch *fonts.Chain) *twod.Face {
 	}
 	p.chained[ch] = tf
 	return tf
+}
+
+// lastFace is the face that draws what neither ch's faces nor the machine's have, none where it is among
+// ch's.
+func (d *Document) lastFace(ch *fonts.Chain) []*twod.Face {
+	last := ch.Last()
+	if last == nil {
+		return nil
+	}
+	df := d.drawFace(last)
+	if df == nil {
+		return nil
+	}
+	tf, ok := draw.Wrap(df).(*twod.Face)
+	if !ok {
+		return nil
+	}
+
+	return []*twod.Face{tf}
 }
 
 // drawLook is how c is drawn in ch: scaled by its size-adjust, shaped
@@ -609,7 +629,7 @@ var pagesWeighing = weighingOn(runtime.GOOS)
 
 func weighingOn(system string) draw.Weighing {
 	switch system {
-	case "darwin":
+	case goosMac:
 		return draw.ChromesOnMacOS
 	case "windows":
 		return draw.ChromesOnWindows

@@ -468,7 +468,8 @@ func (c *Face) Synthetic(f computed.Font) (bool, bool) {
 // Chain is the faces a font draws with, in the order a character is
 // looked for in them: the faces of each family of its list that an
 // @font-face gives, the closest in weight and style, then the face the
-// set would draw with had it no such family, then the Fallback.
+// set would draw with had it no such family, then the Fallback, which SetMachineFirst puts behind the
+// machine's own (last).
 type Chain struct {
 	family []string
 	// font is the font the chain is of.
@@ -477,6 +478,8 @@ type Chain struct {
 	// base is the face that is no @font-face's, drawing what nothing
 	// else does.
 	base *Face
+	// last is the Fallback where the machine's faces come before it, nil where entries has it.
+	last *Face
 	// web is whether one of the families is an @font-face's.
 	web bool
 	// instances are where each variable face of the chain draws it.
@@ -579,9 +582,15 @@ func (s *Set) chain(f computed.Font) *Chain {
 	if !based && ch.base != nil {
 		ch.entries = append(ch.entries, ch.base)
 	}
-	if fb := s.Fallback(); fb != nil && fb != ch.base {
+	fb := s.Fallback()
+	switch {
+	case fb == nil || fb == ch.base:
+	case s.MachineFirst():
+		ch.last = fb
+	default:
 		ch.entries = append(ch.entries, fb)
 	}
+
 	return ch
 }
 
@@ -638,6 +647,10 @@ func (ch *Chain) Faces() []*Face {
 	return out
 }
 
+// Last is the face that draws what neither the chain's faces nor the machine's have, nil where Faces has
+// it.
+func (ch *Chain) Last() *Face { return ch.last }
+
 // Loading are the characters whose face is on its way: one of them no
 // face of the chain has yet shows as nothing, not as a missing glyph.
 func (ch *Chain) Loading() []Range {
@@ -681,6 +694,12 @@ func (ch *Chain) glyph(s *Set, r rune) (*Face, sfnt.GlyphIndex, bool) {
 			return c, g, false
 		}
 	}
+	if ch.last != nil {
+		if g, err := ch.last.font.GlyphIndex(&s.buf, r); err == nil && g != 0 {
+			return ch.last, g, false
+		}
+	}
+
 	return nil, 0, waiting
 }
 
