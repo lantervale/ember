@@ -59,11 +59,11 @@ func (c *inlineContent) spreadOn(l line) int {
 }
 
 // hangingOn is the piece of line l from which it holds nothing but the spaces hanging at its end, and
-// what stands among them.
+// what stands among them. The spaces break-spaces holds there take their room, and do not hang.
 func (c *inlineContent) hangingOn(l line) int {
 	hangs := func(i int) bool {
 		if c.spaceAt(i) {
-			return c.hangs(i)
+			return c.hangs(i) && !c.held(i)
 		}
 		kind := c.pieces[i].kind
 
