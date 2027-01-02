@@ -29,3 +29,16 @@ func TestTheLineAfterALastBreakIsNoPartOfAnInlinesBox(t *testing.T) {
 	assert.Equal(t, line, d.BorderBox(placing))
 	assert.Equal(t, line, d.BorderBox(tip))
 }
+
+func TestAnEmptyPartOfAnInlineDoesNotStretchItsBox(t *testing.T) {
+	d := usual.Document(css.CSS(`body { margin: 0; font: 16px/18px Go; }`))
+	words := html.Span(ui.Text("aaaa"))
+	broken := html.Span(html.Br(), words)
+	d.Body().Append(html.Div(broken))
+
+	d.Layout(geom.V2(200, 200))
+
+	second := d.BorderBox(words)
+	assert.Positive(t, second.Y)
+	assert.Equal(t, second, d.BorderBox(broken), "the part before the break has no width")
+}
