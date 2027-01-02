@@ -54,6 +54,9 @@ const (
 	ContainerActive
 	TrackActive
 	ThumbActive
+	// Defined is an element of a name of the page's own (x-menu) that the page's class has
+	// built (:defined). No other element has it, though each is defined: see IsDefined.
+	Defined
 )
 
 // PartHover and PartActive are the part states, outermost first.

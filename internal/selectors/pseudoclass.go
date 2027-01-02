@@ -59,7 +59,8 @@ const (
 	// KindNever is a pseudo-class a browser has and nothing in ui is ever in, as
 	// :fullscreen.
 	KindNever
-	// KindDefined is :defined, which every element is: ui waits for no definition.
+	// KindDefined is :defined: every element but one of a name of the page's own that no class
+	// has built (dom.IsDefined).
 	KindDefined
 )
 
@@ -244,7 +245,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 		}
 		return e == scope
 	case KindDefined:
-		return true
+		return dom.IsDefined(e)
 	}
 	return true
 }
