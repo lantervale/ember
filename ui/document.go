@@ -1000,6 +1000,8 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2, why s
 	d.paintBegins()
 	k := &d.replay.chunk
 	pays := d.framed == nil || d.replay.pace.paysAhead(k.built, why)
+	d.why("PAINT why=%q ahead=%t chunked=%t wary=%t alone=%d changes: shown=%t", why, pays && d.chunked(), d.chunked(),
+		d.replay.pace.wary, d.replay.pace.alone, d.trans.Shows())
 	*k = scrollChunk{}
 	if pays && d.chunked() {
 		*k = scrollChunk{at: d.snappedScroll(), ahead: size, built: true}
