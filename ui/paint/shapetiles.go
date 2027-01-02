@@ -108,7 +108,7 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 			continue
 		}
 		if p.ahead != (geom.Vec2{}) {
-			shapes.Stands(w, h, scale, part, p.standing(onPage(tile), float32(step.Y)*perY))
+			shapes.Stands(w, h, scale, part, p.tileStands(onPage(tile), float32(step.Y)*perY))
 		}
 		p.s.PushClip(onPage(tile))
 		p.s.SmoothImage(onPage(part), tex, whole, tint)
@@ -124,7 +124,7 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 	return true
 }
 
-func (p *painter) standing(tile geom.Rect, row float32) Standing {
+func (p *painter) tileStands(tile geom.Rect, row float32) Standing {
 	return Standing{
 		Under: tile.Y - (p.window.Y + p.window.H),
 		Over:  p.window.Y - (tile.Y + tile.H),
