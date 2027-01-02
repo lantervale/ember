@@ -6646,6 +6646,7 @@ ui: const CrossOriginAnonymous
 ui: const CrossOriginNone
 ui: const CrossOriginUseCredentials
 ui: const DefaultKeptMeasuredText
+ui: const DefaultKeptShadows
 ui: const DefaultKeptSheets
 ui: const EditCopy
 ui: const EditCut
@@ -6909,6 +6910,8 @@ ui: func Images(fsys fs.FS) DocumentOption
 ui: func InstantScrolls() DocumentOption
 ui: func KeepMeasuredText(limit int)
 ui: func KeepParsedSheets(limit int)
+ui: func KeepShadows(points int)
+ui: func KeptShadows() (int, int)
 ui: func KeptSheets() (int, int)
 ui: func KeysFirst() DocumentOption
 ui: func Labels() Arg
