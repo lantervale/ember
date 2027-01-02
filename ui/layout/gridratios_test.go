@@ -106,12 +106,14 @@ func TestAMaxWidthHoldsTheRatiosHeight(t *testing.T) {
 			ui.Attr("src", "wide.png"),
 			css.Style("width: 100%; max-width: 90px; aspect-ratio: 1"),
 		)
-		d.Body().Append(html.Div(css.Style("display: grid; width: 400px"), picture))
+		grid := html.Div(css.Style("display: grid; width: 400px"), picture)
+		d.Body().Append(grid)
 
 		d.Layout(geom.V2(800, 600))
 
 		assert.InDelta(t, 90, d.BorderBox(picture).W, 0.02)
 		assert.InDelta(t, 90, d.BorderBox(picture).H, 0.02)
+		assert.InDelta(t, 90, d.BorderBox(grid).H, 0.02, "its row")
 	})
 
 	t.Run("an item of a flex column", func(t *testing.T) {

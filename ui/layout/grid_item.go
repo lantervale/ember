@@ -552,6 +552,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	}
 	own := resolveSize(st.Size, area).mAdd(adj)
 	if a == vertical && !some(own.h) {
+		// the ratio takes the width that its limits leave
 		own.w = mClamp(own.w, resolveMinSize(st, area).mAdd(adj).w, resolveMaxSize(st, area).mAdd(adj).w)
 	}
 	if v := ratioThrough(own, ratio, ratioInset(st, pbSize)).get(a); some(v) {
