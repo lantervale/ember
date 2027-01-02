@@ -104,6 +104,13 @@ func TestANegativeMarginGivesNoRoomBesideAFloat(t *testing.T) {
 	assert.InDelta(t, 20, narrowed.borderWidth, 0.01)
 	assert.InDelta(t, 20, narrowed.stretchWidth, 0.01)
 
+	touching := newFloatContext()
+	touching.width = 100
+	touching.place(size{30, 20}, 0, edges, floatLeft, computed.ClearNone)
+	slot := touching.findBFCSlot(0, [2]float32{30, 0}, margins, computed.ClearNone, -1)
+	assert.InDelta(t, 20, slot.x, 0.01, "a float that ends at the block's edge takes nothing")
+	assert.InDelta(t, 90, slot.stretchWidth, 0.01)
+
 	free := beside(0)
 	assert.InDelta(t, -10, free.x, 0.01)
 	assert.InDelta(t, 120, free.stretchWidth, 0.01)

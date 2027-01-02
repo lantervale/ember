@@ -55,3 +55,41 @@ func TestNegativeMarginsGiveABoxNoRoomBesideAFloatAsInChrome(t *testing.T) {
 		})
 	}
 }
+
+// A sidebar's float ends where the margin of the page beside it does: a row of negative
+// margins in that page reaches past it on both sides.
+func TestARowReachesPastItsBlockBesideASidebarAsInChrome(t *testing.T) {
+	const sheet = `.room {
+	display: flow-root;
+	margin-left: 50px;
+}
+
+b {
+	height: 30px;
+}
+
+.row {
+	display: flex;
+	height: 9px;
+	margin: 0 -10px;
+}
+
+.cell {
+	flex: 1;
+}`
+	rooms := []ui.Arg{}
+	for _, width := range []string{"500px", "733px", "517.3px", "61.7%"} {
+		for _, share := range []string{"33.333%", "33.3333333%", "16.66667%", "20%", "calc(100% / 7)"} {
+			for _, side := range []string{"left", "right"} {
+				float := html.B(css.Style(fmt.Sprintf("float: %s; width: %s", side, share)))
+				row := html.Div(ui.Class("row"), html.Div(ui.Class("cell")))
+				page := html.Div(css.Style(fmt.Sprintf("margin-%s: %s", side, share)), row)
+				room := html.Div(ui.Class("room"), css.Style("width: "+width), float, page)
+				rooms = append(rooms, room)
+			}
+		}
+	}
+	page := styled(sheet, html.Div(rooms...))
+
+	matchPages(t, geom.V2(1200, 800), map[string]*ui.Document{"widths and shares": page})
+}
