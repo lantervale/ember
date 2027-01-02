@@ -5,9 +5,7 @@ package ui_test
 import (
 	"bytes"
 	"image"
-	"image/png"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,7 +14,6 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
-	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
@@ -88,15 +85,10 @@ input, textarea { font: inherit; width: 300px; height: 60px; color: transparent;
 			d.Layout(size)
 			var page bytes.Buffer
 			require.NoError(t, export.Write(&page, d))
-			out := filepath.Join(t.TempDir(), "field.png")
-			require.NoError(t, uichrome.Screenshot(page.Bytes(), size, out))
-			f, err := os.Open(out)
-			require.NoError(t, err)
-			img, err := png.Decode(f)
-			f.Close()
-			require.NoError(t, err)
+			picture := func() image.Image { return picturedByChrome(t, page.Bytes(), size) }
 
 			if c.from != c.to {
+				img := picture()
 				got := ui.FieldSelectionRects(d, c.field)
 				require.NotEmpty(t, got)
 				rows := map[int][]geom.Rect{}
@@ -116,7 +108,7 @@ input, textarea { font: inherit; width: 300px; height: 60px; color: transparent;
 				return
 			}
 			caret := ui.FieldCaretRect(d, c.field)
-			want := spans(img, int(caret.Y+caret.H/2), caretInk)
+			want := chromesCaret(int(caret.Y+caret.H/2), picture)
 			require.Len(t, want, 1, "Chrome's caret")
 			assert.InDelta(t, float32(want[0][0]), caret.X, 1, "the caret stands where Chrome's does")
 		})
