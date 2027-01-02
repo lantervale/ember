@@ -157,6 +157,57 @@ type flowFrag struct {
 	pieces []geom.Rect
 }
 
+// partEnd is where column k, which n at at in the flow and h high goes on from, ends n's part:
+// at the column's end, but where only n's own bottom edges are left for the next, where its
+// top edges go past it, and where the part of a box in n ends so.
+func (c *columnSet) partEnd(n *node, at point, h float32, k int) float32 {
+	l := n.unrounded
+	end := c.places[k].bottom
+	next := c.starts[k+1]
+	shown := next + c.shift(k).y
+	if abs(shown-end) <= columnEpsilon {
+		return end
+	}
+
+	below := l.padding.b + l.border.b
+	if below > 0 && abs(next-(at.y+h-below)) <= columnEpsilon {
+		return shown
+	}
+
+	above := l.padding.t + l.border.t
+	if above > 0 && abs(next-(at.y+above)) <= columnEpsilon {
+		return fmax(end, shown)
+	}
+
+	return or(c.kidsEnd(n, at, k), end)
+}
+
+// kidsEnd is where the parts in column k of the boxes in n that go on in the next end, the
+// lowest of them, n at at in the flow; none when no box goes on.
+func (c *columnSet) kidsEnd(n *node, at point, k int) float32 {
+	low := none
+	for _, kid := range n.kids {
+		if kid.st.Display == computed.DisplayNone || outOfFlow(kid.st.Position) || !cuttable(kid) {
+			continue
+		}
+
+		cs := c
+		if _, ok := c.lanes[kid]; ok {
+			cs, _ = c.lane(kid)
+		}
+		top := at.y + kid.unrounded.location.y - relativeShift(kid).y
+		h := kid.unrounded.size.h
+		if next := cs.starts[k+1]; next <= top+columnEpsilon || next >= top+h-columnEpsilon {
+			continue
+		}
+
+		end := cs.partEnd(kid, point{at.x, top}, h, k)
+		low = fmax(or(low, end), end)
+	}
+
+	return low
+}
+
 // lineShift is how far a line at y down the node's border box shows from there.
 func (f *flowFrag) lineShift(y float32) (float32, float32) {
 	k := f.cols.at(f.y + y)
@@ -186,7 +237,7 @@ func (f *flowFrag) cut(n *node, at point, w, h float32, first, last int, origin 
 			bottom = fmin(cs.starts[k+1]+shift.y, cs.places[k].bottom)
 		default:
 			// A box that goes on in the next column fills this one to its end.
-			bottom = cs.places[k].bottom
+			bottom = cs.partEnd(n, at, h, k)
 		}
 		f.pieces = append(f.pieces, geom.Rect{X: at.x + shift.x, Y: top, W: w, H: fmax(bottom-top, 0)})
 	}
@@ -979,6 +1030,9 @@ type flowUnit struct {
 	// which it may be stretched to and which ends with the lowest of them, stretch when it
 	// is a flex or grid item's stretched to the others' content: columns never start for it.
 	space, room, stretch bool
+	// whole marks room that is cut only from where a column starts with it: where it does not
+	// fit, it goes to the next, and balanced columns do not grow for it.
+	whole bool
 	// forced starts a column before the unit, keep being the margin kept above it then;
 	// appeal is that of a break before it, a later line's worked out as columns fill;
 	// breaks marks boxes side by side one of which forces a break inside.
@@ -1003,6 +1057,8 @@ type flowUnit struct {
 	// head is how much of it is the top edges of the boxes it starts, and edges the bottom
 	// edges of those it ends: no column ends in them.
 	head, edges float32
+	// seams are where those edges meet, in the flow: a unit taller than a column is cut there.
+	seams []float32
 }
 
 // lane is one of boxes side by side in the flow, a flex or grid row's item, a row's cell
@@ -1025,7 +1081,9 @@ type unitWalk struct {
 	units []flowUnit
 	// top is the edge the next unit starts at, a block's border top above its first
 	// content, and pending the strongest break-before or break-after since the last unit.
-	top     float32
+	top float32
+	// seams are where the top edges since then meet, those of boxes that start one another.
+	seams   []float32
 	pending computed.Break
 	keep    float32
 	paras   int
@@ -1059,10 +1117,12 @@ func (w *unitWalk) crown(u *flowUnit) {
 		return
 	}
 	if over := u.top - w.top; over > 0 {
+		u.seams = append(u.seams, w.seams...)
+		u.seams = append(u.seams, u.top)
 		u.top = w.top
 		u.head += over
 	}
-	w.top = none
+	w.top, w.seams = none, w.seams[:0]
 }
 
 func (w *unitWalk) add(u flowUnit) {
@@ -1499,8 +1559,11 @@ func (w *unitWalk) box(k *node, y float32) {
 		return
 	}
 	held := some(w.top)
-	if !held {
-		w.top = top
+	switch {
+	case !held:
+		w.top, w.seams = top, w.seams[:0]
+	case top > w.top:
+		w.seams = append(w.seams, top)
 	}
 	before, positioned := len(w.units), len(w.positioned)
 	w.content(k, top, l.size, l.padding.add(l.border))
@@ -1518,6 +1581,7 @@ func (w *unitWalk) box(k *node, y float32) {
 				space:  true,
 				head:   l.padding.t + l.border.t,
 				edges:  l.padding.b + l.border.b,
+				seams:  ownSeams(top, bottom, l.padding.add(l.border)),
 			})
 		}
 		return
@@ -1529,6 +1593,8 @@ func (w *unitWalk) box(k *node, y float32) {
 		first.head = fmin(first.head, top-first.top)
 	case lowersItems(k):
 		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
+	case captionedAlone(k):
+		w.partCaption(k, top, before)
 	}
 	// Positioned boxes lie beside the rest: the lowest unit ends the content.
 	low := len(w.units) - 1
@@ -1551,8 +1617,20 @@ func (w *unitWalk) box(k *node, y float32) {
 			w.units[low].tail = 0
 		}
 		w.units[low].bottom = fmax(end, bottom)
-		w.units[low].edges += w.units[low].bottom - end
+		if over := w.units[low].bottom - end; over > 0 {
+			w.units[low].edges += over
+			w.units[low].seams = append(w.units[low].seams, fmax(end, bottom-edges))
+		}
 	}
+}
+
+// ownSeams are where the edges of an empty box from top to bottom in the flow meet its room.
+func ownSeams(top, bottom float32, edges rect) []float32 {
+	if edges.vertical() <= 0 {
+		return nil
+	}
+
+	return []float32{top + edges.t, bottom - edges.b}
 }
 
 // lowersItems reports a flex container whose items start below its top edges and their margins,
@@ -1574,6 +1652,53 @@ func lowersItems(k *node) bool {
 	}
 
 	return some(room) && room > columnEpsilon
+}
+
+// partCaption parts the unit at place first, the first of the table k at top in the flow, in two: the
+// room above its caption, and the caption.
+func (w *unitWalk) partCaption(k *node, top float32, first int) {
+	caption := &w.units[first]
+	below := none
+	for _, c := range k.kids {
+		y := top + c.unrounded.location.y
+		below = fmin(or(below, y), y)
+	}
+
+	room := flowUnit{
+		top:    caption.top,
+		bottom: below,
+		space:  true,
+		whole:  true,
+		forced: caption.forced,
+		keep:   caption.keep,
+		appeal: caption.appeal,
+		head:   fmin(caption.head, top+k.unrounded.padding.t+k.unrounded.border.t-caption.top),
+	}
+	for _, y := range caption.seams {
+		if y < below-columnEpsilon {
+			room.seams = append(room.seams, y)
+		}
+	}
+
+	caption.top = below
+	caption.head = 0
+	caption.seams = slices.DeleteFunc(slices.Clone(caption.seams), func(y float32) bool {
+		return y <= below+columnEpsilon
+	})
+	caption.forced, caption.keep, caption.appeal = false, 0, appealPerfect
+	w.units = slices.Insert(w.units, first, room)
+}
+
+// captionedAlone reports a table of a height that holds no row, its captions at its bottom.
+func captionedAlone(k *node) bool {
+	if k.role != roleTable || len(k.kids) == 0 {
+		return false
+	}
+
+	above := k.unrounded.padding.t + k.unrounded.border.t
+	return !slices.ContainsFunc(k.kids, func(c *node) bool {
+		return c.role != roleCaption || c.unrounded.location.y <= above+columnEpsilon
+	})
 }
 
 // heldMargin is the margin below the last block in k that k's bottom edges keep in it, where
@@ -1630,27 +1755,30 @@ func (w *unitWalk) lay(k *node, first, positioned int, bottom, end float32) {
 	sorted := w.sorted
 	w.units = slices.Clone(w.units[first:])
 	units := w.settle()
+	l := k.unrounded
+	// columns cut the bottom edges its content goes over
+	below := fmax(fmin(l.padding.b+l.border.b, bottom-end), 0)
 	if bottom > end+columnEpsilon {
-		units = append(units, flowUnit{
+		rest := flowUnit{
 			top:    end,
 			bottom: bottom,
 			space:  true,
 			appeal: appealPerfect,
-		})
+		}
+		if below > 0 {
+			rest.edges = below
+			rest.seams = []float32{bottom - below}
+		}
+		units = append(units, rest)
 	}
 	beside := slices.Clone(w.positioned[positioned:])
 	w.positioned = w.positioned[:positioned]
 	w.units, w.sorted = outer, sorted
 
 	head := units[0]
-	l := k.unrounded
-	var edges float32
-	if end <= bottom+columnEpsilon {
-		edges = l.padding.b + l.border.b
-	}
 	w.add(flowUnit{
 		head:   head.head,
-		edges:  edges,
+		edges:  below,
 		top:    head.top,
 		bottom: bottom,
 		forced: head.forced,
@@ -1798,7 +1926,7 @@ func (f *filling) unit(i int) int {
 	u := &f.units[i]
 	// a break where the column starts gives a unit no more room
 	start := i == f.first || u.top <= f.s+columnEpsilon
-	edged := !start && u.edged(f.s, f.h)
+	edged := u.edged(f.s, f.h)
 	if !start && !edged && u.sideCut(f.s, f.h) {
 		var shortage float32
 		if start, shortage = lanesStart(u.lanes, f.s, f.h); !start {
@@ -1824,17 +1952,27 @@ func (f *filling) unit(i int) int {
 			f.take(u)
 		}
 	case u.stretch:
-	case u.space && !edged && u.top < f.s+f.h-columnEpsilon:
+	case start && some(u.seam(f.s, f.h)):
+		seam := u.seam(f.s, f.h)
+		f.lacks(u, used)
+		f.takes(seam-f.s, f.h)
+		// balanced columns grow rather than end between the edges of boxes
+		f.tight = true
+		f.start(i, seam)
+		return i
+	case u.space && (start || !u.whole) && !edged && u.top < f.s+f.h-columnEpsilon:
 		f.lacks(u, used)
 		f.start(i, f.s+f.h)
 		return i
 	case start:
 		f.lacks(u, used)
-		if u.top > f.s+columnEpsilon {
+		if edged || u.top > f.s+columnEpsilon {
 			f.tight = true
 		}
 		f.takes(used, f.h)
 		f.take(u)
+	case u.whole:
+		return f.back(i)
 	default:
 		f.lacks(u, used)
 		return f.back(i)
@@ -1896,7 +2034,11 @@ func (f *filling) goPast(i int) {
 	room := fmax(f.h, tall[0])
 	for j := 1; u.bottom-f.s > room+columnEpsilon; j++ {
 		f.takes(room, f.h)
-		f.start(i, f.s+room)
+		next := f.s + room
+		if seam := u.bottom - u.edges; u.edges > 0 && seam > f.s+columnEpsilon {
+			next = fmin(next, seam)
+		}
+		f.start(i, next)
 		room = fmax(f.h, tall[j])
 	}
 	f.take(u)
@@ -1916,6 +2058,28 @@ func (f *filled) column(u *flowUnit, y float32) float32 {
 	}
 	f.leads[at] = u.lead
 	return y + u.lead
+}
+
+// seam is where a column of height h from s, which v starts or goes on in and has no room
+// in, is cut so that no edge is: at the last seam it has room for, else at the first, past
+// its end. none where v has no seam there, or the column ends in room v may be cut in.
+func (v *flowUnit) seam(s, h float32) float32 {
+	at, next := none, none
+	for _, y := range v.seams {
+		switch {
+		case y <= s+columnEpsilon || y >= v.bottom-columnEpsilon:
+		case y <= s+h+columnEpsilon:
+			at = fmax(or(at, y), y)
+		default:
+			next = fmin(or(next, y), y)
+		}
+	}
+	end := s + h
+	if v.space && end > v.top+v.head+columnEpsilon && end < v.bottom-v.edges-columnEpsilon {
+		return none
+	}
+
+	return or(at, next)
 }
 
 // edged reports that a column of height h from s ends in the edges of the boxes v starts or
