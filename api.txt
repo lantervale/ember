@@ -2497,6 +2497,7 @@ platform/menu: func (*Item) Checked() bool
 platform/menu: func (*Item) Disabled() bool
 platform/menu: func (*Item) HasAction() bool
 platform/menu: func (*Item) Icon() image.Image
+platform/menu: func (*Item) KeyGoesToWindow() bool
 platform/menu: func (*Item) Role() Role
 platform/menu: func (*Item) Separator() bool
 platform/menu: func (*Item) SetChecked(checked bool)
@@ -2516,6 +2517,7 @@ platform/menu: func Bar(program *Menu) []*Item
 platform/menu: func Checked() Option
 platform/menu: func Disabled() Option
 platform/menu: func Icon(img image.Image) Option
+platform/menu: func KeyToWindow() Option
 platform/menu: func New(title string, items ...*Item) *Menu
 platform/menu: func NewItem(title string, opts ...Option) *Item
 platform/menu: func Separator() *Item
