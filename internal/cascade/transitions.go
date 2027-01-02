@@ -721,7 +721,7 @@ func (t *Transitions) Step(dt float32) bool {
 func (t *Transitions) moveClocks(dt float32) {
 	for _, a := range t.anims {
 		for _, an := range a.list {
-			if !an.Paused && !an.atEnd {
+			if !an.Paused && !an.taken && !an.atEnd {
 				an.elapsed += dt
 			}
 		}
@@ -905,6 +905,13 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 		if r.over() {
 			delete(a.customs, name)
 		}
+	}
+	if next.Display == computed.DisplayNone && a.runs[displayIndex] == nil {
+		// Its transition of display kept the box, and is over.
+		t.cancelAll(n, a)
+		delete(t.nodes, n)
+
+		return nil
 	}
 	if a.ending = len(over) > 0; a.ending {
 		computed.Set(&a.after, next)

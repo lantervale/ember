@@ -101,6 +101,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/svg-percentages", 880, 460, 0.0008},
 		{"./internal/pages/svg-ink", 420, 130, 0.0008},
 		{"./internal/pages/svg-tree", 320, 200, 0.0015},
+		{"./internal/pages/svg-large", 420, 300, 0.0015},
 		{"./internal/pages/svg-shapes", 480, 130, 0.0008},
 		{"./internal/pages/svg-strokes", 500, 240, 0.0013},
 		{"./internal/pages/multicol", 640, 440, 0.0046},

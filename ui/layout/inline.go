@@ -2073,21 +2073,40 @@ func (c *inlineContent) measured() []line {
 }
 
 // compress takes the pictures and the compressible controls (a select, a textarea, a text
-// input) whose width or max-width is a percentage down to their margins: such a box asks
-// its container for no width at its narrowest, as in CSS Sizing 3 (compressible replaced
-// elements).
+// input) whose width is a share of their container's down to what they ask of it at its
+// narrowest, as in CSS Sizing 3 (compressible replaced elements).
 func (c *inlineContent) compress() {
 	for i := range c.pieces {
 		p := &c.pieces[i]
 		if p.kind != atomic {
 			continue
 		}
+
 		a := c.runs[p.run].atomic
-		compressible := a.node.replaced || compressibleControl(a.node)
-		if st := a.node.st; compressible && (st.Size.Width.IsPercent || st.MaxSize.Width.IsPercent) {
-			c.resize(i, a.margin.horizontal())
+		if asked := a.node.compressedWidth(); some(asked) {
+			c.resize(i, asked+a.margin.horizontal())
 		}
 	}
+}
+
+// compressedWidth is the width n asks for at the narrowest of its container, none for its own. A
+// picture whose width or max-width is a share asks for its edges or its min-width alone; a control
+// whose width is one asks for what the share leaves of it.
+func (n *node) compressedWidth() float32 {
+	st := n.st
+	least := n.leastWidth(none)
+	if n.replaced && (hasPercent(st.Size.Width) || hasPercent(st.MaxSize.Width)) {
+		return least
+	}
+
+	adj := boxSizingAdjustment(st, edges(st.Padding, none).add(n.borders()).sum())
+	asked := compressedSize(n, adj).w
+	if !some(asked) {
+		return none
+	}
+	widest := mAdd(resolve(st.MaxSize.Width, none), adj.w)
+
+	return fmax(mMin(asked, widest), least)
 }
 
 // hangsOnParent reports content whose text-indent is a percentage, or holding an
@@ -3370,7 +3389,7 @@ func (b *breaker) breakAll(width float32) []line {
 // than its first word.
 func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	b := breaker{c: c}
-	strut, _ := t.lineHeight(c, c.owner.st)
+	strut, over := t.lineHeight(c, c.owner.st)
 	indent := c.indent(width)
 	y, bottom := c.flowTop, c.flowTop
 	floats := c.restartFloats()
@@ -3384,21 +3403,25 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 		h := strut
 		from := y
 		if kept == 0 {
-			from, y = c.findCap(y, strut)
+			from, y = c.findCap(y, strut-t.trimmedOver(c, over))
 		}
+		// held is set once a float stands on the line after a word: the line stays there
+		held := false
 		for tries := 0; ; tries++ {
 			x, room, next := c.flow.lineSlot(from, h)
 			room -= indent
-			b.out = b.out[:kept]
-			b.open(i, x-c.flowLeft+c.startInset(indent), room, y-bottom)
-			b.cur.beside = c.besideStart(x-c.flowLeft, room+indent, width)
-			b.indent(indent)
-			was := c.useFirst(b.cur.first)
-			after, ended := b.one(i, room)
-			c.useFirst(was)
-			l := b.broken(kept, ended)
+			slot := lineRoom{
+				number: kept,
+				x:      x - c.flowLeft,
+				wide:   room,
+				needed: c.flow.roomToNeed(room+indent, from) - indent,
+				indent: indent,
+				push:   y - bottom,
+				beside: c.besideStart(x-c.flowLeft, room+indent, width),
+			}
+			l, after, ended := b.lineIn(slot, i, 0)
 			last := tries >= 16
-			if !last && lower && some(next) && l.width > room+fitTolerance {
+			if !last && !held && lower && some(next) && l.width > slot.needed+fitTolerance {
 				from, h = c.underCap(next), strut
 				y = max(y, from)
 				continue
@@ -3409,9 +3432,16 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				continue
 			}
 			on := c.floatsOn(floats, l, after, ended)
-			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept) {
-				floats = floats[1:]
-				continue
+			if fits, follows := c.besideLine(on, l, y, room); fits {
+				around, end, _ := b.lineIn(slot, i, on[0].box.w)
+				if !follows || c.pieceOf(on[0].run) <= end {
+					c.placeBeside(on[0], y, kept)
+					floats, held = floats[1:], held || follows
+					continue
+				}
+				// its word has no room beside it: both go to the next line, as in Chrome
+				l, after, on = around, end, nil
+				lh, _ = t.lineBox(c, l)
 			}
 			i = after
 			y += lh
@@ -3429,6 +3459,31 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	c.placeFloats(floats, y, len(b.out))
 	c.clearedAfter = y - bottom
 	return c.reshaped(t.styledBeside(c, width, b.close()))
+}
+
+// lineRoom is where a line among floats stands: its number, its start and room in its block,
+// the room what it needs is held to, its indent, how far it is pushed below the line before
+// and the room the floats at its start take.
+type lineRoom struct {
+	number          int
+	x, wide, needed float32
+	indent          float32
+	push, beside    float32
+}
+
+// lineIn breaks the line that stands in slot from piece i, as though its room were spare
+// narrower, and returns it, where the next begins and whether a break ended it.
+func (b *breaker) lineIn(slot lineRoom, i int, spare float32) (line, int, bool) {
+	c := b.c
+	b.out = b.out[:slot.number]
+	b.open(i, slot.x+c.startInset(slot.indent), slot.wide, slot.push)
+	b.cur.beside = slot.beside
+	b.indent(slot.indent)
+	was := c.useFirst(b.cur.first)
+	after, ended := b.one(i, slot.wide-spare)
+	c.useFirst(was)
+
+	return b.broken(slot.number, ended), after, ended
 }
 
 // broken is the line b just broke, the one numbered k, which ended reports a break ended.
@@ -3451,9 +3506,9 @@ func (t *tree) riseAfter(c *inlineContent, l line) float32 {
 }
 
 // findCap notes where the drop cap that c's lines go round ends, and returns where its first
-// line, strut tall, looks for room and where it stands: both y without a cap. As in Chrome it
-// looks from the cap's top, which is lower where the cap found no room beside another float,
-// and stands under that by what a raised cap pushes it down.
+// line, strut tall without what is trimmed off it, looks for room and where it stands: both y
+// without a cap. As in Chrome it looks from the cap's top, which is lower where the cap found
+// no room beside another float, and stands under that by what a raised cap pushes it down.
 func (c *inlineContent) findCap(y, strut float32) (float32, float32) {
 	c.capEnd, c.capUnder = none, none
 	if c.cap == nil || c.unindented {
@@ -3539,21 +3594,32 @@ func (c *inlineContent) floatsOn(floats []*lineFloat, l line, after int, ended b
 	return floats[:n]
 }
 
-// besideLine places f on l, the line numbered line, at y in room wide, when it fits
-// beside what stands before it there, or nothing does, and reports whether it did: the
-// line is then broken again round it. A float that doesn't goes below the line, and the
-// floats after it too.
-func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line int) bool {
-	used := c.widthBefore(l, c.pieceOf(f.run))
-	if used > 0 && used+f.box.w > room+fitTolerance {
-		return false
+// besideLine reports whether the first of floats, which stand on l, fits beside what stands
+// before it there in room wide at y, or nothing does, and whether it follows a word. A float
+// that doesn't fit goes below the line, and the floats after it too; so does one after a word
+// that could not start at the line's top, as in Chrome.
+func (c *inlineContent) besideLine(floats []*lineFloat, l line, y, room float32) (bool, bool) {
+	if len(floats) == 0 {
+		return false, false
 	}
+	f := floats[0]
+	used := c.widthBefore(l, c.pieceOf(f.run))
+	if used <= 0 {
+		return true, false
+	}
+	tooWide := used+f.box.w > room+fitTolerance
+
+	return !tooWide && !c.flow.pushesDown(y, f.clearing), true
+}
+
+// placeBeside places f on the line numbered line, at y. The line is then broken again round
+// it.
+func (c *inlineContent) placeBeside(f *lineFloat, y float32, line int) {
 	if line > 0 {
 		y = c.pastCap(f, y)
 	}
 	f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
 	f.placed, f.line, f.first = true, line, line == 0
-	return true
 }
 
 // pastCap is where f, which would start at y, starts: below the drop cap its lines go round
@@ -4266,15 +4332,41 @@ func (t *tree) trims(c *inlineContent, ls []line) (float32, float32) {
 	st := c.owner.st
 	m := t.metricsOf(c, st)
 	var top, bottom float32
-	if start != nil {
+	if start != nil && !c.startsUnderCap(ls[0]) {
 		_, lb := t.lineBox(c, ls[0])
-		top = lb - overEdge(m, start.st.TextBoxEdge)
+		top = t.trimmedOver(c, lb)
 	}
 	if end != nil {
 		lh, lb := t.lineBox(c, ls[len(ls)-1])
 		bottom = lh - lb - underEdge(m, end.st.TextBoxEdge)
 	}
 	return top, bottom
+}
+
+// trimmedOver is how far text-box-trim moves a first line down whose baseline is over below
+// its top, 0 where nothing trims it.
+func (t *tree) trimmedOver(c *inlineContent, over float32) float32 {
+	start, _ := trimmed(c.owner)
+	if start == nil {
+		return 0
+	}
+
+	return over - overEdge(t.metricsOf(c, c.owner.st), start.st.TextBoxEdge) + c.raise()
+}
+
+// raise is how far the drop cap c's lines go round stands over the first, 0 without one.
+func (c *inlineContent) raise() float32 {
+	if c.cap == nil || c.unindented {
+		return 0
+	}
+
+	return c.cap.st.InitialLetter.Raise
+}
+
+// startsUnderCap reports whether l, c's first line, found no room beside the drop cap and
+// stands under it. Nothing is trimmed off it then, as in Chrome.
+func (c *inlineContent) startsUnderCap(l line) bool {
+	return c.cap != nil && some(c.capEnd) && c.flowTop+l.push >= c.capEnd-fitTolerance
 }
 
 // overEdge is how far above the baseline text-box-edge's edge over the text stands in
@@ -4330,10 +4422,11 @@ func inFlow(n *node) bool {
 	return n.st.Float == computed.FloatNone && !outOfFlow(n.st.Position)
 }
 
-// firstInFlow and lastInFlow are n's first and last children in its flow.
+// firstInFlow and lastInFlow are n's first and last children in its flow, the room of a
+// raised drop cap left out.
 func firstInFlow(n *node) *node {
 	for _, k := range n.kids {
-		if inFlow(k) {
+		if inFlow(k) && !k.raisedRoom {
 			return k
 		}
 	}

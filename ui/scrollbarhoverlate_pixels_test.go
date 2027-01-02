@@ -30,7 +30,6 @@ func TestBarsRestyledByTheirBoxsHoverAsChromes(t *testing.T) {
 		{"own-style-and-out", []uichrome.Pointer{out, at(170, 60), out}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			uichrome.UnlikePinned(t, "a box's bars and border keep the hover of the box they were hovered in")
 			uichrome.WithinPointing(t, page, c.name, 260, 140, c.path, 0.0004)
 		})
 	}

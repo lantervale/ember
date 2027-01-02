@@ -47,7 +47,14 @@ func (k *kept[K, V]) tell(key weak.Pointer[K], by int) {
 	}
 }
 
-// collected runs once a key is, off the frame.
+// letGo is what has the next sweep drop what is held of of, before of is collected. It does not hold of.
+func (k *kept[K, V]) letGo(of *K) func() {
+	key := weak.Make(of)
+
+	return func() { k.collected(key) }
+}
+
+// collected runs once a key is, or is let go of, off the frame.
 func (k *kept[K, V]) collected(key weak.Pointer[K]) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -55,18 +62,21 @@ func (k *kept[K, V]) collected(key weak.Pointer[K]) {
 }
 
 // sweep drops what is held of the keys collected since the last one,
-// and reports whether there was any.
+// and reports whether there was any: a key that was let go of is
+// collected later, and holds nothing then.
 func (k *kept[K, V]) sweep(drop func(V)) bool {
 	k.mu.Lock()
 	gone := k.gone
 	k.gone = nil
 	k.mu.Unlock()
+	dropped := false
 	for _, key := range gone {
 		if g, ok := k.live[key]; ok {
 			k.tell(key, -1)
 			drop(g)
 			delete(k.live, key)
+			dropped = true
 		}
 	}
-	return len(gone) > 0
+	return dropped
 }

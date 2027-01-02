@@ -326,6 +326,24 @@ func TestANarrowBlurIsOnePass(t *testing.T) {
 	assert.Equal(t, []blurPass{{stride: 1, sigma: 8}}, blurPasses(8))
 }
 
+// A blur of any width is split into a handful of passes, one wider than any surface as the widest.
+func TestABlurOfAnyWidthIsAHandfulOfPasses(t *testing.T) {
+	widest := blurPasses(widestBlur)
+	assert.LessOrEqual(t, len(widest), 20)
+
+	for _, sigma := range []float32{2 * widestBlur, 1e18, 1e20, math.MaxFloat32, float32(math.Inf(1))} {
+		assert.Equal(t, widest, blurPasses(sigma), "%v", sigma)
+	}
+}
+
+// A blur whose width is no number is none, as one too narrow to show.
+func TestABlurThatShowsNothingHasNoEffects(t *testing.T) {
+	for _, sigma := range []float32{float32(math.NaN()), -1, 0, 0.001} {
+		assert.Empty(t, blurEffects(newPicturing(), nil, sigma), "%v", sigma)
+		assert.Empty(t, mirroredBlur(newPicturing(), nil, sigma, geom.Vec4{}), "%v", sigma)
+	}
+}
+
 func TestAWideFilterBlurStepsFurtherEachPass(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil,

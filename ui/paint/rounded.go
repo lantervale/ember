@@ -256,6 +256,9 @@ func crossing(a, b, c, d geom.Vec2) (geom.Vec2, bool) {
 	return a.Add(r.Scale(t)), true
 }
 
+// maxRoundDashes is maxDashes for a rounded border, whose mask holds them all.
+const maxRoundDashes = 1 << 14
+
 // dashPath is the dashes or the dots of a rounded border of widths w laid
 // as Chrome lays them for a side of width side, at k device pixels a
 // point, which Chrome measures them in: along the middle of the border,
@@ -263,7 +266,7 @@ func crossing(a, b, c, d geom.Vec2) (geom.Vec2, bool) {
 // strokes a rounded rectangle. A dash is thick wide either way of the
 // middle, for the ring to cut, and so is a dot up to 3 device pixels
 // wide, a short dash as long as it is wide; a wider dot is a disc side
-// across.
+// across. One of more than maxRoundDashes is solid.
 func dashPath(r geom.Rect, w [4]float32, radius radii, side, thick, k float32, dotted bool) outline.Path {
 	m, ok := middleOf(r, w, radius)
 	if !ok {
@@ -271,7 +274,7 @@ func dashPath(r geom.Rect, w [4]float32, radius radii, side, thick, k float32, d
 	}
 	length := float32(math.Floor(float64(m.total*k))) / k
 	var out outline.Path
-	if dotted && side*k > 3 {
+	if dotted && side*k > 3 && length <= maxRoundDashes*2*side {
 		if length < 2*side {
 			q, _ := m.at(0)
 			return outline.Ellipse(q, side/2, side/2)
@@ -291,7 +294,7 @@ func dashPath(r geom.Rect, w [4]float32, radius radii, side, thick, k float32, d
 		}
 	}
 	switch {
-	case length <= 2*dash:
+	case length <= 2*dash || length > maxRoundDashes*(dash+gap):
 		dash, gap = m.total, 0
 	case length <= 2*dash+2*gap:
 		f := length / (2*dash + 2*gap)

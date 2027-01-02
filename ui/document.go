@@ -103,7 +103,9 @@ type Document struct {
 	// painted counts the paints, which they age their sizes by, and
 	// unsettled is whether one asked the last paint for a size it waits
 	// to see asked again before drawing it.
-	vectors   map[string]*vector
+	vectors map[string]*vector
+	// tiled are those of them that have tiles.
+	tiled     []*vector
 	painted   uint64
 	unsettled bool
 	// fetch gets the pictures files don't hold (FetchImages); fetching
@@ -1094,6 +1096,7 @@ func (d *Document) paintBegins() {
 func (d *Document) keep(c *twod.Canvas, m twod.Mark) {
 	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), &d.replay.last)
 	d.replay.live.Keep(c)
+	d.dropTiles()
 }
 
 // tick moves the document's clock to the World's real time and steps its
@@ -1152,7 +1155,7 @@ func (d *Document) face(f computed.Font) *twod.Face {
 		opts = append(opts, twod.Emoji(d.emoji))
 	}
 	tf := twod.Regular()
-	if df, err := parseFace(ff, d.fonts.Pixels()); err == nil {
+	if df, err := d.parseFace(ff); err == nil {
 		if wrapped, ok := draw.Wrap(df.Styled(d.colourLook(ff.Family, f.Palette))).(*twod.Face); ok {
 			tf = wrapped.With(opts...)
 		}
@@ -1169,7 +1172,7 @@ func (d *Document) face(f computed.Font) *twod.Face {
 func (d *Document) systemFaces(f computed.Font) []*twod.Face {
 	var out []*twod.Face
 	for _, sf := range d.fonts.SystemFaces(f) {
-		df := d.pageFonts.drawFace(sf.Face, d.fonts.Pixels())
+		df := d.drawFace(sf.Face)
 		if df == nil {
 			continue
 		}

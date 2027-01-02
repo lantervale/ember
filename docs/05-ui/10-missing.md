@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 66 |
+| [Text](#text) | 67 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 26 |
 | [Layout](#layout) | 61 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
@@ -78,6 +78,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | an inline element holding a drop cap (`<p><em>Once</em> upon…` with `p::first-letter { initial-letter: 3 }`) | its box, as `getBoundingClientRect` reads it, the union of its lines alone, where Chrome's takes the drop cap in; drawn alike ([decision 0223](../99-decisions/0223-a-vertical-drop-cap-is-the-horizontal-one-turned-and-an-element-is-never-one.md)) |
 | `text-underline-position` and `from-font` on a variable font | the default instance's post and OS/2 values, not the instance's MVAR deltas ([decision 0189](../99-decisions/0189-an-underline-is-placed-by-its-decorating-box-as-chrome-places-it.md)) |
 | the characters whose ink `text-decoration-skip-ink: auto` leaves whole, outside the blocks measured (CJK, symbols, pictographs, Hangul, Linear B) | skipped as a Latin letter's, where Chrome's table may name more ([decision 0182](../99-decisions/0182-skipped-ink-follows-the-glyphs-drawn-and-chromes-table-of-characters.md)) |
+| the weight of text in a page for browsers, on Linux and in pure colours on Windows | Linux is not measured and has the engine's own. On Windows Chrome weighs red, green and blue apart, and ember by the lightness of the colour: pure red on black is up to a fifth lighter than Chrome's ([ember#2192](https://github.com/lantervale/ember/issues/2192)) |
 | text on a display of one pixel to the point | a glyph's darkened edge shows on its left and top and, as rounding has it, not always on its right and bottom: the last half pixel of its quad has its centre on the quad's edge. Drawn every time (each quad a texel longer right and below), 27 of the 44 pixel pages with text measured further from Chrome at that scale and 2 nearer, none changed at two pixels a point, so it stays; `-webkit-font-smoothing: antialiased` has no such edge |
 
 ### Fonts and fallback faces
@@ -120,7 +121,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
-| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186; the `textarea` is 161 in Chrome on a Mac set to always show its scroll bars |
+| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 161 points in 14 px Go (162 under `ui.OverlayScrollbars()`), where Chrome on Linux makes them 181 and 186 |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
@@ -177,6 +178,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a float of a line a `line-clamp` shows, reaching below its last line | drawn whole, where Chrome cuts it at the end of that line |
 | `line-clamp` or `-webkit-line-clamp` on a scroller itself | it scrolls to its last line shown alone, where Chrome counts the lines it hides too, which a page reads to tell that a text is cut |
 | a float among the words of a line, in columns | cut with them where the columns balance, where Chrome makes the columns as tall as if it could not be cut |
+| the border and the padding of a box taller than a column | cut where the column ends, where Chrome keeps them whole: bottom edges go to the next column, top edges taller than it run past its end |
 | `column-height` and `column-wrap` (CSS Multi-column 2): columns of a set height, and the columns that do not fit going on in a new row of them | read, computed, interpolated and set by `columns`, but no column is cut by a height nor wrapped |
 
 ### Flex, grid and subgrid
@@ -196,7 +198,6 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| a percentage padding of an orthogonal flow | of its container's block size, where Chrome takes its inline size |
 | `position: sticky` in a scroll container of vertical writing mode other than the viewport | not checked against Chrome (in a vertical root's viewport it is) |
 | the content of a scroll container of vertical writing mode and `direction: rtl` with a horizontal bar | placed against its padding box's bottom, the bar's room in it, where Chrome places it at the scrollport's top |
 | the viewport's bars and corner under a root of vertical writing mode, as Chrome draws them | not compared in pixels: headless Chrome hides a window's own bars in a picture |

@@ -368,7 +368,7 @@ type painter struct {
 	// chain is use's room for a clip chain.
 	chain []*clip
 	// glyphsOnly draws text as the shape of its glyphs and decorations,
-	// opaque white: the picture background-clip: text shows through.
+	// opaque: the picture background-clip: text shows through.
 	glyphsOnly bool
 	// lineDecorated is set while the parts of a vertical line are drawn,
 	// whose text decorations are drawn along the whole line instead.
@@ -481,10 +481,13 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 	}
 	p.start(t.Root)
 	on, grouped := p.s.(Pictures)
-	if grouped = grouped && t.Grouped; grouped {
-		// the page is one picture, never one to place: said in each paint, or the next
-		// would draw a screen ahead for nothing
+	seen := p.readers(t)
+	if seen != outOfSight {
+		// never a drawing to place: a picture, or one that a scroll brings a reader into. It is said in
+		// each paint, or the next would draw a screen ahead for nothing
 		p.drewFixed()
+	}
+	if grouped = grouped && seen == inSight; grouped {
 		on.BeginPicture()
 		p.pictures++
 		p.paged = true

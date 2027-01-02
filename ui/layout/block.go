@@ -138,7 +138,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	outerW := known.w
 	if !some(outerW) {
 		availW := in.avail.w.mSub(inset.horizontal())
-		intrinsic := t.blockContentWidth(items, availW) + inset.horizontal()
+		intrinsic := t.blockContentWidth(items, availW, contentBoxSize.h) + inset.horizontal()
 		outerW = mMax(mClamp(intrinsic, minSize.w, maxSize.w), pbSize.w)
 	}
 	if in.run == computeSize && (ctx.root || !n.holdsFloats) && in.clamp.lines == 0 {
@@ -501,7 +501,7 @@ func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width, unit flo
 func (t *tree) blockItems(n *node, inner size) []*blockItem {
 	items := n.items[:0]
 	order := uint32(0)
-	for _, k := range n.kids {
+	for i, k := range n.kids {
 		st := k.st
 		if st.Display == computed.DisplayNone {
 			continue
@@ -515,6 +515,9 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		styledSize := ratioThrough(resolveSize(st.Size, inner).mAdd(adj), ratio, through)
 		styledMin := ratioThrough(resolveMinSize(st, inner).mAdd(adj), ratio, through)
 		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
+		if k.raisedRoom && trimsStart(n.kids[i+1:]) {
+			styledSize.h = 0
+		}
 		same := st.Display == computed.Block && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
 			!st.KeepsFloats() && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
@@ -543,6 +546,17 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 	n.items = items
 
 	return n.refsToItems()
+}
+
+// trimsStart reports whether text-box-trim trims the first line of the first of kids, the
+// lines beside a raised drop cap: the room of the raise goes with it, as in Chrome.
+func trimsStart(kids []*node) bool {
+	if len(kids) == 0 {
+		return false
+	}
+	start, _ := trimmed(kids[0])
+
+	return start != nil
 }
 
 // refsToItems is n's items by pointer, in the room of the last call's.
@@ -613,9 +627,9 @@ func inlineOffset(st *computed.Computed, parent size) geom.Vec2 {
 func collapsibleIf(same bool) [2]bool { return [2]bool{same, same} }
 
 // blockContentWidth is the width the in-flow and floating children of a
-// block take in availW, a calc-size() width worked on the width its basis
-// gives the child, as its layout works it.
-func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
+// block of height, none for one its content gives it, take in availW, a calc-size() width
+// worked on the width its basis gives the child, as its layout works it.
+func (t *tree) blockContentWidth(items []*blockItem, availW space, height float32) float32 {
 	maxW := float32(0)
 	floats := floatWidths{avail: availW}
 	for _, it := range items {
@@ -630,7 +644,17 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 			if k, s := resolveSizingKeyword(it.sizeStyle.Width, none, none); k == keywordMeasure {
 				itemAvail = s
 			}
-			w = t.measureChildSize(it.node, known, noSize, spaces{itemAvail, minContentSpace},
+			parent, availH := noSize, minContentSpace
+			if it.node.across && some(height) {
+				// the lines of an orthogonal flow are as long as the block is high
+				marginY := edges(it.node.st.Margin, availW.value()).vertical()
+				parent.h, availH = height, def(fmax(height-marginY, 0))
+			}
+			if it.node.wrapsColumn() {
+				// a share of the block's height is where its lines break
+				parent.h = height
+			}
+			w = t.measureChildSize(it.node, known, parent, spaces{itemAvail, availH},
 				inherentSize, horizontal, collapsibleIf(it.inSameBFC))
 			w = sizedContribution(it, w)
 		}
