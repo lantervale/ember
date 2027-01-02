@@ -8,7 +8,7 @@ The menus are described once, with `platform/menu`. That is plain Go: it draws n
 
 - `menu.New` holds the bar's menus; `menu.Submenu("File", items…)` is one menu.
 - `menu.NewItem(title, options…)` is an item. Its options are `menu.Shortcut(key, menu.Primary)`, `menu.Action(fn)`, `menu.Disabled()` and `menu.Checked()`.
-- `menu.KeyToWindow()` is an option too: the item shows its shortcut and leaves the key to the window, on every system. Without it a menu keeps the key, and on macOS nothing in the window hears it. A browser needs that: its page hears Command-F first and may keep it, and the browser opens its own search, from the key, where the page did not. The program runs the command from the key itself; `menu.Action` runs when the item is chosen from the menu.
+- `menu.KeyToWindow()` is an option too: the item shows its shortcut and leaves the key to the window, on every system. Without it a menu keeps the key, and on macOS nothing in the window hears it. A browser needs that: its page hears Command-F first and may keep it, and the browser opens its own search, from the key, where the page did not. The program runs the command from the key itself; `menu.Action` runs when the item is chosen from the menu. While the item is greyed out, macOS keeps its key and nothing hears it.
 - `menu.Separator()` draws a line between items.
 - `menu.Primary` is Command on macOS and Control elsewhere.
 
