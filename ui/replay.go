@@ -61,6 +61,9 @@ type replay struct {
 	// this one, so far, changed nothing: interact then reuses its last
 	// hit tests.
 	replayedLast, quiet bool
+	// slid is set by a scroll until the next hit test: something else may lie under a pointer
+	// that stays.
+	slid bool
 	// movedUnder is whether something that moves may have been under the pointer in the last
 	// frame (movesUnder).
 	movedUnder bool
@@ -176,20 +179,24 @@ func (d *Document) movesApart() bool {
 }
 
 // quietNow is whether nothing changed this frame before interact: no input, nothing css or
-// layout saw, no scroll glided, and the last frame replayed, so what lies under the pointer is
-// what lay there. Transitions and animations may run, away from the pointer.
+// layout saw, nothing scrolled since the last hit test, and the last frame
+// replayed, so what lies under the pointer is what lay there. Transitions
+// and animations may run, away from the pointer.
 func (d *Document) quietNow(c *twod.Canvas) bool {
 	in := c.Input()
 	switched := in != d.replay.in
 	d.replay.in = in
 
+	slid := d.replay.slid
+	d.replay.slid = false
+
 	was := d.replay.movedUnder
 	d.replay.movedUnder = d.movesUnder(d.mouse(c))
-	if was || d.replay.movedUnder {
+	if slid || was || d.replay.movedUnder {
 		return false
 	}
 
-	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed && !d.replay.glided &&
+	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed &&
 		(in == nil || !inputfeed.Of(in).Changed())
 }
 
