@@ -99,11 +99,11 @@ type scrollPace struct {
 
 // A drawing ahead costs two drawings or so, which two frames placed make up for. leastRest scrolls in
 // a row that nothing else came with say that the page is at rest, and twice as many after each
-// drawing that did not pay, up to mostRest: an article whose pictures come as it scrolls has a few
-// such frames now and then, and a page at rest loses the gain of its first ones alone.
+// drawing that did not pay, up to mostRest: a long article whose pictures come as it scrolls had five
+// such frames in a row at most, and a page at rest loses the gain of its first ones alone.
 const (
 	worthAhead = 2
-	leastRest  = 4
+	leastRest  = 8
 	mostRest   = 32
 )
 

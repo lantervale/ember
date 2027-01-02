@@ -190,10 +190,10 @@ func TestAFramedPageThatChangesAsItScrollsIsDrawnAsItShows(t *testing.T) {
 		scrollTo(71 + i)
 		assert.False(t, page.replay.chunk.built, "scroll %d", i)
 	}
-	scrollTo(80)
+	scrollTo(100)
 	assert.True(t, page.replay.chunk.built, "it is at rest again")
 	painted := page.painted
-	scrollTo(90)
+	scrollTo(110)
 	assert.Equal(t, painted, page.painted)
 }
 
@@ -230,7 +230,7 @@ func TestAChangeStartsTheCountOfScrollsAgain(t *testing.T) {
 
 func TestEachDrawingAheadThatDidNotServeIsWaitedForTwiceAsLong(t *testing.T) {
 	var pace scrollPace
-	for _, want := range []int{8, 16, 32, 32} {
+	for _, want := range []int{16, 32, 32} {
 		pace.paysAhead(true, repaintChanged)
 		assert.Equal(t, want, scrollsUntilAhead(&pace))
 	}
