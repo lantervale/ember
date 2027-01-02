@@ -1004,6 +1004,7 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	d.keep(c, m)
 	if k.built {
 		d.cutBuilt(c, m)
+		d.drawNextTiles()
 	}
 	d.replay.replayedLast, d.replay.scrolled = false, false
 	d.replay.repaint, d.replay.changed, d.replay.size, d.replay.scale = d.unsettled, false, size, d.fonts.Scale()
@@ -1067,6 +1068,7 @@ func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated
 		d.drewKept = false
 	case d.replay.scrolled:
 		count(c, replayedScrolled)
+		d.drawNextTiles()
 		d.drewKept = false
 	case live.Any():
 		count(c, replayedAround)
