@@ -276,7 +276,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| `box-decoration-break: clone`, and `-webkit-box-decoration-break` | left as written, with a warning: an inline element over several lines is one box cut at each line's end, where Chrome gives each line's part its own borders, padding, corners and shadow, and breaks the lines sooner for the room they take |
+| `box-decoration-break: clone`, and `-webkit-box-decoration-break` | computed, drawn as `slice`: an inline element over several lines is one box cut at each line's end, where Chrome gives each line's part its own borders, padding, corners and shadow, and breaks the lines sooner for the room they take |
 | `background-clip: text` on the root or `body` painting the canvas | the canvas is painted whole, not clipped to the text |
 | `-webkit-text-stroke` | refused |
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |

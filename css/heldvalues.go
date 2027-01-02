@@ -17,6 +17,7 @@ import (
 //nolint:gochecknoglobals,goconst // the longhands' names
 var heldValues = map[string]bool{
 	"backface-visibility":   true,
+	"box-decoration-break":  true,
 	"caption-side":          true,
 	"content-visibility":    true,
 	computed.PropDisplay:    true,

@@ -323,6 +323,7 @@ func (l *Look) equal(o *Look) bool {
 		l.Isolate == o.Isolate &&
 		l.Stacks == o.Stacks &&
 		l.BackfaceHidden == o.BackfaceHidden &&
+		l.ClonesDecoration == o.ClonesDecoration &&
 		sameSlice(l.Transitions, o.Transitions) &&
 		sameSlice(l.Animations, o.Animations) &&
 		sameTransitionLists(l.TransitionLists, o.TransitionLists) &&

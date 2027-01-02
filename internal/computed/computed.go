@@ -2242,8 +2242,11 @@ type Look struct {
 	// BackfaceHidden is backface-visibility: hidden, computed and never
 	// drawn: ember draws 3D transforms flattened.
 	BackfaceHidden bool
-	Transitions    []Transition
-	Animations     []Animation
+	// ClonesDecoration is box-decoration-break: clone, computed and not drawn yet: a box
+	// over several lines or columns is cut as for slice.
+	ClonesDecoration bool
+	Transitions      []Transition
+	Animations       []Animation
 	// TransitionLists and AnimationLists are the longhands' lists the element
 	// gives, which Transitions and Animations are put together from; nil where
 	// it gives none. A child given inherit on one longhand takes its list.

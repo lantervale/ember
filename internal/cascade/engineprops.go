@@ -753,6 +753,9 @@ var engineProps = func() map[string]engineProp {
 		"backface-visibility": describedKeyword(
 			func(c *computed.Computed) *bool { return &c.BackfaceHidden },
 		).engine(),
+		"box-decoration-break": describedKeyword(
+			func(c *computed.Computed) *bool { return &c.ClonesDecoration },
+		).engine(),
 		"transform-origin": describedOrigin().engine(),
 		"perspective": describedLength(
 			func(c *computed.Computed) *computed.Length { return &c.Perspective },

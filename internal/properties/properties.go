@@ -274,6 +274,7 @@ var Known = map[string]Property{
 	"mix-blend-mode":             {Initial: "normal"},
 	"isolation":                  {Initial: "auto"},
 	"backface-visibility":        {Initial: "visible"},
+	"box-decoration-break":       {Initial: "slice"},
 	computed.PropBackgroundBlend: {Initial: "normal"},
 	computed.PropOutlineWidth:    {Initial: "medium"}, "outline-style": {Initial: "none"},
 	"outline-color": {Initial: "currentcolor"}, "outline-offset": {Initial: "0"},
