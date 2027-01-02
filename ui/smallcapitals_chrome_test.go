@@ -21,7 +21,7 @@ func TestSmallCapitalsStandBesideSpacesAsInChrome(t *testing.T) {
 		t.Skip("the widths are those of macOS's Times")
 	}
 
-	words := []string{"AWAY ", "Vat ", "to ", "The ", "A ", "WAY ", "Yes ", "TAVERN ", "a ", "Try "}
+	const words = "AWAY Vat to The A WAY Yes TAVERN a Try "
 	for name, caps := range map[string]string{
 		"small capitals":     "small-caps",
 		"all small capitals": "all-small-caps",
@@ -40,14 +40,12 @@ func TestSmallCapitalsStandBesideSpacesAsInChrome(t *testing.T) {
 					white-space: nowrap;
 				}
 			`))
-			line := html.P()
+			var line []ui.Arg
 			for range 6 {
-				for _, word := range words {
-					line.Append(ui.Text(word))
-				}
-				line.Append(html.I(ui.Attr("style", "display: inline-block; width: 1px; height: 1px")))
+				mark := html.I(ui.Attr("style", "display: inline-block; width: 1px; height: 1px"))
+				line = append(line, ui.Text(words), mark)
 			}
-			d.Body().Append(line)
+			d.Body().Append(html.P(line...))
 
 			uichrome.Match(t, d, geom.V2(3000, 100))
 		})
