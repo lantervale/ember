@@ -127,7 +127,8 @@ func TestAFetchedPictureScrolledByAJumpHasNoHole(t *testing.T) {
 }
 
 // TestTheTilesBesideTheViewAreDrawnBeforeAScrollShowsThem has a picture ten windows high, in a frame, as a page
-// of light's is, which is painted no further than its window until it scrolls, and a screen further then.
+// of light's is, which is painted no further than its window until scrolls say it is at rest, and a screen
+// further then.
 func TestTheTilesBesideTheViewAreDrawnBeforeAScrollShowsThem(t *testing.T) {
 	icon := shapesFile("w=10 h=10 parts r=1")
 	page := shapesDoc(
@@ -146,8 +147,12 @@ func TestTheTilesBesideTheViewAreDrawnBeforeAScrollShowsThem(t *testing.T) {
 	first := len(readShapes(icon).sizes())
 	assert.Equal(t, 1, first, "the row under the view")
 
-	page.SetScroll(page.HTML(), geom.V2(0, 1000))
-	frames(3)
+	for left := leastRest - 1; left >= 0; left-- {
+		page.SetScroll(page.HTML(), geom.V2(0, float32(1000-left)))
+		frames(1)
+	}
+	assert.True(t, page.replay.chunk.built)
+	frames(2)
 	page.fetching.Wait()
 	assert.Equal(t, first+2, len(readShapes(icon).sizes()), "one over it and one under")
 	drawn := len(readShapes(icon).sizes())

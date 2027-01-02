@@ -86,49 +86,48 @@ type replay struct {
 	pace    scrollPace
 }
 
-// scrollPace is whether drawing a page in an iframe a screen ahead has paid: a drawing ahead costs
-// more than one of what shows, and a page that changes as it scrolls throws it away.
+// scrollPace is whether drawing a page in an iframe a screen ahead pays: a drawing ahead costs more
+// than one of what shows, and a page that changes as it scrolls throws it away.
 type scrollPace struct {
 	// placed is how many frames a scroll placed the last drawing in.
 	placed int
-	// wary is set once a drawing ahead was placed in fewer than worthAhead: the page is then drawn
-	// as it shows, until scrolls alone asked for it rest times in a row, alone so far.
-	wary        bool
+	// rests is set once scrolls alone asked for the page rest times in a row, alone so far, and until
+	// a drawing ahead is placed in fewer frames than worthAhead. rest is leastRest where it is 0.
+	rests       bool
 	alone, rest int
 }
 
-// A drawing ahead costs two drawings or so, which two frames placed make up for. After one that did
-// not pay, leastRest scrolls in a row that nothing else came with say that the page has come to rest,
-// and twice as many after each that did not pay either, up to mostRest: an article whose pictures come
-// as it scrolls rests for two frames now and then, and never for long.
+// A drawing ahead costs two drawings or so, which two frames placed make up for. leastRest scrolls in
+// a row that nothing else came with say that the page is at rest, and twice as many after each
+// drawing that did not pay, up to mostRest: an article whose pictures come as it scrolls has a few
+// such frames now and then, and a page at rest loses the gain of its first ones alone.
 const (
 	worthAhead = 2
-	leastRest  = 2
+	leastRest  = 4
 	mostRest   = 32
 )
 
 // paysAhead notes that the page is painted for why, its last drawing ahead thrown away if built, and
 // reports whether to draw it ahead.
 func (p *scrollPace) paysAhead(built bool, why string) bool {
+	rest := max(p.rest, leastRest)
 	switch {
 	case built && p.placed < worthAhead:
-		p.wary, p.alone = true, 0
-		p.rest = min(max(2*p.rest, leastRest), mostRest)
+		p.rests, p.alone = false, 0
+		rest = min(2*rest, mostRest)
 	case built:
-		p.rest = 0
+		rest = leastRest
 	}
-	p.placed = 0
+	p.placed, p.rest = 0, rest
 
 	if why == repaintScrolled {
 		p.alone++
 	} else {
 		p.alone = 0
 	}
-	if p.alone >= p.rest {
-		p.wary = false
-	}
+	p.rests = p.rests || p.alone >= rest
 
-	return !p.wary
+	return p.rests
 }
 
 // scrollChunk is what the last whole paint of a Document whose viewport scrolls

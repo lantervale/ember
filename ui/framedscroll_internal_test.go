@@ -52,9 +52,19 @@ func framingIn(sheet string, page *Document) (*Document, *Node, *platform.Window
 	return host, around, win, w
 }
 
+// scrollAtRest scrolls page a little in as many frames as say that it is at rest, which has it drawn
+// a screen ahead where its iframe lets it.
+func scrollAtRest(w *world.World, page *Document) {
+	for i := range leastRest {
+		ScrollTo(page, page.HTML(), geom.V2(0, float32(i+1)))
+		w.RunFrames(1)
+	}
+}
+
 // TestAFramedPageScrollsAsAWholePaintOfIt scrolls a page in an iframe, the page round it and
 // the box round the iframe in turn, in frames cut, moved and drawn apart in many ways: each
-// frame shows what a page painted there does.
+// frame shows what a page painted there does. The page scrolls alone first, as an iframe that the
+// window's edge cuts has its page painted each time.
 func TestAFramedPageScrollsAsAWholePaintOfIt(t *testing.T) {
 	pages := map[string]string{
 		"plain":            "",
@@ -94,6 +104,11 @@ func TestAFramedPageScrollsAsAWholePaintOfIt(t *testing.T) {
 				t.Cleanup(kept.Set(kept.Check, func(what string) { t.Error("a kept frame is not a whole one: " + what) }))
 				page := framedPage(sheet)
 				host, around, _, w := framingIn(round, page)
+				scrollAtRest(w, page)
+				for _, y := range []float32{0, 37, 20.5, 300} {
+					ScrollTo(page, page.HTML(), geom.V2(0, y))
+					w.RunFrames(2)
+				}
 
 				for i, y := range []float32{0, 37, 20.5, 300} {
 					ScrollTo(page, page.HTML(), geom.V2(0, y))
@@ -118,6 +133,8 @@ func TestAFrameInAFrameScrollsAsAWholePaintOfIt(t *testing.T) {
 			middle := framedPage("iframe { display: block; border: 0; width: 120px; height: 90px; }")
 			middle.Body().InsertBefore(Iframe(inner), middle.Body().Children()[0])
 			host, _, _, w := framingIn(round, middle)
+			scrollAtRest(w, inner)
+			scrollAtRest(w, middle)
 
 			for i, y := range []float32{0, 37, 20.5, 140, 0} {
 				ScrollTo(inner, inner.HTML(), geom.V2(0, y))
@@ -132,23 +149,22 @@ func TestAFrameInAFrameScrollsAsAWholePaintOfIt(t *testing.T) {
 }
 
 // TestAScrollOfAFramedPageDrawsNoneOfItAgain holds the figure: a page in an iframe sends the
-// GPU as good as nothing for a scroll, once the first one had it drawn a screen ahead.
+// GPU as good as nothing for a scroll, once the first ones had it drawn a screen ahead.
 func TestAScrollOfAFramedPageDrawsNoneOfItAgain(t *testing.T) {
 	page := framedPage("")
 	_, _, win, w := framingIn("", page)
 	drawn := func() int { return len(draw.FrontFor(w, win).Vertices) }
 	still := drawn()
 
-	ScrollTo(page, page.HTML(), geom.V2(0, 30))
-	w.RunFrames(1)
-	first := drawn()
+	scrollAtRest(w, page)
+	ahead := drawn()
 	for y := range 4 {
 		ScrollTo(page, page.HTML(), geom.V2(0, float32(30+8*(y+1))))
 		w.RunFrames(1)
 		assert.LessOrEqual(t, drawn(), 100, "the scrollbars, of %d vertices", still)
 	}
 
-	assert.Greater(t, first, still, "the first scroll draws a screen ahead")
+	assert.Greater(t, ahead, still, "a screen ahead was drawn")
 }
 
 // TestAFramedPageThatChangesAsItScrollsIsDrawnAsItShows changes a page at each frame of its scroll,
@@ -161,8 +177,8 @@ func TestAFramedPageThatChangesAsItScrollsIsDrawnAsItShows(t *testing.T) {
 		w.RunFrames(1)
 	}
 	rows := page.Body().Children()
-	scrollTo(10)
-	assert.True(t, page.replay.chunk.built, "the first scroll draws ahead")
+	scrollAtRest(w, page)
+	assert.True(t, page.replay.chunk.built, "the page was at rest")
 
 	for i := range 6 {
 		rows[i].SetAttr("style", "color: red")
@@ -170,48 +186,59 @@ func TestAFramedPageThatChangesAsItScrollsIsDrawnAsItShows(t *testing.T) {
 		assert.False(t, page.replay.chunk.built, "change %d", i)
 	}
 
+	for i := range 2*leastRest - 1 {
+		scrollTo(71 + i)
+		assert.False(t, page.replay.chunk.built, "scroll %d", i)
+	}
 	scrollTo(80)
-	assert.False(t, page.replay.chunk.built, "one scroll alone does not say that it rests")
-	scrollTo(90)
-	assert.True(t, page.replay.chunk.built, "two do")
+	assert.True(t, page.replay.chunk.built, "it is at rest again")
 	painted := page.painted
-	scrollTo(100)
+	scrollTo(90)
 	assert.Equal(t, painted, page.painted)
+}
+
+// scrollsUntilAhead is how many scrolls alone it takes for pace to have a page drawn ahead.
+func scrollsUntilAhead(pace *scrollPace) int {
+	scrolls := 1
+	for !pace.paysAhead(false, repaintScrolled) {
+		scrolls++
+	}
+
+	return scrolls
 }
 
 func TestADrawingAheadThatServedIsMadeAgain(t *testing.T) {
 	var pace scrollPace
-	assert.True(t, pace.paysAhead(false, repaintChanged))
+	assert.False(t, pace.paysAhead(false, repaintChanged))
+	assert.Equal(t, leastRest, scrollsUntilAhead(&pace))
 
 	pace.placed = worthAhead
 	assert.True(t, pace.paysAhead(true, repaintChanged), "it was placed enough")
 	pace.placed = worthAhead - 1
 	assert.False(t, pace.paysAhead(true, repaintScrolled), "it was not")
-	assert.False(t, pace.paysAhead(false, repaintChanged), "a change starts the count again")
-	assert.False(t, pace.paysAhead(false, repaintScrolled))
-	assert.True(t, pace.paysAhead(false, repaintScrolled))
+}
+
+func TestAChangeStartsTheCountOfScrollsAgain(t *testing.T) {
+	var pace scrollPace
+	for range leastRest - 1 {
+		assert.False(t, pace.paysAhead(false, repaintScrolled))
+	}
+
+	assert.False(t, pace.paysAhead(false, repaintChanged))
+	assert.Equal(t, leastRest, scrollsUntilAhead(&pace))
 }
 
 func TestEachDrawingAheadThatDidNotServeIsWaitedForTwiceAsLong(t *testing.T) {
 	var pace scrollPace
-	scrollsUntilAhead := func() int {
-		scrolls := 1
-		for !pace.paysAhead(false, repaintScrolled) {
-			scrolls++
-		}
-
-		return scrolls
-	}
-
-	for _, want := range []int{2, 4, 8, 16, 32, 32} {
+	for _, want := range []int{8, 16, 32, 32} {
 		pace.paysAhead(true, repaintChanged)
-		assert.Equal(t, want, scrollsUntilAhead())
+		assert.Equal(t, want, scrollsUntilAhead(&pace))
 	}
 
 	pace.placed = worthAhead
 	assert.True(t, pace.paysAhead(true, repaintScrolled))
 	pace.paysAhead(true, repaintChanged)
-	assert.Equal(t, leastRest, scrollsUntilAhead(), "one that served has it start over")
+	assert.Equal(t, 2*leastRest, scrollsUntilAhead(&pace), "one that served has it start over")
 }
 
 // TestAPageItsIframeShowsNoMoreKeepsNoDrawing shows another page in its place, then it again.
@@ -221,8 +248,8 @@ func TestAPageItsIframeShowsNoMoreKeepsNoDrawing(t *testing.T) {
 	iframe := around.Children()[0]
 	drawn := func() int { return len(draw.FrontFor(w, win).Flat().Vertices) }
 	shown := drawn()
-	ScrollTo(page, page.HTML(), geom.V2(0, 30))
-	w.RunFrames(2)
+	scrollAtRest(w, page)
+	assert.True(t, page.replay.chunk.built)
 	ScrollTo(page, page.HTML(), geom.V2(0, 0))
 	w.RunFrames(1)
 	assert.NotNil(t, page.replay.last)
@@ -239,7 +266,7 @@ func TestAPageItsIframeShowsNoMoreKeepsNoDrawing(t *testing.T) {
 
 	assert.Equal(t, shown, drawn())
 	assert.NotNil(t, page.replay.last)
-	assert.False(t, page.replay.chunk.built, "it is drawn ahead again from its next scroll on")
+	assert.False(t, page.replay.chunk.built, "it is drawn ahead again once it scrolls at rest")
 }
 
 // TestWhatSlidesInAFrameIsCutByWhatIsRoundTheFrame slides a wide track in a page whose iframe
