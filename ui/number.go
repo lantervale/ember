@@ -8,12 +8,18 @@ import (
 
 // settle readies a number input's commit, as the old ember/ui's NumberField
 // takes its text: kept within min and max on a step, and what doesn't
-// read as a number back to its value. Chrome keeps such text and reports
-// it invalid; a game's field holds a number.
-func settle(m any) {
-	if num, ok := m.(*control.Number); ok {
-		num.Settle()
+// read as a number back to its value. A browser's page keeps the number that
+// was typed, for its form to refuse; a game's field holds one it can use.
+func (d *Document) settle(n *Node) {
+	num, ok := d.machine(n).(*control.Number)
+	if !ok {
+		return
 	}
+	if _, reads := num.Number(); reads && d.browserPage() {
+		return
+	}
+
+	num.Settle()
 }
 
 // stepNumber steps the number input n one step by Up or Down, ten with
