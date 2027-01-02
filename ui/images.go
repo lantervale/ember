@@ -336,12 +336,14 @@ func (d *Document) landImages() {
 	d.composedNew = nil
 	if shown != nil {
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 		d.kept.Landed(func(url string) bool { return shown[url] }, d, d.fonts)
 	}
 	for _, got := range drawn {
 		f.drawing--
 		got.v.land(got.at, got.img, got.err)
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 }
 
@@ -402,6 +404,7 @@ func (d *Document) composed(url string, fades []computed.Fade) *twod.Texture {
 	d.images[url] = tex
 	d.composedNew = append(d.composedNew, url)
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 	return tex
 }
 
@@ -556,6 +559,7 @@ func (d *Document) animate() {
 		}
 		if p.show(i) {
 			d.replay.repaint = true
+			d.why("set repaint by %s", caller())
 		}
 	}
 }

@@ -394,6 +394,7 @@ func (d *Document) SetValue(n *Node, v string) {
 	case *control.Range:
 		if f, err := strconv.ParseFloat(v, 64); err == nil && m.SetValue(f) != 0 {
 			d.replay.repaint = true
+			d.why("set repaint by %s", caller())
 		}
 	case *control.Checkbox:
 		m.Checked = v != ""

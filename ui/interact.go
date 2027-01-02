@@ -891,6 +891,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 		}
 		if _, ok := d.machine(n).(*control.Range); ok {
 			d.replay.repaint = true // its number is in no node
+			d.why("set repaint by %s", caller())
 		}
 	}
 	if e.Has(control.Changed) {

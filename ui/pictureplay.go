@@ -40,6 +40,7 @@ func (d *Document) SetAnimatedPictures(play PicturePlay) {
 
 	d.picturePlay = play
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 	d.asker.ask()
 }
 
@@ -61,6 +62,7 @@ func (d *Document) playAs(play PicturePlay) {
 
 	d.playedAs = play
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 }
 
 // rewind puts p back to its first frame, to begin when next drawn.

@@ -163,6 +163,7 @@ func (d *Document) resized(pic *pixelPicture, img image.Image) {
 	pic.tex.Image, pic.pending = img, false
 	pic.tex.Touch()
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 }
 
 // target is the size pic is decoded at for the largest of its draws:
@@ -236,6 +237,7 @@ func (d *Document) pictureBroke(url string, err error) {
 	d.images[url] = nil
 	d.composedNew = append(d.composedNew, url)
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 }
 
 // wholePicture is the pixels of all the picture url names holds, for

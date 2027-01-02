@@ -582,6 +582,7 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 		return
 	}
 	d.replay.changed = true
+	d.why("set changed by %s", caller())
 	d.scrolled = false
 	d.lay(size)
 	d.requery(size)
@@ -746,6 +747,9 @@ func (d *Document) style() {
 		d.warn(w)
 	}
 	d.replay.changed = d.replay.changed || d.trans.Shows()
+	if d.trans.Shows() {
+		d.why("styles show")
+	}
 	for _, n := range d.controls {
 		if sh := dom.Data(n).Shadow(); sh != nil {
 			dom.Data(sh).Style = dom.Data(n).Style
@@ -971,6 +975,8 @@ func (d *Document) draw(c *twod.Canvas) {
 	defer d.frameDrawn(d.begin("paint", ""))
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
+	d.why("reason=%q repaint=%t changed=%t scrolled=%t built=%t at=%v scroll=%v moving=%d", why, d.replay.repaint,
+		d.replay.changed, d.replay.scrolled, d.replay.chunk.built, d.replay.chunk.at, d.snappedScroll(), len(d.replay.moving))
 	if d.rebuilds(why, animating) {
 		why = ""
 	}
@@ -979,6 +985,7 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.replay.invalidated = false
 	m := c.Mark()
 	why, kept := d.replayed(c, m, why, invalidated)
+	d.why("-> why=%q kept=%t rebuilt=%t", why, kept, d.replay.rebuilt)
 	if !kept {
 		count(c, why)
 		d.paintWhole(c, m, size, why)
@@ -1009,6 +1016,9 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2, why s
 	}
 	d.replay.replayedLast, d.replay.scrolled = false, false
 	d.replay.repaint, d.replay.changed, d.replay.size, d.replay.scale = d.unsettled, false, size, d.fonts.Scale()
+	if d.unsettled {
+		d.why("unsettled")
+	}
 }
 
 // liveKept reports whether the live parts drawn again over this frame's
@@ -1223,6 +1233,7 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 		dom.MarkAbove(e)
 	}
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 	d.lay(size)
 	d.requery(size)
 	return true
@@ -1251,6 +1262,15 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 		d.framed.scrolled = true
 	}
 	places := viewportScrolled && !scrollerMoved && !d.listOpen()
+	d.why("refresh viewport=%t scroller=%t list=%t chunked=%t clipped=%t fixed=%t refusedNear=%t all=%t", viewportScrolled,
+		scrollerMoved, d.listOpen(), d.chunked(), !d.unclipped(), d.replay.frame.Fixed, d.refusedNear(),
+		d.replay.live.PlacesAll(shifted))
+	for _, b := range shifted {
+		if b.Node != nil && !d.replay.live.PlacesAll([]*box.Box{b}) {
+			class, _ := b.Node.Attr("class")
+			d.why("  not placed: %s.%s", b.Node.TagName(), class)
+		}
+	}
 	switch {
 	case !moved:
 		// a scroll to where it stands, as a glide starts with
@@ -1258,9 +1278,12 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 		d.replay.scrolled = true
 	default:
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 	if d.nearing(size) {
+		d.why("nearing")
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 		d.choosePictures(media, false)
 		d.style()
 		d.lay(size)
@@ -1268,7 +1291,9 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 		return
 	}
 	if d.trans.RequeryScroll(d.scrollState) {
+		d.why("requery scroll")
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 		d.style()
 		d.lay(size)
 		d.requery(size)

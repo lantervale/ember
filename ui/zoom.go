@@ -24,6 +24,7 @@ func (d *Document) SetZoom(f float32) {
 	if f > 0 && f != d.Zoom() {
 		d.zoom = f
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 }
 

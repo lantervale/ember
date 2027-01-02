@@ -38,6 +38,7 @@ func (d *Document) slid(c *twod.Canvas, draw func()) {
 	if up != d.slide.drawn {
 		d.slide.drawn = up
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 
 	t := c.Transform()
@@ -47,6 +48,7 @@ func (d *Document) slid(c *twod.Canvas, draw func()) {
 
 	if up != d.slide.to {
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 }
 

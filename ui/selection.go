@@ -152,6 +152,7 @@ func (d *Document) setSelection(anchor, focus Position) {
 	}
 	s.anchor, s.focus = anchor, focus
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 	d.events = append(d.events, SelectionChanged{Node: d.unfocused()})
 }
 

@@ -27,6 +27,7 @@ func (d *Document) SetRenderScale(f float32) {
 	if f != d.RenderScale() {
 		d.renderScale = f
 		d.replay.repaint = true
+		d.why("set repaint by %s", caller())
 	}
 }
 

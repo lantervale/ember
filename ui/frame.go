@@ -67,6 +67,7 @@ func (d *Document) SetFrame(n *Node, child *Document) {
 	}
 	dom.Data(n).SetFrame(child)
 	d.replay.repaint = true
+	d.why("set repaint by %s", caller())
 }
 
 // FramePoint is at, a point of d in the space BoxOf answers in, as a
