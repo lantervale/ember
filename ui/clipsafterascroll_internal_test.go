@@ -63,6 +63,7 @@ func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
 			page: []*Node{
 				box("height: 60px"),
 				box("contain: paint; height: 600px",
+					box("height: 10px"),
 					box("position: sticky; top: 40px; height: 50px",
 						box("transform: translateY(-20px); height: 30px; background: teal"),
 					),
