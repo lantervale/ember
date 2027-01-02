@@ -804,6 +804,8 @@ func (d *Document) collectAll() {
 	})
 
 	d.settleGroups()
+	d.settleAmong(d.controls)
+	d.radiosSettled = dom.Changes()
 
 	forgetPast(d.controls)
 	forgetPast(d.forms)
@@ -840,6 +842,7 @@ func (d *Document) syncControls() {
 		d.sync(n, m)
 	}
 	d.settleGroups()
+	d.settleAmong(d.controls)
 }
 
 // docOf is the Document the internal packages hand back through an any:

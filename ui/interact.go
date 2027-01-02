@@ -61,6 +61,10 @@ type interaction struct {
 	// the tree a radio's group was read by, for tests.
 	radios, group []*Node
 	grouped       int
+	// chosen is the checked radio of each named group of the page when it last changed, and
+	// radiosSettled that change (settleRadios).
+	chosen        map[radioKey]*Node
+	radiosSettled uint64
 	// shortcutItems are the menu items with aria-keyshortcuts, parsed their
 	// keys as last read.
 	shortcutItems []*Node

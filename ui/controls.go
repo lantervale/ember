@@ -488,9 +488,7 @@ func (d *Document) SetChecked(n *Node, on bool) {
 	}
 	if d.isRadio(n) {
 		if on {
-			for _, o := range d.radioGroup(n) {
-				d.setRadio(o, o == n)
-			}
+			d.chooseRadio(n)
 		} else {
 			d.setRadio(n, false)
 		}
