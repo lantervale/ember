@@ -22,13 +22,27 @@ var preferred = preferredOn(runtime.GOOS)
 func preferredOn(goos string) func(r rune, loc locale, class fallbackClass) []preferredFamily {
 	switch goos {
 	case goosDarwin, "ios":
-		return byScript(preferredMacOn(kanaInPingFang))
+		return withMacSigns(byScript(preferredMacOn(kanaInPingFang)))
 	case goosWindows:
 		return preferredWindows
 	case "js", "wasip1":
 		return func(rune, locale, fallbackClass) []preferredFamily { return nil }
 	}
 	return byScript(preferredLinux)
+}
+
+// withMacSigns asks macSigns for a sign of no script, and letters for every other character.
+func withMacSigns(
+	letters func(r rune, loc locale, class fallbackClass) []preferredFamily,
+) func(r rune, loc locale, class fallbackClass) []preferredFamily {
+	return func(r rune, loc locale, class fallbackClass) []preferredFamily {
+		_, ofScript := scriptOf(r)
+		if ofScript || !macSign(r) {
+			return letters(r, loc, class)
+		}
+
+		return macSigns(r, class, macSerif(0, loc, class))
+	}
 }
 
 // byScript asks families for the script of a character, or, cjk, of the punctuation Chinese,
@@ -115,9 +129,6 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		}
 		return families(w400700, "Apple SD Gothic Neo")
 	case script == tagArab:
-		if class == classMono {
-			return families(w400700, courierNew, "Geeza Pro")
-		}
 		return families(w400700, "Geeza Pro")
 	}
 	if known := macFamiliesOf(script, class, serif); len(known) > 0 {
