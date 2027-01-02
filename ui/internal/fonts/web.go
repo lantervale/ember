@@ -788,7 +788,7 @@ func (s *Set) chainDraws(ch *Chain, text string) bool {
 	var g string
 	for len(rest) > 0 {
 		g, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		if s.emoji != nil && s.emoji(g) {
+		if s.ownPicture(g) {
 			continue
 		}
 		bare := strings.ReplaceAll(g, "️", "")
