@@ -157,3 +157,25 @@ func TestAnItemThatLeavesItsKeyToTheWindowRunsByAClickAlone(t *testing.T) {
 		})
 	}
 }
+
+func TestAnItemIsChosenByItsKeyWhereThatKeyIsPressed(t *testing.T) {
+	const f1 = "\uf704"
+	for name, c := range map[string]struct {
+		pressed string
+		held    uint
+		key     string
+		mods    uint
+		is      bool
+	}{
+		"its shortcut":                           {"f", commandMask, "f", commandMask, true},
+		"its digit on a keyboard that shifts it": {"0", commandMask | shiftMask, "0", commandMask, true},
+		"Return in the open menu":                {"\r", 0, "f", commandMask, false},
+		"a letter typed before":                  {"f", 0, "f", commandMask, false},
+		"a key of no modifier":                   {f1, 0, f1, 0, true},
+		"Return on an item of no modifier":       {"\r", 0, f1, 0, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, c.is, feignIsKeyOf(c.pressed, c.held, c.key, c.mods))
+		})
+	}
+}

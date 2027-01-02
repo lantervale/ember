@@ -55,6 +55,44 @@ static void emberWatchKeys(void) {
 	}
 }
 
+// emberIsKeyOf reports whether e is the press of it's shortcut, and not a click, a Return in the
+// open menu or a key of long before: AppKit does not say what chose an item. The modifiers alone tell,
+// as a keyboard may need Shift for the character.
+static BOOL emberIsKeyOf(NSEvent *e, NSMenuItem *it) {
+	if (e.type != NSEventTypeKeyDown) {
+		return NO;
+	}
+	NSEventModifierFlags commands = NSEventModifierFlagCommand | NSEventModifierFlagControl | NSEventModifierFlagOption;
+	NSEventModifierFlags wanted = it.keyEquivalentModifierMask & commands;
+	if (wanted) {
+		return (e.modifierFlags & commands) == wanted;
+	}
+	return [e.charactersIgnoringModifiers caseInsensitiveCompare:it.keyEquivalent] == NSOrderedSame;
+}
+
+// emberFeignIsKeyOf asks emberIsKeyOf of a key pressed and an item, for a test.
+static int emberFeignIsKeyOf(const char *pressed, unsigned long held, const char *key, unsigned long mods) {
+	@autoreleasepool {
+		NSString *chars = [NSString stringWithUTF8String:pressed];
+		NSEvent *e = [NSEvent keyEventWithType:NSEventTypeKeyDown
+			location:NSZeroPoint
+			modifierFlags:held
+			timestamp:0
+			windowNumber:0
+			context:nil
+			characters:chars
+			charactersIgnoringModifiers:chars
+			isARepeat:NO
+			keyCode:0];
+		NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:@"" action:nil
+			keyEquivalent:[NSString stringWithUTF8String:key]];
+		[it setKeyEquivalentModifierMask:mods];
+		BOOL is = emberIsKeyOf(e, it);
+		[it release];
+		return is;
+	}
+}
+
 @interface EmberMenuTarget : NSObject
 - (void)emberChosen:(NSMenuItem *)sender;
 - (void)emberChose:(long)tag byKey:(BOOL)byKey;
@@ -63,7 +101,7 @@ static void emberWatchKeys(void) {
 @implementation EmberMenuTarget
 - (void)emberChosen:(NSMenuItem *)sender {
 	emberTracef([NSString stringWithFormat:@"menu: item %@ chosen (tag %ld)", [sender title], (long)[sender tag]]);
-	[self emberChose:[sender tag] byKey:[[NSApp currentEvent] type] == NSEventTypeKeyDown];
+	[self emberChose:[sender tag] byKey:emberIsKeyOf([NSApp currentEvent], sender)];
 }
 
 - (void)emberChose:(long)tag byKey:(BOOL)byKey {
@@ -226,6 +264,17 @@ func menusAfterInit() {
 // feignChosen chooses the item of tag as AppKit does when its key
 // equivalent is pressed or it is clicked.
 func feignChosen(tag int) { C.emberFeignChosen(C.long(tag)) }
+
+// feignIsKeyOf reports whether pressing the character pressed, with the modifiers held, is taken for the
+// shortcut of an item of key and mods.
+func feignIsKeyOf(pressed string, held uint, key string, mods uint) bool {
+	character := C.CString(pressed)
+	defer C.free(unsafe.Pointer(character))
+	equivalent := C.CString(key)
+	defer C.free(unsafe.Pointer(equivalent))
+
+	return C.emberFeignIsKeyOf(character, C.ulong(held), equivalent, C.ulong(mods)) != 0
+}
 
 // takeChosen is the tag of the first item chosen and not taken yet, -1 for none, and whether its
 // shortcut chose it.
