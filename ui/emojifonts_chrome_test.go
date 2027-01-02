@@ -82,3 +82,38 @@ func TestTheFontOfAnEmojiIsTakenFromTheListAsInChrome(t *testing.T) {
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
+
+// TestSignsAreEmojiByFontVariantEmojiAsInChrome measures signs that Helvetica has, each as wide as an emoji
+// where the property makes one of it, and as its letter where not. Each value has a page of its own: Chrome 158 keeps
+// the words it has shaped without regard to the property, and shows a later line of the page as the first.
+func TestSignsAreEmojiByFontVariantEmojiAsInChrome(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("the font of emoji is the Mac's")
+	}
+	for _, value := range []string{"normal", "text", "emoji", "unicode"} {
+		t.Run(value, func(t *testing.T) {
+			d := usual.Document(ui.SystemFonts(), css.CSS(`
+				body {
+					margin: 0;
+					font: 40px/60px Helvetica;
+				}
+
+				span {
+					display: inline-block;
+				}
+			`))
+			line := html.Div(css.Style("font-variant-emoji: " + value))
+			for _, text := range []string{
+				"☺", "☺\ufe0e", "☺\ufe0f", "☺☺", "a☺a", "☺\u0301", "©",
+				"1", "12", "1\ufe0f\u20e3", "#", "😀", "a", "word",
+			} {
+				line.Append(html.Span(ui.Text(text)))
+			}
+			d.Body().Append(line)
+			fonts.Of(d).Await()
+			size := geom.V2(1100, 400)
+
+			uichrome.Match(t, d, size)
+		})
+	}
+}

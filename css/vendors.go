@@ -148,14 +148,15 @@ var webkit = vendor{
 		"perspective-origin-x": ownAxis, "perspective-origin-y": ownAxis, "transform-origin-x": ownAxis,
 		"transform-origin-y": ownAxis, "transform-origin-z": ownAxis,
 		"border-horizontal-spacing": ownChrome, "border-vertical-spacing": ownChrome,
-		"box-decoration-break": ownChrome, "box-reflect": ownChrome, "line-break": ownChrome,
+		"box-reflect": ownChrome, "line-break": ownChrome,
 		"line-clamp": ownUI, "locale": ownChrome, "rtl-ordering": ownChrome, "ruby-position": ownChrome,
 		"tap-highlight-color": ownChrome, "text-combine": ownChrome, "text-decorations-in-effect": ownChrome,
 		"text-orientation": ownChrome, "text-security": ownChrome,
 		"user-drag": ownChrome, "user-modify": ownChrome, "writing-mode": ownChrome,
 	},
 	legacy: map[string]string{
-		"mask": "a shorthand of Chrome's own longhands, which take three-value positions and refuse no-clip",
+		"box-decoration-break": "a name Chrome writes back apart, the later of the two winning",
+		"mask":                 "a shorthand of Chrome's own longhands, which take three-value positions and refuse no-clip",
 		"mask-composite": "takes the compositing operators (copy, destination-in…), which mask-composite keeps " +
 			"as written",
 		"mask-position": "a shorthand of -webkit-mask-position-x and -y, which take three-value positions",

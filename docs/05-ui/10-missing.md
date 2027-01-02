@@ -106,6 +106,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |
 | the alternative text of a missing picture in vertical writing | written across, where Chrome writes it down the line; the picture's box has the size of that |
 | an emoji followed by VS15 or VS16 | VS16 draws the emoji set's picture and VS15 the face's glyph ([decision 0171](../99-decisions/0171-thai-hangul-and-hebrew-are-shaped-as-harfbuzz-and-a-run-between-the-text-round-it.md)); not compared, as Chrome takes its emoji from the system's colour font |
+| a sign that is an emoji by itself (⌚, ⚡) before VS15, and one under `font-variant-emoji: text` where a font of pictures that the page names stands before one of outlines | a picture, where Chrome draws the outline |
+| ☝, ⛹, ✌ and ✍ with nothing behind them and no `font-variant-emoji` | an outline, where Chrome on macOS draws the emoji |
 | a face of the Mac's with Apple's `kerx` table, or with a `kern` that is a state machine | shaped by its `morx` in place of GSUB, as in Chrome, and not kerned by these: Helvetica Light and the Indic MN faces have neither their pairs nor, in Malayalam MN and Tamil MN, the places of a few signs, and Skia and Apple Chancery are set without kerning. An upright run of a vertical line is shaped without its `morx`, where Chrome takes it in a face without GSUB. The old `kern` is read in Microsoft's version and in Apple's |
 | a pre-base matra after a letter of another element | takes `init` as at a word's start |
 | the end edge of an inline element after a space or an element out of the flow, in a full line; an empty inline element with a border after a space, before a word that does not fit | the first stays on its line, where Chrome's goes to the next with the word; the second stays too, where Chrome's goes with the word (ember#1903) |
@@ -277,7 +279,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| `box-decoration-break: clone`, and `-webkit-box-decoration-break` | left as written, with a warning: an inline element over several lines is one box cut at each line's end, where Chrome gives each line's part its own borders, padding, corners and shadow, and breaks the lines sooner for the room they take |
+| `box-decoration-break: clone` on a box cut by columns | sliced: its borders, padding, corners and shadow are on its first and last parts alone, where Chrome gives each part its own. An inline element over several lines has them on each |
 | `background-clip: text` on the root or `body` painting the canvas | the canvas is painted whole, not clipped to the text |
 | `-webkit-text-stroke` | refused |
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |

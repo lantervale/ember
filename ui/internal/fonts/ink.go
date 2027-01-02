@@ -49,7 +49,7 @@ func (s *Set) Intercepts(f computed.Font, text string, letter, word, top, bottom
 		in.run(c, script, f.Features, run)
 		run = run[:0]
 	}
-	asks := shape.MayAskForEmoji(text)
+	asks := PresentationOf(f).MayAskForEmoji(text)
 	emojiEnd := 0
 	for i, r := range text {
 		if sc, ok := shape.ScriptOf(r); ok && sc != script {

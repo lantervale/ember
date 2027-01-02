@@ -1,0 +1,105 @@
+//go:build chrome
+
+package ui_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
+)
+
+// TestAClonedInlineStandsWhereChromesDoes has each span over several lines take the rectangles that
+// Chrome gives it, in boxes of many widths as it breaks its lines without the room of the edges
+// repeated at their ends.
+func TestAClonedInlineStandsWhereChromesDoes(t *testing.T) {
+	const words = "aaaa bbbb cccc dddd eeee"
+	span := func(style, text string) *ui.Node {
+		return html.Span(css.Style(clonedEdges+"clone; "+style), ui.Text(text))
+	}
+	floated := func() *ui.Node { return html.Div(css.Style("float: left; width: 60px; height: 50px")) }
+
+	for name, build := range map[string]func() (string, []ui.Arg){
+		"words":   func() (string, []ui.Arg) { return "", []ui.Arg{span("", words)} },
+		"centred": func() (string, []ui.Arg) { return "text-align: center", []ui.Arg{span("", words)} },
+		"justified": func() (string, []ui.Arg) {
+			return "text-align: justify", []ui.Arg{span("", words)}
+		},
+		"from right to left": func() (string, []ui.Arg) { return "direction: rtl", []ui.Arg{span("", words)} },
+		"broken anywhere": func() (string, []ui.Arg) {
+			return "", []ui.Arg{span("overflow-wrap: anywhere", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")}
+		},
+		"after text and before it": func() (string, []ui.Arg) {
+			return "", []ui.Arg{ui.Text("xx "), span("", words), ui.Text(" yy")}
+		},
+		"one in another": func() (string, []ui.Arg) {
+			outer := html.Span(css.Style(clonedEdges+"clone"), ui.Text("aa "), span("", words), ui.Text(" ff"))
+
+			return "", []ui.Arg{outer}
+		},
+		"one in a sliced one": func() (string, []ui.Arg) {
+			outer := html.Span(css.Style(clonedEdges+"slice"), ui.Text("aa "), span("", words), ui.Text(" ff"))
+
+			return "", []ui.Arg{outer}
+		},
+		"beside a float": func() (string, []ui.Arg) { return "", []ui.Arg{floated(), span("", words)} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, width := range []string{"100px", "130px", "153px", "205px", "230px", "min-content", "max-content"} {
+				style, content := build()
+				box := html.Div(append(content, css.Style("width: "+width+"; "+style))...)
+				matchSpans(t, width, box)
+			}
+		})
+	}
+}
+
+// rounded is how far ember's rectangles may be from Chrome's, which keep their parts of a pixel where
+// ember's are whole, and whose font stands a pixel lower: far less than any edge here.
+const rounded = 1.5
+
+// matchSpans compares the rectangles of the spans of box with Chrome's.
+func matchSpans(t *testing.T, width string, box *ui.Node) {
+	t.Helper()
+	d := usual.Document(css.CSS("body { margin: 0; font: 20px/40px monospace }"))
+	d.Body().Append(box)
+	size := geom.V2(500, 500)
+	d.Layout(size)
+
+	out, err := uichrome.Eval(d, size, `
+return [...document.querySelectorAll("span")].map(span =>
+	[...span.getClientRects()].map(r => ({X: r.x, Y: r.y, W: r.width, H: r.height})));`)
+	require.NoError(t, err)
+	var chromes [][]geom.Rect
+	require.NoError(t, json.Unmarshal(out, &chromes))
+
+	var spans []*ui.Node
+	for n := range box.Descendants() {
+		if n.TagName() == "span" {
+			spans = append(spans, n)
+		}
+	}
+	require.Len(t, spans, len(chromes))
+	for i, want := range chromes {
+		got := d.BoxRects(spans[i])
+		if !assert.Len(t, got, len(want), "%s: ember %v, Chrome %v", width, got, want) {
+			continue
+		}
+		for j := range want {
+			told := fmt.Sprintf("%s, line %d: ember %v, Chrome %v", width, j, got, want)
+			assert.InDelta(t, want[j].X, got[j].X, rounded, told)
+			assert.InDelta(t, want[j].Y, got[j].Y, rounded, told)
+			assert.InDelta(t, want[j].W, got[j].W, rounded, told)
+			assert.InDelta(t, want[j].H, got[j].H, rounded, told)
+		}
+	}
+}

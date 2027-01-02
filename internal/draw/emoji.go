@@ -13,14 +13,15 @@ type emojiCut struct {
 	g          glyph
 }
 
-// emojiCuts are the clusters of s that a selector or a tone makes emoji and that a font of the text has.
+// emojiCuts are the clusters of s that a selector, a tone or how f has its signs makes emoji, and that a font
+// of the text has.
 func (f *Font) emojiCuts(s string) []emojiCut {
 	var cuts []emojiCut
 	at := 0
 	eachCluster(s, func(c string, first rune) {
 		start := at
 		at += len(c)
-		if !shape.AskedAsEmoji(first, c[utf8.RuneLen(first):]) {
+		if !f.signs.AskedAsEmoji(first, c[utf8.RuneLen(first):]) {
 			return
 		}
 		if _, own := f.picture(c); own {

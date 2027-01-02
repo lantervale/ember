@@ -147,7 +147,7 @@ func (f Font) Equal(o Font) bool {
 		f.Size == o.Size && f.Keyword == o.Keyword && f.Absolute == o.Absolute &&
 		f.Weight == o.Weight &&
 		f.Italic == o.Italic && f.Slant == o.Slant && f.Stretch == o.Stretch && f.Synthesis == o.Synthesis &&
-		f.Caps == o.Caps && f.Features == o.Features && sameSlice(f.Variations, o.Variations) &&
+		f.Caps == o.Caps && f.Emoji == o.Emoji && f.Features == o.Features && sameSlice(f.Variations, o.Variations) &&
 		f.Palette == o.Palette && f.Lang == o.Lang && f.Backwards == o.Backwards
 }
 
@@ -323,6 +323,7 @@ func (l *Look) equal(o *Look) bool {
 		l.Isolate == o.Isolate &&
 		l.Stacks == o.Stacks &&
 		l.BackfaceHidden == o.BackfaceHidden &&
+		l.ClonesDecoration == o.ClonesDecoration &&
 		sameSlice(l.Transitions, o.Transitions) &&
 		sameSlice(l.Animations, o.Animations) &&
 		sameTransitionLists(l.TransitionLists, o.TransitionLists) &&
@@ -517,9 +518,10 @@ func (t *Text) withoutPaint() {
 }
 
 // layoutEqual is equal on the fields layout reads of the group: the
-// transforms, object-view-box and the appearance.
+// transforms, object-view-box, the appearance and box-decoration-break.
 func (l *Look) layoutEqual(o *Look) bool {
 	return l.Appearance == o.Appearance &&
+		l.ClonesDecoration == o.ClonesDecoration &&
 		sameSlice(l.Transform, o.Transform) &&
 		l.TransformOrigin == o.TransformOrigin &&
 		l.Translate == o.Translate &&

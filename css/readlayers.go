@@ -25,7 +25,7 @@ var (
 		kwBorderBox:  computed.InitialBox,
 		kwPaddingBox: computed.UnderPadding,
 		kwContentBox: computed.UnderContent,
-		"text":       computed.UnderText,
+		kwText:       computed.UnderText,
 	}
 	// maskBoxes are the boxes mask-origin and mask-clip name; the border box
 	// is both one's initial.

@@ -1002,6 +1002,8 @@ type Font struct {
 	// the face's features where it has them, else synthesise
 	// (SmallCaps).
 	Caps FontCaps
+	// Emoji is font-variant-emoji, which signs of the text are drawn as emoji.
+	Emoji FontEmoji
 	// Features are the OpenType features the text turns on or off,
 	// HarfBuzz's way, comma separated ("-liga,tnum,salt=2"): those of
 	// font-variant's longhands but its capitals, font-kerning,
@@ -1520,6 +1522,21 @@ func (t *Text) spacing(s string, letters int) float32 {
 	}
 	return out
 }
+
+// FontEmoji is font-variant-emoji: how a sign that may be an emoji is drawn where no selector
+// behind it says so.
+type FontEmoji uint8
+
+const (
+	// NormalEmoji leaves it to the fonts.
+	NormalEmoji FontEmoji = iota
+	// TextEmoji draws it as text.
+	TextEmoji
+	// PictureEmoji draws it as an emoji.
+	PictureEmoji
+	// UnicodeEmoji draws it as Unicode says of the sign.
+	UnicodeEmoji
+)
 
 // FontCaps is font-variant-caps.
 type FontCaps uint8
@@ -2242,8 +2259,11 @@ type Look struct {
 	// BackfaceHidden is backface-visibility: hidden, computed and never
 	// drawn: ember draws 3D transforms flattened.
 	BackfaceHidden bool
-	Transitions    []Transition
-	Animations     []Animation
+	// ClonesDecoration is box-decoration-break: clone: each line's part of an inline element has
+	// edges, corners and shadows of its own. A box cut by columns is still sliced.
+	ClonesDecoration bool
+	Transitions      []Transition
+	Animations       []Animation
 	// TransitionLists and AnimationLists are the longhands' lists the element
 	// gives, which Transitions and Animations are put together from; nil where
 	// it gives none. A child given inherit on one longhand takes its list.

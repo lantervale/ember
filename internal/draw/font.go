@@ -71,7 +71,9 @@ type Face struct {
 	exactSizes map[float32]*Font
 	// weighing is how heavy its text is by its colour (WeighedAs), and toned its fonts for text of a tone.
 	weighing Weighing
-	toned    map[tonedKey]*Font
+	// signs is how its text has the signs that may be emoji (Signs).
+	signs shape.Presentation
+	toned map[tonedKey]*Font
 	// strokes are its fonts drawing each glyph's outline stroked.
 	strokes map[strokeKey]*Font
 }
@@ -142,12 +144,20 @@ func (f *Face) WeighedAs(how Weighing) *Face {
 	return f
 }
 
+// Signs has f's text draw the signs that may be emoji as how says.
+func (f *Face) Signs(how shape.Presentation) *Face {
+	f.signs = how
+
+	return f
+}
+
 // With is f drawing what it lacks with fallbacks, in order, and the
 // clusters emoji has as pictures.
 func (f *Face) With(fallbacks []*Face, emoji Emoji) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: fallbacks, emoji: emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
+		fallbacks: fallbacks, emoji: emoji, pixels: f.pixels, weighing: f.weighing, signs: f.signs,
+		sizes: map[float32]*Font{}}
 }
 
 // Look is how a face is drawn other than as its file has it, as an
@@ -193,7 +203,8 @@ func (l Look) scale() float32 {
 func (f *Face) Styled(look Look) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: f.hidden, look: look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, signs: f.signs,
+		sizes: map[float32]*Font{}}
 }
 
 // Range is the characters from Lo to Hi.
@@ -215,7 +226,8 @@ func Covers(ranges []Range, r rune) bool {
 func (f *Face) Only(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: ranges, blank: f.blank, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, signs: f.signs,
+		sizes: map[float32]*Font{}}
 }
 
 // Blank is f drawing nothing, in no room, for a character in ranges
@@ -224,7 +236,8 @@ func (f *Face) Only(ranges []Range) *Face {
 func (f *Face) Blank(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: ranges, hidden: f.hidden, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, signs: f.signs,
+		sizes: map[float32]*Font{}}
 }
 
 // Hidden is f drawing the characters in ranges invisible, in the room
@@ -232,7 +245,8 @@ func (f *Face) Blank(ranges []Range) *Face {
 func (f *Face) Hidden(ranges []Range) *Face {
 	return &Face{name: f.name, font: f.font, layout: f.layout, colour: f.colour,
 		only: f.only, blank: f.blank, hidden: ranges, look: f.look,
-		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, sizes: map[float32]*Font{}}
+		fallbacks: f.fallbacks, emoji: f.emoji, pixels: f.pixels, weighing: f.weighing, signs: f.signs,
+		sizes: map[float32]*Font{}}
 }
 
 // Wrap makes the twod.Face of f, for the engine packages that build
@@ -414,6 +428,8 @@ type glyphKey struct {
 // Font is a face at one size, backed by a glyph atlas that grows as new
 // characters are drawn.
 type Font struct {
+	// signs is how a text has the signs that may be emoji.
+	signs   shape.Presentation
 	Atlas   *image.Alpha
 	version uint64
 	// hits and misses count the glyphs asked for that were in the atlas and were not;
@@ -496,7 +512,7 @@ const atlasRunes = "ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜàâäçéèêëîïôöùûü
 
 func newFont(f *Face, px float32, how smoothing, stroke, tone float32) (*Font, error) {
 	out := &Font{glyphs: map[glyphKey]glyph{}, indexed: map[indexKey]glyph{}, emoji: f.emoji, size: px,
-		smoothing: how, blank: f.blank, hidden: f.hidden, stroke: stroke, tone: tone}
+		smoothing: how, blank: f.blank, hidden: f.hidden, stroke: stroke, tone: tone, signs: f.signs}
 	for _, src := range append([]*Face{f}, f.fallbacks...) {
 		face, err := opentype.NewFace(
 			src.font.Font,

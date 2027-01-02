@@ -49,6 +49,8 @@ type fallbackContext struct {
 	locale       locale
 	class        fallbackClass
 	bold, italic bool
+	// emoji is how the text has the signs that may be emoji.
+	emoji computed.FontEmoji
 	// lang is the language of the text as it is written, where the system's library sorts the fonts by it.
 	lang string
 	// behind are the machine's families that the font list names behind the one text is drawn
@@ -245,6 +247,7 @@ func (s *Set) contextOf(f computed.Font) fallbackContext {
 		class:  s.classOf(f.Family),
 		bold:   f.Weight >= 600,
 		italic: f.Italic,
+		emoji:  f.Emoji,
 		behind: s.namedBehind(f.Family),
 	}
 }
@@ -481,9 +484,9 @@ func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 var emojiFamilies = []string{"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"}
 
 // pictureOf is the machine's font of emoji where r is one that no selector has to ask for, nil
-// for another character or a machine without such a font.
+// for another character, a text that has them as text, or a machine without such a font.
 func (s *Set) pictureOf(r rune, cx fallbackContext) *Face {
-	if !unicode.Is(drawnAsEmoji, r) {
+	if !unicode.Is(drawnAsEmoji, r) || cx.emoji == computed.TextEmoji {
 		return nil
 	}
 

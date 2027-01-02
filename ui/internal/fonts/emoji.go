@@ -51,13 +51,28 @@ func ranges(bounds ...rune) *unicode.RangeTable {
 	return table
 }
 
+// PresentationOf is how f's text has the signs that may be emoji.
+func PresentationOf(f computed.Font) shape.Presentation {
+	if f.Emoji == computed.PictureEmoji {
+		return shape.AsPictures
+	}
+
+	return shape.ByItself
+}
+
+// ownPicture reports whether one of the set's own emoji draws cluster: never a character of one byte, a digit, as
+// drawing asks for none.
+func (s *Set) ownPicture(cluster string) bool {
+	return s.emoji != nil && len(cluster) > 1 && s.emoji(cluster)
+}
+
 // pictureAdvance is the advance of cluster where a picture draws it whole: one of the set's own emoji, an em
 // wide, or a glyph of the font of emoji it asks for; false for any other.
 func (s *Set) pictureAdvance(f computed.Font, cluster string) (float32, bool) {
-	if len(cluster) == 1 {
+	if len(cluster) == 1 && f.Emoji != computed.PictureEmoji {
 		return 0, false
 	}
-	if s.emoji != nil && s.emoji(cluster) {
+	if s.ownPicture(cluster) {
 		return f.Size, true
 	}
 	first, _ := utf8.DecodeRuneInString(cluster)
@@ -85,7 +100,7 @@ func (s *Set) pictureAdvance(f computed.Font, cluster string) (float32, bool) {
 // of its cluster, which that font draws whole; nil for any other. It is the first of f's list that has pictures
 // and the whole cluster, else the machine's font of emoji: one of outlines is passed over, though it has r.
 func (s *Set) asked(f computed.Font, text string, i int, r rune) (*Face, int) {
-	if !shape.AskedAsEmoji(r, text[i+utf8.RuneLen(r):]) {
+	if !PresentationOf(f).AskedAsEmoji(r, text[i+utf8.RuneLen(r):]) {
 		return nil, 0
 	}
 	cluster, _, _, _ := uniseg.FirstGraphemeClusterInString(text[i:], -1)
