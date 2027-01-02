@@ -5,7 +5,6 @@ package ui_test
 import (
 	"bytes"
 	"image"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
