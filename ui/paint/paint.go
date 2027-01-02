@@ -1730,8 +1730,9 @@ func (p *painter) gatherTop(e entry) {
 }
 
 // drawnAt is where the corner of b is drawn, which layout has at at: moved as stickySnap says, and
-// on a whole pixel, at scale pixels a point, where b is made larger or smaller, turned or skewed, as
-// Chrome puts a box there before it transforms it. One that is only moved keeps its part of a pixel.
+// on a whole pixel, at scale pixels a point, where b is made larger or smaller, turned or skewed, or
+// its will-change says so, as Chrome puts a box there before it transforms it. One that is only moved
+// keeps its part of a pixel.
 func drawnAt(b *box.Box, at geom.Vec2, scale float32) geom.Vec2 {
 	at = at.Add(stickySnap(b, scale))
 	if scale <= 0 || !reshaped(b) {
@@ -1741,10 +1742,17 @@ func drawnAt(b *box.Box, at geom.Vec2, scale float32) geom.Vec2 {
 	return geom.V2(snapped(at.X, scale), snapped(at.Y, scale))
 }
 
-// reshaped reports whether b's transform does more than move it.
+// reshaped reports whether b's transform does more than move it, or its will-change names a property
+// that could.
 func reshaped(b *box.Box) bool {
 	st := shown(b)
-	if !b.Transformable() || !st.Transformed() {
+	if !b.Transformable() {
+		return false
+	}
+	if st.WillChange.Does&computed.WillReshape != 0 {
+		return true
+	}
+	if !st.Transformed() {
 		return false
 	}
 	t := st.TransformAt(geom.Vec2{}, b.Size)
