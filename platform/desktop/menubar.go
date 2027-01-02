@@ -58,16 +58,25 @@ type chosen struct {
 
 // macBar is the macOS menu bar of a program named app showing program, its
 // menus or nil: the program's menu, the menus of menu.Bar, the standard
-// Edit menu among them, and the Window menu.
+// Edit menu among them, and the Window menu. The program's About is in the
+// program's menu alone.
 func macBar(app string, program *menu.Menu) []barEntry {
-	bar := []barEntry{appMenu(app)}
+	var menus []barEntry
 	for _, it := range menu.Bar(program) {
 		entry := barEntry{
 			title:   it.Title(),
 			submenu: entriesOf(it.Submenu().Items()),
 		}
-		bar = append(bar, entry)
+		menus = append(menus, entry)
 	}
+	menus, about := takeAbout(menus)
+	if about == nil {
+		own := standard("About "+app, aboutPanel, "", 0)
+		about = &own
+	}
+
+	bar := []barEntry{appMenu(app, *about)}
+	bar = append(bar, menus...)
 	window := barEntry{
 		title:   "Window",
 		windows: true,
@@ -80,11 +89,68 @@ func macBar(app string, program *menu.Menu) []barEntry {
 	return append(bar, window)
 }
 
-// appMenu is the program's own menu, under its name: About, Hide and Quit.
-func appMenu(app string) barEntry {
+// takeAbout is entries without the items of the role menu.About, and the first of them, nil for none. A menu it
+// leaves empty goes too, and so does a line left at an end or beside another.
+func takeAbout(entries []barEntry) ([]barEntry, *barEntry) {
+	var about *barEntry
+	kept := make([]barEntry, 0, len(entries))
+	for _, e := range entries {
+		if e.isAbout() {
+			if about == nil {
+				about = &e
+			}
+			continue
+		}
+
+		rest, within := takeAbout(e.submenu)
+		if within != nil {
+			if about == nil {
+				about = within
+			}
+			if len(rest) == 0 {
+				continue
+			}
+			e.submenu = rest
+		}
+		kept = append(kept, e)
+	}
+	if about == nil {
+		return entries, nil
+	}
+
+	return betweenLines(kept), about
+}
+
+// isAbout reports an item of the role menu.About.
+func (e barEntry) isAbout() bool {
+	return e.submenu == nil && e.chosen.item != nil && e.chosen.item.Role() == menu.About
+}
+
+// betweenLines are entries with no separator at either end, nor two in a row.
+func betweenLines(entries []barEntry) []barEntry {
+	out := make([]barEntry, 0, len(entries))
+	for _, e := range entries {
+		doubled := len(out) == 0 || out[len(out)-1].separator
+		if e.separator && doubled {
+			continue
+		}
+		out = append(out, e)
+	}
+	if n := len(out); n > 0 && out[n-1].separator {
+		out = out[:n-1]
+	}
+
+	return out
+}
+
+// aboutPanel is AppKit's action that opens its standard About panel.
+const aboutPanel = "orderFrontStandardAboutPanel:"
+
+// appMenu is the program's own menu, under its name: about, Hide and Quit.
+func appMenu(app string, about barEntry) barEntry {
 	separator := barEntry{separator: true}
 	items := []barEntry{
-		standard("About "+app, "orderFrontStandardAboutPanel:", "", 0),
+		about,
 		separator,
 		standard("Hide "+app, "hide:", "h", commandMask),
 		standard("Hide Others", "hideOtherApplications:", "h", commandMask|optionMask),
@@ -114,6 +180,9 @@ func entriesOf(items []*menu.Item) []barEntry {
 			chosen:   chosen{item: it},
 			disabled: it.Disabled(),
 			checked:  it.Checked(),
+		}
+		if it.Role() == menu.About && !it.HasAction() {
+			entry.selector = aboutPanel
 		}
 		if chord, ok := it.Shortcut(); ok {
 			entry.key, entry.mods = equivalentOf(chord)

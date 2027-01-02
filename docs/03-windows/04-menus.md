@@ -1,6 +1,6 @@
 # Menus
 
-A notes window with its own menus: File, Edit and View. On macOS they show in the top bar, after the program's own menu; on Windows and Linux the same menus are a bar at the top of the window. File's New empties the note, and Save stays greyed out until the note changes. Edit holds Undo, Cut, Copy, Paste and the rest, plus the program's own Find. View's Wrap checks and unchecks itself.
+A notes window with its own menus: File, Edit and View. On macOS they show in the top bar, after the program's own menu; on Windows and Linux the same menus are a bar at the top of the window. File's New empties the note, and Save stays greyed out until the note changes. Edit holds Undo, Cut, Copy, Paste and the rest, plus the program's own Find. View's Wrap checks and unchecks itself. Help holds About, which a Mac shows in the program's own menu.
 
 ## One description of the menus
 
@@ -25,6 +25,21 @@ Every program gets the standard Edit menu: Undo, Redo, Cut, Copy, Paste and Sele
 - An item of the program's titled like a standard one, such as Undo, takes that one's place.
 
 On a Mac the shortcuts are the Edit menu's: Command-Z, Command-Shift-Z, Command-X, Command-C, Command-V and Command-A. macOS hands them to the menu before the window sees them, and the item presses its keys into the focused text field, with the Command the hand already holds. The field acts at the first press, in a window drawing on demand too.
+
+## About
+
+`menu.WithRole(menu.About)` marks the item that says what the program is, with the program's own action:
+
+```go
+menu.NewItem("About Notes", menu.WithRole(menu.About), menu.Action(openAbout))
+```
+
+| System | About |
+|---|---|
+| macOS | the first item of the program's own menu, in place of the standard one, and no longer in the menu the program put it in. A menu that held nothing else does not show. |
+| Windows, Linux | an item like any other, in the menu the program put it in: Help, by custom |
+
+With no action, macOS opens its standard panel, the program's name and version, and the bar in the window shows the item greyed out. A program with no such item has the standard About on macOS and none elsewhere.
 
 ## Where it works
 

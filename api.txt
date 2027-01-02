@@ -2480,6 +2480,7 @@ platform/desktop: type Plugin field CrashLog string
 platform/desktop: type Plugin struct
 platform/ios: func (Plugin) Build(w *world.World)
 platform/ios: type Plugin struct
+platform/menu: const About
 platform/menu: const Alt
 platform/menu: const Control
 platform/menu: const Copy
