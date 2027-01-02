@@ -926,7 +926,7 @@ func (d *Document) left(n *Node) {
 	if t != nil {
 		d.keepComposed(n, t)
 	}
-	settle(d.machine(n))
+	d.settle(n)
 	if t != nil {
 		d.fire(n, t.Blur())
 	}
@@ -2183,7 +2183,7 @@ func (d *Document) editKeys(
 			continue
 		}
 		if a == textedit.Submit || a == textedit.Newline {
-			settle(d.machine(n))
+			d.settle(n)
 		}
 		d.fire(n, t.Key(a, extend, clip))
 	}

@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -227,5 +228,23 @@ func TestEachStepOfANumberOfAPageIsAChange(t *testing.T) {
 
 		require.True(t, d.Focused(other))
 		assert.Equal(t, want, heard, "in a browser's page: %v", page)
+	}
+}
+
+func TestANumberOutOfItsBoundsStaysAsTypedInAPage(t *testing.T) {
+	for _, leave := range []input.Key{input.KeyTab, input.KeyEnter} {
+		for page, want := range map[bool][]string{true: {"12", "-3", "4.5"}, false: {"10", "0", "5"}} {
+			for i, typed := range []string{"12", "-3", "4.5"} {
+				t.Run(fmt.Sprintf("%s, key %d, page %t", typed, leave, page), func(t *testing.T) {
+					field := html.Input(ui.Type("number"), ui.Attr("min", "0"), ui.Attr("max", "10"))
+					d, press := focusedIn(page, field, html.Input())
+					d.SetValue(field, typed)
+
+					press(leave)
+
+					assert.Equal(t, want[i], d.Value(field))
+				})
+			}
+		}
 	}
 }

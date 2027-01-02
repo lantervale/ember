@@ -13,7 +13,7 @@ html.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("follow"), ui.C
 | Type | |
 |---|---|
 | `text` | one line of text; the default |
-| `number` | number characters; Up and Down step it |
+| `number` | number characters; Up and Down step it. As it is left, a number out of its bounds is brought within them, and onto its step; a page of `ui.BrowserSheets()` and `ui.ScrollingViewport()` keeps it as typed, `:invalid`, as in Chrome |
 | `range` | a slider, in the middle of its range without a value |
 | `checkbox` | checked or not; with `switch`, drawn as a switch |
 | `radio` | one checked among those of its `name` in its form (the `form` above it, or the one its `form` attribute names), as in Chrome; arrows move the check, and the group is one Tab stop |
