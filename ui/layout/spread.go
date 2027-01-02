@@ -26,9 +26,13 @@ type spread struct {
 // spreadOn marks on the pieces of line l the places that take its room, and counts them.
 func (c *inlineContent) spreadOn(l line) int {
 	s := spread{taken: true}
+	hanging := c.hangingOn(l)
 	for i, shown := range c.shown(l) {
 		p := &c.pieces[l.from+i]
 		p.room = nil
+		if l.from+i >= hanging {
+			continue
+		}
 
 		switch shown.kind {
 		case gap, word:
@@ -52,6 +56,26 @@ func (c *inlineContent) spreadOn(l line) int {
 	}
 
 	return s.places
+}
+
+// hangingOn is the piece of line l from which it holds nothing but the spaces hanging at its end, and
+// what stands among them. The spaces break-spaces holds there take their room, and do not hang.
+func (c *inlineContent) hangingOn(l line) int {
+	hangs := func(i int) bool {
+		if c.spaceAt(i) {
+			return c.hangs(i) && !c.held(i)
+		}
+		kind := c.pieces[i].kind
+
+		return kind == newline || trailing(kind)
+	}
+
+	from := l.to
+	for from > l.from && hangs(from-1) {
+		from--
+	}
+
+	return from
 }
 
 // text goes over the word or the space p, shown on its line as shown.
