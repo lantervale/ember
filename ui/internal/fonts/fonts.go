@@ -699,9 +699,12 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 
 // missing is how r, which c, f's face, lacks, is measured: its advance in
 // the Fallback face, else the machine's face drawing it and its glyph
-// there, else the advance of a space c lacks; ok false and no face for
+// there (before it, for SetMachineFirst), else the advance of a space c lacks; ok false and no face for
 // none, drawn as c's missing glyph.
 func (s *Set) missing(f computed.Font, c *Face, r rune) (*Face, sfnt.GlyphIndex, float32, bool) {
+	if fc, fg := s.beforeFallback(f, r); fc != nil {
+		return fc, fg, 0, false
+	}
 	if a, ok := s.fallbackAdvance(c, r, f.Size); ok {
 		return nil, 0, a, true
 	}
@@ -728,10 +731,11 @@ func (s *Set) Fallback() *Face {
 }
 
 // FallbackRanges are the characters c lacks that the Fallback face has,
-// below U+3000, as a CSS unicode-range; "" for none.
+// below U+3000, as a CSS unicode-range; "" for none, and where the machine's
+// faces come first, which a browser finds by itself.
 func (s *Set) FallbackRanges(c *Face) string {
 	fb := s.Fallback()
-	if fb == nil || fb == c || c.web != nil {
+	if fb == nil || fb == c || c.web != nil || s.MachineFirst() {
 		return ""
 	}
 	var ranges []string
@@ -797,6 +801,13 @@ func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) 
 			}
 		}
 		if g, _ := c.font.GlyphIndex(&s.buf, r); g != 0 {
+			continue
+		}
+		if sc, _ := s.beforeFallback(f, r); sc != nil {
+			if sc != seen {
+				add(s.metricsOf(sc, f.Size))
+				seen = sc
+			}
 			continue
 		}
 		if fb != nil {

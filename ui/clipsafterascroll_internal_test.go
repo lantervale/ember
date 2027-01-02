@@ -33,6 +33,44 @@ func TestAClipAfterAScrollStandsAsAWholePaintHasIt(t *testing.T) {
 			},
 			scroll: 102,
 		},
+		"a sticky box in a column that cuts it nowhere": {
+			page: []*Node{
+				box("contain: paint; height: 600px",
+					box("position: sticky; top: 0; height: 50px; background: teal"),
+				),
+			},
+			scroll: 40,
+		},
+		"a sticky box whose shadow leaves the edge that cut it": {
+			page: []*Node{
+				box("height: 60px"),
+				box("contain: paint; height: 600px",
+					box("position: sticky; top: 40px; height: 50px; background: teal; box-shadow: 0 0 0 20px red"),
+				),
+			},
+			scroll: 60,
+		},
+		"a sticky box whose shadow comes to the edge that cuts it": {
+			page: []*Node{
+				box("contain: paint; height: 300px",
+					box("height: 60px"),
+					box("position: sticky; top: 0; height: 50px; background: teal; box-shadow: 0 0 0 20px red"),
+				),
+			},
+			scroll: 240,
+		},
+		"a sticky box that holds one moved out of the edge that cut it": {
+			page: []*Node{
+				box("height: 60px"),
+				box("contain: paint; height: 600px",
+					box("height: 10px"),
+					box("position: sticky; top: 40px; height: 50px",
+						box("transform: translateY(-20px); height: 30px; background: teal"),
+					),
+				),
+			},
+			scroll: 60,
+		},
 		"a page with a turned box": {
 			page: []*Node{
 				box("transform: rotate(4deg); height: 400px"),

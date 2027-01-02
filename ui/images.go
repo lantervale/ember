@@ -308,7 +308,6 @@ func (d *Document) landImages() {
 		switch {
 		case got.err != nil:
 			d.warn(imageError(got.url, got.err))
-			continue
 		case got.vec != nil:
 			d.keepVector(got.url, got.vec, got.warning, true)
 		case got.anim != nil && got.anim.Moves():
@@ -321,7 +320,9 @@ func (d *Document) landImages() {
 			d.images[got.url] = twod.NewTexture(got.img, twod.Encoded())
 			d.orient(got.url, got.orientation)
 		}
-		d.costs.now.Pictures++
+		if got.err == nil {
+			d.costs.now.Pictures++
+		}
 		if shown == nil {
 			shown = map[string]bool{}
 		}
@@ -336,7 +337,7 @@ func (d *Document) landImages() {
 	d.composedNew = nil
 	if shown != nil {
 		d.replay.repaint = true
-		d.kept.Landed(func(url string) bool { return shown[url] }, d, d.fonts)
+		d.kept.Landed(func(url string) bool { return shown[url] }, pagePictures{d}, d.fonts)
 	}
 	for _, got := range drawn {
 		f.drawing--
@@ -585,3 +586,11 @@ func (d *Document) ImageSize(url string) (geom.Vec2, bool) {
 }
 
 var _ box.Images = (*Document)(nil)
+
+// pagePictures are a Document's for layout, which asks which of them are on their way.
+type pagePictures struct{ *Document }
+
+var _ box.LoadingImages = pagePictures{}
+
+// ImageLoading reports whether the picture url names is asked for and neither landed nor failed.
+func (p pagePictures) ImageLoading(url string) bool { return p.fetching.onWay[url] }
