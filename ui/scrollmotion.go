@@ -169,7 +169,7 @@ func (g *glide) retarget(now float32, to geom.Vec2) {
 func pageStep(length float32) float32 {
 	l := float32(math.Floor(float64(length) + 0.5))
 	step := float32(math.Trunc(float64(l * 0.875)))
-	if runtime.GOOS == "darwin" {
+	if runtime.GOOS == goosMac {
 		step = max(step, l-40)
 	}
 	return max(step, 1)
