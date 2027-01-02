@@ -86,6 +86,8 @@ func TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes(t *testing.T) {
 
 	d.Layout(size)
 
+	wrong := map[string]int{}
+	t.Cleanup(func() { t.Log(len(pages), "pages, wrong by kind:", wrong) })
 	for i, page := range pages {
 		from := d.BorderBox(page)
 		var got []float32
@@ -93,6 +95,20 @@ func TestTheBoxOfAnInlineOfNoTextOrAtALinesEndIsChromes(t *testing.T) {
 			at := d.BorderBox(n)
 			got = append(got, at.X-from.X, at.Y-from.Y, at.W, at.H)
 		}
-		assert.InDeltaSlice(t, want[i], got, 0.7, "%s: want %v, got %v", names[i], want[i], got)
+		kind := insides[i%len(insides)]
+		if wrong[kind] >= 5 {
+			off := false
+			for k := range got {
+				off = off || got[k]-want[i][k] > 0.7 || want[i][k]-got[k] > 0.7
+			}
+			if off {
+				wrong[kind]++
+			}
+			continue
+		}
+		if !assert.InDeltaSlice(t, want[i], got, 0.7) {
+			wrong[kind]++
+			t.Logf("WRONG %s: want %.0f, got %.0f", names[i], want[i], got)
+		}
 	}
 }
