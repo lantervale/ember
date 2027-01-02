@@ -256,10 +256,9 @@ func (it *gridItem) computeKnownDimensions(area size) size {
 	ratio := ratioOf(it.node, st)
 	pbSize := it.paddingBorderSize(area.w)
 	adj := boxSizingAdjustment(st, pbSize)
-	inherent := resolveSize(st.Size, area).withAspectRatio(ratio).mAdd(adj)
-	minSize := stretched(resolveMinSize(st, area).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, area).
-		or(pbSize).mMax(pbSize)
-	maxSize := stretched(resolveMaxSize(st, area).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, area)
+	through := ratioInset(st, pbSize)
+	inherent := ratioThrough(resolveSize(st.Size, area).mAdd(adj), ratio, through)
+	minSize, maxSize := itemLimits(it.node, st, ratio, area, adj, pbSize)
 	inner := area.mSub(margins).mMax(size{})
 	w := inherent.w
 	if !some(w) {
@@ -271,7 +270,7 @@ func (it *gridItem) computeKnownDimensions(area size) size {
 			w = inner.w
 		}
 	}
-	s := size{w, inherent.h}.withAspectRatio(ratio)
+	s := ratioThrough(size{w, inherent.h}, ratio, through)
 	if !some(s.h) {
 		switch {
 		case st.Size.Height.Kind == computed.Stretch:
@@ -281,7 +280,7 @@ func (it *gridItem) computeKnownDimensions(area size) size {
 			s.h = inner.h
 		}
 	}
-	s = s.withAspectRatio(ratio).mClamp(minSize, maxSize)
+	s = ratioThrough(s, ratio, through).mClamp(minSize, maxSize)
 	for a, on := range it.subgrid {
 		if on {
 			s.set(axis(a), inner.get(axis(a)))
@@ -385,6 +384,74 @@ func (it *gridItem) keywordAdjustedSpace(area size, avail spaces) spaces {
 	return avail
 }
 
+// itemLimits are the smallest and the largest border box of n, a grid item of style st in area, a side that its
+// min or max sizes leave open given by ratio. A subgrid's stand-in has no node.
+func itemLimits(n *node, st *computed.Computed, ratio float32, area, adj, pbSize size) (size, size) {
+	inset := ratioInset(st, pbSize)
+
+	ownMin := resolveMinSize(st, area).mAdd(adj)
+	least := heldOpen(st, ownMin, ratioThrough(ownMin, ratio, inset), area)
+	least = stretched(least, st.MinSize, st, area).or(pbSize).mMax(pbSize)
+
+	ownMax := resolveMaxSize(st, area).mAdd(adj)
+	through := maxThrough(st, ratio, ownMax, inset)
+	if n != nil && n.replaced {
+		through = ratioThrough(ownMax, ratio, inset)
+	}
+	most := heldOpen(st, ownMax, through, area)
+	most = stretched(most, st.MaxSize, st, area)
+
+	return least, most
+}
+
+// heldOpen is through, the limits own with a side given by the ratio of st, but for a side that st sets a size
+// of: a limit that comes by the ratio holds an auto size alone.
+func heldOpen(st *computed.Computed, own, through, area size) size {
+	if some(resolve(st.Size.Width, area.w)) {
+		through.w = own.w
+	}
+	if some(resolve(st.Size.Height, area.h)) {
+		through.h = own.h
+	}
+
+	return through
+}
+
+// heldByRatio is known, the sides found for n, an item with an aspect-ratio in an area, held to what n
+// holds, as CSS Sizing 4 has it: no lower than its content is at its width, and no narrower than its content
+// may be for a height of its own, unless a min size says otherwise. A height in percent of a row not sized yet
+// is the ratio's, whatever the content, as in Chrome.
+func (t *tree) heldByRatio(n *node, known, area size, room spaces) size {
+	st := n.st
+	ratio := aspectRatio(st)
+	if n.replaced || !some(ratio) || isScrollContainer(st) {
+		return known
+	}
+
+	givenWidth := some(resolve(st.Size.Width, area.w)) || isSizingKeyword(st.Size.Width)
+	givenHeight := some(resolve(st.Size.Height, area.h)) || isSizingKeyword(st.Size.Height)
+
+	if givenHeight {
+		if !givenWidth && st.MinSize.Width.Kind == computed.Auto && some(known.w) {
+			narrowest := spaces{minContentSpace, maxContentSpace}
+			least := t.measureChildSize(n, noSize, area, narrowest, contentSize, horizontal, [2]bool{})
+			known.w = fmax(known.w, least)
+		}
+
+		return known
+	}
+
+	if !some(known.w) {
+		known.w = t.measureChildSize(n, noSize, area, room, inherentSize, horizontal, [2]bool{})
+	}
+	if st.Size.Height.Kind != computed.Auto || st.MinSize.Height.Kind != computed.Auto {
+		return ratioThrough(known, ratio, ratioInset(st, edges(st.Padding, area.w).add(n.borders()).sum()))
+	}
+	known.h = t.measureChildSize(n, size{known.w, none}, area, room, inherentSize, vertical, [2]bool{})
+
+	return known
+}
+
 func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback space) float32 {
 	if it.node == nil {
 		return 0
@@ -396,6 +463,10 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 	if hasContentLimit(it.st) {
 		lo, hi := t.withContentLimits(it.node, noSize, noSize, area)
 		known = known.mClamp(lo, hi)
+	}
+	if it.frame == nil && (a == vertical || some(known.w)) {
+		room := it.availMinusMargins(area, avail)
+		known = t.heldByRatio(it.node, known, area, spaces{spaceOr(room.w, fallback), maxContentSpace})
 	}
 	if v := known.get(a); some(v) {
 		return v
@@ -465,6 +536,23 @@ func (it *gridItem) asksNoWidth() bool {
 	return hasPercent(it.st.Size.Width) || hasPercent(it.st.MaxSize.Width)
 }
 
+// ownThrough is the border box that an item of style st asks for in area, a height it leaves open given by ratio
+// for the width that its limits leave.
+func ownThrough(st *computed.Computed, ratio float32, area, adj, pbSize size) size {
+	own := resolveSize(st.Size, area).mAdd(adj)
+	inset := ratioInset(st, pbSize)
+	through := ratioThrough(own, ratio, inset)
+	if some(own.h) || !some(own.w) {
+		return through
+	}
+
+	least, most := resolveMinSize(st, area).mAdd(adj), resolveMaxSize(st, area).mAdd(adj)
+	held := size{mClamp(own.w, least.w, most.w), none}
+	through.h = ratioThrough(held, ratio, inset).h
+
+	return through
+}
+
 // minimumContribution is the item's automatic minimum size in a, Taffy's
 // minimum_contribution.
 func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, area, inner size) float32 {
@@ -479,7 +567,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	if a == vertical {
 		sizeStyle, minStyle, maxStyle = st.Size.Height, st.MinSize.Height, st.MaxSize.Height
 	}
-	if v := resolveSize(st.Size, area).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
+	if v := ownThrough(st, ratio, area, adj, pbSize).get(a); some(v) {
 		if minStyle.Kind == computed.Auto && (maxStyle.Kind == computed.Auto || maxStyle.Kind == computed.None) {
 			return v
 		}
@@ -505,7 +593,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 		case computed.Auto, computed.Fixed, computed.Fr, computed.None, computed.Stretch:
 		}
 	}
-	if v := resolveMinSize(st, area.or(size{})).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
+	if v := ratioThrough(resolveMinSize(st, area.or(size{})).mAdd(adj), ratio, ratioInset(st, pbSize)).get(a); some(v) {
 		return fmax(v, pbSize.get(a))
 	}
 	if v := automaticMinSize(st.Overflow).get(a); some(v) {
