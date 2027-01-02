@@ -40,3 +40,25 @@ func TestABackdropStandsOnItsDialog(t *testing.T) {
 		})
 	}
 }
+
+// TestABackdropStandsOnAControlThatShowsNothingItHolds: what a meter and a progress hold is not drawn, and
+// the page is covered under them all the same.
+func TestABackdropStandsOnAControlThatShowsNothingItHolds(t *testing.T) {
+	for name, tag := range map[string]dom.Tag{"meter": dom.Meter, "progress": dom.Progress} {
+		t.Run(name, func(t *testing.T) {
+			word := B(Text("half"))
+			control := element(tag, Attr("popover", ""), word)
+			d := usualDocument()
+			d.Body().Append(control)
+			d.ShowPopover(control, nil)
+
+			d.Layout(geom.V2(400, 300))
+
+			backdrop := d.tree.Of[dom.Data(control).Backdrop()]
+			require.NotNil(t, backdrop)
+			assert.Same(t, d.tree.Of[control], backdrop.Parent)
+			assert.InDelta(t, 400, backdrop.Size.X, 0.01)
+			assert.Nil(t, d.tree.Of[word])
+		})
+	}
+}
