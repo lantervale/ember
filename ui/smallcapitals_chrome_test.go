@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
 // TestSmallCapitalsStandBesideSpacesAsInChrome has a long line of Times, which kerns its capitals with
@@ -47,7 +48,11 @@ func TestSmallCapitalsStandBesideSpacesAsInChrome(t *testing.T) {
 			}
 			d.Body().Append(html.P(line...))
 
-			uichrome.Match(t, d, geom.V2(3000, 100))
+			size := geom.V2(3000, 100)
+			d.Layout(size)
+			fonts.Of(d).Await()
+
+			uichrome.Match(t, d, size)
 		})
 	}
 }
