@@ -224,7 +224,6 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | Missing | Today |
 |---|---|
 | a line beside a float wider than its block: of an empty `span` with a padding, or of text that does not wrap with a float of no height on the other side | the span goes under the float with the `br` after it, and the text stands beside, where Chrome leaves the span beside and sets the text below |
-| a box of its own formatting context (`overflow: hidden`) with negative side margins, beside a float that leaves it little room | beside the float, where Chrome sets it below |
 | the line of a `br` between two floats from outside its paragraph, one of them wider than the room left | set under them, where Chrome leaves it beside |
 | the box Chrome puts round what a `details` shows after its `summary` (`::details-content`) | none: in a flex `details` each child is an item, where Chrome has one for them all; an inline `summary`, or a `::after` past bare text, shares a line with it, where Chrome starts another |
 | `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
