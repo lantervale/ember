@@ -19,7 +19,8 @@ func capsRuns(c computed.FontCaps, size float32, text string) []string {
 func TestSmallCapsMakeLowercaseLettersSmallCapitals(t *testing.T) {
 	assert.Equal(t, []string{"H@full", "ELLO@small", " W@full", "ORLD@small", " @full", "STRASSE@small"},
 		capsRuns(computed.SmallCaps, 16, "Hello World straße"), "spaces as they are, ß as SS")
-	assert.Equal(t, []string{"HELLO, 42@small"}, capsRuns(computed.AllSmallCaps, 16, "Hello, 42"))
+	assert.Equal(t, []string{"H@small", "ELLO@small", ", 42@small"},
+		capsRuns(computed.AllSmallCaps, 16, "Hello, 42"), "parted where the case changes")
 	assert.Equal(t, []string{"T@small", "he@full", " Q@small", "uick@full"}, capsRuns(computed.Unicase, 16, "The Quick"))
 	assert.Nil(t, (computed.Font{Size: 16, Caps: computed.TitlingCaps}).SmallCaps("Titling"), "not synthesised")
 	assert.Nil(t, (computed.Font{Size: 16}).SmallCaps("Plain"))

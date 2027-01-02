@@ -23,6 +23,8 @@ func TestACapitalIsKernedWithTheSpaceBesideIt(t *testing.T) {
 	small.Caps = computed.SmallCaps
 	smaller := plain
 	smaller.Size = 14
+	all := plain
+	all.Caps = computed.AllSmallCaps
 
 	for name, c := range map[string]struct {
 		text, lead, trail string
@@ -41,4 +43,8 @@ func TestACapitalIsKernedWithTheSpaceBesideIt(t *testing.T) {
 	} {
 		assert.InDelta(t, c.want, s.AdvanceAmid(small, c.text, c.lead, c.trail, "", ""), 1e-3, name)
 	}
+
+	capital := s.AdvanceAmid(smaller, "T", " ", "", "", "")
+	assert.InDelta(t, capital+s.Advance(smaller, "T"), s.AdvanceAmid(all, "Tt", " ", " ", "", ""), 1e-3,
+		"all of them small: the capital with the space, the small letter with neither")
 }

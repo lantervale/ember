@@ -3,8 +3,12 @@
 package ui_test
 
 import (
+	"encoding/json"
 	"runtime"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
@@ -42,17 +46,32 @@ func TestSmallCapitalsStandBesideSpacesAsInChrome(t *testing.T) {
 				}
 			`))
 			var line []ui.Arg
+			var marks []*ui.Node
 			for range 6 {
 				mark := html.I(ui.Attr("style", "display: inline-block; width: 1px; height: 1px"))
 				line = append(line, ui.Text(words), mark)
+				marks = append(marks, mark)
 			}
 			d.Body().Append(html.P(line...))
 
 			size := geom.V2(3000, 100)
+
+			// asked before ember has read Times, or the page would carry it as a web font, which
+			// Chrome strips of its kern table
+			found, err := uichrome.Eval(d, size,
+				`return [...document.querySelectorAll("i")].map(i => i.getBoundingClientRect().x)`)
+			require.NoError(t, err)
+			var want []float32
+			require.NoError(t, json.Unmarshal(found, &want))
+
 			d.Layout(size)
 			fonts.Of(d).Await()
+			d.Layout(size)
 
-			uichrome.Match(t, d, size)
+			require.Len(t, want, len(marks))
+			for i, mark := range marks {
+				assert.InDelta(t, want[i], d.BorderBox(mark).X, 0.5, "after %d times the words", i+1)
+			}
 		})
 	}
 }

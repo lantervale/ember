@@ -8,14 +8,14 @@ import (
 
 // capitalsAmid is AdvanceAmid for a text drawn in runs, small capitals being made of a smaller face
 // in f: its first run is shaped with the end of lead and its last with the start of trail, where
-// these are drawn in the same font.
+// these are of one case and drawn in the same font.
 func (s *Set) capitalsAmid(f computed.Font, runs []computed.CapsRun, lead, trail string) float32 {
 	before, after := "", ""
 	if beside := f.SmallCaps(endOf(lead)); len(beside) > 0 {
-		before = ofOneFont(beside[len(beside)-1], runs[0])
+		before = shapedWith(beside[len(beside)-1], runs[0])
 	}
 	if beside := f.SmallCaps(startOf(trail)); len(beside) > 0 {
-		after = ofOneFont(beside[0], runs[len(runs)-1])
+		after = shapedWith(beside[0], runs[len(runs)-1])
 	}
 
 	var w float32
@@ -33,9 +33,10 @@ func (s *Set) capitalsAmid(f computed.Font, runs []computed.CapsRun, lead, trail
 	return w
 }
 
-// ofOneFont is the text of beside, a run next to run, where the two are drawn in one font.
-func ofOneFont(beside, run computed.CapsRun) string {
-	if beside.Font.Size != run.Font.Size || beside.Font.Features != run.Font.Features {
+// shapedWith is the text of beside, a run next to run, where the two are shaped as one: of one
+// case, and drawn in one font.
+func shapedWith(beside, run computed.CapsRun) string {
+	if beside.Lower != run.Lower || beside.Font.Size != run.Font.Size || beside.Font.Features != run.Font.Features {
 		return ""
 	}
 
