@@ -29,7 +29,8 @@ func TestAProgramsAboutTakesThePlaceOfTheStandardOne(t *testing.T) {
 	assert.Equal(t, []string{"Light", "File", "Edit", "Help", "Window"}, titles(bar))
 	assert.Equal(t, []string{"Guide"}, titles(bar[3].submenu), "nor the line above it")
 	app := bar[0].submenu
-	assert.Equal(t, []string{"About this light", "-", "Hide Light", "Hide Others", "Show All", "-", "Quit Light"}, titles(app))
+	want := []string{"About this light", "-", "Hide Light", "Hide Others", "Show All", "-", "Quit Light"}
+	assert.Equal(t, want, titles(app))
 	assert.Empty(t, app[0].selector)
 	require.Same(t, about, app[0].chosen.item)
 	app[0].chosen.item.Activate()
