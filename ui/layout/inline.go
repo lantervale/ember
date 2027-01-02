@@ -321,8 +321,6 @@ type piece struct {
 	room []int
 
 	width float32
-	// repeated is set on a span's edge that a line repeats (withClones).
-	repeated bool
 	// at is where a word's or a gap's text starts in its run's, in characters.
 	at int32
 	// stop is a tab's distance between tab stops, none under tab-size: 0, and least
@@ -346,6 +344,8 @@ type piece struct {
 
 	kind  pieceKind
 	start bool
+	// repeated is set on a span's edge that a line repeats (withClones).
+	repeated bool
 	// level is its bidi embedding level: odd ones are shown right to left.
 	level bidi.Level
 	// base is the level of the paragraph the piece is in, set where the content reorders,
