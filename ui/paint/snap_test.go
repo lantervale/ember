@@ -57,24 +57,35 @@ func TestTextIsNeverSnapped(t *testing.T) {
 
 // TestABoxStandsOnAPixelBeforeItIsReshaped has Chrome's way: the corner of a box that is turned or
 // made larger is put on a whole pixel first, and what it holds stands from there. One that is only
-// moved, or turned all the way round, keeps its part of a pixel.
+// moved, or turned all the way round, keeps its part of a pixel, unless its will-change names a property
+// that could do more.
 func TestABoxStandsOnAPixelBeforeItIsReshaped(t *testing.T) {
 	const own, pixel = 10.3, 10.5
 
 	for name, c := range map[string]struct {
-		op computed.TransformOp
+		op   computed.TransformOp
+		will string
 		// want is where the box stands, and held where the edge of the one in it is drawn.
 		want, held float32
 	}{
-		"turned":         {computed.TransformOp{Kind: computed.Rotate, A: [6]float32{0.3}}, pixel, 12},
-		"larger":         {computed.TransformOp{Kind: computed.ScaleOp, A: [6]float32{1.5, 1.5}}, pixel, 12},
-		"larger one way": {computed.TransformOp{Kind: computed.ScaleOp, A: [6]float32{1, 1.5}}, pixel, 12},
-		"moved":          {computed.TransformOp{Kind: computed.Translate, X: computed.Px(0.4)}, own, 11.5},
-		"turned round":   {computed.TransformOp{Kind: computed.Rotate, A: [6]float32{2 * math.Pi}}, own, 11.5},
+		"turned":         {computed.TransformOp{Kind: computed.Rotate, A: [6]float32{0.3}}, "", pixel, 12},
+		"larger":         {computed.TransformOp{Kind: computed.ScaleOp, A: [6]float32{1.5, 1.5}}, "", pixel, 12},
+		"larger one way": {computed.TransformOp{Kind: computed.ScaleOp, A: [6]float32{1, 1.5}}, "", pixel, 12},
+		"moved":          {computed.TransformOp{Kind: computed.Translate, X: computed.Px(0.4)}, "", own, 11.5},
+		"turned round":   {computed.TransformOp{Kind: computed.Rotate, A: [6]float32{2 * math.Pi}}, "", own, 11.5},
+		"moved, and to be turned": {
+			computed.TransformOp{Kind: computed.Translate, X: computed.Px(0.4)}, "rotate", pixel, 12,
+		},
+		"moved, and to be moved": {
+			computed.TransformOp{Kind: computed.Translate, X: computed.Px(0.4)}, "translate", own, 11.5,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := fractional()
 			b.Style.Transform = []computed.TransformOp{c.op}
+			if c.will != "" {
+				b.Style.WillChange = computed.NewWillChange([]string{c.will})
+			}
 			held := el(1.3, 1.1, 5, 5, func(s *computed.Computed) { s.Background = green })
 			b.Append(held)
 			root := tree(el(0, 0, 400, 300, nil, b))

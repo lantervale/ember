@@ -162,12 +162,13 @@ func guarded(c *twod.Canvas, n *Node, child *Document) {
 	dom.Data(n).SetBroken(broken)
 }
 
-// unframe lets go of the Document as the one n shows.
+// unframe lets go of the Document as the one n shows, and of its drawing, which nobody sees.
 func (d *Document) unframe(n *Node) {
 	if d.framed == nil || d.framed.n != n {
 		return
 	}
 	d.framed = nil
+	d.dropDrawing()
 	d.hovered, d.pressed, d.finger = nil, nil, nil
 	d.moveFocus(func() bool {
 		d.focus.Blur()

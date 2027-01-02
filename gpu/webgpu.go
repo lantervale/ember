@@ -418,7 +418,20 @@ func (r *webgpu2D) image(t *render.Texture) *wgpu.Texture {
 		r.forgetGroups()
 		c.gpu.Release()
 	}
-	img := redrawn.Of(t.Image)
+	if shapes, again := t.Image.(*redrawn.Image); again {
+		var g *wgpu.Texture
+		shapes.Spend(func(pixels *image.RGBA) { g = r.upload(t, pixels) })
+		shapes.OnGPU(r.images.letGo(t))
+
+		return g
+	}
+
+	return r.upload(t, t.Image)
+}
+
+// upload is a new texture on the GPU for t, with img in it, which is its image; the blank one for an empty
+// one.
+func (r *webgpu2D) upload(t *render.Texture, img image.Image) *wgpu.Texture {
 	rgba, isRGBA := img.(*image.RGBA)
 	if !isRGBA || rgba.Rect.Min != (image.Point{}) {
 		b := img.Bounds()
@@ -440,9 +453,6 @@ func (r *webgpu2D) image(t *render.Texture) *wgpu.Texture {
 	r.dev.WriteTexture(g, rgba.Pix, rgba.Stride)
 	r.images.set(t, gpuTexture{gpu: g, version: t.Version()})
 	t.Uploaded()
-	if shapes, again := t.Image.(*redrawn.Image); again {
-		shapes.LetGo()
-	}
 	return g
 }
 

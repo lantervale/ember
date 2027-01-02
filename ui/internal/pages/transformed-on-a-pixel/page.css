@@ -64,3 +64,14 @@ body {
   left: 758.4px;
   transform: scale(1.2);
 }
+
+.promised {
+  left: 908.4px;
+  will-change: transform;
+}
+
+.promised-moved {
+  left: 1058.4px;
+  will-change: scale;
+  transform: translateY(0.4px);
+}

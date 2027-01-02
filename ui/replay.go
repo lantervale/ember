@@ -20,7 +20,7 @@ type replay struct {
 	// in is the input the last frame read: the window's, or an idle one
 	// while another owns it.
 	in       *input.State
-	last     twod.Recording
+	last     *twod.Recording
 	recorded bool
 	// repaint is set by anything that changed what paint would draw:
 	// a change css saw, a layout that moved boxes, a scroll.
@@ -294,9 +294,17 @@ func (d *Document) replayAroundAt(c *twod.Canvas, p twod.Placing) bool {
 	}
 	d.replay.on = c
 	d.placedOptions(c)
-	ok := c.ReplayAroundAt(&d.replay.last, p, d.replay.fill)
+	ok := c.ReplayAroundAt(d.replay.last, p, d.replay.fill)
 	d.replay.on = nil
 	return ok
+}
+
+// dropDrawing lets go of what d last drew, and of what the GPU holds of it: its next frame paints.
+func (d *Document) dropDrawing() {
+	d.replay.last, d.replay.recorded = nil, false
+	d.replay.live = paint.LiveSet{}
+	d.replay.chunk, d.replay.refused = scrollChunk{}, scrollChunk{}
+	d.replay.repaint = true
 }
 
 // stillLeavingTop reports whether a popover hidden is still in the top
@@ -360,6 +368,9 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 // a check paints that one: what d last drew, replayed round its chunks.
 // False when d has no frame to replay here, to be drawn as any frame.
 func (d *Document) drawHeld(c *twod.Canvas) bool {
+	if !d.replay.recorded {
+		return false
+	}
 	p, placed := d.placement(c)
 
 	return placed && d.replayAroundAt(c, p)

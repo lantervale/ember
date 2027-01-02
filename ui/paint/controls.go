@@ -931,28 +931,30 @@ func (p *painter) canvasElement(e entry, c geom.Rect) {
 // what it drew as it scrolls, and a clip it was drawn under would move with it.
 func (p *painter) canvasAt(e entry, m *control.Canvas, c geom.Rect) {
 	if dom.TagOf(e.b.Node) != dom.Iframe {
-		p.drawCanvas(m, p.canvasPlacement(e, c))
+		p.drawCanvas(m, e, p.canvasPlacement(e, c))
 		return
 	}
 
-	cut, ok := p.frameCut(e.b, c)
+	cut, ok := p.frameCut(e, c)
 	dom.Data(e.b.Node).SetClipped(!ok)
 	if !ok {
-		p.drawCanvas(m, p.canvasPlacement(e, c))
+		p.drawCanvas(m, e, p.canvasPlacement(e, c))
 		return
 	}
 	p.drawFrame(m, c, cut)
 }
 
-// frameCut is what shows of c, the content box of the iframe b, in the surface's pixels: its
-// part in every clip round it. False where the page b shows is to be drawn under those clips:
+// frameCut is what shows of c, the content box of the iframe e, in the surface's pixels: its
+// part in every clip round it. False where the page e shows is to be drawn under those clips:
+//   - its own corners are round;
 //   - one is no rectangle there, turned, rounded or of a shape, or not the painter's own;
 //   - they are in a picture;
 //   - c is scaled: a scroll is no whole number of pixels there, and text is placed on them;
 //   - c reaches past the window: a picture of the page would be cut there (inPicture), and
 //     the page can't tell.
-func (p *painter) frameCut(b *box.Box, c geom.Rect) (geom.Rect, bool) {
-	if p.pictures > 0 || p.floor != nil || dom.Data(rootOf(b)).Clipped() {
+func (p *painter) frameCut(e entry, c geom.Rect) (geom.Rect, bool) {
+	rounded := !cornersInside(e.b).zero()
+	if rounded || p.pictures > 0 || p.floor != nil || dom.Data(rootOf(e.b)).Clipped() {
 		return geom.Rect{}, false
 	}
 
@@ -1041,11 +1043,14 @@ func canvasSize(n *dom.Node) geom.Vec2 {
 
 // drawCanvas has m draw over place.whole, its origin there and its size
 // that, clipped to place.clip: the content box but where object-fit or
-// object-view-box place the drawing elsewhere.
-func (p *painter) drawCanvas(m *control.Canvas, place placement) {
+// object-view-box place the drawing elsewhere, and to the round corners of e, its element.
+func (p *painter) drawCanvas(m *control.Canvas, e entry, place placement) {
 	tc, onto := p.s.(*twod.Canvas)
 	if !onto {
 		return
+	}
+	if p.cutToCorners(e) {
+		defer tc.PopClip()
 	}
 	c := place.whole
 	xf, size := tc.Transform(), tc.Size()

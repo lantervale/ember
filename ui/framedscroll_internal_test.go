@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -69,6 +70,7 @@ func TestAFramedPageScrollsAsAWholePaintOfIt(t *testing.T) {
 	frames := map[string]string{
 		"plain":               "",
 		"rounded":             "iframe { border-radius: 20px; }",
+		"half outside":        "iframe { margin-left: 180px; }",
 		"in a border":         "iframe { border: 7px solid red; padding: 5px; }",
 		"moved":               "iframe { transform: translate(13px, 9px); }",
 		"scaled":              "iframe { transform: scale(0.5); }",
@@ -98,8 +100,10 @@ func TestAFramedPageScrollsAsAWholePaintOfIt(t *testing.T) {
 					w.RunFrames(2)
 					ScrollTo(host, host.HTML(), geom.V2(0, float32(i*19)))
 					w.RunFrames(2)
-					ScrollTo(host, around, geom.V2(0, float32(i*13)))
-					w.RunFrames(2)
+					if strings.Contains(round, "overflow") {
+						ScrollTo(host, around, geom.V2(0, float32(i*13)))
+						w.RunFrames(2)
+					}
 				}
 			})
 		}
@@ -145,6 +149,34 @@ func TestAScrollOfAFramedPageDrawsNoneOfItAgain(t *testing.T) {
 	}
 
 	assert.Greater(t, first, still, "the first scroll draws a screen ahead")
+}
+
+// TestAPageItsIframeShowsNoMoreKeepsNoDrawing shows another page in its place, then it again.
+func TestAPageItsIframeShowsNoMoreKeepsNoDrawing(t *testing.T) {
+	page, other := framedPage(""), framedPage("")
+	host, around, win, w := framingIn("", page)
+	iframe := around.Children()[0]
+	drawn := func() int { return len(draw.FrontFor(w, win).Flat().Vertices) }
+	shown := drawn()
+	ScrollTo(page, page.HTML(), geom.V2(0, 30))
+	w.RunFrames(2)
+	ScrollTo(page, page.HTML(), geom.V2(0, 0))
+	w.RunFrames(1)
+	assert.NotNil(t, page.replay.last)
+
+	host.SetFrame(iframe, other)
+	w.RunFrames(2)
+
+	assert.Nil(t, page.replay.last)
+	assert.False(t, page.replay.live.Any())
+	assert.False(t, page.replay.chunk.built)
+
+	host.SetFrame(iframe, page)
+	w.RunFrames(2)
+
+	assert.Equal(t, shown, drawn())
+	assert.NotNil(t, page.replay.last)
+	assert.False(t, page.replay.chunk.built, "it is drawn ahead again from its next scroll on")
 }
 
 // TestWhatSlidesInAFrameIsCutByWhatIsRoundTheFrame slides a wide track in a page whose iframe

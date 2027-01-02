@@ -159,6 +159,10 @@ func (t *tree) grid(n *node, in input) output {
 			if !some(it.minContentCache.w) || v != it.minContentCache.w {
 				columnChanged = true
 			}
+			if it.node != nil && it.node.wrapsColumn() {
+				widest := t.maxContentContribution(it, horizontal, area, area.with(horizontal, none))
+				columnChanged = columnChanged || widest != it.maxContentCache.w
+			}
 			it.areaCache = &area
 			it.minContentCache.w = v
 			it.maxContentCache.w = none

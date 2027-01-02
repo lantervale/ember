@@ -510,8 +510,10 @@ type chainKey struct {
 	stretch   float32
 	synthesis computed.FontSynthesis
 	palette   string
-	// locale is the language's, which picks the machine's faces.
+	// locale is the language's, which picks the machine's faces, and lang the language itself where
+	// the system's library sorts them by it.
 	locale locale
+	lang   string
 }
 
 //nolint:gochecknoglobals // the seed every chain key is hashed with
@@ -530,7 +532,7 @@ func keyOf(f computed.Font) chainKey {
 		h.WriteByte(1)
 	}
 	return chainKey{families: h.Sum64(), n: len(f.Family), weight: int(f.Weight), italic: f.Italic,
-		stretch: f.Stretch, synthesis: f.Synthesis, palette: f.Palette, locale: localeOf(f.Lang)}
+		stretch: f.Stretch, synthesis: f.Synthesis, palette: f.Palette, locale: localeOf(f.Lang), lang: sortedLanguage(f)}
 }
 
 // Chain is the faces f draws with.

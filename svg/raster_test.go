@@ -9,6 +9,8 @@ import (
 	"os"
 	"sync"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 // draw rasterises body, in a 100×100 view box, at 100×100: a unit a pixel.
@@ -736,5 +738,26 @@ func TestTheDashesOfAClosedLineMeetWhereItStarts(t *testing.T) {
 
 			expect(t, img, "outside the corner", 26, 26, c.corner, 0)
 		})
+	}
+}
+
+// TestAStrokeThatDoesNotScaleLeavesTheFillAsItIs has the two strokes that are as wide at this size, one in
+// pixels and one in units, painted before the fill.
+func TestAStrokeThatDoesNotScaleLeavesTheFillAsItIs(t *testing.T) {
+	drawn := func(stroke string) *image.RGBA {
+		p, err := NewPicture([]byte(`<svg ` + xmlns + ` viewBox="0 0 20 20"><path d="M3 3L17 5L15 17L4 14z" fill="#f00" ` +
+			`stroke="#00f" paint-order="stroke" ` + stroke + `/></svg>`))
+		require.NoError(t, err)
+		img, err := p.Rasterise(80, 80)
+		require.NoError(t, err)
+
+		return img
+	}
+
+	inUnits := drawn(`stroke-width="2"`)
+	inPixels := drawn(`stroke-width="8" vector-effect="non-scaling-stroke"`)
+
+	for i, want := range inUnits.Pix {
+		require.InDelta(t, want, inPixels.Pix[i], 2, "byte %d", i)
 	}
 }

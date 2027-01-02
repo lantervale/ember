@@ -192,9 +192,7 @@ func (pic *pixelPicture) grown(want, have image.Point) image.Point {
 func (d *Document) decodeOffTheFrame(pic *pixelPicture, at image.Point) {
 	pic.decoding = at
 	f := &d.fetching
-	if f.slots == nil {
-		f.slots = make(chan struct{}, fetchesAtOnce)
-	}
+	f.open()
 	f.resizing++
 	f.Add(1)
 	f.mu.Lock()

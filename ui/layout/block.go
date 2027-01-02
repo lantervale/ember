@@ -650,6 +650,10 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space, height float3
 				marginY := edges(it.node.st.Margin, availW.value()).vertical()
 				parent.h, availH = height, def(fmax(height-marginY, 0))
 			}
+			if it.node.wrapsColumn() {
+				// a share of the block's height is where its lines break
+				parent.h = height
+			}
 			w = t.measureChildSize(it.node, known, parent, spaces{itemAvail, availH},
 				inherentSize, horizontal, collapsibleIf(it.inSameBFC))
 			w = sizedContribution(it, w)
@@ -915,7 +919,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		justify = sided(justify, it.node, it.node.parent, horizontal)
 		nonStretch := justify != computed.AlignNormal && justify != computed.AlignStretch
 		widthStyle := it.sizeStyle.Width
-		shrinks := nonStretch || it.node.role == roleTable || it.node.replaced || it.node.st.Table || it.node.across ||
+		shrinks := nonStretch || it.node.role == roleTable || it.node.keepsItsSize() || it.node.st.Table || it.node.across ||
 			it.node.formControl()
 		if shrinks && widthStyle.Kind == computed.Auto {
 			widthStyle = computed.Length{Kind: computed.FitContent, Sized: widthStyle.Sized}

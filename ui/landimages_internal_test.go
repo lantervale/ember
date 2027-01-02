@@ -315,6 +315,43 @@ align-items: start } img { width: 40px } .abs { position: absolute; left: 40px; 
 	}
 }
 
+func TestAPictureLandingWhereItsPlaceWasStretchedTakesItsOwnSize(t *testing.T) {
+	css := `
+		.grid {
+			display: grid;
+			width: 200px;
+			height: 60px;
+		}
+
+		.room {
+			position: relative;
+			width: 200px;
+			height: 60px;
+		}
+
+		.room > img {
+			position: absolute;
+			inset: 0;
+		}
+
+		.whole {
+			display: block;
+		}
+	`
+	build := func() []*Node {
+		grid := Div(Class("grid"), img("pic.png"))
+		room := Div(Class("room"), img("pic.png"))
+		whole := Div(img("pic.png", Class("whole"), Attr("alt", "a door")))
+
+		return []*Node{grid, room, whole}
+	}
+	a := arrive(t, css, map[string][]byte{"pic.png": picture(t, 40, 30)}, build)
+	a.matchesFresh("before it lands")
+
+	a.land("pic.png")
+	a.matchesFresh("once it has landed")
+}
+
 func TestPicturesLandingInOneFrameAreOneLayout(t *testing.T) {
 	pictures := map[string][]byte{}
 	for i := range 12 {

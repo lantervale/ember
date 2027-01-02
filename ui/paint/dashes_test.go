@@ -130,3 +130,37 @@ func TestADashDownASideStartsAndEndsAtAQuarterOfAPixel(t *testing.T) {
 		assert.Zero(t, math.Mod(float64((d.Rect.Y+d.Rect.H)*2*4), 1), "%v ends on one", d.Rect)
 	}
 }
+
+// A side of more dashes than are ever seen is drawn solid, and one of as many as a long page has is not.
+func TestASideOfEndlessDashesIsSolid(t *testing.T) {
+	const longPage = 400_000
+
+	for _, dotted := range []bool{false, true} {
+		for _, w := range []float32{1, 2, 4} {
+			pieces, _, ok := dashPattern(longPage, w, dotted)
+			assert.True(t, ok, "%v wide, dotted: %v", w, dotted)
+			assert.LessOrEqual(t, len(pieces), maxDashes)
+
+			_, _, ok = dashPattern(1e8, w, dotted)
+			assert.False(t, ok, "%v wide, dotted: %v", w, dotted)
+		}
+	}
+}
+
+// So is a rounded border.
+func TestARoundedBorderOfEndlessDashesIsSolid(t *testing.T) {
+	widths, radius := [4]float32{1, 1, 1, 1}, radii{9, 9, 9, 9}
+	path := func(height float32, side float32, dotted bool) int {
+		r := geom.Rect{W: 100, H: height}
+
+		return len(dashPath(r, widths, radius, side, 1, 1, dotted).Contours)
+	}
+
+	for _, side := range []float32{1, 4} {
+		for _, dotted := range []bool{false, true} {
+			assert.Greater(t, path(300, side, dotted), 20)
+			assert.Greater(t, path(15_000, side, dotted), 2000, "a long box")
+			assert.Equal(t, 1, path(1e8, side, dotted))
+		}
+	}
+}

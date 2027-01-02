@@ -123,6 +123,13 @@ func (s *shader) row(pix []uint8, x0, y int, cover []float32) {
 	g := s.g
 	p := s.inv.Apply(Point{float64(x0) + 0.5, float64(y) + 0.5})
 	step := Point{s.inv.A, s.inv.B}
+	if !g.Radial && step.X*s.axis.X == 0 && step.Y*s.axis.Y == 0 {
+		// it runs across the row: one colour for all of it
+		if u := s.spread(p.sub(g.Start).dot(s.axis)); u >= 0 && u <= 1 {
+			level(pix, &s.ramp[int(u*(rampSize-1)+0.5)], cover)
+		}
+		return
+	}
 	for i, c := range cover {
 		if c > 0 {
 			var t float64
@@ -141,5 +148,32 @@ func (s *shader) row(pix []uint8, x0, y int, cover []float32) {
 			}
 		}
 		p = p.add(step)
+	}
+}
+
+// level paints the pixels that cover says into pix in one colour, premultiplied, 0–255, as blend does each.
+// An opaque one hides what is under a stretch that is covered whole, which is then filled at once.
+func level(pix []uint8, colour *[4]float32, cover []float32) {
+	opaque := colour[3] == 255
+	var hides [4]uint8
+	blend(hides[:], colour, 1)
+
+	for i := 0; i < len(cover); i++ {
+		if cover[i] <= 0 {
+			continue
+		}
+		if !opaque || cover[i] != 1 {
+			blend(pix[4*i:4*i+4:4*i+4], colour, cover[i])
+			continue
+		}
+
+		from := i
+		for i+1 < len(cover) && cover[i+1] == 1 {
+			i++
+		}
+		stretch := pix[4*from : 4*i+4]
+		for done := copy(stretch, hides[:]); done < len(stretch); done *= 2 {
+			copy(stretch[done:], stretch[:done])
+		}
 	}
 }

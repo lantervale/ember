@@ -75,10 +75,15 @@ func classNamed(name string, behind []string) fallbackClass {
 }
 
 // classesByGeneric is whether the platform falls back by the generic family behind a named one, whatever
-// the named one looks like: Windows, where a named family alone has the standard font behind it.
+// the named one looks like: Windows and Linux, where a named family alone has the standard font behind it.
 //
 //nolint:gochecknoglobals // the platform's, set apart by tests
-var classesByGeneric = runtime.GOOS == goosWindows
+var classesByGeneric = runtime.GOOS == goosWindows || runtime.GOOS == goosLinux
+
+// localesOfWindows is whether more languages than Chinese, Japanese and Korean have locales of their own.
+//
+//nolint:gochecknoglobals // the platform's, set apart by tests
+var localesOfWindows = runtime.GOOS == goosWindows
 
 // classOfGeneric is the class of the first generic family of families, classNamedAlone without one.
 func classOfGeneric(families []string) fallbackClass {

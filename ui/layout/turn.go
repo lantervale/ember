@@ -260,6 +260,35 @@ func (t *tree) reframe(n *node, mode computed.WritingMode) func() {
 	}
 }
 
+// paddedIn is st with its padding in percent worked out as shares of width, how long the lines
+// of its container are. In its own frame an orthogonal flow sees that as its parent's height.
+func paddedIn(st *computed.Computed, width float32) *computed.Computed {
+	sides := st.Padding
+	if !hasPercent(sides.Top) && !hasPercent(sides.Right) && !hasPercent(sides.Bottom) && !hasPercent(sides.Left) {
+		return st
+	}
+
+	padding := edges(sides, width)
+	padded := st.Clone()
+	padded.Padding.Top = computed.Px(padding.t)
+	padded.Padding.Right = computed.Px(padding.r)
+	padded.Padding.Bottom = computed.Px(padding.b)
+	padded.Padding.Left = computed.Px(padding.l)
+
+	return padded
+}
+
+// unlimitLength takes the content keywords from the least and the greatest width of st, which its
+// length keeps to already.
+func unlimitLength(st *computed.Computed) {
+	if contentKeyword(st.MinSize.Width) {
+		st.MinSize.Width = computed.Length{Kind: computed.Auto}
+	}
+	if contentKeyword(st.MaxSize.Width) {
+		st.MaxSize.Width = computed.Length{Kind: computed.None}
+	}
+}
+
 // turnedLayout lays out n, whose content is in another frame than its parent's: in its
 // own, with its own style, the space it is given and the size it takes turned across
 // when the two frames' lines run on other axes.
@@ -275,6 +304,11 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		out := t.computeChildIn(n, in, nil)
 		out.overflow = t.reframeOverflow(n, out, from, to)
 		return out
+	}
+	padded := paddedIn(n.inner, in.parent.w)
+	placed := outOfFlow(n.st.Position) && padded != n.inner
+	if !placed {
+		n.st = padded
 	}
 	tin := in
 	tin.known, tin.parent, tin.avail = in.known.across(), in.parent.across(), in.avail.across()
@@ -295,18 +329,32 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		// flow's blocks take their content's, as Chrome's
 		tin.avail.h = maxContentSpace
 	}
+	if placed {
+		// Chrome finds how long a placed box is with its padding as shares of its container's
+		// height, and lays it out at that length with shares of its width
+		tin.known.w = t.placedLength(n, tin)
+		tin.knownIsDefinite.w = true
+		unlimitLength(padded)
+	}
+	n.st = padded
 	if in.axis == axisHorizontal && !some(tin.known.w) && !outOfFlow(n.st.Position) {
 		// it is as wide as its lines are at the length they come to, of which what it holds
 		// may take a share
 		tin.known.w = stretchedAlong(n, tin.parent, from)
 		if !some(tin.known.w) {
-			length := tin
-			length.axis = axisHorizontal
-			tin.known.w = t.computeChildIn(n, length, nil).size.w
+			tin.known.w = t.lengthIn(n, tin)
 		}
 		tin.knownIsDefinite.w = true
 	}
 	out := t.computeChildIn(n, tin, nil)
+
+	return t.turnedBack(n, out, outer.Margin, in.parent.w, from, to)
+}
+
+// turnedBack is out, the layout of n in its own frame from, as its parent's frame to has it, with
+// n's margins resolved against basis.
+func (t *tree) turnedBack(n *node, out output, margin computed.Sides[computed.Length], basis float32,
+	from, to computed.WritingMode) output {
 	turnedOut := out
 	turnedOut.size = out.size.across()
 	turnedOut.overflow = t.reframeOverflow(n, out, from, to)
@@ -317,8 +365,8 @@ func (t *tree) turnedLayout(n *node, in input) output {
 			turnedOut.across[i] = reframe(rect{t: b, b: b}, out.size, from, to).l
 		}
 	}
-	turnedOut.topMargin = marginFrom(resolveOrZero(outer.Margin.Top, in.parent.w))
-	turnedOut.bottomMargin = marginFrom(resolveOrZero(outer.Margin.Bottom, in.parent.w))
+	turnedOut.topMargin = marginFrom(resolveOrZero(margin.Top, basis))
+	turnedOut.bottomMargin = marginFrom(resolveOrZero(margin.Bottom, basis))
 	turnedOut.collapsesThrough, turnedOut.lines, turnedOut.clamped = false, 0, false
 	turnedOut.oof = nil
 	for _, c := range out.oof {
@@ -329,6 +377,30 @@ func (t *tree) turnedLayout(n *node, in input) output {
 		turnedOut.area = &oofArea{size: size{r.r - r.l, r.b - r.t}, offset: point{r.l, r.t}}
 	}
 	return turnedOut
+}
+
+// lengthIn is how long the lines of n come to in the layout in asks of it, in its own frame.
+func (t *tree) lengthIn(n *node, in input) float32 {
+	in.run, in.axis = computeSize, axisHorizontal
+
+	return t.computeChildIn(n, in, nil).size.w
+}
+
+// placedLength is how long the lines of n, a placed box, are in the layout in asks of it: the
+// length it is given, else what they come to, between its least and its greatest.
+func (t *tree) placedLength(n *node, in input) float32 {
+	if !some(in.known.w) {
+		return t.lengthIn(n, in)
+	}
+	if n.limiting || !hasContentLimit(n.st) {
+		return in.known.w
+	}
+	n.limiting = true
+	defer func() { n.limiting = false }()
+
+	lowest, highest := t.contentLimits(n, in, none)
+
+	return mClamp(in.known.w, lowest.w, highest.w)
 }
 
 // stretchedAlong is how long the lines of n are where it stretches over its row in a grid, or

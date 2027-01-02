@@ -103,7 +103,9 @@ type Document struct {
 	// painted counts the paints, which they age their sizes by, and
 	// unsettled is whether one asked the last paint for a size it waits
 	// to see asked again before drawing it.
-	vectors   map[string]*vector
+	vectors map[string]*vector
+	// tiled are those of them that have tiles.
+	tiled     []*vector
 	painted   uint64
 	unsettled bool
 	// fetch gets the pictures files don't hold (FetchImages); fetching
@@ -1091,8 +1093,12 @@ func (d *Document) paintBegins() {
 // chunks it drew apart (decision 0286), each drawn again in its gap by a
 // replay.
 func (d *Document) keep(c *twod.Canvas, m twod.Mark) {
-	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), &d.replay.last)
+	if d.replay.last == nil {
+		d.replay.last = &twod.Recording{}
+	}
+	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), d.replay.last)
 	d.replay.live.Keep(c)
+	d.dropTiles()
 }
 
 // tick moves the document's clock to the World's real time and steps its

@@ -14,7 +14,7 @@ import (
 // and the picture snap to device pixels as Chrome's do, so a pixelated
 // picture's texels fall on whole pixels as a background's do.
 func (p *painter) img(e entry, alpha float32) {
-	src, hasSrc := dom.Picture(e.b.Node)
+	src, _ := dom.Picture(e.b.Node)
 	st := shown(e.b)
 	if v := p.shapes(src); v != nil {
 		p.shapesImg(e, v, st, alpha)
@@ -22,7 +22,7 @@ func (p *painter) img(e entry, alpha float32) {
 	}
 	tex := p.find(computed.Image{Source: src}, st)
 	if tex == nil {
-		if (hasSrc || dom.ImageButton(e.b.Node)) && p.image != nil {
+		if dom.AsksForPicture(e.b.Node) && p.image != nil {
 			p.brokenImage(e, alpha)
 		}
 		return
@@ -41,9 +41,13 @@ func (p *painter) img(e entry, alpha float32) {
 	p.s.SmoothImage(place.whole, tex, texels(tex), fade(color.White, alpha))
 }
 
-// elementPicture draws the picture of e, tinted where a selection holds it, as
-// Chrome's.
+// elementPicture draws the picture of e cut to its round corners, tinted where a selection
+// holds it, as Chrome's.
 func (p *painter) elementPicture(e entry, alpha float32) {
+	if p.cutToCorners(e) {
+		defer p.s.PopClip()
+	}
+
 	p.img(e, alpha)
 	if p.sel == nil || !p.sel.Holds(e.b.Node) {
 		return
@@ -64,8 +68,7 @@ type placement struct {
 // placed is where a picture of natural size goes in box, the content box
 // of an element of style st: its object-view-box placed by object-fit and
 // object-position as the whole picture is without one, the picture drawn
-// round it at the scale it lands at and cut to it; cut to box where it
-// overflows.
+// round it at the scale it lands at; cut to box where it overflows.
 func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *computed.Computed) placement {
 	kept, cropped := st.ObjectViewBox.In(natural)
 	if !cropped {
@@ -83,7 +86,7 @@ func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *computed.Computed
 		H: natural.Y * scaleY,
 	}
 
-	return placement{whole: drawn, clip: intersect(at, box), clipped: true}
+	return placement{whole: drawn, clip: box, clipped: true}
 }
 
 // shapesImg draws an img whose picture is drawn from shapes: placed as
@@ -106,15 +109,19 @@ func (p *painter) shapesImg(e entry, v Vector, st *computed.Computed, alpha floa
 	if at.W <= 0 || at.H <= 0 {
 		return
 	}
-	tex := p.drawn(v, geom.V2(at.W, at.H))
-	if tex == nil {
-		return
-	}
+	tint := fade(color.White, alpha)
+	within := at
 	if place.clipped {
+		within = place.clip
 		p.s.PushClip(place.clip)
 		defer p.s.PopClip()
 	}
-	p.s.SmoothImage(at, tex, whole, fade(color.White, alpha))
+	if p.large(at) && p.shapesInTiles(v, at, within, tint) {
+		return
+	}
+	if tex := p.drawn(v, geom.V2(at.W, at.H)); tex != nil {
+		p.s.SmoothImage(at, tex, whole, tint)
+	}
 }
 
 // withoutViewBox is st with no object-view-box, a copy where it has one.

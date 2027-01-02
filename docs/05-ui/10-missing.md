@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 66 |
+| [Text](#text) | 67 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 26 |
 | [Layout](#layout) | 61 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
@@ -91,7 +91,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | PingFang as a fallback on macOS | passed over: its outlines are Apple's `hvgl`, which no reader but CoreText's draws; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
 | the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans before macOS 26.6, where Chrome's run of Han takes its punctuation into PingFang SC, and from 26.6 to PingFang SC with the kana, as the platform's cascade does, Hiragino Sans GB standing for it with lines of its own height (the Japanese without a language is not compared with Chrome there); a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
 | a fallback face's weight between regular and bold, or in italic | the regular face up to 599, the bold from 600 (Hiragino W3 and W6, Apple SD Gothic Neo Regular and Bold), upright: Chrome on macOS draws 500 in Hiragino W4 or Apple SD Gothic Neo Medium, and slants an italic |
-| the platform fallback on Linux | a table of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu…), not compared with Chrome, and none for most scripts (#2153) |
+| the platform fallback on Linux without the fontconfig library | a fixed order, as with no desktop installed: for Chinese, Japanese, Korean, Arabic, Hebrew, Thai and Devanagari the fonts distributions ship, for the rest DejaVu Sans and then the font that bears the script's name. With the library it is Chrome's order |
 | `serif`, `sans-serif` and `monospace` in a language with fonts of its own | the same families in every language (`ui.GenericFamilies`), where Chrome on Windows takes others by the page's `lang`: Segoe UI for `sans-serif` in Arabic, Nirmala UI in Hindi, Courier New for `monospace` in Russian and Greek. The font of a letter that those lack does follow the language, as Chrome's |
 | Korean in `serif` | its lines a point taller than Chrome's where `serif` is ember's Go, whose ascent stands above AppleMyungjo's, where Chrome's is Times, whose ascent does not; `ui.GenericFamilies` with Times draws it as Chrome |
 | a space Go and Go Mono lack that Chrome draws in a face of the system (U+3000, U+1680) | a missing glyph's room, where Chrome takes the system face's, and its line grows to that face's height |
@@ -105,6 +105,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `stch` (Syriac's abbreviation mark, Arabic's subtending signs stretched over the digits after them) | the face's stch substitutions applied, its pieces not repeated to the width of what follows, where HarfBuzz repeats them |
 | Arabic in a Windows-1256 face (old faces whose glyphs are in that code page's order) | drawn letter by letter, where HarfBuzz joins it by its tables for that code page; a face of presentation forms joins as Chrome's ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |
+| the alternative text of a missing picture in vertical writing | written across, where Chrome writes it down the line; the picture's box has the size of that |
 | an emoji followed by VS15 or VS16 | VS16 draws the emoji set's picture and VS15 the face's glyph ([decision 0171](../99-decisions/0171-thai-hangul-and-hebrew-are-shaped-as-harfbuzz-and-a-run-between-the-text-round-it.md)); not compared, as Chrome takes its emoji from the system's colour font |
 | a face of the Mac's with Apple's `kerx` table, or with a `kern` that is a state machine | shaped by its `morx` in place of GSUB, as in Chrome, and not kerned by these: Helvetica Light and the Indic MN faces have neither their pairs nor, in Malayalam MN and Tamil MN, the places of a few signs, and Skia and Apple Chancery are set without kerning. An upright run of a vertical line is shaped without its `morx`, where Chrome takes it in a face without GSUB. The old `kern` is read in Microsoft's version and in Apple's |
 | a pre-base matra after a letter of another element | takes `init` as at a word's start |
@@ -139,6 +140,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 |---|---|
 | a part's `:focus`, `:focus-visible` and `:focus-within`, an author's `!important` `width` on a progress's value, a thumb hovered where it overhangs its range's box | the rule dropped with a warning, the value's width its fraction, and the thumb hovered only within the range's box, where Chrome reads the pseudo-classes and matches nothing, takes the width, and hovers the thumb wherever it is drawn |
 | a progress or a meter of its own look given a border or a background | keeps ui's own bar, where Chrome drops its native one and draws the parts of its sheet |
+| a progress, or a meter of `appearance: none`, of `display: inline`, `list-item`, `table-cell` or `table-row`, and either with a margin, a border or a padding as an `inline-flex` or an `inline-grid` | keeps the size of its bar and stands on its line by the edge of its box, where Chrome lays out the bar inside it: no width in a line or a row, a line for the marker, and its lower edges below the line |
 | a meter of its own look whose parts a sheet styles | ui's flat bar in the parts' `background-color`s, where Chrome draws its rounded native bar in them |
 | `currentcolor` in `scrollbar-color` | that colour transparent, where Chrome takes the element's `color` |
 | `scrollbar-gutter: stable` on the root | the page keeps no gutter and `vw` counts it in, where Chrome keeps one and leaves it out of `vw` |
@@ -185,6 +187,11 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| vertical text in a flex container: `min-height: max-content` over `height: min-content` with no height set round it, `height: fit-content` in a row that stretches its items, an item of a height in percent | its lines break, or the box is as wide, otherwise than in Chrome: in a stretched row one line too wide where the longest word is longer than the row is high |
+| the width of a flex column as wide as its vertical items, and of a grid whose two vertical items share too low a height | worked out after the height is shared, and once, where Chrome takes the column's before and sizes the grid's columns again after its rows |
+| a grid or a flex column of a height in percent that holds vertical text, and vertical text after a word in a grid's item | the width of the items does not go by that height; the text after a word comes out 18 points longer than in Chrome |
+| a wrapping flex column with a `max-height` in percent: in a grid whose rows have no height, or itself `inline-flex`, `width: max-content` and a side padding in percent | a few points off Chrome's tracks, and 10 points too narrow |
+| a table with a cell of `width: 50%` in an `inline-flex` row | wider than in Chrome |
 | a picture of `height: 100%` in a grid item of `height: 100%` in an auto row | the item's row grows with the picture its own stretched height resolves, 3px past Chrome's row for a square picture (and its bottom margin's worth more with one), where Chrome keeps the row it sized (WPT css/css-grid/grid-items/replaced-element-015.html, which matches its reference all the same) |
 | a subgrid of columns alone aligned on its baseline in its grid's row | stands where Chrome's does, but the row is a point taller than Chrome's, which keeps the row a point short of the subgrid's bottom |
 | baseline alignment across a column right to left, or of a `vertical-rl` item in a horizontal grid | made up from the item's left border edge, a `vertical-rl` item's baseline measured as a `vertical-lr` one's: not checked against Chrome |
@@ -198,7 +205,10 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| a percentage padding of an orthogonal flow | of its container's block size, where Chrome takes its inline size |
+| trimmed text (`text-box`) round a drop cap in `vertical-rl` | mostly 6 points off Chrome's place |
+| a vertical float or inline-block among words, beside a `span` that holds a block, in a parent with a `max-height` alone | its lines break at the window's height, where Chrome's break at the `max-height` |
+| a `max-height` in percent smaller than the longest word of vertical text | the box is as low as the word, where Chrome's is as low as the share |
+| horizontal text placed in a vertical container of `min-height: max-content` | stands lower than in Chrome |
 | `position: sticky` in a scroll container of vertical writing mode other than the viewport | not checked against Chrome (in a vertical root's viewport it is) |
 | the content of a scroll container of vertical writing mode and `direction: rtl` with a horizontal bar | placed against its padding box's bottom, the bar's room in it, where Chrome places it at the scrollport's top |
 | the viewport's bars and corner under a root of vertical writing mode, as Chrome draws them | not compared in pixels: headless Chrome hides a window's own bars in a picture |
@@ -209,6 +219,9 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| a line beside a float wider than its block: of an empty `span` with a padding, or of text that does not wrap with a float of no height on the other side | the span goes under the float with the `br` after it, and the text stands beside, where Chrome leaves the span beside and sets the text below |
+| the line of a `br` between two floats from outside its paragraph, one of them wider than the room left | set under them, where Chrome leaves it beside |
+| a float of no width beside a float wider than its block | below it, where Chrome sets it at the top |
 | the box Chrome puts round what a `details` shows after its `summary` (`::details-content`) | none: in a flex `details` each child is an item, where Chrome has one for them all; an inline `summary`, or a `::after` past bare text, shares a line with it, where Chrome starts another |
 | `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
 | `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
@@ -263,6 +276,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| `box-decoration-break: clone`, and `-webkit-box-decoration-break` | left as written, with a warning: an inline element over several lines is one box cut at each line's end, where Chrome gives each line's part its own borders, padding, corners and shadow, and breaks the lines sooner for the room they take |
 | `background-clip: text` on the root or `body` painting the canvas | the canvas is painted whole, not clipped to the text |
 | `-webkit-text-stroke` | refused |
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
@@ -331,6 +345,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `COLR` variations, a palette `palette-mix()` mixes | a variable colour font's paints are drawn at its default instance; a `palette-mix()` is computed and read back, and `font-palette` moves through one in transitions and animations, but the mixed palette is drawn as the normal one |
 | made-up faces | a bold or italic is made up from an `@font-face` family's face as Chrome does, but not from ember's faces nor the machine's (`ui.SystemFonts()`), which draw their closest face as it is; `font-synthesis-position` is read and does nothing (`small-caps` left out draws the letters as they are, [decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)) |
 | `font-stretch` | chooses among a family's `@font-face` faces; the machine's families are not chosen among by width, and no face is stretched |
+| a font that Linux lacks | the one of its widths stands in for Arial, Helvetica, Times New Roman, Times, Courier New and Courier (Liberation, or Arimo, Tinos and Cousine); another name is passed over, where Chrome also takes what the fontconfig library has under that name |
+| the advances of a font of pictures alone, as Noto Color Emoji | the font's own, where Chrome on Linux takes those of its pictures: 0.2 % wider, and a line a point lower at some sizes |
 | a bitmap colour font's advances on Windows | its outlines' advances, as Chrome on macOS and Linux takes them, where Chrome on Windows gives a font with `sbix` or `CBDT` strikes whole-pixel advances (its "ABC abc" at 30px: 147 points, not 146.72); ui lays out alike everywhere |
 | `ex` in a bold or italic the engine makes from another face | the x-height of the face it is made from, where Chrome measures the thickened `x` |
 
@@ -498,6 +514,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a picture drawn smaller than it holds, after it was drawn larger | keeps the pixels of its largest draw: never decoded again smaller |
 | a fetched picture, the frames its first decoding takes | clear until its decoding at the size it is shown at lands, off the frame |
 | a canvas drawn by a page's script, `getContext("2d")` | no 2D context in ui: a `html.Canvas` draws with Go on a `twod.Canvas`, its object-fit and object-view-box placed as an `img`'s; light answers `getContext()` with null, so the `object-view-box-*-canvas` tests of css-images show their canvas blank |
+| the round corners of a picture, a canvas or an iframe inside a box of round corners that clips, itself inside a `clip-path` | left square |
+| `overflow: visible` on a picture, a canvas or an iframe | still cut to its content box and its round corners, where Chrome shows what `object-fit` or `object-view-box` puts outside and leaves the corners square |
 | `object-view-box` on a `video`, an `object` and an `embed` | no such elements in ui; an `iframe` ignores it, as in Chrome |
 | AVIF | no picture, and a warning; `web.Images` does not ask for it: no reader in pure Go ([decision 0138](../99-decisions/0138-animated-pictures-play-as-one-texture-per-address.md)) |
 | a `source` of AVIF (`type="image/avif"`) | passed over, where Chrome takes it: the next source, or the `img`'s own pictures |

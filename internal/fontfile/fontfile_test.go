@@ -1,6 +1,9 @@
 package fontfile_test
 
 import (
+	"bytes"
+	"encoding/binary"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -78,5 +81,39 @@ func TestABrokenFontIsRefused(t *testing.T) {
 	} {
 		_, err := fontfile.Parse(ttf)
 		assert.Error(t, err, name)
+	}
+}
+
+// encoded is Go Regular whose cmap subtables are of these platforms and encodings, in the
+// place of Unicode 2.0, the Mac's and Windows'.
+func encoded(subtables ...[2]uint16) []byte {
+	ttf := slices.Clone(goregular.TTF)
+	record := bytes.Index(ttf, []byte("cmap"))
+	cmap := ttf[binary.BigEndian.Uint32(ttf[record+8:]):]
+	for i, subtable := range subtables {
+		binary.BigEndian.PutUint16(cmap[4+8*i:], subtable[0])
+		binary.BigEndian.PutUint16(cmap[6+8*i:], subtable[1])
+	}
+
+	return ttf
+}
+
+func TestACharacterIsFoundByUnicodeBeforeTheMacsOwnCharacters(t *testing.T) {
+	const unicode, mac, unknown = 0, 1, 99
+	plain, err := sfnt.Parse(goregular.TTF)
+	require.NoError(t, err)
+
+	for _, encoding := range []uint16{0, 1, 2, 3, 4} {
+		ttf := encoded([2]uint16{unicode, encoding}, [2]uint16{mac, 0}, [2]uint16{mac, unknown})
+		font, refused := fontfile.Parse(ttf)
+		require.NoError(t, refused)
+
+		var buf sfnt.Buffer
+		for _, r := range "aéÈŁ" {
+			want, _ := plain.GlyphIndex(&buf, r)
+			got, missed := font.GlyphIndex(&buf, r)
+			require.NoError(t, missed)
+			assert.Equal(t, want, got, "%c, Unicode's encoding %d", r, encoding)
+		}
 	}
 }
