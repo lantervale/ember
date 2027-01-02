@@ -803,6 +803,7 @@ func (d *Document) collectAll() {
 
 	d.settleGroups()
 	d.settleAmong(d.controls)
+	d.radiosSettled = dom.Changes()
 
 	forgetPast(d.controls)
 	forgetPast(d.forms)

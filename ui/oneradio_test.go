@@ -29,6 +29,15 @@ func TestOneRadioOfAGroupIsChosenHoweverTheyCome(t *testing.T) {
 			},
 			[]bool{false, true, false},
 		},
+		"two with an empty name, which is no group": {
+			func(doc *ui.Document) []*ui.Node {
+				loose := []*ui.Node{radio("", "a", given), radio("", "b", given)}
+				doc.Body().Append(loose...)
+
+				return loose
+			},
+			[]bool{true, true},
+		},
 		"one checked before the one chosen": {
 			func(doc *ui.Document) []*ui.Node {
 				late, first := radio("g", "a", given), radio("g", "b", given)

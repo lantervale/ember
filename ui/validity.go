@@ -85,7 +85,7 @@ func (d *Document) validate() {
 	clear(d.defaults)
 	for _, n := range d.controls {
 		if r, ok := dom.Data(n).Control().(*control.Radio); ok {
-			if has(n, "name") {
+			if hasName(n) {
 				k := radioKeyOf(n)
 				g := d.groups[k]
 				g.checked, g.required = g.checked || r.Checked, g.required || has(n, "required")
@@ -131,7 +131,7 @@ func (d *Document) groupNow(n *Node) radioSet {
 	k := radioKeyOf(n)
 	dom.Walk(d.top(), func(c *Node) bool {
 		if r, ok := d.machine(c).(*control.Radio); ok {
-			if has(c, "name") && radioKeyOf(c) == k {
+			if hasName(c) && radioKeyOf(c) == k {
 				g.checked, g.required = g.checked || r.Checked, g.required || has(c, "required")
 			}
 		}
@@ -156,7 +156,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 		}
 	case *control.Radio:
 		checked := m.Checked
-		if has(n, "name") {
+		if hasName(n) {
 			checked = group(n).checked
 		}
 		if !checked {
@@ -219,7 +219,7 @@ func (d *Document) mismatch(n *Node, m any, kind string, group func(*Node) radio
 	case *control.Checkbox:
 		return req && !m.Checked
 	case *control.Radio:
-		if has(n, "name") {
+		if hasName(n) {
 			g := group(n)
 			return g.required && !g.checked
 		}

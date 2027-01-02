@@ -50,7 +50,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 		})
 		return out
 	}
-	if !has(n, "name") {
+	if !hasName(n) {
 		return []*Node{n}
 	}
 	k := radioKeyOf(n)
@@ -61,7 +61,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 			return false
 		}
 		if _, ok := d.machine(c).(*control.Radio); ok {
-			if has(c, "name") && radioKeyOf(c) == k {
+			if hasName(c) && radioKeyOf(c) == k {
 				out = append(out, c)
 			}
 		}
@@ -98,13 +98,14 @@ func (d *Document) settleRadios() {
 		return !n.IsText()
 	})
 	d.settleAmong(named)
+	d.radiosSettled = dom.Changes()
 }
 
 // settleAmong is settleRadios with the page's controls, in tree order, at hand.
 func (d *Document) settleAmong(controls []*Node) {
 	checked := map[radioKey][]*Node{}
 	for _, n := range controls {
-		if radio, ok := d.machine(n).(*control.Radio); ok && radio.Checked && has(n, "name") {
+		if radio, ok := d.machine(n).(*control.Radio); ok && radio.Checked && hasName(n) {
 			key := radioKeyOf(n)
 			checked[key] = append(checked[key], n)
 		}
@@ -120,7 +121,6 @@ func (d *Document) settleAmong(controls []*Node) {
 		}
 	}
 	d.chosen = chosen
-	d.radiosSettled = dom.Changes()
 }
 
 // lastCome is the last of group, the checked radios of one name, that is not the one chosen so
@@ -134,9 +134,16 @@ func (d *Document) lastCome(group []*Node, sofar *Node) *Node {
 	return last
 }
 
+// hasName reports whether the radio input n has a name to be grouped by: an empty one is none.
+func hasName(n *Node) bool {
+	name, _ := n.Attr("name")
+
+	return name != ""
+}
+
 // namedRadio reports whether n is a radio input grouped by its name.
 func (d *Document) namedRadio(n *Node) bool {
-	if dom.TagOf(n) != dom.Input || isAriaRadio(n) || !has(n, "name") {
+	if dom.TagOf(n) != dom.Input || isAriaRadio(n) || !hasName(n) {
 		return false
 	}
 	_, ok := d.machine(n).(*control.Radio)
@@ -165,7 +172,7 @@ func (d *Document) walkedGroup(n *Node) []*Node {
 // radioChecked reports whether the radio n is checked.
 func (d *Document) radioChecked(n *Node) bool {
 	if r, ok := d.machine(n).(*control.Radio); ok {
-		if r.Checked && has(n, "name") {
+		if r.Checked && hasName(n) {
 			d.settleRadios()
 		}
 
