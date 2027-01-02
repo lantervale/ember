@@ -365,6 +365,9 @@ type painter struct {
 	placedClipped bool
 	placedIn      geom.Rect
 	shift         geom.Vec2
+	// sliding is set while what stands in a sliding box is drawn again in it (slideBehind): it is
+	// placed between pixels as the box is, but for one with a transform, which is put on a pixel.
+	sliding bool
 	// chain is use's room for a clip chain.
 	chain []*clip
 	// glyphsOnly draws text as the shape of its glyphs and decorations,

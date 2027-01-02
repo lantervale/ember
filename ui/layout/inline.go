@@ -416,13 +416,14 @@ func mayHide(s string) bool {
 }
 
 // blanks turns the whitespace that collapses like a space into one.
-var blanks = strings.NewReplacer("\t", " ", "\r", " ", "\f", " ") //nolint:gochecknoglobals // a Replacer built once
+var blanks = strings.NewReplacer("\t", " ", "\r", " ") //nolint:gochecknoglobals // a Replacer built once
 
 // collapsedBlanks is text with the whitespace ws collapses turned into spaces: newlines too,
-// unless ws is pre-line.
+// unless ws is pre-line. A form feed is a character as any other there, and takes no room, as a
+// carriage return, in text that keeps its spaces.
 func collapsedBlanks(text string, ws computed.WhiteSpace) string {
 	if !collapses(ws) {
-		return text
+		return strings.ReplaceAll(text, "\f", "\r")
 	}
 	text = blanks.Replace(text)
 	if !ws.KeepsBreaks() {
@@ -454,7 +455,7 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 	}
 	visible := c.marker != nil || framedCut(items) || c.framed()
 	for _, r := range c.runs {
-		if r.atomic != nil || !collapses(r.st.WhiteSpace) || !isCollapsibleSpace(r.text) {
+		if r.atomic != nil || !collapses(r.st.WhiteSpace) || !collapsesAway(r.text) {
 			visible = true
 		}
 	}
@@ -495,7 +496,7 @@ func (c *inlineContent) placesFromSpan() bool {
 // collapsible space alone.
 func (c *inlineContent) shows() bool {
 	for _, r := range c.runs {
-		if r.atomic != nil || r.text != "" && (!collapses(r.st.WhiteSpace) || !isCollapsibleSpace(r.text)) {
+		if r.atomic != nil || r.text != "" && (!collapses(r.st.WhiteSpace) || !collapsesAway(r.text)) {
 			return true
 		}
 	}
@@ -3000,6 +3001,7 @@ func (b *breaker) finish(next int) {
 			b.cur.width += b.c.pieces[b.cur.hyphen].hyphen
 		}
 	}
+	b.hangPending()
 	b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, !b.cur.forced)
 	b.cur = b.c.closed(b.cur)
 	b.out = append(b.out, b.cur)
@@ -3152,6 +3154,29 @@ func (b *breaker) takeSpaces(end int) {
 	b.cur.hang = b.pendingRoom(end)
 	b.cur.to, b.pending = end, -1
 	b.empty, b.blank = false, false
+}
+
+// hangPending puts the kept spaces pending after the open line, as it ends, on it: they hang
+// past its width.
+func (b *breaker) hangPending() {
+	if b.pending < b.cur.to {
+		return
+	}
+
+	end := b.pending
+	for end < len(b.c.pieces) && b.c.hangs(end) {
+		end++
+	}
+	if end == b.pending {
+		return
+	}
+
+	at := b.at
+	for _, p := range b.c.pieces[b.pending:end] {
+		at.step(p, 0)
+	}
+	b.cur.hang = at.end() - b.kept.end()
+	b.cur.to = end
 }
 
 // pendingRoom is how wide the pieces pending before piece end are.
@@ -3335,6 +3360,7 @@ func (b *breaker) close() []line {
 	case !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from:
 		b.cur.phantom = b.c.placing
 		b.cur.width = b.kept.end()
+		b.hangPending()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
 		b.cur = b.c.closed(b.cur)
 		b.out = append(b.out, b.cur)

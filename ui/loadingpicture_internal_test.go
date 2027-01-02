@@ -180,3 +180,28 @@ func TestAPictureSizedAsItIsLaidOutShowsThatItFailed(t *testing.T) {
 	a.land("gone.png")
 	assert.False(t, a.d.tree.Of[e].Loading, "and now one may be")
 }
+
+func TestAnElementThatNamesNoPictureWaitsForNone(t *testing.T) {
+	alt := Attr("alt", "Go now")
+	elements := map[string]func() *Node{
+		"an image button":                       func() *Node { return Input(Attr("type", "image"), alt) },
+		"an image button without an alt":        func() *Node { return Input(Attr("type", "image")) },
+		"an image button with an empty src":     func() *Node { return Input(Attr("type", "image"), Attr("src", ""), alt) },
+		"an img without a src, but with an alt": func() *Node { return Img(alt) },
+		"an img with an empty src":              func() *Node { return img("", alt) },
+	}
+	for name, element := range elements {
+		t.Run(name, func(t *testing.T) {
+			build := func() []*Node { return []*Node{element()} }
+			a := arrive(t, loadingCSS, nil, build)
+
+			missing := usualDocument(sheetText(loadingCSS))
+			missing.Body().Append(build()...)
+			missing.Layout(a.size)
+
+			at := a.d.BorderBox(slices.Collect(dom.ChildrenOf(a.d.Body()))[0])
+			assert.Positive(t, at.W, "its icon or its alternative text stands for it")
+			assert.Equal(t, boxes(missing.tree.Root), boxes(a.d.tree.Root))
+		})
+	}
+}

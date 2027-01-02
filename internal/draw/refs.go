@@ -172,10 +172,12 @@ func (c *List) merges(b Batch) bool {
 
 // triangle is one triangle as the GPU draws it: its three vertices and
 // the batch they are drawn with, but where the batch lies and how it is
-// shared: the one picture or atlas the triangle reads, in slot 0.
+// shared: the one picture or atlas the triangle reads, in slot 0. image is that picture, for a pass's too,
+// which b has as any pass's (anyPass).
 type triangle struct {
-	v [3]Vertex
-	b Batch
+	v     [3]Vertex
+	b     Batch
+	image *render.Texture
 }
 
 // triangles are what c drew from one mark to a later one, in drawing
@@ -225,10 +227,10 @@ func trianglesOf(vs []Vertex, is []uint32, b Batch) triangle {
 	if kind != KindText {
 		b.Atlas = nil
 	}
-	image := anyPass(b.Images[slot])
+	t.image = b.Images[slot]
 	b.Images, b.ImageCount = [MaxImages]*render.Texture{}, 0
 	if kind == KindImage || kind == KindSmoothImage || kind == KindRegionImage {
-		b.Images[0], b.ImageCount = image, 1
+		b.Images[0], b.ImageCount = anyPass(t.image), 1
 	}
 	b.Mask = anyPass(b.Mask)
 	b.Cut.Mask = anyPass(b.Cut.Mask)
@@ -267,10 +269,12 @@ func (c *List) SameDrawing(a, b, end Mark, within float32) (string, bool) {
 // touching it alone, each cut to it. A frame drawn a screen ahead of its
 // viewport and placed, against a whole drawing a screen ahead of the same
 // viewport: the two reach different lengths past it, under clips of
-// different reaches, and show the same in it.
-func (c *List) SameDrawingInside(a, b, end Mark, within float32, inside geom.Rect) (string, bool) {
-	got := cutTo(c.triangles(a, b), inside, within)
-	want := cutTo(c.triangles(b, end), inside, within)
+// different reaches, and show the same in it. passes are those of the two, looked into (through).
+func (c *List) SameDrawingInside(a, b, end Mark, within float32, inside geom.Rect, passes []*Pass) (string, bool) {
+	shown := func(from, to Mark) []triangle {
+		return cutTo(through(c.triangles(from, to), passes, inside, within), inside, within)
+	}
+	got, want := shown(a, b), shown(b, end)
 
 	return sameTriangles(got, want, within)
 }
