@@ -518,9 +518,10 @@ func (t *Text) withoutPaint() {
 }
 
 // layoutEqual is equal on the fields layout reads of the group: the
-// transforms, object-view-box and the appearance.
+// transforms, object-view-box, the appearance and box-decoration-break.
 func (l *Look) layoutEqual(o *Look) bool {
 	return l.Appearance == o.Appearance &&
+		l.ClonesDecoration == o.ClonesDecoration &&
 		sameSlice(l.Transform, o.Transform) &&
 		l.TransformOrigin == o.TransformOrigin &&
 		l.Translate == o.Translate &&

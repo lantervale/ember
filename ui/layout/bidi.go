@@ -405,7 +405,7 @@ func (c *inlineContent) ordered(l line) ([]piece, []int) {
 	}
 	shown, order := c.visual(shown)
 	shown, order = c.placeEdges(shown, order, l.from, shared)
-	return shown, order
+	return c.withClones(l, shown, order, shared)
 }
 
 // trailing reports whether a piece of kind k at a line's end stands at the paragraph's

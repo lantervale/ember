@@ -532,8 +532,48 @@ func backgroundBox(
 	return r, radius
 }
 
+// clonesPieces reports an inline element over several lines each of whose pieces is decorated as a
+// box of its own, box-decoration-break: clone.
+func clonesPieces(b *box.Box, st *computed.Computed) bool {
+	return st.ClonesDecoration && !b.Broken && len(b.Fragments) > 1
+}
+
+// slicedWidth is how wide the pieces ps of b are end to end, where the lines of an inline are slices of
+// one box that its background's picture is placed in, 0 where each piece is placed in itself.
+func slicedWidth(b *box.Box, st *computed.Computed, ps []piece) float32 {
+	if len(ps) <= 1 || b.Broken || clonesPieces(b, st) {
+		return 0
+	}
+
+	var total float32
+	for _, pc := range ps {
+		total += pc.rect.W
+	}
+
+	return total
+}
+
+// decoratedSize is the size of the box that the corners of pc, a piece of b, are of.
+func decoratedSize(b *box.Box, st *computed.Computed, pc piece) geom.Vec2 {
+	if clonesPieces(b, st) {
+		return geom.V2(pc.rect.W, pc.rect.H)
+	}
+
+	return framed(b)
+}
+
+// pieceRadii are the corners of a piece of b, size that of the box they are of: the pieces of one
+// sliced box are square.
+func pieceRadii(b *box.Box, st *computed.Computed, size geom.Vec2) radii {
+	if len(b.Fragments) > 1 && !clonesPieces(b, st) {
+		return radii{}
+	}
+
+	return radiiOf(st, size)
+}
+
 // decorate paints an element's shadows, background and border, on each
-// of its pieces; a split inline's are square.
+// of its pieces; a sliced inline's are square.
 func (p *painter) decorate(e entry, alpha float32) {
 	b, st := e.b, shown(e.b)
 	if b.Kind == box.Viewport && p.probing {
@@ -555,24 +595,14 @@ func (p *painter) decorate(e entry, alpha float32) {
 	if hiddenEmpty(b, st) {
 		return
 	}
-	radius := radiiOf(st, framed(b))
-	if len(b.Fragments) > 1 {
-		radius = radii{}
-	}
-	// The lines of an inline are slices of one box, its lines end to end, and its
-	// background's picture is placed in that box: laid is how much of it the lines
-	// before took.
-	total, laid := float32(0), float32(0)
-	if len(ps) > 1 && !b.Broken {
-		for _, pc := range ps {
-			total += pc.rect.W
-		}
-	}
+	total, laid := slicedWidth(b, st, ps), float32(0)
 	for _, pc := range ps {
 		r := p.snap(pc.rect)
+		size := decoratedSize(b, st, pc)
+		radius := pieceRadii(b, st, size)
 		for i := len(st.Shadows) - 1; i >= 0; i-- {
 			if sh := st.Shadows[i]; !sh.Inset {
-				grown := shadowRadii(st, framed(b), radius, sh.Spread)
+				grown := shadowRadii(st, size, radius, sh.Spread)
 				p.shadow(r, radius, grown, sh, alpha)
 			}
 		}

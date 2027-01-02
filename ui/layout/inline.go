@@ -35,6 +35,8 @@ type inlineContent struct {
 	field *computed.Computed
 	runs  []*textRun
 	spans []*inlineSpan
+	// clones are the spans that repeat their edges on each line (cloning).
+	clones []int
 	// pieces is the content cut at break opportunities, text measured once.
 	pieces []piece
 	// splits are the words cut into a piece per grapheme.
@@ -267,7 +269,7 @@ type inlineSpan struct {
 	// holds is the stamp of the last line the span holds an atomic inline on.
 	holds int
 	// cut is set on a part of an element blocks cut. noStart and noEnd are set on one that
-	// is not its first or not its last: it has no edge there.
+	// is not its first or not its last: it has no edge there, but where each part repeats them.
 	cut            *cutInline
 	noStart, noEnd bool
 	// lineSt is the span's style on its block's first line, and lineMargin, lineBorder and
@@ -319,6 +321,8 @@ type piece struct {
 	room []int
 
 	width float32
+	// repeated is set on a span's edge that a line repeats (withClones).
+	repeated bool
 	// at is where a word's or a gap's text starts in its run's, in characters.
 	at int32
 	// stop is a tab's distance between tab stops, none under tab-size: 0, and least
@@ -467,6 +471,7 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 		}
 	}
 	c.cut(t.fonts)
+	c.clones = c.cloning()
 	return c
 }
 
@@ -605,8 +610,9 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 		first, inner, begun := len(c.runs), len(c.spans), c.begin()
 		t.gather(c, b, inside)
 		mode := frameOf(c.owner)
+		sliced := it.cut != nil && !st.ClonesDecoration
 		s := &inlineSpan{box: b, parent: parent, st: t.turned(st, mode), first: first, end: len(c.runs), cut: it.cut,
-			noStart: it.cut != nil && !it.first, noEnd: it.cut != nil && !it.last}
+			noStart: sliced && !it.first, noEnd: sliced && !it.last}
 		s.lineSt = t.turned(c.lineStyle(it.element, st), mode)
 		for i := first; i < len(c.runs); i++ {
 			s.runs = append(s.runs, i)
@@ -2190,51 +2196,52 @@ func (c *inlineContent) minContent() float32 {
 		if p.kind != edge && (p.kind != gap || c.held(i) || c.wrapsAt(i)) {
 			loose = 0
 		}
+		ends := c.endsCloned(i + 1)
 		if c.held(i) {
 			cur.step(p, 0)
-			minW = max(minW, cur.end())
-			cur = c.pen(0)
+			minW = max(minW, cur.end()+ends)
+			cur = c.opened(i + 1)
 			continue
 		}
 		if c.solid(i) {
 			loose = 0
 			cur.step(p, 0)
-			minW = max(minW, cur.end())
+			minW = max(minW, cur.end()+ends)
 			continue
 		}
 		switch p.kind {
 		case word, marker:
 			cur.step(p, 0)
-			minW = max(minW, cur.end())
+			minW = max(minW, cur.end()+ends)
 		case edge:
 			cur.step(p, 0)
-			minW = max(minW, cur.end()-loose)
+			minW = max(minW, cur.end()-loose+ends)
 			if hung && !c.edgeAt(i+1, false) {
-				cur, hung = c.pen(0), false
+				cur, hung = c.opened(i+1), false
 			}
 		case emergency:
 			if c.splitStyle(i).MinAnywhere() {
-				cur = c.pen(0)
+				cur = c.opened(i + 1)
 			}
 		case atomic:
 			if bare {
-				minW = max(minW, cur.end()+p.width)
+				minW = max(minW, cur.end()+p.width+ends)
 				bare = false
 			} else {
-				minW = max(minW, p.width)
+				minW = max(minW, c.startsCloned(i)+p.width+ends)
 			}
-			cur = c.pen(0)
+			cur = c.opened(i + 1)
 		case gap:
 			var held float32
 			held, loose, hung = c.stepSpace(&cur, i, loose, hung)
-			minW = max(minW, held)
+			minW = max(minW, held+ends)
 		case softHyphen:
 			if c.wrapsAt(i) {
-				minW = max(minW, cur.end()+p.hyphen)
-				cur = c.pen(0)
+				minW = max(minW, cur.end()+p.hyphen+ends)
+				cur = c.opened(i + 1)
 			}
 		case tab, breakHere, newline, anchor:
-			cur = c.pen(0)
+			cur = c.opened(i + 1)
 		}
 	}
 	return minW
@@ -2260,7 +2267,7 @@ func (c *inlineContent) stepSpace(walk *pen, i int, loose float32, hung bool) (f
 		walk.step(p, 0)
 		held := walk.end()
 		if !closes && !c.wideAt(i+1) {
-			*walk = c.pen(0)
+			*walk = c.opened(i + 1)
 		}
 		return held, loose, closes
 	}
@@ -2268,7 +2275,7 @@ func (c *inlineContent) stepSpace(walk *pen, i int, loose float32, hung bool) (f
 		// the span's end stays with the word before the space
 		return 0, loose, true
 	}
-	*walk = c.pen(0)
+	*walk = c.opened(i + 1)
 
 	return 0, loose, hung
 }
@@ -2335,6 +2342,9 @@ type line struct {
 	// (text-spacing-trim).
 	start  lineStart
 	closed bool
+	// repeated is the part of width that the edges repeated at the line's end take, which breaking
+	// it does not count, as in Chrome.
+	repeated float32
 }
 
 // pen is a pen at x walking l, its tab stops measured from l's start.
@@ -2648,7 +2658,7 @@ func (c *inlineContent) fitEnd(i, end int, width float32) int {
 	if cut == end || !c.opensOnSpace(cut) {
 		return end
 	}
-	at := c.pen(0)
+	at := c.opened(i)
 	for k := i; k < cut; k++ {
 		at.step(c.pieces[k], 0)
 	}
@@ -2921,7 +2931,7 @@ func (c *inlineContent) measureUnit(at pen, pending, i, end int, lead leadWord) 
 			}
 		}
 	}
-	alone := c.pen(0)
+	alone := c.opened(i)
 	for k := i; k < end; k++ {
 		p := lead.of(c.pieces, k)
 		next.step(p, 0)
@@ -2965,6 +2975,7 @@ func (b *breaker) finish(next int) {
 		}
 	}
 	b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, !b.cur.forced)
+	b.cur = b.c.closed(b.cur)
 	b.out = append(b.out, b.cur)
 	b.open(next, 0, b.cur.avail, 0)
 }
@@ -2976,7 +2987,7 @@ func (b *breaker) open(i int, x, avail, push float32) {
 	if n := len(b.out); n > 0 && !b.out[n-1].forced {
 		b.cur.start = wrappedStart
 	}
-	b.at = b.c.pen(0)
+	b.at = b.c.opened(i)
 	b.kept, b.hung = b.at, b.at
 	b.pending, b.spaced = -1, -1
 	b.empty, b.blank = true, true
@@ -3294,6 +3305,7 @@ func (b *breaker) close() []line {
 		b.cur.phantom = b.c.placing
 		b.cur.width = b.kept.end()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
+		b.cur = b.c.closed(b.cur)
 		b.out = append(b.out, b.cur)
 	case trails && b.opensSpan():
 		// An inline element whole after the break stands on a line of its own, as
@@ -3422,7 +3434,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			}
 			l, after, ended := b.lineIn(slot, i, 0)
 			last := tries >= 16
-			if !last && !held && lower && some(next) && l.width > slot.needed+fitTolerance {
+			if !last && !held && lower && some(next) && l.width-l.repeated > slot.needed+fitTolerance {
 				from, h = c.underCap(next), strut
 				y = max(y, from)
 				continue
@@ -3495,7 +3507,7 @@ func (b *breaker) broken(k int, ended bool) line {
 	l := b.cur
 	l.width = b.kept.end()
 
-	return l
+	return b.c.closed(l)
 }
 
 // riseAfter is how far the lines after l, the first, rise by its trim, the floats beside it
@@ -3773,7 +3785,7 @@ func glued(k pieceKind) bool {
 // the emergency piece's index and the width before it, false without such breaks.
 func (c *inlineContent) emergencyBreak(from, end int, width float32) (int, bool) {
 	take := -1
-	acc := c.pen(0)
+	acc := c.opened(from)
 	for k := from; k < end; k++ {
 		if c.pieces[k].kind == emergency {
 			w := acc.end()
@@ -4754,7 +4766,10 @@ func placeSpans(c *inlineContent, origin func(int) geom.Vec2, cb size) {
 			}
 			moved = moved || f.ends != usual
 		}
-		if moved && c.reorders && !mode.Vertical() {
+		switch {
+		case s.box.Style.ClonesDecoration:
+			s.box.Ends = endsOnPage(parts, mode)
+		case moved && c.reorders && !mode.Vertical():
 			for _, f := range parts {
 				s.box.Ends = append(s.box.Ends, f.ends)
 			}
@@ -5222,9 +5237,9 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 		at[i] = walk.step(p, perGap)
 	}
 	at[len(pieces)] = walk.end()
-	for _, k := range c.spansOn(l.from, l.from+len(pieces)-1) {
+	for _, k := range c.spansOn(l.from, l.to-1) {
 		sp := c.spans[k]
-		lo, hi := max(sp.open, l.from), min(sp.close, l.from+len(pieces)-1)
+		lo, hi := max(sp.open, l.from), min(sp.close, l.to-1)
 		if lo > hi {
 			continue
 		}
@@ -5232,7 +5247,7 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 			// a br's box is where its line ends, not the start of the next
 			continue
 		}
-		in := func(v int) bool { i := l.from + logical(order, v); return i >= lo && i <= hi }
+		in := func(v int) bool { return c.partOfSpan(k, l.from, pieces, order, v) }
 		first, last := -1, -1
 		for v := range pieces {
 			if in(v) {
