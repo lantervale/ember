@@ -1136,7 +1136,12 @@ func (d *Document) face(f computed.Font) *twod.Face {
 		return d.chainFace(ch)
 	}
 	ff := d.fonts.Face(f)
-	key := faceKey{ff, f.Palette, d.fonts.FallbackContext(f)}
+	key := faceKey{
+		face:     ff,
+		palette:  f.Palette,
+		emoji:    f.Emoji,
+		fallback: d.fonts.FallbackContext(f),
+	}
 	if tf, ok := d.faces[key]; ok {
 		return tf
 	}
@@ -1186,6 +1191,7 @@ func (d *Document) systemFaces(f computed.Font) []*twod.Face {
 type faceKey struct {
 	face     *fonts.Face
 	palette  string
+	emoji    computed.FontEmoji
 	fallback fonts.FallbackContext
 }
 
