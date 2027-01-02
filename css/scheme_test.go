@@ -85,7 +85,7 @@ p { color: CanvasText; background-color: Canvas; border-top-color: buttonborder;
 		n                   *dom.Node
 		fg, bg, border, out string
 	}{
-		{l, "#000", "#fff", "#000", "#0000ee"},
+		{l, "#000", "#fff", "#000", SystemHex("linktext")},
 		{d, "#fff", "#121212", "#fff", "#9e9eff"},
 	} {
 		s := styleOf(c.n)

@@ -22,32 +22,22 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// systemColourNames are the system colours compared with Chrome's. ui's
-// are Chrome's on macOS, the same on every system; Highlight,
-// HighlightText, SelectedItem and SelectedItemText are each system's own
-// in Chrome, and lightOwn are Windows' in its light scheme.
+// systemColourNames are the system colours compared with Chrome's.
 //
 //nolint:gochecknoglobals // a test's table
-var (
-	systemColourNames = []string{
-		"Canvas", "CanvasText", "Field", "FieldText", "ButtonFace", "ButtonText", "ButtonBorder", "LinkText",
-		"VisitedText", "ActiveText", "GrayText", "Mark", "MarkText", "AccentColor", "AccentColorText", "ActiveBorder",
-		"ActiveCaption", "AppWorkspace", "Background", "ButtonHighlight", "ButtonShadow", "CaptionText",
-		"InactiveBorder", "InactiveCaption", "InactiveCaptionText", "InfoBackground", "InfoText", "Menu", "MenuText",
-		"Scrollbar", "ThreeDDarkShadow", "ThreeDFace", "ThreeDHighlight", "ThreeDLightShadow", "ThreeDShadow",
-		"Window", "WindowFrame", "WindowText",
-	}
-	lightOwn = []string{
-		"ButtonFace", "LinkText", "VisitedText", "ActiveText", "GrayText", "ButtonHighlight", "ButtonShadow",
-		"ThreeDFace",
-	}
-)
-
-// sharedColours reports whether Chrome answers the system colour name in
-// scheme as on macOS here.
-func sharedColours(scheme, name string) bool {
-	return runtime.GOOS == "darwin" || scheme == "dark" || !slices.Contains(lightOwn, name)
+var systemColourNames = []string{
+	"Canvas", "CanvasText", "Field", "FieldText", "ButtonFace", "ButtonText", "ButtonBorder", "LinkText",
+	"VisitedText", "ActiveText", "GrayText", "Mark", "MarkText", "AccentColor", "AccentColorText", "ActiveBorder",
+	"ActiveCaption", "AppWorkspace", "Background", "ButtonHighlight", "ButtonShadow", "CaptionText",
+	"InactiveBorder", "InactiveCaption", "InactiveCaptionText", "InfoBackground", "InfoText", "Menu", "MenuText",
+	"Scrollbar", "ThreeDDarkShadow", "ThreeDFace", "ThreeDHighlight", "ThreeDLightShadow", "ThreeDShadow",
+	"Window", "WindowFrame", "WindowText",
 }
+
+// selectionNames are the system colours that a Mac's owner chooses, and that Linux has others for.
+//
+//nolint:gochecknoglobals // a test's table
+var selectionNames = []string{"Highlight", "HighlightText", "SelectedItem", "SelectedItemText"}
 
 // schemePage holds elements whose colours differ by scheme: every
 // system colour in both, light-dark() alone, in a gradient's place and
@@ -55,11 +45,12 @@ func sharedColours(scheme, name string) bool {
 // from a parent of the other scheme.
 func schemePage(doc *ui.Document) {
 	body := doc.Body()
+	names := systemColourNames
+	if runtime.GOOS == "windows" {
+		names = slices.Concat(names, selectionNames)
+	}
 	for _, scheme := range []string{"light", "dark"} {
-		for _, name := range systemColourNames {
-			if !sharedColours(scheme, name) {
-				continue
-			}
+		for _, name := range names {
 			body.Append(html.Div(css.Style(fmt.Sprintf("color-scheme: %s; color: %s; background-color: %s",
 				scheme, name, name))))
 		}
@@ -164,9 +155,6 @@ func TestChromeResolvesSystemColoursInEachScheme(t *testing.T) {
 func TestChromeColoursABrowsersControlsInTheirScheme(t *testing.T) {
 	for _, scheme := range []string{"light", "dark"} {
 		t.Run(scheme, func(t *testing.T) {
-			if !sharedColours(scheme, "ButtonFace") {
-				t.Skip("Chrome's light controls take the system's colours here")
-			}
 			doc := usual.Document(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" } body { color: #c00 }"))
 			off := ui.Attr("disabled", "")
 			doc.Body().Append(

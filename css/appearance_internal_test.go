@@ -78,7 +78,7 @@ func TestAppearanceNoneTakesAFieldsOwnLookOff(t *testing.T) {
 		t.Errorf("a select: %v, padding %v", c.BackgroundImages, c.Padding.Right)
 	}
 	if c := styleOf(flatBtn); c.Border.Top != 2 || c.BorderStyle.Top != computed.BorderOutset ||
-		c.Background != color.Hex("#efefef") {
+		c.Background != color.Hex(SystemHex("buttonface")) {
 		t.Errorf("a button of appearance none: border %v %v, background %v", c.Border.Top, c.BorderStyle.Top,
 			c.Background)
 	}

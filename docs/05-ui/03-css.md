@@ -1183,7 +1183,7 @@ Decision [0126](../99-decisions/0126-an-element-is-drawn-in-the-scheme-its-color
 .card { background: light-dark(#ffffff, #1e1e2e); border: 1px solid light-dark(#d0d0d0, #3a3a4a); color: CanvasText; }
 ```
 
-In that scheme the system colours (`Canvas`, `CanvasText`, `Field`, `FieldText`, `ButtonFace`, `ButtonText`, `ButtonBorder`, `LinkText`, `GrayText`, `Highlight`, `Mark`, `AccentColor`… and the old names that stand for them) take Chrome's values, and `light-dark(a, b)` its first colour or its second, in any property that takes colours: gradients, shadows and a variable's value where it is used included.
+In that scheme the system colours (`Canvas`, `CanvasText`, `Field`, `FieldText`, `ButtonFace`, `ButtonText`, `ButtonBorder`, `LinkText`, `GrayText`, `Highlight`, `Mark`, `AccentColor`… and the old names that stand for them) take Chrome's values, on Windows those Windows is installed with (`ButtonFace`, `LinkText`, `GrayText`, `Highlight`, `SelectedItem`… differ there), and `light-dark(a, b)` its first colour or its second, in any property that takes colours: gradients, shadows and a variable's value where it is used included.
 
 - Both are resolved where they are declared, as Chrome does, so a child of another scheme inherits the colour its parent shows.
 - When the scheme an element follows flips, its colours are styled again and run their transitions.
