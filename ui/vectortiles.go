@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/redrawn"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // A picture of shapes larger than the window is shown in tiles, as Chrome's. Each has its own clip, and is
@@ -26,6 +27,8 @@ type partDrawer interface {
 type vectorTile struct {
 	tex  *twod.Texture
 	used uint64
+	// at is where it stood in the last paint that went past the window.
+	at box.TilePlace
 }
 
 // TileSize is the size to ask for tiles of, for the picture shown w×h pixels large on a screen of scale
@@ -96,6 +99,36 @@ func (v *vector) Soon(w, h int, scale float32, part image.Rectangle) {
 	}
 	if pixels, ok := tex.Image.(*redrawn.Image); ok {
 		v.d.drawSoon(pixels)
+	}
+}
+
+// Stands notes where the tile of part stands in the page that is being painted.
+func (v *vector) Stands(w, h int, scale float32, part image.Rectangle, at box.TilePlace) {
+	tile, ok := v.tiles[drawnAt{w: w, h: h, scale: scale, part: part}]
+	if ok {
+		tile.at = at
+	}
+}
+
+// drawNextTiles has the row of tiles over the window and the one under it drawn off the frame, where the page was
+// painted a screen ahead and may have scrolled since.
+func (d *Document) drawNextTiles() {
+	if !d.replay.chunk.built {
+		return
+	}
+
+	down := d.snappedScroll().Y - d.replay.chunk.at.Y
+	for _, v := range d.tiled {
+		for _, tile := range v.tiles {
+			under, over := tile.at.Under-down, tile.at.Over+down
+			next := under >= 0 && under < tile.at.Row || over >= 0 && over < tile.at.Row
+			if !next || tile.tex == nil {
+				continue
+			}
+			if pixels, ok := tile.tex.Image.(*redrawn.Image); ok {
+				d.drawSoon(pixels)
+			}
+		}
 	}
 }
 

@@ -623,7 +623,7 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		return n
 	}
 	if showsNothingItHolds(e) {
-		t.buildChildren(n, nil)
+		t.buildChildren(n, t.backdropAlone(n, e))
 		return n
 	}
 	t.buildChildren(n, t.boxed(n, e))
@@ -636,6 +636,16 @@ func showsNothingItHolds(e *dom.Node) bool {
 	tag := dom.TagOf(e)
 
 	return tag == dom.Meter || tag == dom.Progress
+}
+
+// backdropAlone lists the ::backdrop of e, which covers the page under it, and nothing else of it.
+func (t *tree) backdropAlone(owner *node, e *dom.Node) []item {
+	backdrop := dom.Data(e).Backdrop()
+	if backdrop == nil {
+		return nil
+	}
+
+	return t.flat(owner, backdrop)
 }
 
 // kept is e's node from the last layout when nothing under e changed since.

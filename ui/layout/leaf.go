@@ -273,9 +273,10 @@ func (t *tree) leafChildren(n *node, out *output, pb, border rect, gutter point)
 
 // reachLeft is reach for n's text when its lines are set from the right (setFromRight),
 // measured wide in a padding box port wide: lines too long overflow its left, past its
-// left padding where it scrolls. A control's is reach.
+// left padding where it scrolls. A control's is reach, but a textarea's.
 func reachLeft(n *node, reach rect, port, measured float32, padding rect, scroll bool) rect {
-	if !n.setFromRight() || n.control != noControl {
+	oneLine := n.control != noControl && n.control != textareaControl
+	if !n.setFromRight() || oneLine {
 		return reach
 	}
 	reach.r = port - padding.r

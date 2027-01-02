@@ -10,14 +10,7 @@ import (
 // border-radius, and reports whether it did: PopClip ends it. Square corners cut nothing, nor do any
 // inside both a clip-path and another rounded clip.
 func (p *painter) cutToCorners(e entry) bool {
-	b := e.b
-	edges := box.Edges{
-		Top:    b.Border.Top + b.Padding.Top,
-		Right:  b.Border.Right + b.Padding.Right,
-		Bottom: b.Border.Bottom + b.Padding.Bottom,
-		Left:   b.Border.Left + b.Padding.Left,
-	}
-	radius := radiiOf(shown(b), b.Size).inside(edges)
+	radius := cornersInside(e.b)
 	if radius.zero() {
 		return false
 	}
@@ -46,6 +39,18 @@ func (p *painter) cutToCorners(e entry) bool {
 	}
 
 	return true
+}
+
+// cornersInside are the corners of b's content box, by its border-radius.
+func cornersInside(b *box.Box) radii {
+	edges := box.Edges{
+		Top:    b.Border.Top + b.Padding.Top,
+		Right:  b.Border.Right + b.Padding.Right,
+		Bottom: b.Border.Bottom + b.Padding.Bottom,
+		Left:   b.Border.Left + b.Padding.Left,
+	}
+
+	return radiiOf(shown(b), b.Size).inside(edges)
 }
 
 // cutAround reports whether one of the clips held has round corners, and whether one is a mask.

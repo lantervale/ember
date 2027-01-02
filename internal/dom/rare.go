@@ -119,6 +119,7 @@ type innerPart struct {
 	broken         error
 	language       string
 	guarded        bool
+	clipped        bool
 	root           bool
 	silentNames    bool
 	lending        *lending
@@ -1047,6 +1048,22 @@ func (p *Pipeline) SetFrame(kept any) {
 func (p *Pipeline) SetGuarded(on bool) {
 	if p.keepsInner(on) {
 		p.rare.inner.guarded = on
+	}
+}
+
+// Clipped is of the root element of a Document in an iframe: whether the Document is
+// drawn under the clips round the iframe, not under none and cut to the iframe after.
+func (p *Pipeline) Clipped() bool {
+	if p.rare == nil || p.rare.inner == nil {
+		return false
+	}
+
+	return p.rare.inner.clipped
+}
+
+func (p *Pipeline) SetClipped(on bool) {
+	if p.keepsInner(on) {
+		p.rare.inner.clipped = on
 	}
 }
 

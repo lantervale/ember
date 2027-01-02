@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/lantervale/ember/geom"
@@ -106,4 +107,29 @@ func TestAWrappedTextareasDroppedSpaceIsWidenedToo(t *testing.T) {
 		}
 	}
 	assert.InDelta(t, plain.Layout.X(end)+4*gaps, spaced.Layout.X(end), 0.01)
+}
+
+func TestAWrappedTextareasRowsEndBeforeTheSpacesTheyWrapAfter(t *testing.T) {
+	for _, dir := range []string{"ltr", "rtl"} {
+		field := Textarea(
+			styleText("width: 120px; font-size: 16px; word-spacing: 4px; direction: "+dir),
+			Text("aaaa bbbb cccc   dddd eeee ffff"),
+		)
+		d, _, _ := typed(t, field)
+		m := textOf(d.machine(field))
+		rows, ok := m.Layout.(*area)
+		require.True(t, ok)
+		require.Greater(t, rows.Lines(), 1)
+
+		area := d.tree.Of[field]
+		right := area.ContentRect().X + area.ContentRect().W - textRunOf(area).Pos.X
+		for k := range rows.Lines() {
+			row := rows.Row(k)
+			text := rows.xs[k]
+			assert.InDelta(t, slices.Max(text), row.W, 0.1, "%s, row %d is as wide as its letters", dir, k)
+			if dir == "rtl" {
+				assert.InDelta(t, right, row.X+row.W, 0.1, "row %d starts at the right", k)
+			}
+		}
+	}
 }

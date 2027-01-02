@@ -44,8 +44,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
 | `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs, or holds circled numbers | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
+| a justified line that `break-spaces` ends with two spaces or an ideographic space after an ideograph | the ideograph takes room after it, where Chrome gives it none; before a single space both give it some |
 | a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
-| the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |
 | `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
@@ -234,7 +234,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a line of `sans-serif`, `serif` or `monospace` text in the Chrome suites | drawn with Go and Go Mono, where Chrome on macOS draws the machine's Helvetica, Times and Courier, its ascent widened by 15%: a baseline a point below Chrome's at 16, 20 or 24 px, alike at 12 and 32; a line of a face both draw matches Chrome's to the layout unit (decision 0217) |
 | a line of the machine's Courier on macOS (`ui.SystemFonts()`) | as tall as Chrome makes it on a page of it alone; on a page holding other faces Chrome's is a device pixel taller or shorter at some sizes |
 | an inline box of text in `monospace` at `12px/1` | its content area a point taller and higher than Chrome's (15 points from 6, where Chrome's is 14 from 7) |
-| an `img` whose picture is broken, as tall as its attributes' proportions make it (`width: 100%; height: auto`) | stands on its line by its bottom, where Chrome's stands by the line of its icon and alt text inside it: its line is 3 points taller than Chrome's; one with alt text stands by its bottom too, where Chrome's stands on that text's line, which ui cannot tell from a picture still loading, whose landing lays nothing out |
+| an `img` whose picture is broken, as tall as its attributes' proportions make it (`width: 100%; height: auto`) | stands on its line by its bottom, where Chrome's stands by the line of its icon and alt text inside it: its line is 3 points taller than Chrome's; one with alt text stands by its bottom too, where Chrome's stands on that text's line |
 | a `summary`'s marker in a font without ▸ | measured with ui's fallback face for the triangle, where Chrome on macOS takes 1.06em whatever the font: about 3 points narrower at 16px |
 
 ### Ruby

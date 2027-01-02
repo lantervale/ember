@@ -17,14 +17,32 @@ func ImageButton(n *Node) bool {
 func ShowsItsPicture(n *Node) bool { return BehaviourOf(n) == ShowsPicture || ImageButton(n) }
 
 // AsksForPicture reports an element that shows something where its picture does not: it names one, is
-// an image button, or has an alt to show. An img with neither src nor alt is nothing, as in Chrome.
+// an image button, or has an alt to show. An img with neither src nor alt is nothing, as in Chrome, and
+// so is one that waits to be near before it loads its picture.
 func AsksForPicture(n *Node) bool {
 	if _, named := Picture(n); named {
 		return true
 	}
+	if waitsToBeNear(n) {
+		return false
+	}
 	alt, _ := n.Attr("alt")
 
 	return ImageButton(n) || BehaviourOf(n) == ShowsPicture && alt != ""
+}
+
+// waitsToBeNear reports an img that names a picture and loads it lazily, and is not near the viewport yet.
+func waitsToBeNear(n *Node) bool {
+	loading, _ := n.Attr("loading")
+	if !strings.EqualFold(loading, "lazy") || Data(n).Near() {
+		return false
+	}
+	src, _ := n.Attr("src")
+	srcset, _ := n.Attr("srcset")
+	parent := ParentOf(n)
+	within := parent != nil && TagOf(parent) == PictureElement
+
+	return src != "" || srcset != "" || within
 }
 
 // Alternative is what n says where its picture does not show, and whether it says anything: its alt,

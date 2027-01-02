@@ -3001,6 +3001,7 @@ func (b *breaker) finish(next int) {
 			b.cur.width += b.c.pieces[b.cur.hyphen].hyphen
 		}
 	}
+	b.hangPending()
 	b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, !b.cur.forced)
 	b.cur = b.c.closed(b.cur)
 	b.out = append(b.out, b.cur)
@@ -3153,6 +3154,29 @@ func (b *breaker) takeSpaces(end int) {
 	b.cur.hang = b.pendingRoom(end)
 	b.cur.to, b.pending = end, -1
 	b.empty, b.blank = false, false
+}
+
+// hangPending puts the kept spaces pending after the open line, as it ends, on it: they hang
+// past its width.
+func (b *breaker) hangPending() {
+	if b.pending < b.cur.to {
+		return
+	}
+
+	end := b.pending
+	for end < len(b.c.pieces) && b.c.hangs(end) {
+		end++
+	}
+	if end == b.pending {
+		return
+	}
+
+	at := b.at
+	for _, p := range b.c.pieces[b.pending:end] {
+		at.step(p, 0)
+	}
+	b.cur.hang = at.end() - b.kept.end()
+	b.cur.to = end
 }
 
 // pendingRoom is how wide the pieces pending before piece end are.
@@ -3336,6 +3360,7 @@ func (b *breaker) close() []line {
 	case !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from:
 		b.cur.phantom = b.c.placing
 		b.cur.width = b.kept.end()
+		b.hangPending()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
 		b.cur = b.c.closed(b.cur)
 		b.out = append(b.out, b.cur)

@@ -283,6 +283,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.fonts.SetMachineFirst(machineFirst && d.browserPage())
 	d.checkLook()
 	d.trans.Tell(d.changes.restyled)
 
@@ -601,8 +602,16 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 // layout left out (under display: none) at none, and notes the tooltips
 // showing. A node moved to another Document is that one's to place.
 func (d *Document) lay(size geom.Vec2) {
-	d.tree = layout.Layout(d.top(), size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
-		layout.ImplicitAnchors(d.implicitAnchor), layout.Timed(d.layoutRun))
+	d.tree = layout.Layout(
+		d.top(),
+		size,
+		d.fonts,
+		layout.Images(pagePictures{d}),
+		layout.Retain(&d.kept),
+		layout.Translate(d.tr()),
+		layout.ImplicitAnchors(d.implicitAnchor),
+		layout.Timed(d.layoutRun),
+	)
 	d.costs.now.LaidOut += len(d.tree.Written)
 	if d.measuring {
 		d.fetchFonts()
@@ -764,14 +773,13 @@ func (d *Document) style() {
 // noteImg keeps n, which shows a picture, among those that choose their picture, styled
 // again when the source it chose by changed, or has it show its src.
 func (d *Document) noteImg(n *Node) {
-	if !pictures(n) {
+	if !dom.ShowsItsPicture(n) {
 		return
 	}
 	if _, ok := n.Attr("fetchpriority"); ok {
 		d.prioritized = append(d.prioritized, n)
 	}
-	if !choosesPicture(n) {
-		dom.Unchoose(n)
+	if !choosesPicture(n) && d.showsSrc(n) {
 		return
 	}
 	d.choices.imgs = append(d.choices.imgs, n)
@@ -786,7 +794,7 @@ func (d *Document) noteImg(n *Node) {
 // collectAll lists the controls, forms and pictures of the tree anew.
 func (d *Document) collectAll() {
 	d.controls, d.forms = d.controls[:0], d.forms[:0]
-	d.choices.imgs = d.choices.imgs[:0]
+	d.choices.relist()
 	d.prioritized = d.prioritized[:0]
 
 	d.restructure = true
@@ -809,7 +817,7 @@ func (d *Document) collectAll() {
 
 	forgetPast(d.controls)
 	forgetPast(d.forms)
-	forgetPast(d.choices.imgs)
+	d.choices.relisted()
 	forgetPast(d.prioritized)
 	d.gone = true
 }
@@ -984,19 +992,20 @@ func (d *Document) draw(c *twod.Canvas) {
 	why, kept := d.replayed(c, m, why, invalidated)
 	if !kept {
 		count(c, why)
-		d.paintWhole(c, m, size)
+		d.paintWhole(c, m, size, why)
 	}
 	d.changes.reset()
 }
 
 // paintWhole paints d afresh, laid out at size, from m on c, and keeps
-// the paint to replay.
-func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
+// the paint to replay. why is what asked for it.
+func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2, why string) {
 	live := &d.replay.live
 	d.paintBegins()
 	k := &d.replay.chunk
+	pays := d.framed == nil || d.replay.pace.paysAhead(k.built, why)
 	*k = scrollChunk{}
-	if d.chunked() {
+	if pays && d.chunked() {
 		*k = scrollChunk{at: d.snappedScroll(), ahead: size, built: true}
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
@@ -1007,6 +1016,7 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	d.keep(c, m)
 	if k.built {
 		d.cutBuilt(c, m)
+		d.drawNextTiles()
 	}
 	d.replay.replayedLast, d.replay.scrolled = false, false
 	d.replay.repaint, d.replay.changed, d.replay.size, d.replay.scale = d.unsettled, false, size, d.fonts.Scale()
@@ -1064,12 +1074,16 @@ func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated
 	case !d.replayAroundAt(c, p):
 		return repaintRefused, false
 	}
+	if d.replay.scrolled {
+		d.replay.pace.placed++
+	}
 	switch {
 	case d.replay.rebuilt:
 		count(c, replayedRebuilt)
 		d.drewKept = false
 	case d.replay.scrolled:
 		count(c, replayedScrolled)
+		d.drawNextTiles()
 		d.drewKept = false
 	case live.Any():
 		count(c, replayedAround)
@@ -1096,7 +1110,10 @@ func (d *Document) paintBegins() {
 // chunks it drew apart (decision 0286), each drawn again in its gap by a
 // replay.
 func (d *Document) keep(c *twod.Canvas, m twod.Mark) {
-	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), &d.replay.last)
+	if d.replay.last == nil {
+		d.replay.last = &twod.Recording{}
+	}
+	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), d.replay.last)
 	d.replay.live.Keep(c)
 	d.dropTiles()
 }
@@ -1149,11 +1166,8 @@ func (d *Document) face(f computed.Font) *twod.Face {
 		return tf
 	}
 	var opts []twod.FaceOption
-	if fb := d.fonts.Fallback(); fb != nil && fb != ff {
-		opts = append(opts, twod.Fallback(d.face(computed.Font{Family: []string{fb.Family}, Weight: float32(fb.Weight)})))
-	}
-	if sys := d.systemFaces(f); len(sys) > 0 {
-		opts = append(opts, twod.Fallback(sys...))
+	if others := d.otherFaces(f, ff); len(others) > 0 {
+		opts = append(opts, twod.Fallback(others...))
 	}
 	if d.emoji != nil {
 		opts = append(opts, twod.Emoji(d.emoji))
@@ -1171,6 +1185,23 @@ func (d *Document) face(f computed.Font) *twod.Face {
 	}
 	d.faces[key] = tf
 	return tf
+}
+
+// otherFaces are the faces that draw what ff, f's, lacks, in the order layout looked in them: the
+// engine's and the machine's, the machine's first in a browser's page (SetMachineFirst).
+func (d *Document) otherFaces(f computed.Font, ff *fonts.Face) []*twod.Face {
+	machines := d.systemFaces(f)
+	fb := d.fonts.Fallback()
+	if fb == nil || fb == ff {
+		return machines
+	}
+
+	engines := d.face(computed.Font{Family: []string{fb.Family}, Weight: float32(fb.Weight)})
+	if d.fonts.MachineFirst() {
+		return append(machines, engines)
+	}
+
+	return append([]*twod.Face{engines}, machines...)
 }
 
 // systemFaces are the machine's faces drawing what f's own lack, each
@@ -1248,6 +1279,9 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	d.replay.slid = d.replay.slid || moved
 	if !moved && !asked || d.reanchored(size) {
 		return
+	}
+	if viewportScrolled && d.framed != nil {
+		d.framed.scrolled = true
 	}
 	places := viewportScrolled && !scrollerMoved && !d.listOpen()
 	switch {
