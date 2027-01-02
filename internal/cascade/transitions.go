@@ -965,13 +965,13 @@ func (t *Transitions) replace(n *dom.Node, a *nodeAnim, i int, r, nr *run) *node
 
 // vanishes reports n made display: none by next, its transitions then
 // canceled, unless display itself moves under allow-discrete, which
-// keeps the box to the end.
+// keeps the box to the end. An animation of display leaves it no transition.
 func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed) bool {
 	if next.Display != computed.DisplayNone {
 		return false
 	}
 	tr, ok := transitionFor(next.Transitions, "display", properties.FlowOf(next))
-	if ok && tr.Discrete {
+	if ok && tr.Discrete && !t.animated(n, displayIndex) {
 		return false
 	}
 	t.cancelAll(n, a)
@@ -1107,7 +1107,8 @@ func (t *Transitions) after(n *dom.Node) *computed.Computed {
 // retarget is the transition of the longhand at place i of longhands as
 // the style goes to next from shown, r running on it: keep when r runs
 // on, or none starts or stops; else the one that starts, nil when r stops,
-// as it does once the list names its longhand no more, whatever its time.
+// as it does once the list names its longhand no more, whatever its time, and
+// once the style goes back to what still shows.
 // to is next's copy the transitions that start end at, made by the first.
 func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to **computed.Computed) (*run, bool) {
 	l := &longhands[i]
@@ -1129,6 +1130,9 @@ func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to
 	from := shown
 	if r != nil {
 		from = r.now(i, shown)
+		if t.same(i, from, next) {
+			return nil, false
+		}
 	}
 	if !tr.Discrete && !t.interpolates(i, from, next) {
 		return nil, r == nil
