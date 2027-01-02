@@ -3,7 +3,7 @@ package layout
 import "strings"
 
 // blankChars are the characters white-space collapses into one space.
-const blankChars = " \t\r\n\f"
+const blankChars = " \t\r\n"
 
 // removedBreaks are the bytes of run i's text that take no room: a line's end in the source
 // beside a zero-width space, with the spaces round it, as CSS Text removes it, so a language

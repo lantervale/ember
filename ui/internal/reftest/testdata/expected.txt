@@ -13314,6 +13314,7 @@ css/css-text/white-space/control-chars-006.html ref
 css/css-text/white-space/control-chars-007.html ref
 css/css-text/white-space/control-chars-008.html ref
 css/css-text/white-space/control-chars-00B.html ref
+css/css-text/white-space/control-chars-00C.html ref
 css/css-text/white-space/control-chars-00E.html ref
 css/css-text/white-space/control-chars-00F.html ref
 css/css-text/white-space/control-chars-010.html ref
