@@ -6,6 +6,7 @@ import (
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
+	"golang.org/x/text/unicode/norm"
 )
 
 // smallCapsScale is the size of a synthesised small capital to the
@@ -64,7 +65,8 @@ func (f Font) SmallCaps(text string) []CapsRun {
 		start = end
 	}
 	for i, r := range text {
-		if now := unicode.IsLower(r); now != lower {
+		now := unicode.IsLower(r)
+		if now != lower && !combines(text[i:]) {
 			flush(i)
 			lower = now
 		}
@@ -73,6 +75,10 @@ func (f Font) SmallCaps(text string) []CapsRun {
 
 	return out
 }
+
+// combines reports whether text starts with a mark of the letter before it, which goes with the
+// case of that one, as in Chrome.
+func combines(text string) bool { return norm.NFD.PropertiesString(text).CCC() != 0 }
 
 func (c FontCaps) synthesised() bool { return c != NormalCaps && c != TitlingCaps }
 

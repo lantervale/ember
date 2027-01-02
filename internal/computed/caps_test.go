@@ -26,6 +26,15 @@ func TestSmallCapsMakeLowercaseLettersSmallCapitals(t *testing.T) {
 	assert.Nil(t, (computed.Font{Size: 16}).SmallCaps("Plain"))
 }
 
+func TestAMarkStaysWithItsLetterInSmallCapitals(t *testing.T) {
+	const accented = "Cafe\u0301s, E\u0301te"
+
+	assert.Equal(t, []string{"C@full", "AFE\u0301S@small", ", E\u0301@full", "TE@small"},
+		capsRuns(computed.SmallCaps, 16, accented))
+	assert.Equal(t, []string{"C@small", "AFE\u0301S@small", ", E\u0301@small", "TE@small"},
+		capsRuns(computed.AllSmallCaps, 16, accented))
+}
+
 func TestASmallCapitalIsSeventyPercentRoundedToAWholeSize(t *testing.T) {
 	for size, want := range map[float32]float32{16: 11, 20: 14, 18: 13, 15: 11} {
 		runs := (computed.Font{Size: size, Caps: computed.AllSmallCaps}).SmallCaps("a")
