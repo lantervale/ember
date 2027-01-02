@@ -234,8 +234,8 @@ select:-ember-listbox option:checked {
 }
 
 select:-ember-listbox:focus option:checked {
-  background-color: light-dark(#b3d7ff, #99c8ff) !important;
-  color: light-dark(black, #3b3b3b) !important;
+  background-color: SelectedItem !important;
+  color: SelectedItemText !important;
 }
 
 select:-ember-listbox option:checked:disabled,

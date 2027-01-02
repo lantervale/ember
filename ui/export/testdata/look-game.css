@@ -144,7 +144,7 @@ select[data-ember-listbox]:dir(rtl):not([data-ember-bare]) { padding-top: 0px; p
 select[data-ember-listbox] option, select[data-ember-listbox] optgroup { line-height: normal; }
 select[data-ember-listbox] optgroup > option { padding-inline-start: 20px; }
 select[data-ember-listbox] option:checked { background-color: light-dark(rgb(206, 206, 206), rgb(84, 84, 84)) !important; color: light-dark(rgb(16, 16, 16), white) !important; }
-select[data-ember-listbox]:focus option:checked { background-color: light-dark(rgb(179, 215, 255), rgb(153, 200, 255)) !important; color: light-dark(black, rgb(59, 59, 59)) !important; }
+select[data-ember-listbox]:focus option:checked { background-color: selecteditem !important; color: selecteditemtext !important; }
 select[data-ember-listbox] option:checked:disabled, select[data-ember-listbox]:disabled option:checked { color: light-dark(gray, rgb(170, 170, 170)) !important; }
 select[data-ember-listbox]:focus option:checked:disabled { background-color: light-dark(rgb(220, 220, 220), rgba(59, 59, 59, 0.3)) !important; color: light-dark(black, rgb(59, 59, 59)) !important; }
 @media (forced-colors: active) {
