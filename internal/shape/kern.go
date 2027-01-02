@@ -65,14 +65,19 @@ func appleKern(t data) kernPairs {
 
 // microsoftKern are the pairs of a kern table of version 0. A vertical
 // and a cross-stream subtable kern nothing along the line, and one of
-// minimums is no kerning.
+// minimums is no kerning. The last reaches to the table's end whatever its
+// length says, two bytes that more than 10,920 pairs overflow, as in HarfBuzz.
 func microsoftKern(t data) kernPairs {
 	const header = 6
 	var pairs kernPairs
 
 	at := 4
-	for range int(t.u16(2)) {
+	count := int(t.u16(2))
+	for i := range count {
 		length := int(t.u16(at + 2))
+		if i == count-1 {
+			length = len(t) - at
+		}
 		if length < header || at+length > len(t) {
 			break
 		}
