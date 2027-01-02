@@ -185,3 +185,16 @@ func TestDirFollowsTheAttributeAboveAndWhatIsTyped(t *testing.T) {
 	l.typed("שלום")
 	assert.Equal(t, paintedRed, l.colorOf(t, field))
 }
+
+func TestARequiredRadioOfNoGroupAsksForNothing(t *testing.T) {
+	required := ui.Attr("required", "")
+	nameless := html.Input(ui.Type("radio"), required)
+	empty := html.Input(ui.Type("radio"), ui.Attr("name", ""), required)
+	named := html.Input(ui.Type("radio"), ui.Attr("name", "size"), required)
+	l := liveDocWith(t, nil, nameless, empty, named)
+	l.frames(1)
+
+	assert.True(t, l.doc.Valid(nameless), "as in Chrome 159")
+	assert.True(t, l.doc.Valid(empty))
+	assert.False(t, l.doc.Valid(named))
+}

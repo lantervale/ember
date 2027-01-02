@@ -219,11 +219,11 @@ func (d *Document) mismatch(n *Node, m any, kind string, group func(*Node) radio
 	case *control.Checkbox:
 		return req && !m.Checked
 	case *control.Radio:
-		if hasName(n) {
-			g := group(n)
-			return g.required && !g.checked
+		if !hasName(n) {
+			return false // it is in no group that could be asked for a choice, as in Chrome
 		}
-		return req && !m.Checked
+		g := group(n)
+		return g.required && !g.checked
 	case *control.Select:
 		return req && (m.Selected < 0 || !m.ListBox && m.Selected == 0 && placeholderOption(n))
 	}
