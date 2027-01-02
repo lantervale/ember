@@ -1030,6 +1030,9 @@ type flowUnit struct {
 	// which it may be stretched to and which ends with the lowest of them, stretch when it
 	// is a flex or grid item's stretched to the others' content: columns never start for it.
 	space, room, stretch bool
+	// whole marks room that is cut only from where a column starts with it: where it does not
+	// fit, it goes to the next.
+	whole bool
 	// forced starts a column before the unit, keep being the margin kept above it then;
 	// appeal is that of a break before it, a later line's worked out as columns fill;
 	// breaks marks boxes side by side one of which forces a break inside.
@@ -1591,8 +1594,7 @@ func (w *unitWalk) box(k *node, y float32) {
 	case lowersItems(k):
 		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
 	case captionedAlone(k):
-		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
-		first.seams = nil
+		w.partCaption(k, top, before)
 	}
 	// Positioned boxes lie beside the rest: the lowest unit ends the content.
 	low := len(w.units) - 1
@@ -1652,8 +1654,42 @@ func lowersItems(k *node) bool {
 	return some(room) && room > columnEpsilon
 }
 
-// captionedAlone reports a table of a height that holds no row, its captions at its bottom: columns
-// end in the room above them.
+// partCaption parts the unit at place first, the first of the table k at top in the flow, in two: the
+// room above its caption, and the caption.
+func (w *unitWalk) partCaption(k *node, top float32, first int) {
+	caption := &w.units[first]
+	below := none
+	for _, c := range k.kids {
+		y := top + c.unrounded.location.y
+		below = fmin(or(below, y), y)
+	}
+
+	room := flowUnit{
+		top:    caption.top,
+		bottom: below,
+		space:  true,
+		whole:  true,
+		forced: caption.forced,
+		keep:   caption.keep,
+		appeal: caption.appeal,
+		head:   fmin(caption.head, top+k.unrounded.padding.t+k.unrounded.border.t-caption.top),
+	}
+	for _, y := range caption.seams {
+		if y < below-columnEpsilon {
+			room.seams = append(room.seams, y)
+		}
+	}
+
+	caption.top = below
+	caption.head = 0
+	caption.seams = slices.DeleteFunc(slices.Clone(caption.seams), func(y float32) bool {
+		return y <= below+columnEpsilon
+	})
+	caption.forced, caption.keep, caption.appeal = false, 0, appealPerfect
+	w.units = slices.Insert(w.units, first, room)
+}
+
+// captionedAlone reports a table of a height that holds no row, its captions at its bottom.
 func captionedAlone(k *node) bool {
 	if k.role != roleTable || len(k.kids) == 0 {
 		return false
@@ -1924,7 +1960,7 @@ func (f *filling) unit(i int) int {
 		f.tight = true
 		f.start(i, seam)
 		return i
-	case u.space && !edged && u.top < f.s+f.h-columnEpsilon:
+	case u.space && (start || !u.whole) && !edged && u.top < f.s+f.h-columnEpsilon:
 		f.lacks(u, used)
 		f.start(i, f.s+f.h)
 		return i
