@@ -1,14 +1,20 @@
 package layout_test
 
 import (
+	"bytes"
+	"image"
+	"image/png"
 	"testing"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
 )
 
 // TestItemsWithARatioAreSized holds the size of an item with an aspect-ratio, and the height of its grid, to
@@ -86,4 +92,37 @@ func TestABlockMayPassItsRatio(t *testing.T) {
 			assert.InDelta(t, height, d.BorderBox(box).H, 0.02)
 		})
 	}
+}
+
+// TestAMaxWidthHoldsTheRatiosHeight holds to the ratio, by their max-width, a picture in a grid and an item of
+// a flex column.
+func TestAMaxWidthHoldsTheRatiosHeight(t *testing.T) {
+	t.Run("a picture in a grid", func(t *testing.T) {
+		var wide bytes.Buffer
+		require.NoError(t, png.Encode(&wide, image.NewGray(image.Rect(0, 0, 100, 40))))
+		fsys := fstest.MapFS{"wide.png": {Data: wide.Bytes()}}
+		d := usual.Document(ui.Images(fsys))
+		picture := html.Img(
+			ui.Attr("src", "wide.png"),
+			css.Style("width: 100%; max-width: 90px; aspect-ratio: 1"),
+		)
+		d.Body().Append(html.Div(css.Style("display: grid; width: 400px"), picture))
+
+		d.Layout(geom.V2(800, 600))
+
+		assert.InDelta(t, 90, d.BorderBox(picture).W, 0.02)
+		assert.InDelta(t, 90, d.BorderBox(picture).H, 0.02)
+	})
+
+	t.Run("an item of a flex column", func(t *testing.T) {
+		d := usual.Document()
+		held := html.Div(css.Style("width: 20px; height: 80px"))
+		item := html.Div(css.Style("max-width: 90px; aspect-ratio: 2"), held)
+		d.Body().Append(html.Div(css.Style("display: flex; flex-direction: column; width: 400px"), item))
+
+		d.Layout(geom.V2(800, 600))
+
+		assert.InDelta(t, 90, d.BorderBox(item).W, 0.02)
+		assert.InDelta(t, 45, d.BorderBox(item).H, 0.02)
+	})
 }

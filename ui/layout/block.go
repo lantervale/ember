@@ -61,6 +61,11 @@ func maxThrough(st *computed.Computed, ratio float32, own, inset size) size {
 	return most
 }
 
+// inFlexColumn reports an item of a flex container whose main axis is the vertical one.
+func (n *node) inFlexColumn() bool {
+	return n.parent != nil && n.parent.context() == contextFlex && flexDir(n.parent.st.Flex.Direction).isColumn()
+}
+
 // standsBesideFloats reports a block-level box the floats never overlap though it is no
 // block container: a replaced element, a control, a table.
 func standsBesideFloats(n *node) bool {
@@ -125,6 +130,10 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	styledMinSize := ratioThrough(resolveMinSize(st, in.parent).mAdd(adj), ratio, through)
 	minSize := stretched(styledMinSize, st.MinSize, st, in.parent)
 	styledMaxSize := maxThrough(st, ratio, resolveMaxSize(st, in.parent).mAdd(adj), through)
+	if some(in.known.h) && n.inFlexColumn() {
+		// the column has settled its height, the ratio's limit among the rest
+		styledMaxSize = ratioThrough(resolveMaxSize(st, in.parent).mAdd(adj), ratio, through)
+	}
 	maxSize := stretched(styledMaxSize, st.MaxSize, st, in.parent)
 	derived := ratioThrough(in.known, ratio, through).mClamp(minSize, maxSize)
 	known := in.known.or(derived)

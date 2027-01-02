@@ -4,6 +4,7 @@ package layout_test
 
 import (
 	"testing"
+	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
@@ -150,4 +151,32 @@ func TestABlockMayPassItsRatioAsInChrome(t *testing.T) {
 	}
 
 	uichrome.Match(t, d, geom.V2(1200, 800))
+}
+
+// TestAMaxWidthHoldsTheRatiosHeightAsInChrome lays out the boxes whose max-width limits their height too, by
+// the ratio: pictures in a grid, and the items of a flex column.
+func TestAMaxWidthHoldsTheRatiosHeightAsInChrome(t *testing.T) {
+	fsys := fstest.MapFS{"wide.png": {Data: rectPNG(100, 40)}}
+	d := usual.Document(ui.Images(fsys))
+	for _, style := range []string{
+		"width: 100%; max-width: 90px; aspect-ratio: 1",
+		"max-width: 90px; aspect-ratio: 1",
+		"width: 100%; max-width: 90px; aspect-ratio: auto 1",
+		"width: 100%; max-width: 90px; max-height: 50px; aspect-ratio: 1",
+	} {
+		picture := html.Img(ui.Attr("src", "wide.png"), css.Style(style))
+		d.Body().Append(html.Div(css.Style("display: grid; width: 400px"), picture))
+	}
+	for _, style := range []string{
+		"max-width: 90px; aspect-ratio: 2",
+		"max-width: 90px; aspect-ratio: 1",
+		"max-width: 90px; aspect-ratio: 2; padding: 6px",
+		"max-width: 90px; aspect-ratio: 2; align-self: flex-start",
+	} {
+		held := html.Div(css.Style("width: 20px; height: 80px"))
+		item := html.Div(css.Style(style), held)
+		d.Body().Append(html.Div(css.Style("display: flex; flex-direction: column; width: 400px"), item))
+	}
+
+	uichrome.Match(t, d, geom.V2(1200, 1200))
 }

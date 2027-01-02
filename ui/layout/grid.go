@@ -431,7 +431,7 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 	adj := boxSizingAdjustment(st, pbSize)
 	through := ratioInset(st, pbSize)
 	inherent := ratioThrough(resolveSize(st.Size, cb).mAdd(adj), ratio, through)
-	minSize, maxSize := itemLimits(st, ratio, cb, adj, pbSize)
+	minSize, maxSize := itemLimits(n, st, ratio, cb, adj, pbSize)
 	if it.subgrid[horizontal] {
 		justify, inherent.w, minSize.w, maxSize.w = computed.AlignStretch, none, none, none
 	}

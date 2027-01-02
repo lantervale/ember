@@ -258,7 +258,7 @@ func (it *gridItem) computeKnownDimensions(area size) size {
 	adj := boxSizingAdjustment(st, pbSize)
 	through := ratioInset(st, pbSize)
 	inherent := ratioThrough(resolveSize(st.Size, area).mAdd(adj), ratio, through)
-	minSize, maxSize := itemLimits(st, ratio, area, adj, pbSize)
+	minSize, maxSize := itemLimits(it.node, st, ratio, area, adj, pbSize)
 	inner := area.mSub(margins).mMax(size{})
 	w := inherent.w
 	if !some(w) {
@@ -384,9 +384,9 @@ func (it *gridItem) keywordAdjustedSpace(area size, avail spaces) spaces {
 	return avail
 }
 
-// itemLimits are the smallest and the largest border box of a grid item of style st in area, a side that its min
-// or max sizes leave open given by ratio.
-func itemLimits(st *computed.Computed, ratio float32, area, adj, pbSize size) (size, size) {
+// itemLimits are the smallest and the largest border box of n, a grid item of style st in area, a side that its
+// min or max sizes leave open given by ratio. A subgrid's stand-in has no node.
+func itemLimits(n *node, st *computed.Computed, ratio float32, area, adj, pbSize size) (size, size) {
 	inset := ratioInset(st, pbSize)
 
 	ownMin := resolveMinSize(st, area).mAdd(adj)
@@ -394,7 +394,11 @@ func itemLimits(st *computed.Computed, ratio float32, area, adj, pbSize size) (s
 	least = stretched(least, st.MinSize, st, area).or(pbSize).mMax(pbSize)
 
 	ownMax := resolveMaxSize(st, area).mAdd(adj)
-	most := heldOpen(st, ownMax, maxThrough(st, ratio, ownMax, inset), area)
+	through := maxThrough(st, ratio, ownMax, inset)
+	if n != nil && n.replaced {
+		through = ratioThrough(ownMax, ratio, inset)
+	}
+	most := heldOpen(st, ownMax, through, area)
 	most = stretched(most, st.MaxSize, st, area)
 
 	return least, most
@@ -546,7 +550,11 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	if a == vertical {
 		sizeStyle, minStyle, maxStyle = st.Size.Height, st.MinSize.Height, st.MaxSize.Height
 	}
-	if v := ratioThrough(resolveSize(st.Size, area).mAdd(adj), ratio, ratioInset(st, pbSize)).get(a); some(v) {
+	own := resolveSize(st.Size, area).mAdd(adj)
+	if a == vertical && !some(own.h) {
+		own.w = mClamp(own.w, resolveMinSize(st, area).mAdd(adj).w, resolveMaxSize(st, area).mAdd(adj).w)
+	}
+	if v := ratioThrough(own, ratio, ratioInset(st, pbSize)).get(a); some(v) {
 		if minStyle.Kind == computed.Auto && (maxStyle.Kind == computed.Auto || maxStyle.Kind == computed.None) {
 			return v
 		}
