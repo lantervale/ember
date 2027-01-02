@@ -102,7 +102,8 @@ func TestSignsAreEmojiByFontVariantEmojiAsInChrome(t *testing.T) {
 	for _, value := range []string{"normal", "text", "emoji", "unicode"} {
 		line := html.Div(css.Style("font-variant-emoji: " + value))
 		for _, text := range []string{
-			"☺", "☺\ufe0e", "☺\ufe0f", "☺☺", "a☺a", "☺\u0301", "©", "1", "12", "1\ufe0f\u20e3", "#", "😀", "a", "word",
+			"☺", "☺\ufe0e", "☺\ufe0f", "☺☺", "a☺a", "☺\u0301", "©",
+			"1", "12", "1\ufe0f\u20e3", "#", "😀", "a", "word",
 		} {
 			line.Append(html.Span(ui.Text(text)))
 		}
