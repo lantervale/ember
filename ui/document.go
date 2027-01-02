@@ -601,8 +601,16 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 // layout left out (under display: none) at none, and notes the tooltips
 // showing. A node moved to another Document is that one's to place.
 func (d *Document) lay(size geom.Vec2) {
-	d.tree = layout.Layout(d.top(), size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
-		layout.ImplicitAnchors(d.implicitAnchor), layout.Timed(d.layoutRun))
+	d.tree = layout.Layout(
+		d.top(),
+		size,
+		d.fonts,
+		layout.Images(pagePictures{d}),
+		layout.Retain(&d.kept),
+		layout.Translate(d.tr()),
+		layout.ImplicitAnchors(d.implicitAnchor),
+		layout.Timed(d.layoutRun),
+	)
 	d.costs.now.LaidOut += len(d.tree.Written)
 	if d.measuring {
 		d.fetchFonts()

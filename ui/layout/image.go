@@ -33,20 +33,33 @@ func pictured(e *dom.Node) bool {
 
 // buildImage makes an img a replaced box, sized by its picture. One whose picture
 // Images doesn't find is sized as Chrome sizes a broken image: its icon and its alt
-// text on a line, the icon alone without alt text, nothing with an empty one.
+// text on a line, the icon alone without alt text, nothing with an empty one. One on its
+// way is a picture of no size.
 func (t *tree) buildImage(n *node, e *dom.Node) {
 	n.replaced = true
 	n.natural, n.shape, n.sized = pictureOf(e, n.st, t.images, t.fonts)
-	n.missing = t.images != nil && !n.sized && dom.AsksForPicture(e) && !shows(e, t.images)
+	n.missing = !n.sized && isMissing(e, t.images)
+	src, _ := dom.Picture(e)
+	n.box.Loading = isLoading(t.images, src)
 	n.turnPicture()
 }
 
-// shows reports whether images finds the picture of e.
-func shows(e *dom.Node, images box.Images) bool {
+// isMissing reports whether e asks for a picture that images does not find and no longer waits for.
+func isMissing(e *dom.Node, images box.Images) bool {
+	if images == nil || !dom.AsksForPicture(e) {
+		return false
+	}
 	src, _ := dom.Picture(e)
 	_, found := images.ImageSize(src)
 
-	return found
+	return !found && !isLoading(images, src)
+}
+
+// isLoading reports whether the picture src names is on its way to images.
+func isLoading(images box.Images, src string) bool {
+	waiting, ok := images.(box.LoadingImages)
+
+	return ok && waiting.ImageLoading(src)
 }
 
 // keepsItsSize reports a box that no container stretches by itself, a replaced one. What stands for a
@@ -98,6 +111,9 @@ func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.
 	shape := box.Intrinsic{Ratio: attributeRatio(e)}
 	if shape.Ratio == 0 {
 		shape.Ratio = noRatio
+	}
+	if isLoading(images, src) {
+		return size{}, shape, false
 	}
 	alt, hasAlt := dom.Alternative(e)
 	switch {
@@ -175,10 +191,11 @@ func attrNumber(e *dom.Node, name string) float32 {
 	return float32(f)
 }
 
-// Landed tells the kept layout that the pictures landed reports arrived since it ran.
+// Landed tells the kept layout that the pictures landed reports arrived or failed since it ran.
 // An img of one whose layout read its picture's size or proportions is flagged to be
 // laid out again, as a changed element is; any other keeps its box, its node taking the
-// picture's size for the layouts to come. A list item whose list-style-image landed is
+// picture's size for the layouts to come. One that failed is laid out again, as what
+// stands for a missing picture. A list item whose list-style-image landed is
 // laid out again, its marker the picture.
 func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts box.Fonts) {
 	for e, n := range r.nodes {
@@ -195,13 +212,16 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 		}
 		natural, shape, sized := pictureOf(e, n.st, images, fonts)
 		natural, shape = turnPicture(natural, shape, n.box.Style.Mode)
+		missing := !sized && isMissing(e, images)
 		switch {
+		case missing != n.missing:
+			relay(e)
 		case natural == n.natural && shape == n.shape && sized == n.sized:
 		case n.intrinsic || n.fills() || sized && fillsRoom(shape):
 			relay(e)
 		default:
 			n.natural, n.shape, n.sized = natural, shape, sized
-			n.missing = false
+			n.box.Loading = false
 		}
 	}
 }
