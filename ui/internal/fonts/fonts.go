@@ -728,10 +728,11 @@ func (s *Set) Fallback() *Face {
 }
 
 // FallbackRanges are the characters c lacks that the Fallback face has,
-// below U+3000, as a CSS unicode-range; "" for none.
+// below U+3000, as a CSS unicode-range; "" for none, and where the machine's
+// faces come first, which a browser finds by itself.
 func (s *Set) FallbackRanges(c *Face) string {
 	fb := s.Fallback()
-	if fb == nil || fb == c || c.web != nil {
+	if fb == nil || fb == c || c.web != nil || s.MachineFirst() {
 		return ""
 	}
 	var ranges []string

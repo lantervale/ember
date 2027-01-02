@@ -45,6 +45,7 @@ func TestTheMachinesFaceDrawsASignBeforeTheFallbackWhereItComesFirst(t *testing.
 
 		assert.NotZero(t, glyph)
 		assert.True(t, other)
+		assert.Equal(t, first, s.FallbackRanges(s.Face(f)) == "", "what an exported page names the Fallback for")
 		if !first {
 			assert.Empty(t, faces)
 			assert.Same(t, s.Fallback(), drawn)
