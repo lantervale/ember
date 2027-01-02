@@ -16,8 +16,8 @@ type Held struct {
 	Dirs []string
 }
 
-// Broken says what is not as h has it in results, a line for each test: one that fails, one known to fail that passes,
-// and one that was not drawn.
+// Broken says what is not as h has it in results, a line for each test: one that fails, one known to fail that
+// passes or breaks another way, as by a panic, and one that was not drawn.
 func (h Held) Broken(results []Result) []string {
 	var broken []string
 	drawn := map[string]bool{}
@@ -27,11 +27,12 @@ func (h Held) Broken(results []Result) []string {
 			continue
 		}
 
-		passes, fails := r.Status == Pass, h.Failing[r.Path].Ref
+		known := h.Failing[r.Path].Ref
 		switch {
-		case passes && fails:
+		case r.Status == Pass && known:
 			broken = append(broken, r.Path+": passes now, and is listed as failing in these faces")
-		case !passes && !fails:
+		case r.Status == Pass, r.Status == Fail && known:
+		default:
 			broken = append(broken, fmt.Sprintf("%s: %s: %s", r.Path, r.Status, r.Reason))
 		}
 	}

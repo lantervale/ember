@@ -39,6 +39,10 @@ func TestTheGateHoldsTheFoldersItDraws(t *testing.T) {
 			results: []reftest.Result{result("a.html", reftest.Pass), result("b.html", reftest.Pass)},
 			want:    []string{"css/css-fonts/b.html: passes now, and is listed as failing in these faces"},
 		},
+		"one known to fail panics": {
+			results: []reftest.Result{result("a.html", reftest.Pass), result("b.html", reftest.Error)},
+			want:    []string{"css/css-fonts/b.html: error: why"},
+		},
 		"one is not drawn": {
 			results: []reftest.Result{result("b.html", reftest.Fail)},
 			want:    []string{"css/css-fonts/a.html: not in the checkout's manifest"},

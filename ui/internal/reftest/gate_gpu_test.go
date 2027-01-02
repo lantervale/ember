@@ -68,9 +68,12 @@ func survey(t *testing.T, root, only string) ([]reftest.Result, *reftest.Rendere
 		logTrace(t, r.Renderer.Picture(page))
 	}
 
-	results, _, err := r.Run(context.WithoutCancel(t.Context()))
+	results, missing, err := r.Run(context.WithoutCancel(t.Context()))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(missing) > 0 {
+		t.Fatalf("the checkout has no reftest in %s", strings.Join(missing, ", "))
 	}
 	return results, &r.Renderer
 }
