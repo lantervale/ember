@@ -985,19 +985,20 @@ func (d *Document) draw(c *twod.Canvas) {
 	why, kept := d.replayed(c, m, why, invalidated)
 	if !kept {
 		count(c, why)
-		d.paintWhole(c, m, size)
+		d.paintWhole(c, m, size, why)
 	}
 	d.changes.reset()
 }
 
 // paintWhole paints d afresh, laid out at size, from m on c, and keeps
-// the paint to replay.
-func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
+// the paint to replay. why is what asked for it.
+func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2, why string) {
 	live := &d.replay.live
 	d.paintBegins()
 	k := &d.replay.chunk
+	pays := d.framed == nil || d.replay.pace.paysAhead(k.built, why)
 	*k = scrollChunk{}
-	if d.chunked() {
+	if pays && d.chunked() {
 		*k = scrollChunk{at: d.snappedScroll(), ahead: size, built: true}
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
@@ -1008,6 +1009,7 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	d.keep(c, m)
 	if k.built {
 		d.cutBuilt(c, m)
+		d.drawNextTiles()
 	}
 	d.replay.replayedLast, d.replay.scrolled = false, false
 	d.replay.repaint, d.replay.changed, d.replay.size, d.replay.scale = d.unsettled, false, size, d.fonts.Scale()
@@ -1065,12 +1067,16 @@ func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated
 	case !d.replayAroundAt(c, p):
 		return repaintRefused, false
 	}
+	if d.replay.scrolled {
+		d.replay.pace.placed++
+	}
 	switch {
 	case d.replay.rebuilt:
 		count(c, replayedRebuilt)
 		d.drewKept = false
 	case d.replay.scrolled:
 		count(c, replayedScrolled)
+		d.drawNextTiles()
 		d.drewKept = false
 	case live.Any():
 		count(c, replayedAround)
@@ -1097,7 +1103,10 @@ func (d *Document) paintBegins() {
 // chunks it drew apart (decision 0286), each drawn again in its gap by a
 // replay.
 func (d *Document) keep(c *twod.Canvas, m twod.Mark) {
-	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), &d.replay.last)
+	if d.replay.last == nil {
+		d.replay.last = &twod.Recording{}
+	}
+	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), d.replay.last)
 	d.replay.live.Keep(c)
 	d.dropTiles()
 }
@@ -1263,6 +1272,9 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	d.replay.slid = d.replay.slid || moved
 	if !moved && !asked || d.reanchored(size) {
 		return
+	}
+	if viewportScrolled && d.framed != nil {
+		d.framed.scrolled = true
 	}
 	places := viewportScrolled && !scrollerMoved && !d.listOpen()
 	switch {
