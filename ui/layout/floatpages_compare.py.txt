@@ -1,0 +1,6 @@
+import sys
+a,b=[{l.split('\t')[0]:l for l in open(f)} for f in sys.argv[1:3]]
+n=sorted(set(b)-set(a),key=lambda k:len(b[k]))
+print(len(a),'->',len(b),'new',len(n))
+for k in n[:6]:print('NEW',b[k])
+for k in sorted(b,key=lambda k:len(b[k]))[:8]:print('left',b[k])
