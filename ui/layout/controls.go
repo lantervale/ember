@@ -156,13 +156,13 @@ func baseSelectParted(e *dom.Node, st *computed.Computed) bool {
 
 // buildShadowText gives n the text of a control's shadow as its only inline content: on
 // one unwrapped line, but text of several lines. Its spaces and breaks show whatever the
-// element's white-space, but in a textarea, which collapses them where a page says so.
+// element's white-space.
 func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 	st := styleOf(shadow).Clone()
 	switch {
 	case kind != textareaControl:
 		st.WhiteSpace = computed.Pre
-	case dom.TagOf(n.box.Node) != dom.Textarea && !st.WhiteSpace.KeepsSpaces():
+	case !st.WhiteSpace.KeepsSpaces():
 		st.WhiteSpace = computed.WhiteSpaceOf(computed.Preserve, st.WhiteSpace.Wraps())
 	}
 	text := Translated(shadow, t.translate)

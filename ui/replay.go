@@ -20,7 +20,7 @@ type replay struct {
 	// in is the input the last frame read: the window's, or an idle one
 	// while another owns it.
 	in       *input.State
-	last     twod.Recording
+	last     *twod.Recording
 	recorded bool
 	// repaint is set by anything that changed what paint would draw:
 	// a change css saw, a layout that moved boxes, a scroll.
@@ -83,6 +83,51 @@ type replay struct {
 	chunk    scrollChunk
 	// refused is the last chunk thrown away as it was built, for what a scroll may not move.
 	refused scrollChunk
+	pace    scrollPace
+}
+
+// scrollPace is whether drawing a page in an iframe a screen ahead pays: a drawing ahead costs more
+// than one of what shows, and a page that changes as it scrolls throws it away.
+type scrollPace struct {
+	// placed is how many frames a scroll placed the last drawing in.
+	placed int
+	// rests is set once scrolls alone asked for the page rest times in a row, alone so far, and until
+	// a drawing ahead is placed in fewer frames than worthAhead. rest is leastRest where it is 0.
+	rests       bool
+	alone, rest int
+}
+
+// A drawing ahead costs two drawings or so, which two frames placed make up for. leastRest scrolls in
+// a row that nothing else came with say that the page is at rest, and twice as many after each
+// drawing that did not pay, up to mostRest: a long article whose pictures come as it scrolls had five
+// such frames in a row at most, and a page at rest loses the gain of its first ones alone.
+const (
+	worthAhead = 2
+	leastRest  = 8
+	mostRest   = 32
+)
+
+// paysAhead notes that the page is painted for why, its last drawing ahead thrown away if built, and
+// reports whether to draw it ahead.
+func (p *scrollPace) paysAhead(built bool, why string) bool {
+	rest := max(p.rest, leastRest)
+	switch {
+	case built && p.placed < worthAhead:
+		p.rests, p.alone = false, 0
+		rest = min(2*rest, mostRest)
+	case built:
+		rest = leastRest
+	}
+	p.placed, p.rest = 0, rest
+
+	if why == repaintScrolled {
+		p.alone++
+	} else {
+		p.alone = 0
+	}
+	p.rests = p.rests || p.alone >= rest
+
+	return p.rests
 }
 
 // scrollChunk is what the last whole paint of a Document whose viewport scrolls
@@ -277,12 +322,9 @@ func count(c *twod.Canvas, name string) {
 	}
 }
 
-// replayAround replays the last frame round the live parts it drew in
-// their place, covered, each drawn again in its gap (decision 0166),
-// reporting whether it did: not when the frame was kept whole.
-func (d *Document) replayAround(c *twod.Canvas) bool { return d.replayAroundAt(c, twod.Placing{}) }
-
-// replayAroundAt is replayAround with the parts placed by p.
+// replayAroundAt replays the last frame, placed by p, round the live parts
+// it drew in their place, covered, each drawn again in its gap (decision
+// 0166), reporting whether it did: not when the frame was kept whole.
 func (d *Document) replayAroundAt(c *twod.Canvas, p twod.Placing) bool {
 	if d.replay.fill == nil {
 		d.replay.fill = func(i int) {
@@ -297,9 +339,17 @@ func (d *Document) replayAroundAt(c *twod.Canvas, p twod.Placing) bool {
 	}
 	d.replay.on = c
 	d.placedOptions(c)
-	ok := c.ReplayAroundAt(&d.replay.last, p, d.replay.fill)
+	ok := c.ReplayAroundAt(d.replay.last, p, d.replay.fill)
 	d.replay.on = nil
 	return ok
+}
+
+// dropDrawing lets go of what d last drew, and of what the GPU holds of it: its next frame paints.
+func (d *Document) dropDrawing() {
+	d.replay.last, d.replay.recorded = nil, false
+	d.replay.live = paint.LiveSet{}
+	d.replay.chunk, d.replay.refused, d.replay.pace = scrollChunk{}, scrollChunk{}, scrollPace{}
+	d.replay.repaint = true
 }
 
 // stillLeavingTop reports whether a popover hidden is still in the top
@@ -336,7 +386,6 @@ const glyphStep = 0.5
 // same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
 // their place.
 func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
-	placed := d.replay.chunk.built || d.replay.live.Placed()
 	if kept.Now() != kept.Check || kept.Holding() {
 		return
 	}
@@ -352,16 +401,8 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	var same bool
 	whole := func() { d.zoomed(c, func() { paint.Paint(c, d.inked(), opts...) }) }
 	kept.Hold(func() {
-		switch {
-		case d.replay.chunk.built:
-			// the frame is a screen ahead, placed: held inside the viewport,
-			// its translation rounded as a float is
-			what, same = c.SameDrawingInside(m, tolerance, d.placing(c, geom.Vec2{}).Clip, whole)
-		case placed:
-			what, same = c.SameDrawingWithin(m, tolerance, whole)
-		default:
-			what, same = c.SameDrawing(m, whole)
-		}
+		// the frame may be a screen ahead, placed: held inside the viewport
+		what, same = c.SameDrawingInside(m, tolerance, d.placing(c, geom.Vec2{}).Clip, whole)
 	})
 	if !same {
 		kept.Differ(what)
@@ -371,16 +412,27 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 // drawHeld draws d as a whole paint of the Document round it would, while
 // a check paints that one: what d last drew, replayed round its chunks.
 // False when d has no frame to replay here, to be drawn as any frame.
-func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
+func (d *Document) drawHeld(c *twod.Canvas) bool {
+	if !d.replay.recorded {
+		return false
+	}
+	p, placed := d.placement(c)
 
-// chunked reports whether d's whole paints build a chunk: d is the
-// window's Document, its viewport scrolls, frames are kept, and the
-// last paint drew no background fixed to the viewport, which a chunk
-// placed by the scroll would move. Nor is one built again near where one
+	return placed && d.replayAroundAt(c, p)
+}
+
+// chunked reports whether d's whole paints build a chunk: d is drawn under
+// no clip, which would move with a chunk placed by the scroll, its viewport
+// scrolls, frames are kept, and the last paint drew no background fixed to
+// the viewport, which would move too. Nor is one built again near where one
 // was refused: what was in its way may lie past the window, where only a
-// paint ahead sees it.
+// paint ahead sees it. A Document in an iframe builds none until its first
+// scroll: many are never scrolled, and a chunk is drawn a screen ahead.
 func (d *Document) chunked() bool {
-	scrolls := d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport
+	if d.framed != nil && !d.framed.scrolled {
+		return false
+	}
+	scrolls := d.unclipped() && d.tree != nil && d.tree.Root.Kind == box.Viewport
 
 	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed && !d.refusedNear()
 }
@@ -396,6 +448,10 @@ func (d *Document) refusedNear() bool {
 
 	return math.Abs(float64(gone.X)) < float64(k.ahead.X/2) && math.Abs(float64(gone.Y)) < float64(k.ahead.Y/2)
 }
+
+// unclipped reports whether d is drawn under no clip: in its window, or in an iframe that
+// cuts it after (paint's frameCut).
+func (d *Document) unclipped() bool { return !dom.Data(d.top()).Clipped() }
 
 // snappedScroll is the viewport's scroll as paint applies it, on device
 // pixels.

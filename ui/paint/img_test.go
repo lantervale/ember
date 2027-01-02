@@ -63,6 +63,16 @@ func TestAnImageWithoutAPictureDrawsAsChromesBrokenImage(t *testing.T) {
 	assert.Empty(t, r.ops, "an empty alt draws nothing")
 }
 
+func TestNothingIsDrawnForAPictureOnItsWay(t *testing.T) {
+	b := ctl(dom.Img, 100, 50, "src", "far", "alt", "A crypt door")
+	none := func(string) *twod.Texture { return nil }
+	b.Loading = true
+
+	r := newRecorder()
+	Paint(r, tree(el(0, 0, 400, 300, nil, b)), Images(none))
+	assert.Empty(t, r.ops)
+}
+
 func TestObjectFitPlacesTheNaturalPicture(t *testing.T) {
 	box := geom.Rect{X: 10, Y: 10, W: 100, H: 50}
 	natural := geom.V2(10, 6)
