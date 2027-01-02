@@ -185,6 +185,11 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| vertical text in a flex container: `min-height: max-content` over `height: min-content` with no height set round it, `height: fit-content` in a row that stretches its items, an item of a height in percent | its lines break, or the box is as wide, otherwise than in Chrome: in a stretched row one line too wide where the longest word is longer than the row is high |
+| the width of a flex column as wide as its vertical items, and of a grid whose two vertical items share too low a height | worked out after the height is shared, and once, where Chrome takes the column's before and sizes the grid's columns again after its rows |
+| a grid or a flex column of a height in percent that holds vertical text, and vertical text after a word in a grid's item | the width of the items does not go by that height; the text after a word comes out 18 points longer than in Chrome |
+| a wrapping flex column with a `max-height` in percent: in a grid whose rows have no height, or itself `inline-flex`, `width: max-content` and a side padding in percent | a few points off Chrome's tracks, and 10 points too narrow |
+| a table with a cell of `width: 50%` in an `inline-flex` row | wider than in Chrome |
 | a picture of `height: 100%` in a grid item of `height: 100%` in an auto row | the item's row grows with the picture its own stretched height resolves, 3px past Chrome's row for a square picture (and its bottom margin's worth more with one), where Chrome keeps the row it sized (WPT css/css-grid/grid-items/replaced-element-015.html, which matches its reference all the same) |
 | a subgrid of columns alone aligned on its baseline in its grid's row | stands where Chrome's does, but the row is a point taller than Chrome's, which keeps the row a point short of the subgrid's bottom |
 | baseline alignment across a column right to left, or of a `vertical-rl` item in a horizontal grid | made up from the item's left border edge, a `vertical-rl` item's baseline measured as a `vertical-lr` one's: not checked against Chrome |
@@ -198,6 +203,10 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| trimmed text (`text-box`) round a drop cap in `vertical-rl` | mostly 6 points off Chrome's place |
+| a vertical float or inline-block among words, beside a `span` that holds a block, in a parent with a `max-height` alone | its lines break at the window's height, where Chrome's break at the `max-height` |
+| a `max-height` in percent smaller than the longest word of vertical text | the box is as low as the word, where Chrome's is as low as the share |
+| horizontal text placed in a vertical container of `min-height: max-content` | stands lower than in Chrome |
 | `position: sticky` in a scroll container of vertical writing mode other than the viewport | not checked against Chrome (in a vertical root's viewport it is) |
 | the content of a scroll container of vertical writing mode and `direction: rtl` with a horizontal bar | placed against its padding box's bottom, the bar's room in it, where Chrome places it at the scrollport's top |
 | the viewport's bars and corner under a root of vertical writing mode, as Chrome draws them | not compared in pixels: headless Chrome hides a window's own bars in a picture |
@@ -208,6 +217,9 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| a line beside a float wider than its block: of an empty `span` with a padding, or of text that does not wrap with a float of no height on the other side | the span goes under the float with the `br` after it, and the text stands beside, where Chrome leaves the span beside and sets the text below |
+| the line of a `br` between two floats from outside its paragraph, one of them wider than the room left | set under them, where Chrome leaves it beside |
+| a float of no width beside a float wider than its block | below it, where Chrome sets it at the top |
 | the box Chrome puts round what a `details` shows after its `summary` (`::details-content`) | none: in a flex `details` each child is an item, where Chrome has one for them all; an inline `summary`, or a `::after` past bare text, shares a line with it, where Chrome starts another |
 | `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
 | `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
