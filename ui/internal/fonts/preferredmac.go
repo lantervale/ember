@@ -2,10 +2,13 @@ package fonts
 
 import "github.com/lantervale/ember/internal/shape"
 
-// The Mac's own sans-serif font and serif one.
+// The Mac's own fonts for text, and its first one for signs.
 const (
-	helvetica = "Helvetica"
-	times     = "Times"
+	helvetica    = "Helvetica"
+	times        = "Times"
+	menlo        = "Menlo"
+	lucidaGrande = "Lucida Grande"
+	appleSymbols = "Apple Symbols"
 )
 
 // macFamilies are the families macOS falls back to for a script, in order: beside a sans-serif font,
@@ -22,19 +25,19 @@ type macFamilies struct {
 //nolint:gochecknoglobals,goconst // a table, never written
 var macByScript = map[shape.Tag]macFamilies{
 	shape.MakeTag("latn"): {
-		sans:  []string{helvetica, "Lucida Grande"},
+		sans:  []string{helvetica, lucidaGrande},
 		serif: []string{times, "Times New Roman"},
-		mono:  []string{"Menlo", "Courier New"},
+		mono:  []string{menlo, "Courier New"},
 	},
 	shape.MakeTag("grek"): {
-		sans:  []string{helvetica, "Lucida Grande"},
+		sans:  []string{helvetica, lucidaGrande},
 		serif: []string{times, "Times New Roman"},
-		mono:  []string{"Menlo", "Monaco"},
+		mono:  []string{menlo, "Monaco"},
 	},
 	shape.MakeTag("cyrl"): {
-		sans:  []string{helvetica, "Lucida Grande"},
+		sans:  []string{helvetica, lucidaGrande},
 		serif: []string{times, "Times New Roman"},
-		mono:  []string{"Menlo", "Courier New"},
+		mono:  []string{menlo, "Courier New"},
 	},
 	shape.MakeTag("copt"): {
 		sans:  []string{"Arial"},
@@ -42,7 +45,7 @@ var macByScript = map[shape.Tag]macFamilies{
 		mono:  []string{"Courier New"},
 	},
 	tagHebr: {
-		sans:  []string{"Lucida Grande", "Arial Hebrew"},
+		sans:  []string{lucidaGrande, "Arial Hebrew"},
 		serif: []string{"Times New Roman"},
 		mono:  []string{"Courier New"},
 	},
@@ -117,7 +120,7 @@ var macByScript = map[shape.Tag]macFamilies{
 	},
 	shape.MakeTag("geor"): {
 		sans: []string{helvetica, "Arial Unicode MS"},
-		mono: []string{"Menlo", "Arial Unicode MS"},
+		mono: []string{menlo, "Arial Unicode MS"},
 	},
 	shape.MakeTag("ethi"): {
 		sans: []string{"Kefa III"},
@@ -129,16 +132,16 @@ var macByScript = map[shape.Tag]macFamilies{
 		sans: []string{"Euphemia UCAS"},
 	},
 	shape.MakeTag("dsrt"): {
-		sans: []string{"Apple Symbols"},
+		sans: []string{appleSymbols},
 	},
 	shape.MakeTag("ogam"): {
-		sans: []string{"Apple Symbols"},
+		sans: []string{appleSymbols},
 	},
 	shape.MakeTag("runr"): {
-		sans: []string{"Apple Symbols"},
+		sans: []string{appleSymbols},
 	},
 	shape.MakeTag("shaw"): {
-		sans: []string{"Apple Symbols"},
+		sans: []string{appleSymbols},
 	},
 }
 

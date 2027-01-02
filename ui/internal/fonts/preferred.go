@@ -129,9 +129,6 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		}
 		return families(w400700, "Apple SD Gothic Neo")
 	case script == tagArab:
-		if class == classMono {
-			return families(w400700, courierNew, "Geeza Pro")
-		}
 		return families(w400700, "Geeza Pro")
 	}
 	if known := macFamiliesOf(script, class, serif); len(known) > 0 {

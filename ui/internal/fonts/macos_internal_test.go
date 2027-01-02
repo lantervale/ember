@@ -219,6 +219,15 @@ func saysOne(idx *Installed, r rune, class fallbackClass) bool {
 	})
 }
 
+func TestArabicOnAMacIsInGeezaProBesideEveryFont(t *testing.T) {
+	t.Parallel()
+	on := preferredMacOn(true)
+
+	for _, class := range []fallbackClass{classSans, classSerif, classMono} {
+		assert.Equal(t, "Geeza Pro", on(tagArab, false, localeNone, class)[0].name)
+	}
+}
+
 func TestTheMacNamesAFamilyBesideEachClassOfFont(t *testing.T) {
 	t.Parallel()
 	on := preferredMacOn(true)
@@ -249,6 +258,7 @@ func TestAFontStandsOnTheFirstFamilyTheMachineHasElseTheInitialOne(t *testing.T)
 	byGeneric(t, false)
 	s := fallbackSet(t, true)
 	require.NoError(t, s.Add("Georgia", 400, false, goregular.TTF))
+	require.NoError(t, s.Add("Menlo", 400, false, goregular.TTF))
 	in := func(families ...string) fallbackClass {
 		return s.contextOf(computed.Font{Family: families, Size: 20, Weight: 400}).class
 	}
@@ -258,6 +268,9 @@ func TestAFontStandsOnTheFirstFamilyTheMachineHasElseTheInitialOne(t *testing.T)
 	assert.Equal(t, classSansBeforeSerif, in("Go", "Serif", "sans-serif"))
 	assert.Equal(t, classSans, in("Go", `"serif"`), "a family of that name")
 	assert.Equal(t, classSans, in("Go", "Georgia"))
+	assert.Equal(t, classMono, in("menlo"))
+	assert.Equal(t, classMono, in("Menlo", "Georgia", "serif"), "whatever stands behind it")
+	assert.Equal(t, classSans, in("Go", "Menlo", "monospace"))
 	assert.Equal(t, classSans, in("nope"), "the initial family is ember's own")
 
 	s.SetGenerics(Generics{Initial: []string{"Georgia"}})

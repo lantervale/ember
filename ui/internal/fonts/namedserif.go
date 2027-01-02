@@ -54,6 +54,19 @@ var serifNames = map[string]bool{
 	"zapfino":              true,
 }
 
+// monoNames are the families of macOS it falls back to monospaced faces beside, whatever generic family
+// stands behind them, in lower case: Chrome 159's answers on macOS 26.6.
+//
+//nolint:gochecknoglobals // a table
+var monoNames = map[string]bool{
+	"andale mono": true,
+	"courier":     true,
+	"courier new": true,
+	"menlo":       true,
+	"monaco":      true,
+	"pt mono":     true,
+}
+
 // classNamed is the class of the family called name, the first the machine has of a list
 // that goes on with behind.
 func classNamed(name string, behind []string) fallbackClass {
@@ -61,6 +74,9 @@ func classNamed(name string, behind []string) fallbackClass {
 		return classOfGeneric(behind)
 	}
 
+	if monoNames[strings.ToLower(name)] {
+		return classMono
+	}
 	serif := serifNames[strings.ToLower(name)]
 	switch {
 	case serif && serifFirst(behind):

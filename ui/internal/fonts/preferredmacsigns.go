@@ -20,23 +20,21 @@ func macSigns(r rune, class fallbackClass, serif bool) []preferredFamily {
 		signs = append(signs, families(w400700, appleSymbols)...)
 	}
 	signs = append(signs, macSignsOfCJK(serif)...)
-	last := families(w400700, "Menlo", helvetica, appleSymbols, "STIX Two Math", "Geneva", "Helvetica Neue")
+	last := families(w400700, menlo, helvetica, appleSymbols, "STIX Two Math", "Geneva", "Helvetica Neue")
 
 	return append(signs, last...)
 }
-
-const appleSymbols = "Apple Symbols"
 
 // macSignsFirst are the Mac's families for text, which come before those for signs.
 func macSignsFirst(class fallbackClass, serif bool) []string {
 	switch {
 	case serif:
-		return []string{times, timesNewRoman, "Lucida Grande"}
+		return []string{times, timesNewRoman, lucidaGrande}
 	case class == classMono:
-		return []string{"Menlo", times, "Monaco", helvetica, courierNew, "Lucida Grande"}
+		return []string{menlo, times, "Monaco", helvetica, courierNew, lucidaGrande}
 	}
 
-	return []string{helvetica, "Lucida Grande"}
+	return []string{helvetica, lucidaGrande}
 }
 
 // macSignsOfCJK are the Chinese, Japanese and Korean faces, which have many a sign in the width of an
