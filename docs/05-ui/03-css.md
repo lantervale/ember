@@ -71,7 +71,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `:fullscreen`, `:picture-in-picture`, `:xr-overlay` | nothing: ui shows no element that way (a window that fills the screen is no element, in Chrome either) |
 | `:playing`, `:paused`, `:muted`, `:volume-locked`, `:seeking`, `:buffering`, `:stalled`, `:current`, `:past`, `:future` | nothing: ui plays no media |
 | `:active-view-transition`, `:active-view-transition-type()`, `:target-current`, `:target-before`, `:target-after`, `:interest-source`, `:interest-target` | nothing: ui has no view transitions, scroll markers or interest |
-| `:defined` | every element: ui waits for no definition, so nothing stays hidden by `:not(:defined)` |
+| `:defined` | every element, but one of HTML named with a dash (`x-menu`), as a web page names its own: that one once the program says that it is built, with `dom.MarkDefined(n)` |
 | `:focus-within` | the focused element and its ancestors; an iframe holding its Document's focus holds the page's, so the elements round it match too |
 | `:target` | the element `doc.SetTarget(n)` made the Document's target, as a browser does the one a fragment names; `ScrollToStart` scrolls to it |
 | `:read-write`, `:read-only` | a text field (an `input` typed in, a `textarea`, an element given `ui.EditLine()` or `ui.EditText()`) neither `readonly` nor disabled, or an element a `contenteditable` on it or above it makes editable; `:read-only` is every other element |

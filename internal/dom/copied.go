@@ -209,7 +209,7 @@ func Apart(n *Node) (*Node, map[*Node]*Node) {
 
 func (n *Node) apart(of map[*Node]*Node) *Node {
 	c := NewElementNS(NamespaceOf(n), n.TagName())
-	c.attrs, c.classes, c.idHash, c.state = n.attrs, n.classes, n.idHash, n.state&Empty
+	c.attrs, c.classes, c.idHash, c.state = n.attrs, n.classes, n.idHash, n.state&(Empty|Defined)
 	of[c] = n
 	for held := range ChildrenOf(n) {
 		if !held.IsText() {

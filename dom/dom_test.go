@@ -28,7 +28,7 @@ var forPages = []string{ //nolint:gochecknoglobals // the guarded list
 	"FormOf", "HostOf",
 	"Kind", "KindCDATA", "KindComment", "KindDoctype", "KindDocument", "KindElement", "KindFragment",
 	"KindInstruction", "KindOf", "KindText",
-	"LastChild", "MoveBefore", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
+	"LastChild", "MarkDefined", "MoveBefore", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
 	"RefOf", "RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS", "SetFormOf", "SetRef", "ShadowOf", "SlotOf",
 }
 

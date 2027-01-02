@@ -96,8 +96,7 @@ func TestAnElementIsInNoneOfTheStatesUIHasNot(t *testing.T) {
 	assert.Equal(t, "9px", widthUnder(t, "div:not(:muted, :playing) { width: 9px }"))
 }
 
-// Pages hide what is not built yet by :not(:defined): nothing may stay hidden for it.
-func TestEveryElementIsDefined(t *testing.T) {
+func TestAnElementOfHTMLIsDefined(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, "9px", widthUnder(t, "div:defined { width: 9px }"))

@@ -64,11 +64,13 @@ func (p *PseudoClass) StatesRead() dom.State {
 		return dom.Disabled
 	case KindIndeterminate:
 		return dom.Indeterminate
+	case KindDefined:
+		return dom.Defined
 	case KindFirstChild, KindLastChild, KindRoot, KindNot, KindNthChild, KindLink, KindVisited,
 		KindShadow, KindIs,
 		KindWhere, KindOnlyChild, KindNthLastChild, KindFirstOfType, KindLastOfType, KindOnlyOfType,
 		KindNthOfType, KindNthLastOfType, KindHas, KindScope, KindLang, KindRequired, KindOptional,
-		KindDir, KindListBox, KindHeading, KindNever, KindDefined:
+		KindDir, KindListBox, KindHeading, KindNever:
 	}
 	return 0
 }
