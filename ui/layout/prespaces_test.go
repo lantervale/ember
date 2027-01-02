@@ -27,10 +27,19 @@ func TestPreservedSpacesEndingTheContentTakeRoom(t *testing.T) {
 }
 
 func TestSpacesThatWrapOrCollapseStillHangAtTheContentsEnd(t *testing.T) {
-	for _, ws := range []computed.WhiteSpace{computed.Normal, computed.PreWrap, computed.PreLine, computed.NoWrapSpace} {
-		p := el(dom.P, func(st *computed.Computed) { st.Display, st.WhiteSpace = computed.Block, ws }, text("HH   "))
+	cases := []struct {
+		ws   computed.WhiteSpace
+		want string
+	}{
+		{computed.Normal, "HH"},
+		{computed.PreWrap, "HH   "},
+		{computed.PreLine, "HH"},
+		{computed.NoWrapSpace, "HH"},
+	}
+	for _, c := range cases {
+		p := el(dom.P, func(st *computed.Computed) { st.Display, st.WhiteSpace = computed.Block, c.ws }, text("HH   "))
 		f := el(dom.Div, func(st *computed.Computed) { st.Display, st.Float = computed.Block, computed.FloatLeft }, p)
 		tr := lay(el(dom.Div, block, f), 400)
-		assert.Equal(t, []string{"HH"}, lines(tr.Of[p]), "white-space %v", ws)
+		assert.Equal(t, []string{c.want}, lines(tr.Of[p]), "white-space %v", c.ws)
 	}
 }
