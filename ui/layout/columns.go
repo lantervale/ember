@@ -1590,6 +1590,9 @@ func (w *unitWalk) box(k *node, y float32) {
 		first.head = fmin(first.head, top-first.top)
 	case lowersItems(k):
 		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
+	case captionedAlone(k):
+		first.head = fmin(first.head, top+l.padding.t+l.border.t-first.top)
+		first.seams = nil
 	}
 	// Positioned boxes lie beside the rest: the lowest unit ends the content.
 	low := len(w.units) - 1
@@ -1647,6 +1650,19 @@ func lowersItems(k *node) bool {
 	}
 
 	return some(room) && room > columnEpsilon
+}
+
+// captionedAlone reports a table of a height that holds no row, its captions at its bottom: columns
+// end in the room above them.
+func captionedAlone(k *node) bool {
+	if k.role != roleTable || len(k.kids) == 0 {
+		return false
+	}
+
+	above := k.unrounded.padding.t + k.unrounded.border.t
+	return !slices.ContainsFunc(k.kids, func(c *node) bool {
+		return c.role != roleCaption || c.unrounded.location.y <= above+columnEpsilon
+	})
 }
 
 // heldMargin is the margin below the last block in k that k's bottom edges keep in it, where

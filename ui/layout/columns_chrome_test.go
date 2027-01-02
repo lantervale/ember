@@ -814,6 +814,10 @@ func tallBoxes() map[string]func() *ui.Node {
 		"a grid": func() *ui.Node {
 			return styledBlock("display: grid; padding: 20px 0", styledBlock("height: 170px; width: 30px"))
 		},
+		"a table that holds a caption at its bottom alone": func() *ui.Node {
+			return styledBlock("display: table; width: 100%; height: 300px",
+				styledBlock("display: table-caption; caption-side: bottom; height: 40px"))
+		},
 		"a top padding taller than the column": func() *ui.Node {
 			return styledBlock("padding-top: 150px", styledBlock("height: 20px"))
 		},
