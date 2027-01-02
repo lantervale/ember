@@ -26,7 +26,7 @@ var capsWords = map[string]computed.FontCaps{kwNormal: computed.NormalCaps, kwSm
 //nolint:gochecknoglobals // a grammar table
 var emojiWords = map[string]computed.FontEmoji{
 	kwNormal:  computed.NormalEmoji,
-	"text":    computed.TextEmoji,
+	kwText:    computed.TextEmoji,
 	"emoji":   computed.PictureEmoji,
 	"unicode": computed.UnicodeEmoji,
 }

@@ -104,7 +104,8 @@ func covers(name string) []string {
 	case "font":
 		return []string{name, cssFontStyle, cssFontVariantLigatures, cssFontVariantCaps, "font-variant-numeric",
 			"font-variant-east-asian", "font-variant-alternates", "font-variant-position", "font-variant-emoji",
-			cssFontWeight, cssFontStretch, cssFontSize, cssLineHeight, cssFontFamily, "font-kerning", "font-size-adjust", "font-optical-sizing"}
+			cssFontWeight, cssFontStretch, cssFontSize, cssLineHeight, cssFontFamily,
+			"font-kerning", "font-size-adjust", "font-optical-sizing"}
 	case "background":
 		return []string{name, cssBackgroundColor, cssBackgroundImage, "background-position", "background-size",
 			"background-repeat", "background-attachment", "background-origin", "background-clip"}
