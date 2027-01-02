@@ -53,6 +53,9 @@ type floatContext struct {
 	placed   int
 	floats   [2][]placedFloat
 	segments []segment
+	// flat are the bands of the floats of no height, which take none of segments: they
+	// hold back what crosses them.
+	flat []segment
 	// latest is the lowest segment a float starts in: no later float starts above it.
 	latest int
 	// clearBottoms is the bottom of each side's lowest float, none before its first;
@@ -233,6 +236,7 @@ outer:
 	// A float without height takes no segment; one without width still does, its edge
 	// one no box that avoids floats goes past.
 	if box.h == 0 {
+		c.addFlat(startY, side, inset+box.w, box.w > 0)
 		return placedFloat{width: box.w, y: startY, inset: stands}
 	}
 
@@ -390,7 +394,28 @@ func (c *floatContext) lineSlot(y, height float32, cbInsets [2]float32) (float32
 			}
 		}
 	}
+	for _, s := range c.flat {
+		if s.top <= y || s.top >= y+height {
+			continue
+		}
+		for side := range 2 {
+			if s.hasFloat[side] && s.insets[side] > insets[side] {
+				insets[side] = s.insets[side]
+				next = fmin(or(next, s.top), s.top)
+			}
+		}
+	}
 	return insets[0], c.width - insets[0] - insets[1], next
+}
+
+// addFlat keeps the place of a float of no height, which one without width leaves free.
+func (c *floatContext) addFlat(y float32, side floatSide, inset float32, wide bool) {
+	if !wide {
+		return
+	}
+	s := segment{top: y, bottom: y}
+	s.insets[side], s.hasFloat[side] = inset, true
+	c.flat = append(c.flat, s)
 }
 
 // holdsEmptyLine reports whether a line that needs no room stands at y whatever room it has:
@@ -586,21 +611,27 @@ func (c *blockContext) seenFrom(reach float32) *floatsSeen {
 			s.clears[side] = bottom - c.y
 		}
 	}
-	for _, seg := range f.segments {
+	s.see(f.segments, from, c.y)
+	s.see(f.flat, from, c.y)
+
+	return s
+}
+
+// see adds the bands that reach below from, measured from top.
+func (s *floatsSeen) see(bands []segment, from, top float32) {
+	for _, band := range bands {
 		// a band ending above its own top, a float whose margins leave it less than
 		// nothing tall, lies at its top: seen from there
-		if seg.bottom < from && seg.top < from {
+		if band.bottom < from && band.top < from {
 			continue
 		}
 		s.segments = append(s.segments, seenSegment{
-			top:      seg.top - c.y,
-			bottom:   seg.bottom - c.y,
-			insets:   seg.insets,
-			hasFloat: seg.hasFloat,
+			top:      band.top - top,
+			bottom:   band.bottom - top,
+			insets:   band.insets,
+			hasFloat: band.hasFloat,
 		})
 	}
-
-	return s
 }
 
 // same reports whether s and o see the same floats; nil sees none.
@@ -653,6 +684,27 @@ func (c *blockContext) slotDown(slot bfcSlot, h float32, margins [2]float32, cle
 		slot.stretchWidth = fmin(slot.stretchWidth, below.stretchWidth)
 		slot.x, slot.borderWidth = left, right-left
 	}
+
+	return c.slotBesideFlat(slot, h)
+}
+
+// slotBesideFlat is slot narrowed by the floats of no height that a box h tall would cross.
+func (c *blockContext) slotBesideFlat(slot bfcSlot, h float32) bfcSlot {
+	floats := c.bfc.floats
+	for _, s := range floats.flat {
+		if at := s.top - c.y; at <= slot.y || at >= slot.y+h {
+			continue
+		}
+		in := s.floatInsets()
+		left := fmax(slot.x, in[0]-c.insets[0])
+		right := fmin(slot.x+slot.borderWidth, floats.width-in[1]-c.insets[0])
+		if floats.holdsEmptyLine(slot.y + c.y) {
+			right = fmax(right, left)
+		}
+		slot.x, slot.borderWidth = left, right-left
+		slot.stretchWidth = fmin(slot.stretchWidth, slot.borderWidth)
+	}
+
 	return slot
 }
 
@@ -729,6 +781,7 @@ func (c *blockContext) topAdjoiningFloats() [2]bool {
 func (c *floatContext) clone() *floatContext {
 	d := *c
 	d.segments = slices.Clone(c.segments)
+	d.flat = slices.Clone(c.flat)
 	d.floats = [2][]placedFloat{slices.Clone(c.floats[0]), slices.Clone(c.floats[1])}
 	return &d
 }

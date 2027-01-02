@@ -1578,6 +1578,7 @@ css/CSS2/floats/floats-wrap-top-below-inline-002r.xht ref chrome
 css/CSS2/floats/floats-wrap-top-below-inline-003l.xht ref chrome
 css/CSS2/floats/floats-wrap-top-below-inline-003r.xht ref chrome
 css/CSS2/floats/floats-zero-height-wrap-001.xht ref chrome
+css/CSS2/floats/floats-zero-height-wrap-002.xht ref
 css/CSS2/floats/intrinsic-size-float-and-line.html ref chrome
 css/CSS2/floats/negative-block-margin-pushing-float-out-of-block-formatting-context.html ref chrome
 css/CSS2/floats/negative-margin-float-positioning.html ref chrome
