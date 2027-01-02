@@ -96,3 +96,24 @@ func TestTheBoxOfAnElementReachesOverTheKeptSpacesItsLineEndsWith(t *testing.T) 
 	assert.InDelta(t, 60, parts[0].W, 0.01, "the letters and both spaces")
 	assert.InDelta(t, 20, parts[1].W, 0.01)
 }
+
+func TestASignBeforeTheKeptSpacesEndingAJustifiedLineTakesNoRoomAfterIt(t *testing.T) {
+	t.Parallel()
+
+	// roomAfter is the room the first of four signs, 40 wide in a line of 100, takes after it.
+	roomAfter := func(s string) float32 {
+		signs := text(s)
+		p := el(dom.P, func(st *computed.Computed) {
+			width(100)(st)
+			st.WhiteSpace = computed.PreWrap
+			st.TextAlign, st.AlignLast = computed.Justify, computed.LastLine{Word: "justify"}
+		}, signs)
+		tr := lay(el(dom.Div, block, p), 300)
+
+		return tr.Of[signs].Lines[0].Spacing[0].Space
+	}
+
+	assert.InDelta(t, 60.0/3, roomAfter("漢字漢字"), 0.1)
+	assert.InDelta(t, 50.0/3, roomAfter("漢字漢字 "), 0.1, "the space has its room, and the last sign none")
+	assert.InDelta(t, 50.0/3, roomAfter("漢字漢字 \n漢"), 0.1, "before a newline too")
+}
