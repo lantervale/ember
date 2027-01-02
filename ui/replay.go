@@ -92,23 +92,30 @@ type scrollPace struct {
 	// placed is how many frames a scroll placed the last drawing in.
 	placed int
 	// wary is set once a drawing ahead was placed in fewer than worthAhead: the page is then drawn
-	// as it shows, until scrolls alone asked for it scrollsAlone times in a row, alone so far.
-	wary  bool
-	alone int
+	// as it shows, until scrolls alone asked for it rest times in a row, alone so far.
+	wary        bool
+	alone, rest int
 }
 
-// A drawing ahead costs two drawings or so, which two frames placed make up for. Two scrolls in a
-// row that nothing else came with say that the page has come to rest.
+// A drawing ahead costs two drawings or so, which two frames placed make up for. After one that did
+// not pay, leastRest scrolls in a row that nothing else came with say that the page has come to rest,
+// and twice as many after each that did not pay either, up to mostRest: an article whose pictures come
+// as it scrolls rests for two frames now and then, and never for long.
 const (
-	worthAhead   = 2
-	scrollsAlone = 2
+	worthAhead = 2
+	leastRest  = 2
+	mostRest   = 32
 )
 
 // paysAhead notes that the page is painted for why, its last drawing ahead thrown away if built, and
 // reports whether to draw it ahead.
 func (p *scrollPace) paysAhead(built bool, why string) bool {
-	if built && p.placed < worthAhead {
+	switch {
+	case built && p.placed < worthAhead:
 		p.wary, p.alone = true, 0
+		p.rest = min(max(2*p.rest, leastRest), mostRest)
+	case built:
+		p.rest = 0
 	}
 	p.placed = 0
 
@@ -117,7 +124,7 @@ func (p *scrollPace) paysAhead(built bool, why string) bool {
 	} else {
 		p.alone = 0
 	}
-	if p.alone >= scrollsAlone {
+	if p.alone >= p.rest {
 		p.wary = false
 	}
 

@@ -192,6 +192,28 @@ func TestADrawingAheadThatServedIsMadeAgain(t *testing.T) {
 	assert.True(t, pace.paysAhead(false, repaintScrolled))
 }
 
+func TestEachDrawingAheadThatDidNotServeIsWaitedForTwiceAsLong(t *testing.T) {
+	var pace scrollPace
+	scrollsUntilAhead := func() int {
+		scrolls := 1
+		for !pace.paysAhead(false, repaintScrolled) {
+			scrolls++
+		}
+
+		return scrolls
+	}
+
+	for _, want := range []int{2, 4, 8, 16, 32, 32} {
+		pace.paysAhead(true, repaintChanged)
+		assert.Equal(t, want, scrollsUntilAhead())
+	}
+
+	pace.placed = worthAhead
+	assert.True(t, pace.paysAhead(true, repaintScrolled))
+	pace.paysAhead(true, repaintChanged)
+	assert.Equal(t, leastRest, scrollsUntilAhead(), "one that served has it start over")
+}
+
 // TestAPageItsIframeShowsNoMoreKeepsNoDrawing shows another page in its place, then it again.
 func TestAPageItsIframeShowsNoMoreKeepsNoDrawing(t *testing.T) {
 	page, other := framedPage(""), framedPage("")
