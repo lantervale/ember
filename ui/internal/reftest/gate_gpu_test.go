@@ -103,7 +103,12 @@ func TestReftestsStillPass(t *testing.T) {
 			passing++
 		}
 	}
-	t.Logf("%d reftests pass in %s (WPT %s)", passing, time.Since(start).Round(time.Second), reftest.Commit(root))
+	drawnIn := "ember's own faces"
+	if reftest.InMacFaces() {
+		drawnIn = "a Mac's faces"
+	}
+	took := time.Since(start).Round(time.Second)
+	t.Logf("%d reftests pass in %s, in %s (WPT %s)", passing, drawnIn, took, reftest.Commit(root))
 }
 
 // logTrace logs where the worker that hung drawing picture was: the folder the trace is in
