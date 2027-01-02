@@ -64,13 +64,13 @@ func TestAClonedInlineStandsWhereChromesDoes(t *testing.T) {
 }
 
 // rounded is how far ember's rectangles may be from Chrome's, which keep their parts of a pixel where
-// ember's are whole, and whose font stands a pixel lower: far less than any edge here.
-const rounded = 1.5
+// ember's are whole.
+const rounded = 0.51
 
 // matchSpans compares the rectangles of the spans of box with Chrome's.
 func matchSpans(t *testing.T, width string, box *ui.Node) {
 	t.Helper()
-	d := usual.Document(css.CSS("body { margin: 0; font: 20px/40px monospace }"))
+	d := usual.Document(css.CSS(`body { margin: 0; font: 20px/40px "Go Mono" }`))
 	d.Body().Append(box)
 	size := geom.V2(500, 500)
 	d.Layout(size)
