@@ -167,3 +167,16 @@ func TestAPictureThatFailsIsPaintedAgainInABoxOfItsOwnSize(t *testing.T) {
 	a.land("gone.png")
 	assert.True(t, a.d.replay.repaint, "its frame and its icon show")
 }
+
+func TestAPictureSizedAsItIsLaidOutShowsThatItFailed(t *testing.T) {
+	auto := func() []*Node {
+		return []*Node{img("gone.png", Attr("loading", "lazy"), Attr("sizes", "auto"))}
+	}
+	a := arrive(t, "", nil, auto)
+	a.layout()
+	e := slices.Collect(dom.ChildrenOf(a.d.Body()))[0]
+	assert.True(t, a.d.tree.Of[e].Loading, "no broken icon is drawn for it")
+
+	a.land("gone.png")
+	assert.False(t, a.d.tree.Of[e].Loading, "and now one may be")
+}

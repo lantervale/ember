@@ -39,8 +39,7 @@ func (t *tree) buildImage(n *node, e *dom.Node) {
 	n.replaced = true
 	n.natural, n.shape, n.sized = pictureOf(e, n.st, t.images, t.fonts)
 	n.missing = !n.sized && isMissing(e, t.images)
-	src, _ := dom.Picture(e)
-	n.box.Loading = isLoading(t.images, src)
+	n.box.Loading = (!n.sized || dom.AutoSizes(e)) && awaits(e, t.images)
 	n.turnPicture()
 }
 
@@ -53,6 +52,17 @@ func isMissing(e *dom.Node, images box.Images) bool {
 	_, found := images.ImageSize(src)
 
 	return !found && !isLoading(images, src)
+}
+
+// awaits reports whether the picture of e is on its way, asking for it where nothing did.
+func awaits(e *dom.Node, images box.Images) bool {
+	src, named := dom.Picture(e)
+	if images == nil || !named || src == "" {
+		return false
+	}
+	_, found := images.ImageSize(src)
+
+	return !found && isLoading(images, src)
 }
 
 // isLoading reports whether the picture src names is on its way to images.
@@ -210,6 +220,7 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 		if !ok || !landed(src) {
 			continue
 		}
+		n.box.Loading = false
 		natural, shape, sized := pictureOf(e, n.st, images, fonts)
 		natural, shape = turnPicture(natural, shape, n.box.Style.Mode)
 		missing := !sized && isMissing(e, images)
@@ -221,7 +232,6 @@ func (r *Retained) Landed(landed func(url string) bool, images box.Images, fonts
 			relay(e)
 		default:
 			n.natural, n.shape, n.sized = natural, shape, sized
-			n.box.Loading = false
 		}
 	}
 }
