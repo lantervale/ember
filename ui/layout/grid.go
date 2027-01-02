@@ -429,10 +429,9 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 	border := n.borders()
 	pbSize := padding.add(border).sum()
 	adj := boxSizingAdjustment(st, pbSize)
-	inherent := resolveSize(st.Size, cb).withAspectRatio(ratio).mAdd(adj)
-	minSize := stretched(resolveMinSize(st, cb).mAdd(adj), st.MinSize, st, cb).or(pbSize).mMax(pbSize).
-		withAspectRatio(ratio)
-	maxSize := stretched(resolveMaxSize(st, cb).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, cb)
+	through := ratioInset(st, pbSize)
+	inherent := ratioThrough(resolveSize(st.Size, cb).mAdd(adj), ratio, through)
+	minSize, maxSize := itemLimits(st, ratio, cb, adj, pbSize)
 	if it.subgrid[horizontal] {
 		justify, inherent.w, minSize.w, maxSize.w = computed.AlignStretch, none, none, none
 	}
@@ -493,7 +492,7 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 			w = inner.w
 		}
 	}
-	s := size{w, inherent.h}.withAspectRatio(ratio)
+	s := ratioThrough(size{w, inherent.h}, ratio, through)
 	if !some(s.h) {
 		switch {
 		case outOfFlow(pos) && some(insetV.start) && some(insetV.end):
@@ -518,7 +517,10 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 	if !outOfFlow(pos) {
 		s = t.sizedGridItem(n, s, inner, cb, adj, kh == keywordMeasure)
 	}
-	s = s.withAspectRatio(ratio).mClamp(minSize, maxSize)
+	s = ratioThrough(s, ratio, through).mClamp(minSize, maxSize)
+	if !outOfFlow(pos) {
+		s = t.heldByRatio(n, s, cb, spaces{def(inner.w), maxContentSpace}).mClamp(minSize, maxSize)
+	}
 	innerSpaces := spaces{def(inner.w), def(inner.h)}
 	if outOfFlow(pos) && !s.both() {
 		s = t.measureChildSizeBoth(n, s, cb, innerSpaces, inherentSize)

@@ -49,6 +49,18 @@ func ratioGrows(st *computed.Computed, ratio float32) bool {
 	return some(ratio) && autoHeight && !isScrollContainer(st)
 }
 
+// maxThrough is the largest border box of a box of style st, own by its max sizes, with the side they leave
+// open given by ratio. Its max-width does not hold a height that its content may make: that one is the
+// larger of the two.
+func maxThrough(st *computed.Computed, ratio float32, own, inset size) size {
+	most := ratioThrough(own, ratio, inset)
+	if ratioGrows(st, ratio) {
+		most.h = own.h
+	}
+
+	return most
+}
+
 // standsBesideFloats reports a block-level box the floats never overlap though it is no
 // block container: a replaced element, a control, a table.
 func standsBesideFloats(n *node) bool {
@@ -66,7 +78,7 @@ func (t *tree) block(n *node, in input, ctx *blockContext) output {
 	through := ratioInset(st, pbSize)
 	styledMinSize := ratioThrough(resolveMinSize(st, in.parent).mAdd(adj), ratio, through)
 	minSize := stretched(styledMinSize, st.MinSize, st, in.parent)
-	styledMaxSize := ratioThrough(resolveMaxSize(st, in.parent).mAdd(adj), ratio, through)
+	styledMaxSize := maxThrough(st, ratio, resolveMaxSize(st, in.parent).mAdd(adj), through)
 	maxSize := stretched(styledMaxSize, st.MaxSize, st, in.parent)
 	clamped := noSize
 	if in.sizing == inherentSize {
@@ -74,6 +86,9 @@ func (t *tree) block(n *node, in input, ctx *blockContext) output {
 		clamped = sized.mClamp(minSize, maxSize)
 	}
 	minMax := size{definiteMinMax(minSize.w, maxSize.w), definiteMinMax(minSize.h, maxSize.h)}
+	if ratioGrows(st, ratio) && !n.containedAxes().h {
+		clamped.h = none // the ratio's, which the content may pass
+	}
 	styled := in.known.or(minMax).or(clamped).mMax(pbSize)
 	// A block that places floats in its parent's context is laid out even when its size
 	// is known, for the content after it to find them.
@@ -109,7 +124,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	sz := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
 	styledMinSize := ratioThrough(resolveMinSize(st, in.parent).mAdd(adj), ratio, through)
 	minSize := stretched(styledMinSize, st.MinSize, st, in.parent)
-	styledMaxSize := ratioThrough(resolveMaxSize(st, in.parent).mAdd(adj), ratio, through)
+	styledMaxSize := maxThrough(st, ratio, resolveMaxSize(st, in.parent).mAdd(adj), through)
 	maxSize := stretched(styledMaxSize, st.MaxSize, st, in.parent)
 	derived := ratioThrough(in.known, ratio, through).mClamp(minSize, maxSize)
 	known := in.known.or(derived)
@@ -142,7 +157,8 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 		outerW = mMax(mClamp(intrinsic, minSize.w, maxSize.w), pbSize.w)
 	}
 	if in.run == computeSize && (ctx.root || !n.holdsFloats) && in.clamp.lines == 0 {
-		if some(known.h) {
+		grows := !some(in.known.h) && ratioGrows(st, ratio) && !n.containedAxes().h
+		if some(known.h) && !grows {
 			return sizeOutput(size{outerW, known.h})
 		}
 		if in.axis == axisHorizontal {
