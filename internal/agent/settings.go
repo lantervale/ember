@@ -244,6 +244,7 @@ func font(size style.Size, family string) style.Group {
 		"font-variant-east-asian",
 		"font-variant-alternates",
 		"font-variant-position",
+		"font-variant-emoji",
 		"font-feature-settings",
 		"font-kerning",
 		"font-optical-sizing",

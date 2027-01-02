@@ -514,6 +514,7 @@ type chainKey struct {
 	// the system's library sorts them by it.
 	locale locale
 	lang   string
+	emoji  computed.FontEmoji
 }
 
 //nolint:gochecknoglobals // the seed every chain key is hashed with
@@ -532,7 +533,8 @@ func keyOf(f computed.Font) chainKey {
 		h.WriteByte(1)
 	}
 	return chainKey{families: h.Sum64(), n: len(f.Family), weight: int(f.Weight), italic: f.Italic,
-		stretch: f.Stretch, synthesis: f.Synthesis, palette: f.Palette, locale: localeOf(f.Lang), lang: sortedLanguage(f)}
+		stretch: f.Stretch, synthesis: f.Synthesis, palette: f.Palette, locale: localeOf(f.Lang), lang: sortedLanguage(f),
+		emoji: f.Emoji}
 }
 
 // Chain is the faces f draws with.
@@ -753,13 +755,13 @@ func (s *Set) chainAdvance(ch *Chain, f computed.Font, text, before, after strin
 // its first, that draw some of text.
 func (s *Set) chainFallbackMetrics(ch *Chain, size float32, text string) (box.Metrics, bool) {
 	first := ch.first()
-	if isASCII(text) && s.drawsASCII(first) {
+	asks := PresentationOf(ch.font).MayAskForEmoji(text)
+	if !asks && isASCII(text) && s.drawsASCII(first) {
 		return box.Metrics{}, false
 	}
 	var out box.Metrics
 	var seen *Face
 	found := false
-	asks := shape.MayAskForEmoji(text)
 	for i, r := range text {
 		var c *Face
 		if asks {
@@ -786,7 +788,7 @@ func (s *Set) chainDraws(ch *Chain, text string) bool {
 	var g string
 	for len(rest) > 0 {
 		g, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		if s.emoji != nil && s.emoji(g) {
+		if s.ownPicture(g) {
 			continue
 		}
 		bare := strings.ReplaceAll(g, "️", "")

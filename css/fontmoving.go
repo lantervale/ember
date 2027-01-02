@@ -10,6 +10,7 @@ var (
 	_ = writes(computed.PropLineHeight, lineHeightText, whileMoving)
 	_ = writes(computed.PropFontFamily, fontFamilyText, whileMoving)
 	_ = writes(computed.PropCaps, fontCapsText, whileMoving)
+	_ = writes(computed.PropEmoji, fontEmojiText, whileMoving)
 )
 
 func fontSizeText(s *computed.Computed) string {
@@ -40,6 +41,17 @@ func fontFamilyText(s *computed.Computed) string {
 func fontCapsText(s *computed.Computed) string {
 	for name, caps := range capsWords {
 		if caps == s.Font.Caps {
+			return name
+		}
+	}
+
+	return ""
+}
+
+// fontEmojiText is font-variant-emoji while it moves: its keyword.
+func fontEmojiText(s *computed.Computed) string {
+	for name, emoji := range emojiWords {
+		if emoji == s.Font.Emoji {
 			return name
 		}
 	}

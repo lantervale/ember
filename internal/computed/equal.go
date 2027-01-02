@@ -147,7 +147,7 @@ func (f Font) Equal(o Font) bool {
 		f.Size == o.Size && f.Keyword == o.Keyword && f.Absolute == o.Absolute &&
 		f.Weight == o.Weight &&
 		f.Italic == o.Italic && f.Slant == o.Slant && f.Stretch == o.Stretch && f.Synthesis == o.Synthesis &&
-		f.Caps == o.Caps && f.Features == o.Features && sameSlice(f.Variations, o.Variations) &&
+		f.Caps == o.Caps && f.Emoji == o.Emoji && f.Features == o.Features && sameSlice(f.Variations, o.Variations) &&
 		f.Palette == o.Palette && f.Lang == o.Lang && f.Backwards == o.Backwards
 }
 

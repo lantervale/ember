@@ -37,6 +37,7 @@ const (
 	PropBoxTrim                = "text-box-trim"
 	PropBreakInside            = "break-inside"
 	PropCaps                   = "font-variant-caps"
+	PropEmoji                  = "font-variant-emoji"
 	PropClipMargin             = "overflow-clip-margin"
 	PropClipPath               = "clip-path"
 	PropCollapse               = "white-space-collapse"

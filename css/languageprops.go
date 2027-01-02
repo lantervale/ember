@@ -175,6 +175,7 @@ var languageProps = func() map[string]languageProp {
 		}).prop(),
 		"line-height":           reads(one(readLineHeight)).prop(),
 		computed.PropCaps:       keywords(capsWords).prop(),
+		computed.PropEmoji:      keywords(emojiWords).prop(),
 		computed.PropLigatures:  variantLanguage(computed.PropLigatures).prop(),
 		computed.PropNumeric:    variantLanguage(computed.PropNumeric).prop(),
 		computed.PropEastAsian:  variantLanguage(computed.PropEastAsian).prop(),

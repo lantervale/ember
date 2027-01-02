@@ -9,6 +9,9 @@ import (
 // emojiSelector is the selector that makes the character before it an emoji (VS16).
 const emojiSelector = 0xFE0F
 
+// keycap is the mark that puts a key round the digit before it.
+const keycap = 0x20E3
+
 // TheMachinesEmoji stands, in the ranges of a face, for every cluster that a selector or a tone makes an emoji:
 // a character of no text, so that no unicode-range of a page says it.
 const TheMachinesEmoji = unicode.MaxRune + 1
@@ -23,6 +26,42 @@ func MayAskForEmoji(text string) bool {
 	)
 
 	return strings.Contains(text, selector) || strings.Contains(text, startsTone)
+}
+
+// Presentation is how a text has the signs that may be emoji where no selector says so.
+type Presentation uint8
+
+const (
+	// ByItself draws each as its font has it.
+	ByItself Presentation = iota
+	// AsPictures makes an emoji of each.
+	AsPictures
+)
+
+// MayAskForEmoji is the function of that name for a text drawn so: each text may hold such a sign where they
+// are all pictures, a digit being one.
+func (p Presentation) MayAskForEmoji(text string) bool {
+	return p == AsPictures || MayAskForEmoji(text)
+}
+
+// AskedAsEmoji is the function of that name for a text drawn so. A sign drawn as a picture stays one before its
+// keycap, a tone or a joiner, and is as its font has it before the selector for text, or under an accent, as in
+// Chrome.
+func (p Presentation) AskedAsEmoji(r rune, after string) bool {
+	if p != AsPictures || !MayBeEmoji(r) {
+		return AskedAsEmoji(r, after)
+	}
+	if after == "" {
+		return true
+	}
+
+	next, _ := utf8.DecodeRuneInString(after)
+	switch next {
+	case emojiSelector, keycap:
+		return true
+	}
+
+	return !unicode.Is(unicode.M, next)
 }
 
 // AskedAsEmoji reports whether after, the text behind the character r, makes an emoji of it, whatever it is by

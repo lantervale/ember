@@ -3,11 +3,13 @@ package computed
 // VariantLonghands are font-variant's longhands, in the order they serialise.
 //
 //nolint:gochecknoglobals // a shorthand's longhands, read-only
-var VariantLonghands = []string{PropLigatures, PropCaps, PropAlternates, PropNumeric, PropEastAsian, PropPosition}
+var VariantLonghands = []string{
+	PropLigatures, PropCaps, PropAlternates, PropNumeric, PropEastAsian, PropPosition, PropEmoji,
+}
 
 // VariantGroups are, for each longhand of font-variant kept as its words, its
 // keywords by group: a value takes at most one of each group, written back in
-// this order. font-variant-caps is a keyword of its own.
+// this order. font-variant-caps and font-variant-emoji are keywords of their own.
 //
 //nolint:gochecknoglobals // a grammar table, read-only
 var VariantGroups = map[string][][]string{

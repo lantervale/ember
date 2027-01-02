@@ -119,6 +119,7 @@ var Known = map[string]Property{
 	"line-height":                   {Inherited: true, Initial: "normal"},
 	"letter-spacing":                {Inherited: true, Initial: "normal"},
 	computed.PropCaps:               {Inherited: true, Initial: "normal"},
+	computed.PropEmoji:              {Inherited: true, Initial: "normal"},
 	computed.PropLigatures:          {Inherited: true, Initial: "normal"},
 	computed.PropNumeric:            {Inherited: true, Initial: "normal"},
 	computed.PropEastAsian:          {Inherited: true, Initial: "normal"},

@@ -92,6 +92,12 @@ func fontVariantDeclarations() map[string]style.Declaration {
 		"font-variant-position: sub":     style.FontVariantPosition(style.FontVariantPositionSub),
 		"font-variant-position: super":   style.FontVariantPosition(style.FontVariantPositionSuper),
 		"font-variant-position: initial": style.FontVariantPosition(style.Initial),
+
+		"font-variant-emoji: normal":  style.FontVariantEmoji(style.FontVariantEmojiNormal),
+		"font-variant-emoji: text":    style.FontVariantEmoji(style.FontVariantEmojiText),
+		"font-variant-emoji: emoji":   style.FontVariantEmoji(style.FontVariantEmojiEmoji),
+		"font-variant-emoji: unicode": style.FontVariantEmoji(style.FontVariantEmojiUnicode),
+		"font-variant-emoji: inherit": style.FontVariantEmoji(style.Inherit),
 	}
 }
 
@@ -129,6 +135,7 @@ func refusedFontVariants() map[string]style.Declaration {
 		"font-variant-alternates: swash": style.FontVariantAlternates(
 			style.FontVariantAlternatesKind("swash"),
 		),
+		"font-variant-emoji: 4":         style.FontVariantEmoji(style.FontVariantEmojiUnicode + 1),
 		"font-variant-position: middle": style.FontVariantPosition(style.FontVariantPositionKind("middle")),
 	}
 }
@@ -177,7 +184,7 @@ func fontVariantShorthands() map[string]style.Group {
 			Ligatures: []style.FontVariantLigaturesKind{style.FontVariantLigaturesNone},
 		}),
 		"small-caps": style.FontVariant(style.FontVariantKind{Caps: style.FontVariantCapsSmallCaps}),
-		"no-common-ligatures small-caps historical-forms tabular-nums slashed-zero ruby super": style.FontVariant(
+		"no-common-ligatures small-caps historical-forms tabular-nums slashed-zero ruby super emoji": style.FontVariant(
 			style.FontVariantKind{
 				Ligatures:  []style.FontVariantLigaturesKind{style.FontVariantLigaturesNoCommon},
 				Caps:       style.FontVariantCapsSmallCaps,
@@ -187,6 +194,7 @@ func fontVariantShorthands() map[string]style.Group {
 				},
 				EastAsian: []style.FontVariantEastAsianKind{style.FontVariantEastAsianRuby},
 				Position:  style.FontVariantPositionSuper,
+				Emoji:     style.FontVariantEmojiEmoji,
 			},
 		),
 		"inherit": style.FontVariant(style.Inherit),
