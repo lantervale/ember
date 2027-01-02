@@ -49,3 +49,39 @@ func BenchmarkASlideFrame(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkAWideSlideFrame is a frame of a track of sixty cards with a picture, round corners and a shadow
+// each, in a box as wide as a large window.
+func BenchmarkAWideSlideFrame(b *testing.B) {
+	doc := usual.Document(css.CSS(`
+		body { margin: 0; }
+		.box { width: 2400px; height: 1200px; overflow: hidden; }
+		.track { width: 4800px; transition: transform 100000s linear; display: flex; flex-wrap: wrap; gap: 10px; }
+		.track.on { transform: translateX(-2000px); }
+		.card { width: 220px; height: 220px; border: 1px solid; border-radius: 8px; box-shadow: 0 2px 8px #0004; }
+		.picture { height: 90px; background: linear-gradient(red, blue); border-radius: 8px; }
+	`))
+	track := html.Div(ui.Class("track"))
+	for i := range 60 {
+		words := "The words of a card in a carousel, enough of them to take a few lines."
+		track.Append(html.Div(
+			ui.Class("card"),
+			html.Div(ui.Class("picture")),
+			html.H3(ui.Text(fmt.Sprintf("Card %d", i))),
+			html.P(ui.Text(words)),
+		))
+	}
+	doc.Body().Append(html.Div(ui.Class("box"), track))
+	win := platform.NewWindow(platform.Size(2400, 1300))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(3)
+	track.AddClass("on")
+	w.RunFrames(3)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		w.RunFrames(1)
+	}
+}

@@ -237,3 +237,58 @@ func TestAnImgTakesTheSizeOfTheSourceItChoseByWhenThatSaysOne(t *testing.T) {
 	_, size = shownAs(t, img)
 	assert.Equal(t, geom.V2(20, 30), size, "a source of no size leaves the img's")
 }
+
+func TestAnImgKeepsItsPictureUntilItsNewSrcLands(t *testing.T) {
+	for name, build := range map[string]func(...Arg) *Node{
+		"img":          Img,
+		"image button": func(args ...Arg) *Node { return Input(append(args, Attr("type", "image"))...) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			pictures := map[string][]byte{
+				"old.png": picture(t, 100, 50),
+				"new.png": picture(t, 40, 20),
+			}
+			shows := build(Attr("src", "old.png"), Attr("alt", "Go now"))
+			a := arrive(t, "", pictures, func() []*Node { return []*Node{shows, P(Text("beside"))} })
+			a.land("old.png")
+
+			shows.SetAttr("src", "new.png")
+			a.layout()
+			src, size := shownAs(t, shows)
+			assert.Equal(t, "old.png", src, "while the new one is on its way")
+			assert.Equal(t, geom.V2(100, 50), size)
+
+			a.d.Body().Append(P(Text("another")))
+			a.layout()
+			src, _ = shownAs(t, shows)
+			assert.Equal(t, "old.png", src, "whatever else changes")
+
+			a.land("new.png")
+			src, size = shownAs(t, shows)
+			assert.Equal(t, "new.png", src)
+			assert.Equal(t, geom.V2(40, 20), size)
+
+			shows.SetAttr("src", "gone.png")
+			a.layout()
+			src, _ = shownAs(t, shows)
+			assert.Equal(t, "new.png", src)
+
+			a.land("gone.png")
+			src, size = shownAs(t, shows)
+			assert.Equal(t, "gone.png", src, "one that fails shows that it did")
+			assert.NotEqual(t, geom.V2(40, 20), size)
+		})
+	}
+}
+
+func TestAnImgWithoutItsSrcShowsNoPictureAtOnce(t *testing.T) {
+	shows := Img(Attr("src", "old.png"))
+	pictures := map[string][]byte{"old.png": picture(t, 100, 50)}
+	a := arrive(t, "", pictures, func() []*Node { return []*Node{shows} })
+	a.land("old.png")
+
+	shows.RemoveAttr("src")
+	a.layout()
+	_, size := shownAs(t, shows)
+	assert.Zero(t, size)
+}

@@ -244,7 +244,7 @@ func (u *Canvas) SameDrawingInside(m Mark, within float32, inside geom.Rect, pai
 	at := u.list.Mark()
 	pictures := u.pictureState(nil)
 	paint()
-	what, same := u.list.SameDrawingInside(m.m, at, u.list.Mark(), within, inside)
+	what, same := u.list.SameDrawingInside(m.m, at, u.list.Mark(), within, inside, u.ended)
 
 	u.list.Truncate(at)
 	u.restorePictures(pictures)
