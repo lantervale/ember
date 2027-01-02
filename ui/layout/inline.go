@@ -4868,7 +4868,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 			pieces = nil
 		case n.clamp.ellipsis && li == n.clamp.shown-1 && len(c.runs) > 0:
 			pieces, x = t.ellipsizeClamped(n, c, l, pieces, x, perGap)
-		case ellipsis && l.width > l.avail && len(c.runs) > 0:
+		case ellipsis && l.width-l.repeated > l.avail && len(c.runs) > 0:
 			pieces, x = t.ellipsizeLine(n, c, pieces, x, inset.l+l.x, l.avail)
 		}
 		t.writeRuns(c, pieces, geom.Rect{X: x, Y: y, H: lh}, lb, l.indent+l.beside, perGap, runRects, seen, c.tailOf(l))
