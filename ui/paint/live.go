@@ -52,6 +52,8 @@ type LiveSet struct {
 	// what a gap draws; window is the viewport before it grew, which
 	// places an open list.
 	viewport, window geom.Rect
+	// scale is the paint's, in pixels a point.
+	scale float32
 	// transformed is set when the paint drew a box under a CSS transform
 	// that turns or scales; placed when a replay placed a chunk by
 	// reference at all.
@@ -497,7 +499,7 @@ func (p *painter) endStackGap(at stackAt) {
 	k.part.e.cut = l.keep(k.part.e.cut, p.shift)
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
 		moving: p.moving, translating: p.translating}
-	l.viewport, l.window = p.viewport, p.window
+	l.viewport, l.window, l.scale = p.viewport, p.window, p.scale
 }
 
 // keep is a copy of the clip chain c in l's slabs, each where the paint would have it: one made
@@ -585,7 +587,7 @@ func (p *painter) drawPart(part livePart) {
 	case liveCanvas:
 		p.use(part.e.clip)
 		if m, ok := p.machine(part.e.b.Node).(*control.Canvas); ok {
-			p.drawCanvas(m, part.e, p.canvasPlacement(part.e, part.rect))
+			p.canvasAt(part.e, m, part.rect)
 		}
 	case liveStack:
 		p.use(part.e.clip)
@@ -699,7 +701,7 @@ func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
 // PlacesAll reports whether each of boxes is a chunk kept by reference,
 // which a replay draws again placed by its move: a frame in which only
 // they and the viewport's scroll moved places everything, painting
-// nothing. Not one under a clip that scrolls away over it.
+// nothing. Not one that a clip scrolling away over it may cut otherwise.
 func (l *LiveSet) PlacesAll(boxes []*box.Box) bool {
 	for _, b := range boxes {
 		if !l.places(b) {
@@ -715,7 +717,9 @@ func (l *LiveSet) places(b *box.Box) bool {
 		if k.kept && k.part.e.b == b {
 			by := pageScroll(b).Sub(k.scroll)
 
-			return !(k.across && by.X != 0 || k.down && by.Y != 0)
+			across, down := k.across && by.X != 0, k.down && by.Y != 0
+
+			return !across && !down || l.cutAlike(k, across, down)
 		}
 	}
 	return false
@@ -927,6 +931,10 @@ func (p *painter) uncut(k *chunk, by geom.Vec2) bool {
 	loose := func(c *box.Box) bool { return c.Loose }
 	if slices.ContainsFunc(b.Children, loose) {
 		// its own ink says nothing of what stands otherwise in it
+		return false
+	}
+	if dom.Data(rootOf(b)).Clipped() {
+		// the clips round the iframe the page is in are not known here
 		return false
 	}
 

@@ -144,6 +144,9 @@ type Box struct {
 	// box as laid out. A box that is not has none above it that is
 	// (Unsettle).
 	Settled bool
+	// Loading is set on an element whose picture was on its way when it was laid out: nothing
+	// stands for it.
+	Loading bool
 	// Group is set with Ink on an element paint draws, with all it holds,
 	// as one picture its descendants read: one an element under it mixes
 	// with (mix-blend-mode), or the backdrop root an element under it
@@ -656,6 +659,13 @@ func (i Intrinsic) Natural(area geom.Vec2) geom.Vec2 {
 		return geom.V2(area.Y*i.Ratio, area.Y)
 	}
 	return area
+}
+
+// LoadingImages is Images some of whose pictures are on their way.
+type LoadingImages interface {
+	Images
+	// ImageLoading reports a picture asked for that neither landed nor failed yet.
+	ImageLoading(url string) bool
 }
 
 // OrientedImages is Images that know the EXIF orientation each picture

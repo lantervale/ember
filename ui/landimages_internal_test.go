@@ -88,13 +88,16 @@ func (a *arriving) layout() (int, int) {
 }
 
 // fresh is the page laid out from nothing with the pictures that have
-// landed in its files, a fetcher that never answers for the others.
+// landed in its files, those that failed there as no picture, and a fetcher that never
+// answers for the others.
 func (a *arriving) fresh() *Document {
 	files := fstest.MapFS{}
 	for url := range a.shown {
-		if b, ok := a.pictures[url]; ok {
-			files[url] = &fstest.MapFile{Data: b}
+		data, ok := a.pictures[url]
+		if !ok {
+			data = []byte("not a picture")
 		}
+		files[url] = &fstest.MapFile{Data: data}
 	}
 	block := make(chan struct{})
 	a.t.Cleanup(func() { close(block) })
@@ -382,12 +385,12 @@ func classIf(on bool, class string) Arg {
 	return Class()
 }
 
-func TestAPictureThatFailsLaysNothingOut(t *testing.T) {
+func TestPicturesThatFailTogetherLayOutOnce(t *testing.T) {
 	a := arrive(t, "", map[string][]byte{"notes.png": []byte("no picture")}, func() []*Node {
 		return []*Node{P(img("gone.png", Attr("alt", "gone")), img("notes.png"))}
 	})
 	lays, _ := a.land("gone.png", "notes.png")
-	assert.Zero(t, lays)
+	assert.Equal(t, 1, lays, "an icon and a text take the room of each")
 	assert.Len(t, a.d.Warnings(), 2)
 	a.matchesFresh("broken pictures")
 }

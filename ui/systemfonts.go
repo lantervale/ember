@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"runtime"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/media"
@@ -28,6 +30,10 @@ import (
 // fallen back to is passed over. Without the option a Document looks the
 // same on every machine; with it, it shows what each one has installed.
 // Where there are no files to scan, in a browser, it finds none.
+//
+// On a Mac, in a page written for a browser (BrowserSheets and ScrollingViewport), the machine's
+// faces come before the engine's fallback, so an arrow or a tick is the one Chrome shows there
+// (decision 0328).
 func SystemFonts() DocumentOption {
 	return func(d *Document) {
 		d.systemFonts = true
@@ -36,6 +42,15 @@ func SystemFonts() DocumentOption {
 		d.fonts.Scan(fonts.ScanSystem())
 	}
 }
+
+// goosMac is the GOOS of macOS.
+const goosMac = "darwin"
+
+// machineFirst is whether the machine's faces come before the engine's fallback in a browser's page: on
+// the Mac.
+//
+//nolint:gochecknoglobals // the platform's, set apart by tests
+var machineFirst = runtime.GOOS == goosMac
 
 // SystemFonts reports whether font-family names the machine's fonts.
 func (d *Document) SystemFonts() bool { return d.systemFonts }

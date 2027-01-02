@@ -119,10 +119,8 @@ func (s *Set) Upright(f computed.Font, text string) (float32, float32, bool) {
 		c, _, _ = ch.glyph(s, r)
 	} else if c = s.Face(f); c != nil && !s.hasGlyph(c, r) {
 		c = nil
-		if fb := s.Fallback(); fb != nil && s.hasGlyph(fb, r) {
-			c = fb
-		} else if sc, _ := s.systemGlyph(f, r); sc != nil {
-			c = sc
+		if face, g := s.fallbackGlyph(f, nil, r); g != 0 {
+			c = face
 		}
 	}
 	if c == nil {

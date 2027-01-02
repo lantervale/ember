@@ -29,8 +29,10 @@ func TestTheMacPicksTheFaceOfASignByItsBlock(t *testing.T) {
 		want  []string
 	}{
 		{"mathematics", '∀', classSans, []string{"Helvetica", "Lucida Grande", "Apple Symbols"}},
-		{"mathematics, serif", '∀', classSerif, []string{"Times", "Times New Roman", "Lucida Grande", "Apple Symbols"}},
+		{"mathematics, serif", '∀', classSerif, []string{"Times", "Times New Roman", "Apple Symbols"}},
 		{"a dingbat", '✂', classSans, []string{"Helvetica", "Lucida Grande", "Zapf Dingbats"}},
+		{"a dingbat, serif", '✓', classSerif, []string{"Times", "Times New Roman", "Zapf Dingbats"}},
+		{"a ballot box", '☑', classSans, []string{"Helvetica", "Lucida Grande", "Apple Symbols"}},
 		{"a shape", '◆', classSans, []string{"Helvetica", "Lucida Grande", "Hiragino Sans"}},
 		{"a shape, serif", '◆', classNamedSerif, []string{"Times", "Times New Roman", "Lucida Grande", "Songti SC"}},
 		{"a box, monospaced", '─', classMono, []string{"Menlo"}},

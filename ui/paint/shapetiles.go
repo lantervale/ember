@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // tiled is a Vector that is shown in tiles where it is larger than the window.
@@ -19,6 +20,9 @@ type tiled interface {
 	Tile(w, h int, scale float32, part image.Rectangle) *twod.Texture
 	// Soon has such a part drawn beside the frame, for a scroll that may show it next.
 	Soon(w, h int, scale float32, part image.Rectangle)
+	// Stands says where such a part that was drawn stands, in a paint that goes past the window: what a
+	// scroll shows next is then known without another paint.
+	Stands(w, h int, scale float32, part image.Rectangle, at box.TilePlace)
 }
 
 // maxShapeTiles is how many tiles a picture of shapes is shown in at most: one that would take more, far
@@ -98,15 +102,29 @@ func (p *painter) shapesInTiles(v Vector, at, within geom.Rect, tint color.Color
 		if tex == nil {
 			continue
 		}
+		if p.ahead != (geom.Vec2{}) {
+			shapes.Stands(w, h, scale, part, p.tileStands(onPage(tile), float32(step.Y)*perY))
+		}
 		p.s.PushClip(onPage(tile))
 		p.s.SmoothImage(onPage(part), tex, whole, tint)
 		p.s.PopClip()
+	}
+	if p.ahead != (geom.Vec2{}) {
+		return true
 	}
 	for _, tile := range besides(size, tiles, step) {
 		shapes.Soon(w, h, scale, partOf(tile))
 	}
 
 	return true
+}
+
+func (p *painter) tileStands(tile geom.Rect, row float32) box.TilePlace {
+	return box.TilePlace{
+		Under: tile.Y - (p.window.Y + p.window.H),
+		Over:  p.window.Y - (tile.Y + tile.H),
+		Row:   row,
+	}
 }
 
 // besides are the rows of tiles over and under those of tiles, as wide as they are, in a picture of size.

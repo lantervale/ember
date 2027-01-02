@@ -22,7 +22,7 @@ func (p *painter) img(e entry, alpha float32) {
 	}
 	tex := p.find(computed.Image{Source: src}, st)
 	if tex == nil {
-		if dom.AsksForPicture(e.b.Node) && p.image != nil {
+		if dom.AsksForPicture(e.b.Node) && p.image != nil && !e.b.Loading {
 			p.brokenImage(e, alpha)
 		}
 		return
