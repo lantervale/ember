@@ -23,7 +23,7 @@ func (d *Document) rebuilds(why string, animating bool) bool {
 	d.replay.moving, d.replay.spared = moving, moved
 	d.replay.rebuilt = false
 	only := why == repaintChanged && !d.replay.repaint || why == repaintTransition
-	if !only || !d.replay.recorded || kept.Now() == kept.Off || d.replay.glided || d.listOpen() {
+	if !only || !d.replay.recorded || kept.Now() == kept.Off || d.listOpen() {
 		return false
 	}
 	boxes := d.changedBoxes(moved, animating)

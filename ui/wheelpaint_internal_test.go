@@ -2,12 +2,14 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/world"
@@ -96,4 +98,95 @@ func TestAWheelThatStepsANumberShowsIt(t *testing.T) {
 
 	assert.Equal(t, "6", page.Value(field))
 	assert.NotEqual(t, was, drawing(w, win), "in the frame of the turn")
+}
+
+func TestTheGlideOfAMousesNotchMovesThePageDrawnAhead(t *testing.T) {
+	checkKept(t)
+	page, win, w := wheeledPage(t, "p { height: 9000px; }", 3)
+	before := repaintsIn(w)
+
+	win.Input().AddWheel(geom.V2(0, 2))
+	w.RunFrames(40)
+
+	assert.Greater(t, page.Scroll(page.HTML()).Y, float32(50))
+	assert.False(t, page.replay.glided, "the glide has ended")
+	assert.Equal(t, before, repaintsIn(w), "within a screen of where it was drawn")
+}
+
+func TestTheGlideOfABoxOfThePageShowsAtEachFrame(t *testing.T) {
+	checkKept(t)
+	page, win, w := wheeledPage(t, `
+		.list { height: 300px; overflow: auto; }
+		.long { height: 900px; background: linear-gradient(red, blue); }
+	`, 0)
+	list := Div(Class("list"), Div(Class("long")))
+	page.Body().Append(list)
+	w.RunFrames(3)
+
+	win.Input().AddWheel(geom.V2(0, 2))
+	w.RunFrames(2)
+	for range 4 {
+		was, at := drawing(w, win), page.Scroll(list).Y
+		w.RunFrames(1)
+
+		assert.Greater(t, page.Scroll(list).Y, at, "it glides")
+		assert.NotEqual(t, was, drawing(w, win))
+	}
+}
+
+// TestWhatRunsOnAPageRunsAsThePageGlides has an animation run apart while the page glides: the
+// page's drawing is moved, and the animation's drawn again alone.
+func TestWhatRunsOnAPageRunsAsThePageGlides(t *testing.T) {
+	checkKept(t)
+	page, win, w := wheeledPage(t, `
+		@keyframes fade { from { opacity: 0.2; } to { opacity: 0.9; } }
+		p { height: 9000px; }
+		.runs { width: 50px; height: 50px; background: red; animation: fade 1s linear infinite alternate; }
+	`, 3)
+	page.Body().InsertBefore(Div(Class("runs")), page.Body().Children()[0])
+	w.RunFrames(4)
+	before := repaintsIn(w)
+
+	win.Input().AddWheel(geom.V2(0, 0.2))
+	w.RunFrames(20)
+
+	assert.Positive(t, page.Scroll(page.HTML()).Y)
+	assert.Equal(t, before, repaintsIn(w))
+}
+
+// TestAFieldDraggedPastItsEdgeShowsWhatScrollsIn holds a selection past the edge of a field,
+// still: its text goes on scrolling, with no input to paint for.
+func TestAFieldDraggedPastItsEdgeShowsWhatScrollsIn(t *testing.T) {
+	fields := map[string]func() *Node{
+		"a line":  func() *Node { return Input(Type("text"), Value(strings.Repeat("many words ", 30))) },
+		"an area": func() *Node { return Textarea(Text(strings.Repeat("many words\n", 30))) },
+	}
+	for name, field := range fields {
+		t.Run(name, func(t *testing.T) {
+			checkKept(t)
+			rules := `
+				input, textarea {
+					display: block;
+					margin: 100px;
+					width: 100px;
+					height: 40px;
+				}
+			`
+			page, win, w := wheeledPage(t, rules, 0)
+			n := field()
+			page.Body().Append(n)
+			win.Input().SetMouse(geom.V2(150, 120))
+			w.RunFrames(3)
+
+			win.Input().SetMouseButton(input.MouseLeft, true)
+			w.RunFrames(2)
+			win.Input().SetMouse(geom.V2(260, 200))
+			w.RunFrames(2)
+			was, painted := page.tree.Of[n].Scroll, repaintsIn(w)
+			w.RunFrames(20)
+
+			assert.NotEqual(t, was, page.tree.Of[n].Scroll, "the text goes on")
+			assert.GreaterOrEqual(t, repaintsIn(w), painted+10)
+		})
+	}
 }

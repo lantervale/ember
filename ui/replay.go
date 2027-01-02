@@ -159,11 +159,8 @@ func dragging(in *input.State) bool {
 
 // movesApart reports whether what moved this frame, or in the last one and
 // stopped, is only what elements show, each in a stacking context the last paint drew in a gap of its
-// own, which a replay round them draws again: no scroll glided.
+// own, which a replay round them draws again.
 func (d *Document) movesApart() bool {
-	if d.replay.glided {
-		return false
-	}
 	for n := range d.moving() {
 		if !d.replay.live.Apart(n) {
 			return false
@@ -216,14 +213,9 @@ func (d *Document) inked() *box.Tree {
 }
 
 // reink has the ink of what transitions and animations move in this frame,
-// or moved in the last one, worked out again where the tree stands: that of
-// those elements alone, or of the whole page while a scroll glides.
-func (d *Document) reink(gliding bool) {
+// or moved in the last one, worked out again where the tree stands.
+func (d *Document) reink() {
 	if d.tree == nil {
-		return
-	}
-	if gliding {
-		d.tree.DropInk()
 		return
 	}
 
